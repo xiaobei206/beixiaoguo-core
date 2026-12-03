@@ -97,8 +97,8 @@ func (p V103CatalogProtocol) BuildDiscoverTabRequest(profile DeviceProfile, chan
 
 // BuildDiscoverCellChangeRequest constructs the unlimited-feed continuation GET.
 func (p V103CatalogProtocol) BuildDiscoverCellChangeRequest(profile DeviceProfile, next CatalogDiscoverContinuation, now time.Time) (*http.Request, error) {
-	if !validV103SeriesID(next.CellID) || !validV103SeriesID(next.TabType) ||
-		!validV103SeriesID(next.ShowType) || next.Offset < 0 || next.Offset > maxCatalogDiscoverOffset ||
+	if !validV103SeriesID(next.CellID) || !validDiscoverTypeCode(next.TabType) ||
+		!validDiscoverTypeCode(next.ShowType) || next.Offset < 0 || next.Offset > maxCatalogDiscoverOffset ||
 		next.SessionID == "" || len(next.SessionID) > maxCatalogDiscoverSessionBytes ||
 		hasControlChars(next.SessionID) || len(next.ClientTemplate) > 32 || hasControlChars(next.ClientTemplate) {
 		return nil, errors.New("discover continuation is invalid")
@@ -235,6 +235,15 @@ func (p V103CatalogProtocol) ParseDiscoverCellChangeResponse(statusCode int, bod
 		result.HasMore = false
 	}
 	return result, nil
+}
+
+
+func validDiscoverTypeCode(value string) bool {
+	if value == "" || len(value) > 8 {
+		return false
+	}
+	parsed, err := strconv.Atoi(value)
+	return err == nil && parsed > 0
 }
 
 func v103DiscoverWireInt(raw json.RawMessage) (int, error) {

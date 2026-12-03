@@ -262,7 +262,7 @@ type catalogDiscoverCursorPayload struct {
 
 func encodeCatalogDiscoverCursor(channel string, next CatalogDiscoverContinuation) (string, error) {
 	if channel == "" || len(channel) > 64 || hasControlChars(channel) ||
-		!validV103SeriesID(next.CellID) || !validV103SeriesID(next.TabType) || !validV103SeriesID(next.ShowType) ||
+		!validV103SeriesID(next.CellID) || !validDiscoverTypeCode(next.TabType) || !validDiscoverTypeCode(next.ShowType) ||
 		next.Offset <= 0 || next.Offset > maxCatalogDiscoverOffset ||
 		next.SessionID == "" || len(next.SessionID) > maxCatalogDiscoverSessionBytes ||
 		hasControlChars(next.SessionID) || len(next.ClientTemplate) > 32 || hasControlChars(next.ClientTemplate) {
@@ -298,7 +298,7 @@ func decodeCatalogDiscoverCursor(token string) (CatalogDiscoverContinuation, str
 		return CatalogDiscoverContinuation{}, "", bad
 	}
 	if cur.Channel == "" || len(cur.Channel) > 64 || hasControlChars(cur.Channel) ||
-		!validV103SeriesID(cur.CellID) || !validV103SeriesID(cur.TabType) || !validV103SeriesID(cur.ShowType) ||
+		!validV103SeriesID(cur.CellID) || !validDiscoverTypeCode(cur.TabType) || !validDiscoverTypeCode(cur.ShowType) ||
 		cur.Offset <= 0 || cur.Offset > maxCatalogDiscoverOffset ||
 		cur.SessionID == "" || len(cur.SessionID) > maxCatalogDiscoverSessionBytes ||
 		hasControlChars(cur.SessionID) || len(cur.ClientTemplate) > 32 || hasControlChars(cur.ClientTemplate) {

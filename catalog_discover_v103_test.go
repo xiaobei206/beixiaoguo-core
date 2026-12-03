@@ -93,6 +93,9 @@ func TestV103DiscoverChannelAndRequestContracts(t *testing.T) {
 	if _, err := protocol.BuildDiscoverCellChangeRequest(profile, CatalogDiscoverContinuation{CellID: "bad", SessionID: "s", TabType: "16", ShowType: "169"}, now); err == nil {
 		t.Fatal("invalid cell continuation accepted")
 	}
+	if _, err := protocol.BuildDiscoverCellChangeRequest(profile, CatalogDiscoverContinuation{CellID: "7100000000000701", SessionID: "s", TabType: "bad", ShowType: "169"}, now); err == nil {
+		t.Fatal("non-numeric tab type accepted")
+	}
 }
 
 func TestV103ParseDiscoverTabAndCellChangeFixtures(t *testing.T) {
