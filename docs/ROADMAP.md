@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-03）：M1.1 独立审核通过；M2 搜索/作品详情/分集 parser、V103 signer、匿名设备注册/激活/heartbeat 已在 main 实现，但线上 Protocol-Verified 和 Device-Verified 未关闭。M3 主机 A/`rom_version`、partial fallback、ByteVC2/VVC 过滤与 ByteVC2-only → H.264 fallback 已实现；精确 SHA `0990998` 的 Actions Run #101 双 Go 版本全项通过。M3 独立 targeted review、真实服务/媒体设备门禁仍未完成。下一阶段是 M4 移动 façade；M5 Android 集成和 M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md])。**  
+**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片已在 main，但真实服务、设备、旧设备性能和完整播放门禁仍开放。M3 P1/P2 修复集在 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD；后续源码变化仍需以当前 main 重新复核。M4 `bindings/mobile` 第一版 façade 与 Android/iOS CI 已建立；此前绑定构建失败于 gomobile 模块依赖图检查，修复后的 Go CI run #119（SHA `72a826a`）通过，Mobile bindings run #3 正在验证新依赖图处理和两端产物。M5 Android 应用集成及 M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,8 +10,8 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 四路线 adapter、key_seed/Spade 已实现；主机 A/`rom_version`、parse-error fallback、ByteVC2/VVC filter 与 ByteVC2-only → H.264 fallback 已修复；Run #101 双 Go 版本全项通过；独立 review、线上媒体与实机播放仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | fixture-backed 四路线与 v1.0.3 parser 在 main；P1/P2 修复集曾获 targeted re-review PASS WITH CARRY-FORWARD，但后续代码仍需复核；真实服务/设备播放与完整 DRM/播放器验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | façade 与两端 CI 已进入 main；模块图修复后构建正在验证，AAR/XCFramework 产物验收未关闭 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
 
@@ -197,18 +197,27 @@
 
 ## M4 — 跨平台绑定
 
-### 工作项
-- 首先提供 Android AAR，随后提供 iOS XCFramework。
-- 公共数据模型、枚举、错误码和取消/超时语义一致。
-- 所有 bindings 由同一 Core commit 构建。
-- 建立绑定层单元测试和最小集成测试。
-- 明确 AAR/XCFramework 产物命名、校验和、版本及源码 commit 映射。
-- 在目标 Android/iOS 设备测绑定后的初始化、桥接开销、内存增量和产物体积。
+### 当前实现
 
-### 验收
-- CI 能从干净 checkout 生成并测试 Android/iOS 产物。
-- 不出现平台独有的协议实现分叉。
-- 公开 API 文档与生成的绑定类型一致。
+- [x] 建立唯一 gomobile 目标 `bindings/mobile`，不直接绑定仓库根包。
+- [x] 提供窄 façade：创建/恢复 Client、搜索、作品详情、设备预检、播放元数据解析、profile 快照/显式重置、超时、取消与关闭。
+- [x] 用 JSON 字符串承载复杂模型，并限制输入长度、验证设备/档案结构、保留稳定低细节错误码。
+- [x] 为 façade 建立 Go 单测，覆盖新建与恢复 profile、输入校验、重置/关闭和操作生命周期等。
+- [x] 建立 Android AAR（ARMv7/ARM64）与 iOS XCFramework CI，并校验构建产物结构。
+- [x] 根据真实 Actions 日志修复 CI 中的 gomobile 当前模块依赖图准备；绑定前显式执行 `go get -tool` 与 `go list golang.org/x/mobile/bind` 检查。
+- [x] 移动 façade 不导出 `KeyMaterial`、派生内容密钥或 key hex；当前仅返回播放元数据、受保护状态与诊断。架构决策见 ADR-0020。
+
+### 未关闭事项
+
+- Android AAR 与 iOS XCFramework 必须在修复后的最新代码 SHA 上都实际生成、结构校验通过并上传 Actions artifact。工具安装与 Go CI 成功不等于绑定构建成功。
+- 检查 gobind 输出中实际的 Java/Objective-C API，确认导出签名、空值、错误和线程取消语义与文档一致。
+- 为生成的 AAR/XCFramework 记录 Core SHA、Actions run、产物哈希；确认产物可追溯，不将不同源码版本的两端包混用。
+- 真实 Android/iOS 应用集成、实机生命周期和资源开销属于 M5/最终人工验收，不由绑定 CI 自动代替。
+
+### 当前验证记录（2026-12-04）
+
+- 首次 Mobile bindings run #3 在 Android 与 iOS 两端失败，实际报错均为 gomobile 检查当前模块时无法解析 `golang.org/x/mobile/bind`；不是已证实的 Go 编译失败。
+- 已加入工具依赖图显式准备步骤。代码/格式修复的 Go CI run [#120?] 尚需以 GitHub 当前返回的真实编号为准；最近已查询到精确 SHA `72a826a` 的 Go CI run #119 全绿。Mobile bindings run [#4?] 正在运行；以 GitHub 实际 run 编号、两个 job 与产物为准，不能预先标记通过。
 
 ## M5 — 新 Android 应用集成
 
