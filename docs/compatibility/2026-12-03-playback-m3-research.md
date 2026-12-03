@@ -93,3 +93,15 @@ Tag：`v1.0.3`
 ## 6. 外部代码与许可边界
 
 本项目没有复制 lvguo-core 源码、目录结构或依赖；GPL-3.0 仓库只被作为公开研究来源。没有把 lvguo 修复描述为已迁移的代码补丁。若未来拟移植任何实现，应先进行单独许可证/NOTICE 决策并取得维护者批准。
+## 7. v1.0.3 playback adapter 与媒体密钥实现增量
+
+当前 Core 新增 `V103PlaybackProtocol`：
+- single V5 `POST /novel/player/video_model/v1/`、multi V5 `POST /novel/player/multi_video_model/v1/` 的 gzip JSON body 与 V5 query profile，使用 Core `V103Signer`。
+- video_tab `GET /reading/bookapi/video_tab/video_model/v1/` 不发送 body，但 signer 输入为非 nil empty bytes；默认 host 次序为 `api5-normal-sinfonlineb` 后 `api5-normal-sinfonlinea`。
+- Legacy 仍为 `POST /novel/player/video_model/v1/`，按 7.3.9.32 profile 使用独立 `SignPlaybackPOST` Argus/Ladon/Gorgon/Helios/Khronos 安全头，不使用 V5 Medusa。
+- parser 读取 `video_model` 字符串/对象、`video_model_data[episodeID]`、video_list map/array、dynamic DASH/audio、主备 URL、过期字段、fallback_api 与 per-stream encryption metadata。
+- `internal/v103media` 解码 key_seed URL AES-CBC envelope；Spade `spade_a` derivation 保留公开 v1.0.3 regression vector，按选中 Stream 显式派生，不把 key 提升为 Playback 级共享状态。
+
+### 证据边界
+
+上述实现以 source-inspected v1.0.3 contract 和合成 fixture/公开固定向量为依据。测试没有请求真实红果 endpoint，不会验证当前服务端的灰度字段、设备指纹、签名接受、限流行为、fallback 真实业务语义，也没有下载媒体并执行实际 CENC 解密。不得将本地签名构造成功、Spade key 向量通过或取得 media URL 标记为线上协议通过或设备播放通过。Apache-2.0 的移植代码隔离在 `internal/v103media`，并保留包级 License 和来源记录；未复制 GPL-3.0 `lvguo-core` 的实现。

@@ -23,12 +23,13 @@ The new project exists to:
 
 ## Current status
 
-M1/M1.1 已完成，M1.1 独立审核通过。M2 第一版实现了设备档案、注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed SearchCatalog。M2 第三轮修复集的独立定向复审结论为 **PASS WITH CARRY-FORWARD**，报告归档 PR [#4](https://github.com/xiaobei206/beixiaoguo-core/pull/4) 目前仍开放、尚未进入 main；完整 M2 仍未验收，真实注册加密、目录协议、实机联调、老设备资源测量和许可证边界决策仍待完成。
+M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现已进入主线，包含 v1.0.3 搜索与作品详情、请求签名、匿名设备注册/激活、guest state 持久化与 heartbeat。相关自动化测试已有双 Go 版本 CI 记录；但没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
 
-M3 第一版已新增 fixture-backed 播放协调与平台无关模型：固定 v1.0.3 四路线顺序、有限重试/请求预算、按路由签名家族、fallback 早停、codec 能力筛选、按 Stream 绑定 DRM envelope 以及脱敏诊断。它仍是 **Core orchestration/model slice**，并没有真实红果 route adapter、V5/Legacy parser/签名向量或 Spade 解包；当前 normalized DTO fixture 不代表真实上游响应。M3 第一版经独立审核报告判定 CHANGES REQUIRED（报告 target 为 `e3c624cdf3262473446c782707bc964786dfa4e2`）。报告中的 P1 Host authority 与 P2 预检错误码问题已在 `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 修复；[Actions run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 的 Go 1.26.x/1.27.x 双矩阵全项通过。修复后的独立 targeted re-review 尚待完成，真实 Android/iOS 设备播放和解密仍为 Not Verified。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md) 与 [M3 兼容研究记录](docs/compatibility/2026-12-03-playback-m3-research.md)。
+M3 已有通用播放协调器，并正在把 v1.0.3 协议适配接入：single V5、multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码，以及逐 Stream 的 Spade 内容密钥派生。每一条能力都用本地合成 fixture 或公开回归向量自动测试；这些测试不访问真实服务，也不等于真实播放器完成解码。当前新增适配切片的 CI 与独立定向复审状态以 [HANDOFF](docs/HANDOFF.md) 最新记录为准。
 
-本项目不修改稳定仓库 `openhongguo`，也不依赖 `lvguo-core` 运行。Android UI、AAR/XCFramework 绑定仍属于后续阶段，不在 M3 第一版范围内。
+当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 
+本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。Android UI、AAR/XCFramework 绑定仍属于后续阶段，不在当前 M3 Core 适配范围内。
 ## Quick start
 
 ```sh

@@ -293,3 +293,15 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 回归测试覆盖成功路径的 register → heartbeat → activation 顺序及加密 body 中的原 ID；另覆盖 mismatch 不轮换身份、不采纳 EGDI/Cookie、30 分钟内不重复 heartbeat。
 
 状态：Implemented / Unit-Tested / CI-Verified（精确 SHA 如上）。真实服务是否接受当前 heartbeat 与它返回的 cookie/EGDI 仍为 Protocol-Verified = Open；真实手机/电视操作仍为 Device-Verified = Not verified。
+
+## 当前开发接力：v1.0.3 Playback adapter 与媒体密钥（2026-12-03）
+
+本轮直接在 `main` 开发，无功能分支和 PR。新增一体化切片包括：
+- `V103PlaybackProtocol` 的 single/multi V5、video_tab、Legacy 请求构造；V5 与 Legacy 分别使用 `V103Signer` 和独立 Argus/Ladon 预签名。
+- 原始播放响应 parser，覆盖 video_model 字符串/对象、episode keyed response、array/map representations、dynamic DASH/audio、expiry、fallback_api 和 per-stream protection metadata。
+- `internal/v103media` 提供 key_seed URL 解码与 Spade wrapped key 派生；`PlaybackSelection.DeriveContentKey` 显式返回当前选中流的派生 key，默认格式化脱敏。
+- 新增 adapter、签名链、parser、URL 解码、Spade 固定向量和密钥格式化测试。测试全部是本地合成数据/公开固定向量，不是红果在线测试。
+
+**当前验证状态：** 代码和测试已准备随本次原子提交进入 main。GitHub Actions 双 Go 版本、race、vet、build 结果将在提交后补记。线上 API、Android/iOS/电视及真实媒体解密均 Not Verified。M3 仍需继续完成 fallback 变体的真实响应 contract、选流/DRM 边界、完整操作链路测试和后续绑定/API 交付。
+
+**执行约束继续有效：** 直接在 main；一个可测试 slice 一次原子提交；提交后检查精确 SHA 的 CI；及时同步 ROADMAP/HANDOFF/TESTING；不要求用户在开发中间手工操作；不得用合成测试冒充真实服务或设备验收。

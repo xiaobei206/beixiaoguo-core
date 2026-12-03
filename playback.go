@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/xiaobei206/beixiaoguo-core/internal/v103media"
 )
 
 const defaultPlaybackRequestBudget = 14
@@ -259,6 +261,37 @@ func (s PlaybackSelection) KeyMaterial() (PlaybackKeyMaterial, bool) {
 		return PlaybackKeyMaterial{}, false
 	}
 	return s.Stream.keyMaterial, true
+}
+
+// PlaybackDerivedKey is the content key derived from one selected stream's
+// wrapped Spade envelope. The key is private and formatting is always redacted;
+// callers must explicitly request Hex when passing it to a DRM-capable player.
+type PlaybackDerivedKey struct {
+	hex     string
+	version string
+}
+
+// Hex returns the derived AES key as lowercase hexadecimal.
+func (k PlaybackDerivedKey) Hex() string { return strings.Clone(k.hex) }
+
+// Version returns the stream scheme marker associated with the derived key.
+func (k PlaybackDerivedKey) Version() string { return strings.Clone(k.version) }
+
+func (PlaybackDerivedKey) String() string { return "PlaybackDerivedKey([REDACTED])" }
+func (PlaybackDerivedKey) GoString() string { return "PlaybackDerivedKey([REDACTED])" }
+
+// DeriveContentKey derives the per-stream content key for this selection.
+// A clear stream has no Spade envelope and returns an error.
+func (s PlaybackSelection) DeriveContentKey() (PlaybackDerivedKey, error) {
+	material, ok := s.KeyMaterial()
+	if !ok {
+		return PlaybackDerivedKey{}, errors.New("selected stream has no protected key material")
+	}
+	derived, err := v103media.DeriveSpade(material.Encoded())
+	if err != nil {
+		return PlaybackDerivedKey{}, err
+	}
+	return PlaybackDerivedKey{hex: derived.Hex, version: derived.Version}, nil
 }
 
 // PlaybackFailureKind is safe diagnostic classification, not a raw server error.

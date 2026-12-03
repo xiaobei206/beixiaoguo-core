@@ -194,3 +194,19 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - The implementation stores both heartbeat timestamps in `DeviceProfile`; the initial register body sends zero IDs, whereas heartbeat serializes the existing registered IDs.
 - Exact code/test SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`: [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) passed Go 1.26.11 and 1.27.4 including gofmt, vet, tests, race and build.
 - Local test-server success still does not prove production service acceptance or handset/TV behaviour.
+
+## 13. v1.0.3 Playback adapter 与媒体密钥回归
+
+新增 `playback_v103_test.go` 覆盖：
+- single/multi V5 的 endpoint、查询参数、Content-Encoding、gzip JSON body、匿名 Cookie/region headers 与默认 content_type；并把完整请求交给 `V103Signer` 进行本地签名适配回归。
+- video_tab GET 的 bodyless request + non-nil empty signing input、固定参数及默认备用 host 顺序；自定义 origin 不启用未经确认的备用 host。
+- Legacy POST 使用独立 Argus/Ladon/Gorgon/Helios/Khronos 预签名，不生成 V5 Medusa，也不经过 V5 signer 重签。
+- 播放响应中 `video_model` 字符串模型、`video_model_data[episodeID]`、video_list map/array、主备 URL、媒体时长/URL expiry、mixed clear/protected streams、fallback_api 及 nested fallback envelope。
+- 非零业务码保持终止、protected metadata 缺失 wrapped key 时 fail closed、错误 Origin scheme 拒绝、Base64 URL 解码和 selected-stream key isolation。
+
+新增 `internal/v103media`：
+- AES-CBC/key_seed URL envelope 测试包含明文、Base64 与固定加密向量；错误 seed、padding 和格式必须失败。
+- Spade 派生以公开 v1.0.3 episode/series 回归向量校验 AES key 与 scheme version，并拒绝空/损坏数据。
+- `PlaybackSelection.DeriveContentKey` 只派生当前选中 Stream 的包装密钥；clear stream 必须返回错误，派生值默认 String/GoString 脱敏。
+
+以上全为本地纯函数与合成响应测试。即使 Go CI 全绿，也只证明实现与固定兼容向量一致；不证明红果服务当前接受请求，也不证明 MediaCodec、ExoPlayer 或电视硬件可以完成真实 CENC 解密和持续播放。当前代码提交的 Actions 结果会在 HANDOFF 最新记录中补充。

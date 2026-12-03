@@ -158,3 +158,19 @@
 - **决策：** KeyMaterial 作为不透明、不可 JSON 序列化的包装 envelope 与单条候选 Stream 绑定；最终 PlaybackStream 内部保存私有材料。不同 response、URL、codec、加密方案或 key context 的流不做自动合并。没有密钥上下文证据时保留独立候选，不把单个 KeyMaterial 提升为 Playback 全局密钥。分别表达是否存在受保护流、是否全部受保护和当前选择流的 Protected。
 - **原因：** 旧模型有一个 Playback.KeyMaterial，而旧 fallback 合并可将不同响应流合并到单个模型；这不能证明密钥兼容。错误密钥关联会产生“有 URL 但不能解密”的假成功。
 - **影响：** 明文流不能带 key；受保护流必须带有效包装材料与 Encryption 元数据；缺失/异常时 fail closed。普通 JSON、String/GoString 和诊断摘要均不输出密钥。当前只验证 Base64 包装 envelope 形状，不表示 Spade 解包或真实解密已完成。
+
+## ADR-0020：v1.0.3 播放协议由纯 adapter 构造，V5 与 Legacy 签名家族分离
+
+- **状态：** Accepted（代码实现/自动化验证进行中；线上与设备验证仍未完成）
+- **日期：** 2026-12-03
+- **决策：** 新增 `V103PlaybackProtocol` 实现 single V5、multi V5、video_tab 和 Legacy 四种请求构造。V5 single/multi 使用 7.4.3.32 profile、gzip JSON body 与 Core `V103Signer`；video_tab 为无 HTTP Body 的 GET，但向 V5 signer 传递非 nil 空切片；Legacy 使用 7.3.9.32 设备查询与独立 `SignPlaybackPOST` Argus/Ladon 预签名请求。默认 video_tab host 回退按参考实现顺序 sinfonlineb → sinfonlinea，只有默认 origin 启用第二 host。
+- **原因：** 四种 route 对 method/body/query/signature 的要求不同；尤其 Legacy 与 V5 的安全头家族不可互换，video_tab 的 nil/empty signing body 语义也不同。
+- **影响：** adapter 不执行 I/O；Client 继续拥有请求预算、签名、安全重定向、body 限制和错误分类。fallback_api 的 404/405 不被自动视为变体缺失，因为目前没有足够 variant-level 证据。
+
+## ADR-0021：Playback URL 与 Spade 派生封装在独立 v1.0.3 media 内包
+
+- **状态：** Accepted（本地回归向量已加入；真实媒体解密仍未验证）
+- **日期：** 2026-12-03
+- **决策：** 将 key_seed URL AES-CBC 解码与 Spade `spade_a` 派生封装在 `internal/v103media`，不放入请求 signer 或通用播放状态机。保留参考仓库 Apache-2.0 License 副本和 provenance README。包装 key 继续按单条 Stream 持有；只有显式选定流后才允许 `PlaybackSelection.DeriveContentKey` 产生私有派生结果，默认格式化不输出 key。
+- **原因：** URL 编码、DRM 包装密钥派生与 HTTP request signing 是不同职责；独立包与许可说明能限制协议耦合，并可用公开向量单独回归。
+- **影响：** 解码 URL、派生 key 不代表设备端解密成功；真实 CENC/播放器/硬件验证仍需后续一次性设备验收。

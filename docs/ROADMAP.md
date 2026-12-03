@@ -162,7 +162,7 @@
 ### 第一版实现状态（2026-12-03）
 
 - 根包新增 `playback.go`，提供固定四路线顺序、路由尝试策略、错误分类、统一预算、流模型、codec 能力选择和脱敏诊断。
-- `PlaybackProtocol` 是纯适配端口，只构造/解析，不执行网络 I/O；真实 V5/Legacy 请求体、签名向量和响应 parser 尚未接入。
+- `PlaybackProtocol` 仍是纯适配端口；新增 `V103PlaybackProtocol` 已构造 single/multi V5、bodyless video_tab 和预签名 Legacy 请求，并解析视频列表、动态 DASH、视频 Tab 与 fallback 响应。
 - single/multi V5 保留 2 次尝试（只对 2xx 空响应重试一次）；video_tab 允许 1 或 2 次（第 2 次由 adapter 切换 host，并只对空响应或明确标记的 404/405 降级）；Legacy 固定一次。
 - 默认播放 operation budget 为 14 次：最坏情况下注册/激活 2 + single 2 + multi 2 + video_tab 2 + legacy 1 + 全调用共享 fallback_api 变体 5。最大可配置 64；普通 operation 默认预算仍为 4。两种预算均使用现有同一 Client requestBudget 与并发/响应体限制。
 - fallback_api 仅在主模型无法选出兼容流或主模型解析/校验失败时尝试；有效主流直接成功后不再调用备用接口。备用结果整体替换原候选，不跨响应合并 streams。
@@ -170,6 +170,10 @@
 - 当前 fixture 是新 Core 归一化 DTO 的合成样本，不是红果上游原始响应，也不证明真实 API 或设备兼容。
 - 本次新增的 27 项 `TestPlayback*`；Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 在精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 的 Go 1.26.x/1.27.x 双矩阵中，go mod verify、gofmt、vet、test、race、build 全部成功。独立审核、Android/iOS 绑定及真实设备播放未完成。
 - 差异和外部研究见 [M3 播放路线与 DRM 兼容研究](compatibility/2026-12-03-playback-m3-research.md)。
+- v1.0.3 adapter 固定 7.4.3.32 V5 查询字段与 gzip body；video_tab 使用非 nil 空 signing body 但不发送 HTTP Body；默认 host failover 顺序为 sinfonlineb → sinfonlinea。Legacy 使用独立 Argus/Ladon 预签名，不复用 V5 Signer。
+- 原始响应 parser 已读取 `video_model` 字符串/对象、`video_model_data[episodeID]`、数组/键值 video_list、dynamic_video/audio、backup URLs、过期时间和每 Stream encryption metadata；错误业务码保持终止，损坏/不完整 media model 作为解析错误进入既有状态机。
+- `internal/v103media` 已实现 key_seed URL AES-CBC 解码与 Spade `spade_a` 派生。Spade 使用公开 v1.0.3 回归向量；导出的选择 API 仅在显式调用 `PlaybackSelection.DeriveContentKey` 时返回派生 AES hex，默认格式化仍脱敏。
+- 新切片的自动化测试、Go 1.26/1.27 CI、独立 targeted re-review 和真实设备播放均待当前代码提交后的结果；本地向量通过不构成线上或媒体解密验收。
 
 
 

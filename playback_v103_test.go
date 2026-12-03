@@ -1,0 +1,358 @@
+package core
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+)
+
+func v103TestRegisteredProfile(t *testing.T) DeviceProfile {
+	t.Helper()
+	profile, err := NewAnonymousDeviceProfile(testDevice(), bytes.NewReader(make([]byte, 72)), func() time.Time {
+		return time.Unix(1_700_000_000, 0).UTC()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.DeviceID = "7000000000000000001"
+	profile.InstallID = "7000000000000000002"
+	profile.KlinkEGDI = "fixture-egdi"
+	profile.TTReq = "fixture-ttreq"
+	profile.StoreRegion = "CN"
+	profile.StoreRegionSrc = "uid"
+	return profile
+}
+
+func readV103RequestBody(t *testing.T, request *http.Request) []byte {
+	t.Helper()
+	if request.Body == nil {
+		return nil
+	}
+	defer request.Body.Close()
+	body, err := io.ReadAll(request.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return body
+}
+
+func TestV103PlaybackAdapterBuildsSingleAndMultiV5Requests(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	now := time.UnixMilli(1_800_000_000_123).UTC()
+
+	for _, test := range []struct {
+		route PlaybackRoute
+		path  string
+	}{
+		{PlaybackRouteSingleV5, v103PlaybackSinglePath},
+		{PlaybackRouteMultiV5, v103PlaybackMultiPath},
+	} {
+		built, err := protocol.BuildPlaybackRequest(test.route, "episode-123", 1, profile, now)
+		if err != nil {
+			t.Fatalf("%s: %v", test.route, err)
+		}
+		if built.Signing != PlaybackSigningV5 || built.OverrideSigningBody {
+			t.Fatalf("%s signing contract = %+v", test.route, built)
+		}
+		if built.Request.Method != http.MethodPost || built.Request.URL.Path != test.path {
+			t.Fatalf("%s request = %s %s", test.route, built.Request.Method, built.Request.URL)
+		}
+		if built.Request.Header.Get("Content-Encoding") != "gzip" ||
+			built.Request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
+			t.Fatalf("%s content headers = %v", test.route, built.Request.Header)
+		}
+		if built.Request.Header.Get("Cookie") == "" ||
+			built.Request.Header.Get("x-tt-store-region") != "CN" ||
+			built.Request.Header.Get("x-tt-store-region-src") != "uid" {
+			t.Fatalf("%s guest headers were not applied", test.route)
+		}
+		query, err := url.ParseQuery(built.Request.URL.RawQuery)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if query.Get("_rticket") != "1800000000123" || query.Get("version_code") != v103PlaybackVersionCode ||
+			query.Get("version_name") != v103PlaybackVersionName || query.Get("klink_egdi") != "fixture-egdi" {
+			t.Fatalf("%s query missing V5 values: %v", test.route, query)
+		}
+		compressed := readV103RequestBody(t, built.Request)
+		reader, err := gzip.NewReader(bytes.NewReader(compressed))
+		if err != nil {
+			t.Fatalf("%s request body is not gzip: %v", test.route, err)
+		}
+		plain, err := io.ReadAll(reader)
+		_ = reader.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var payload map[string]json.RawMessage
+		if err := json.Unmarshal(plain, &payload); err != nil {
+			t.Fatalf("%s body is not JSON: %v", test.route, err)
+		}
+		if test.route == PlaybackRouteSingleV5 {
+			if string(payload["video_id"]) != `"episode-123"` || len(payload["content_type"]) == 0 {
+				t.Fatalf("single payload = %s", plain)
+			}
+		} else {
+			var mixed map[string][]string
+			if err := json.Unmarshal(payload["mixed_video_id_map"], &mixed); err != nil ||
+				len(mixed["1"]) != 1 || mixed["1"][0] != "episode-123" {
+				t.Fatalf("multi payload = %s (err=%v)", plain, err)
+			}
+		}
+	}
+}
+
+func TestV103PlaybackAdapterBuildsBodylessVideoTabWithHostFailover(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	now := time.UnixMilli(1_800_000_000_123).UTC()
+	first, err := protocol.BuildPlaybackRequest(PlaybackRouteVideoTab, "episode-123", 1, profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := protocol.BuildPlaybackRequest(PlaybackRouteVideoTab, "episode-123", 2, profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if protocol.MaxRouteAttempts(PlaybackRouteVideoTab) != 2 {
+		t.Fatal("default origin should expose the observed two-host video_tab path")
+	}
+	if first.Request.Method != http.MethodGet || first.Request.Body != nil ||
+		!first.OverrideSigningBody || first.SigningBody == nil || len(first.SigningBody) != 0 {
+		t.Fatalf("video_tab request has wrong body/signing shape: %+v", first)
+	}
+	if first.Request.URL.Host != "api5-normal-sinfonlineb.fqnovel.com" ||
+		second.Request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+		t.Fatalf("video_tab failover order = %s then %s", first.Request.URL.Host, second.Request.URL.Host)
+	}
+	query, err := url.ParseQuery(first.Request.URL.RawQuery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"video_id": "episode-123", "video_id_type": "0", "device_level": "1",
+		"need_all_video_definition": "true", "video_platform": "1024",
+		"from_video_id": "",
+	} {
+		if query.Get(key) != want {
+			t.Errorf("video_tab query %s=%q, want %q", key, query.Get(key), want)
+		}
+	}
+	if _, exists := first.Request.Header["Content-Encoding"]; exists {
+		t.Fatal("bodyless video_tab must not send Content-Encoding")
+	}
+}
+
+func TestV103PlaybackAdapterBuildsIndependentPreSignedLegacyRequest(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	built, err := protocol.BuildPlaybackRequest(PlaybackRouteLegacy, "episode-legacy", 1, profile, time.UnixMilli(1_800_000_000_123))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if built.Signing != PlaybackSigningPreSigned || built.Request.Method != http.MethodPost ||
+		built.Request.URL.Path != v103PlaybackLegacyPath {
+		t.Fatalf("Legacy request = %+v", built)
+	}
+	if built.Request.Header.Get("x-argus") == "" || !strings.HasPrefix(built.Request.Header.Get("x-argus"), "8o") ||
+		built.Request.Header.Get("x-ladon") == "" || built.Request.Header.Get("x-gorgon") == "" ||
+		built.Request.Header.Get("x-medusa") != "" {
+		t.Fatalf("Legacy signature family mismatch: %v", built.Request.Header)
+	}
+	body := readV103RequestBody(t, built.Request)
+	var payload map[string]any
+	if err := json.Unmarshal(body, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["video_id"] != "episode-legacy" {
+		t.Fatalf("Legacy body = %s", body)
+	}
+}
+
+func TestV103PlaybackV5RequestCanPassThroughCoreSigner(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	built, err := protocol.BuildPlaybackRequest(PlaybackRouteSingleV5, "episode-sign", 1, profile, time.UnixMilli(1_800_000_000_123))
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := readV103RequestBody(t, built.Request)
+	signed, err := NewV103Signer().Sign(context.Background(), SigningInput{
+		Method: built.Request.Method, URL: built.Request.URL.String(), Body: body, Profile: profile,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"x-khronos", "x-gorgon", "x-helios", "x-medusa", "x-argus", "x-ladon"} {
+		if signed.Headers.Get(name) == "" {
+			t.Errorf("V5 signer omitted %s", name)
+		}
+	}
+	if strings.SplitN(signed.URL, "?", 2)[0] != strings.SplitN(built.Request.URL.String(), "?", 2)[0] {
+		t.Fatal("V5 signer changed origin or path")
+	}
+}
+
+func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
+	video := map[string]any{
+		"status": 10, "video_id": "video-123", "media_type": "video", "video_duration": 42.5,
+		"url_expire": 1_893_456_000,
+		"video_list": []any{
+			map[string]any{
+				"main_url": "https://media.invalid/clear.mp4",
+				"backup_url": "https://media.invalid/clear-backup.mp4",
+				"video_meta": map[string]any{
+					"definition": "720p", "quality": "normal", "codec_type": "h264",
+					"vwidth": 720, "vheight": 1280, "bitrate": 900000, "size": 1200000,
+				},
+			},
+			map[string]any{
+				"main_url": "https://media.invalid/protected.mp4",
+				"encrypt_info": map[string]any{
+					"encrypt": true, "encryption_method": "cenc-aes-ctr",
+					"kid": "fixture-kid", "spade_a": "AQIDBA==",
+				},
+				"video_meta": map[string]any{
+					"definition": "1080p", "codec_type": "hevc", "vwidth": 1080,
+					"vheight": 1920, "bitrate": 1900000,
+				},
+			},
+		},
+		"fallback_api": "https://play.fqnovel.com/fallback?sig=fixture",
+	}
+	videoJSON, err := json.Marshal(video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK, raw, "episode-123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.EpisodeID != "episode-123" || candidate.VideoID != "video-123" ||
+		candidate.DurationSeconds != 43 || candidate.ExpiresAt != 1_893_456_000 {
+		t.Fatalf("candidate metadata = %+v", candidate)
+	}
+	if len(candidate.Streams) != 2 || candidate.Streams[0].Codec != "h264" ||
+		candidate.Streams[0].BackupURL != "https://media.invalid/clear-backup.mp4" {
+		t.Fatalf("clear streams = %+v", candidate.Streams)
+	}
+	protected := candidate.Streams[1]
+	if !protected.Protected || protected.Encryption != "cenc-aes-ctr" || protected.KeyMaterial.IsZero() {
+		t.Fatalf("protected stream lost its DRM context: %+v", protected)
+	}
+	if candidate.FallbackAPI != "https://play.fqnovel.com/fallback?sig=fixture" {
+		t.Fatalf("fallback_api = %q", candidate.FallbackAPI)
+	}
+	playback, err := buildPlayback(candidate, "episode-123", time.Unix(1_700_000_000, 0))
+	if err != nil || len(playback.Streams) != 2 {
+		t.Fatalf("Core validation failed: playback=%+v err=%v", playback, err)
+	}
+}
+
+func TestV103PlaybackAdapterParsesVideoTabKeyedListAndFallbackEnvelope(t *testing.T) {
+	video := map[string]any{
+		"video_id": "video-tab", "video_duration": 30,
+		"video_list": map[string]any{
+			"0": map[string]any{
+				"main_url": "https://media.invalid/360.mp4",
+				"video_meta": map[string]any{"codec_type": "h264", "vwidth": 640, "vheight": 360},
+			},
+		},
+	}
+	videoJSON, _ := json.Marshal(video)
+	raw, _ := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"video_model_data": map[string]any{
+				"episode-tab": map[string]any{"video_model": string(videoJSON)},
+			},
+		},
+	})
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(PlaybackRouteVideoTab, http.StatusOK, raw, "episode-tab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidate.Streams) != 1 || candidate.Streams[0].Definition != "0" {
+		t.Fatalf("keyed video list = %+v", candidate.Streams)
+	}
+
+	fallbackRaw, _ := json.Marshal(map[string]any{
+		"code": 0,
+		"video_info": map[string]any{
+			"data": map[string]any{"video_model": string(videoJSON)},
+		},
+	})
+	fallback, err := NewV103PlaybackProtocol().ParseFallbackResponse(PlaybackRouteSingleV5, http.StatusOK, fallbackRaw, "episode-tab")
+	if err != nil || len(fallback.Streams) != 1 {
+		t.Fatalf("fallback candidate=%+v err=%v", fallback, err)
+	}
+}
+
+func TestV103PlaybackAdapterRejectsBadBusinessAndDRMMetadata(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	if _, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK,
+		[]byte(`{"code":1001,"message":"denied","data":{}}`), "episode"); err == nil {
+		t.Fatal("non-zero business code was accepted")
+	}
+	videoJSON := `{"video_id":"v","video_list":[{"main_url":"https://media.invalid/v.mp4","encrypt_info":{"encrypt":true,"encryption_method":"cenc-aes-ctr"},"video_meta":{"definition":"720p","codec_type":"h264"}}]}`
+	raw, _ := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"video_model": videoJSON}})
+	if _, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK, raw, "episode"); err == nil {
+		t.Fatal("protected stream without spade_a was accepted")
+	}
+}
+
+func TestV103PlaybackAdapterDecodesBase64URLAndLimitsOrigin(t *testing.T) {
+	const target = "https://media.invalid/encoded.mp4"
+	encoded := base64.RawURLEncoding.EncodeToString([]byte(target))
+	if got, err := v103PlaybackURL(encoded, ""); err != nil || got != target {
+		t.Fatalf("base64 playback URL = %q, err=%v", got, err)
+	}
+	profile := v103TestRegisteredProfile(t)
+	protocol := V103PlaybackProtocol{APIOrigin: "http://127.0.0.1"}
+	if _, err := protocol.BuildPlaybackRequest(PlaybackRouteSingleV5, "episode", 1, profile, time.Now()); err == nil {
+		t.Fatal("non-HTTPS playback origin was accepted")
+	}
+	protocol = V103PlaybackProtocol{APIOrigin: "https://example.invalid"}
+	if protocol.MaxRouteAttempts(PlaybackRouteVideoTab) != 1 {
+		t.Fatal("custom origin must not get an unverified alternate host")
+	}
+}
+
+func TestPlaybackSelectionDerivesOnlyItsOwnSpadeKeyAndRedactsIt(t *testing.T) {
+	const wrapped = "nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ=="
+	material, err := NewPlaybackKeyMaterial(wrapped)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection := PlaybackSelection{Stream: PlaybackStream{Protected: true, keyMaterial: material}}
+	derived, err := selection.DeriveContentKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if derived.Hex() != "1be760855c48a8c86000eeb8c5bb1010" || derived.Version() != "1" {
+		t.Fatalf("derived content key = %s/%s", derived.Hex(), derived.Version())
+	}
+	if got := fmt.Sprintf("%v %#v", derived, derived); strings.Contains(got, derived.Hex()) {
+		t.Fatalf("derived key leaked through formatting: %s", got)
+	}
+	clear := PlaybackSelection{Stream: PlaybackStream{Protected: false}}
+	if _, err := clear.DeriveContentKey(); err == nil {
+		t.Fatal("clear stream unexpectedly produced a content key")
+	}
+}
