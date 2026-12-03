@@ -348,6 +348,110 @@ func TestSearchCatalogReturnsResultAndUpdatedProfileJSON(t *testing.T) {
 	}
 }
 
+
+func TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity(t *testing.T) {
+	entered := make(chan struct{})
+	var once sync.Once
+	var mu sync.Mutex
+	searches := 0
+	registrations := 0
+	activations := 0
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		switch request.URL.Path {
+		case "/register":
+			registrations++
+			writer.WriteHeader(http.StatusOK)
+		case "/activate":
+			activations++
+			writer.WriteHeader(http.StatusNoContent)
+		case "/search":
+			searches++
+			if searches == 1 {
+				once.Do(func() { close(entered) })
+				mu.Unlock()
+				<-request.Context().Done()
+				return
+			}
+			writer.Header().Set("Content-Type", "application/json")
+			_, _ = writer.Write([]byte(`{"items":[],"has_more":false}`))
+		default:
+			http.NotFound(writer, request)
+		}
+		mu.Unlock()
+	}))
+	defer server.Close()
+
+	client := newTestMobileClient(t, server, &memoryProfileStore{})
+	defer client.Close()
+	operationResult := make(chan error, 1)
+	go func() {
+		_, err := client.SearchCatalog("blocked", "", 20)
+		operationResult <- err
+	}()
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("first search did not reach the test server")
+	}
+
+	var before core.DeviceProfile
+	if err := json.Unmarshal([]byte(client.ProfileJSON()), &before); err != nil {
+		t.Fatalf("profile before reset is not available: %v", err)
+	}
+	resetResult := make(chan struct {
+		value string
+		err error
+	}, 1)
+	go func() {
+		value, err := client.ResetProfile()
+		resetResult <- struct {
+			value string
+			err error
+		}{value: value, err: err}
+	}()
+
+	select {
+	case err := <-operationResult:
+		if err == nil || err.Error() != string(core.CodeCanceled) {
+			t.Fatalf("in-flight search after reset = %v, want canceled", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("ResetProfile did not cancel the in-flight search")
+	}
+	select {
+	case result := <-resetResult:
+		if result.err != nil {
+			t.Fatalf("ResetProfile failed: %v", result.err)
+		}
+		if result.value != `{"reset":true}` {
+			t.Fatalf("ResetProfile result = %q", result.value)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("ResetProfile did not finish after active operation cancellation")
+	}
+	if got := client.ProfileJSON(); got != "" {
+		t.Fatalf("profile after reset = %q, want empty", got)
+	}
+
+	if _, err := client.SearchCatalog("after reset", "", 20); err != nil {
+		t.Fatalf("search after reset failed: %v", err)
+	}
+	var after core.DeviceProfile
+	if err := json.Unmarshal([]byte(client.ProfileJSON()), &after); err != nil {
+		t.Fatal(err)
+	}
+	if before.CDID == after.CDID || before.OpenUDID == after.OpenUDID ||
+		before.ClientUDID == after.ClientUDID || before.RequestID == after.RequestID {
+		t.Fatal("anonymous identity was not regenerated after ResetProfile")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if registrations != 2 || activations != 2 || searches != 2 {
+		t.Fatalf("after reset request counts: register=%d activate=%d search=%d", registrations, activations, searches)
+	}
+}
+
 func TestCancelStopsAnInFlightMobileOperation(t *testing.T) {
 	entered := make(chan struct{})
 	release := make(chan struct{})

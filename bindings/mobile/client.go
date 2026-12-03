@@ -36,6 +36,8 @@ type Client struct {
 	nextOperation    uint64
 	active           map[uint64]context.CancelFunc
 	operations       sync.WaitGroup
+	activeOperations sync.WaitGroup
+	resetting        bool
 	closeOnce        sync.Once
 
 	playbackMu   sync.Mutex
@@ -190,6 +192,61 @@ func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, 
 	})
 }
 
+
+/*
+ResetProfile explicitly discards the current anonymous identity and guest
+state. It cancels and drains in-flight operations before deleting the profile.
+The next catalog or playback operation creates a new anonymous profile.
+
+Call ProfileJSON before reset when the current profile must be backed up.
+ResetProfile is intentionally manual; the Core never rotates identity by itself.
+*/
+func (c *Client) ResetProfile() (string, error) {
+	if c == nil {
+		return "", errors.New("client_closed")
+	}
+	c.mu.Lock()
+	if c.closed || c.inner == nil {
+		c.mu.Unlock()
+		return "", errors.New("client_closed")
+	}
+	if c.resetting {
+		c.mu.Unlock()
+		return "", errors.New("profile_reset_in_progress")
+	}
+	c.resetting = true
+	for _, cancel := range c.active {
+		cancel()
+	}
+	inner := c.inner
+	timeout := c.operationTimeout
+	if timeout <= 0 {
+		timeout = defaultOperationTimeout
+	}
+	c.operations.Add(1)
+	c.activeOperations.Add(1)
+	c.mu.Unlock()
+
+	defer func() {
+		c.mu.Lock()
+		c.resetting = false
+		c.mu.Unlock()
+		c.activeOperations.Done()
+		c.operations.Done()
+	}()
+
+	// beginOperation adds to activeOperations while holding mu. Setting
+	// resetting under the same lock above prevents any further additions.
+	c.activeOperations.Wait()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	if err := inner.DeleteProfile(ctx); err != nil {
+		return "", mobileCoreError(err)
+	}
+	c.ClearPlayback()
+	return `{"reset":true}`, nil
+}
+
 // DeriveSelectedContentKey explicitly derives the selected protected stream's
 // content key. The returned JSON contains key_hex and scheme_version and is
 // sensitive: do not log, persist, or expose it outside the DRM player handoff.
@@ -320,6 +377,10 @@ func (c *Client) beginOperation() (context.Context, func(), error) {
 	if c.closed || c.inner == nil {
 		c.mu.Unlock()
 		return nil, nil, errors.New("client_closed")
+	}
+	if c.resetting {
+		c.mu.Unlock()
+		return nil, nil, errors.New("profile_reset_in_progress")
 	}
 	timeout := c.operationTimeout
 	if timeout <= 0 {
