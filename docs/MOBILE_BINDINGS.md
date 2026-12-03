@@ -44,3 +44,29 @@ M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 
 - [Go Mobile gobind type restrictions](https://github.com/golang/mobile/blob/master/cmd/gobind/doc.go)
 - [Go Wiki: Mobile](https://tip.golang.org/wiki/Mobile)
 - [Go module tool dependencies](https://go.dev/doc/modules/managing-dependencies)
+
+## Android 生成 API 检查（run #14）
+
+已从 Actions artifact `beixiaoguo-core-android-aar` 解包 `classes.jar` 并用 `javap -public` 检查 Java 层公开签名。此次产物的 `BUILD-INFO.txt` 记录 `core_commit=ba3a3cd8bc33889446e8704c07bd4cb43005ad70`、workflow run `47152013279`、Go `1.27.4`、gomobile `v0.0.0-20261202152028-1141fba19917`，目标为 Android ARMv7/ARM64、API 21。AAR ZIP、`BUILD-INFO.txt` 的 SHA-256 在 runner 与下载后都校验通过。
+
+生成的 Java API（省略 gomobile 运行时代理方法）为：
+
+```java
+public abstract class com.xiaobei206.beixiaoguo.mobile.Mobile {
+  public static native Client newClient(String deviceJSON, String profileJSON) throws Exception;
+}
+
+public final class com.xiaobei206.beixiaoguo.mobile.Client {
+  public native void cancel();
+  public native void close();
+  public native String ensureActiveDevice() throws Exception;
+  public native String getSeriesDetail(String seriesID) throws Exception;
+  public native String profileJSON();
+  public native String resetProfile() throws Exception;
+  public native String resolvePlayback(String episodeID, String optionsJSON) throws Exception;
+  public native String searchCatalog(String query, String cursor, int pageSize) throws Exception;
+  public native void setOperationTimeoutMillis(long milliseconds) throws Exception;
+}
+```
+
+在已核对的 AAR 中，没有 `DeriveSelectedContentKey`、`DeriveContentKey` 或 `KeyMaterial` 导出方法。Java 层将 Go `error` 映射为 `Exception`；应用必须处理异常，不要把 profile JSON 写入普通日志。该检查只针对 Android 当前 artifact；同一 SHA 的 iOS Obj-C 头文件仍需在 iOS job 成功后检查。
