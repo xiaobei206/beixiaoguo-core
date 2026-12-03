@@ -372,7 +372,6 @@ func mustRequest(t *testing.T, raw string) *http.Request {
 	return r
 }
 
-
 type closeCountingRequestBody struct {
 	*strings.Reader
 	closeCalls atomic.Int32
