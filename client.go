@@ -460,7 +460,7 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 		return response, nil
 	}
 	body := &boundedResponseBody{ReadCloser: response.Body, cancel: cancel, release: release, ctx: requestCtx, op: "client.do", limit: c.maxResponseBodyBytes}
-	body.stopContextWatch = context.AfterFunc(requestCtx, body.finish)
+	_ = context.AfterFunc(requestCtx, body.finish)
 	response.Body = body
 	return response, nil
 }
@@ -475,14 +475,10 @@ type boundedResponseBody struct {
 	read             int64
 	closeOnce        sync.Once
 	closeErr         error
-	stopContextWatch func() bool
 }
 
 func (b *boundedResponseBody) finish() {
 	b.closeOnce.Do(func() {
-		if b.stopContextWatch != nil {
-			b.stopContextWatch()
-		}
 		b.closeErr = b.ReadCloser.Close()
 		b.cancel()
 		b.release()
