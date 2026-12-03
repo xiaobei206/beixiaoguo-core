@@ -298,11 +298,11 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 		}
 		page = CatalogShortRankPage{
 			Contents: decoded.Contents,
-			Content: selectedContent,
-			Board: selectedBoard,
-			Version: decoded.Version,
-			Items: items,
-			HasMore: decoded.HasMore,
+			Content:  selectedContent,
+			Board:    selectedBoard,
+			Version:  decoded.Version,
+			Items:    items,
+			HasMore:  decoded.HasMore,
 		}
 		if decoded.HasMore {
 			if decoded.NextOffset <= cursor.Offset || len(items) == 0 ||
@@ -312,11 +312,11 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 			}
 			next := shortRankCursor{
 				Version: 1,
-				Offset: decoded.NextOffset,
-				Seen: nextSeen,
+				Offset:  decoded.NextOffset,
+				Seen:    nextSeen,
 				Session: decoded.SessionID,
 				Content: selectedContent,
-				Board: selectedBoard,
+				Board:   selectedBoard,
 			}
 			page.Cursor, err = encodeShortRankCursor(next)
 			if err != nil {
