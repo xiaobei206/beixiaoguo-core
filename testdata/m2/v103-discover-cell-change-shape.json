@@ -1,0 +1,31 @@
+{
+  "code": "0",
+  "data": {
+    "has_more": true,
+    "next_offset": 20,
+    "session_id": "discover-session-002",
+    "cell_view": {
+      "cell_data": [{
+        "video_data": [
+          {
+            "series_id": "7100000000000702",
+            "video_detail": {
+              "series_title": "Preloaded Lantern",
+              "series_intro": "Duplicate row",
+              "episode_cnt": 12
+            }
+          },
+          {
+            "series_id": 7100000000000703,
+            "video_detail": {
+              "series_title": "River Market",
+              "series_intro": "Cell-change synopsis",
+              "series_cover": "https://media.invalid/river.jpg",
+              "episode_cnt": "24"
+            }
+          }
+        ]
+      }]
+    }
+  }
+}

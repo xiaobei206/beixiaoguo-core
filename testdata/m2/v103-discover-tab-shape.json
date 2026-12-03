@@ -1,0 +1,28 @@
+{
+  "code": 0,
+  "message": "SUCCESS",
+  "data": {
+    "tab_item": [{
+      "tab_type": 16,
+      "title": "推荐",
+      "has_more": true,
+      "session_id": "discover-session-001",
+      "client_template": 2,
+      "cell_data": [{
+        "cell_id_str": "7100000000000701",
+        "show_type": 169,
+        "cell_data": [{
+          "video_data": [{
+            "series_id": "7100000000000702",
+            "video_detail": {
+              "series_title": "Preloaded Lantern",
+              "series_intro": "Preloaded synopsis",
+              "series_cover": "https://media.invalid/preloaded.jpg",
+              "episode_cnt": 12
+            }
+          }]
+        }]
+      }]
+    }]
+  }
+}

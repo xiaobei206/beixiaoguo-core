@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "data": {
+    "has_more": false,
+    "next_offset": 0,
+    "session_id": "discover-session-002",
+    "cell_view": {
+      "cell_data": [{
+        "book_data": [{
+          "book_id": "7100000000000704",
+          "book_name": "Classic Book",
+          "abstract": "Book synopsis",
+          "thumb_url": "https://media.invalid/book.jpg",
+          "serial_count": "31"
+        }]
+      }]
+    }
+  }
+}
