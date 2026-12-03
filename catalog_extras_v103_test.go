@@ -1,3 +1,16 @@
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+)
+
 func TestV103BuildSearchAuxiliaryRequestsPreserveContract(t *testing.T) {
 	profile := v103TestProfile(t)
 	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
