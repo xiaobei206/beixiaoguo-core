@@ -26,7 +26,9 @@ func TestSignRequestV3UsesFullArgusLadonAndCurrentBranch(t *testing.T) {
 	}
 	base := "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
 	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(query, "ts=1800000000") {
 		t.Fatalf("ts must stay fixed across ticket probing: %s", query)
 	}
@@ -38,19 +40,27 @@ func TestSignRequestV3UsesFullArgusLadonAndCurrentBranch(t *testing.T) {
 	if got := branchOf(qHash[:], make([]byte, 16), le32(uint32(now/1000))); got != 0 {
 		t.Fatalf("selected query branch = %d, want branch 0", got)
 	}
-	if headers["x-medusa"] == "" || headers["x-helios"] == "" { t.Fatal("Medusa or Helios missing") }
+	if headers["x-medusa"] == "" || headers["x-helios"] == "" {
+		t.Fatal("Medusa or Helios missing")
+	}
 	argus, err := base64.StdEncoding.DecodeString(headers["x-argus"])
-	if err != nil { t.Fatalf("x-argus is not base64: %v", err) }
+	if err != nil {
+		t.Fatalf("x-argus is not base64: %v", err)
+	}
 	if len(argus) < 34 || argus[0] != 0xf2 || argus[1] != 0x81 || (len(argus)-2)%16 != 0 {
 		t.Fatalf("x-argus is not a complete envelope: len=%d prefix=%x", len(argus), argus[:min(len(argus), 4)])
 	}
 	ladon, err := base64.StdEncoding.DecodeString(headers["x-ladon"])
-	if err != nil || len(ladon) < 36 { t.Fatalf("x-ladon is not a full envelope: len=%d err=%v", len(ladon), err) }
+	if err != nil || len(ladon) < 36 {
+		t.Fatalf("x-ladon is not a full envelope: len=%d err=%v", len(ladon), err)
+	}
 	gorgon, err := hex.DecodeString(headers["x-gorgon"])
 	if err != nil || len(gorgon) < 6 || gorgon[4] != 0 || gorgon[5] != 0 {
 		t.Fatalf("sign_v3 Gorgon risk flags not cleared: %x err=%v", gorgon, err)
 	}
-	if _, ok := headers["x-ss-stub"]; ok { t.Fatal("bodyless GET must not include x-ss-stub") }
+	if _, ok := headers["x-ss-stub"]; ok {
+		t.Fatal("bodyless GET must not include x-ss-stub")
+	}
 }
 
 func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
@@ -60,23 +70,35 @@ func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
 	bodyA := []byte(`{"series_id":"111","page":1}`)
 	bodyB := []byte(`{"series_id":"222","page":1}`)
 	qA, hA, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	qAgain, hAgain, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, hB, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyB, testV3Entropy())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if qA != qAgain || hA["x-argus"] != hAgain["x-argus"] || hA["x-ladon"] != hAgain["x-ladon"] {
 		t.Fatal("fixed entropy and identical inputs must produce deterministic signatures")
 	}
-	if hA["x-argus"] == hB["x-argus"] { t.Fatal("changing the body must change x-argus") }
+	if hA["x-argus"] == hB["x-argus"] {
+		t.Fatal("changing the body must change x-argus")
+	}
 	bodyHash := md5.Sum(bodyA)
 	if got, want := hA["x-ss-stub"], strings.ToUpper(hex.EncodeToString(bodyHash[:])); got != want {
 		t.Fatalf("x-ss-stub = %q, want %q", got, want)
 	}
-	if hA["Content-Type"] == "" || hA["x-medusa"] == "" { t.Fatal("POST headers missing") }
+	if hA["Content-Type"] == "" || hA["x-medusa"] == "" {
+		t.Fatal("POST headers missing")
+	}
 	otherOrigin := strings.Replace(base, "sinfonlineb", "sinfonlinea", 1)
 	_, hOther, err := SignRequestV3(otherOrigin, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if hA["x-medusa"] == hOther["x-medusa"] {
 		t.Fatal("changing the absolute origin must change x-medusa")
 	}
