@@ -240,24 +240,43 @@ func TestV103PlaybackV5RequestCanPassThroughCoreSigner(t *testing.T) {
 func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing.T) {
 	protocol := NewV103PlaybackProtocol()
 	const fallbackURL = "https://play.fqnovel.com/fallback?signature=fixture"
+	marshalJSON := func(value any) json.RawMessage {
+		t.Helper()
+		raw, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
 
 	tests := []struct {
-		name string
-		body string
+		name     string
+		response any
 	}{
 		{
 			name: "entry fallback survives empty video list",
-			body: `{"code":0,"data":{"fallback_api":"https://play.fqnovel.com/fallback?signature=fixture","video_model":"{\\"video_id\\":\\"video-1\\",\\"video_list\\":[]} "}}`,
+			response: map[string]any{"code": 0, "data": map[string]any{
+				"fallback_api": fallbackURL,
+				"video_model": string(marshalJSON(map[string]any{"video_id": "video-1", "video_list": []any{}})),
+			}},
 		},
 		{
 			name: "model fallback survives invalid expiry",
-			body: `{"code":0,"data":{"video_model":"{\\"video_id\\":\\"video-2\\",\\"url_expire\\":\\"not-a-timestamp\\",\\"fallback_api\\":\\"https://play.fqnovel.com/fallback?signature=fixture\\",\\"video_list\\":[{\\"main_url\\":\\"https://media.invalid/video.mp4\\",\\"video_meta\\":{\\"definition\\":\\"720p\\"}}]}"}}`,
+			response: map[string]any{"code": 0, "data": map[string]any{
+				"video_model": string(marshalJSON(map[string]any{
+					"video_id": "video-2", "url_expire": "not-a-timestamp", "fallback_api": fallbackURL,
+					"video_list": []any{map[string]any{
+						"main_url": "https://media.invalid/video.mp4",
+						"video_meta": map[string]any{"definition": "720p"},
+					}},
+				})),
+			}},
 		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			candidate, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK, []byte(test.body), "episode")
+			candidate, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK, marshalJSON(test.response), "episode")
 			if err == nil {
 				t.Fatal("invalid primary model unexpectedly parsed")
 			}
