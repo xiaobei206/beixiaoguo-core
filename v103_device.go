@@ -52,6 +52,29 @@ func (p V103DeviceProtocol) BuildRegistrationRequest(profile DeviceProfile, now 
 	if err != nil {
 		return nil, err
 	}
+	return p.buildV103DeviceRegisterRequest(profile, body)
+}
+
+// BuildHeartbeatRequest reuses device_register with the existing server-issued
+// identity pair. It never sends placeholder IDs or generates replacement IDs.
+func (p V103DeviceProtocol) BuildHeartbeatRequest(profile DeviceProfile, now time.Time) (*http.Request, error) {
+	if err := validateDeviceProfile(profile); err != nil {
+		return nil, fmt.Errorf("invalid device profile for heartbeat: %w", err)
+	}
+	if !validV103SeriesID(profile.DeviceID) || !validV103SeriesID(profile.InstallID) {
+		return nil, errors.New("heartbeat requires the existing registered identity pair")
+	}
+	if now.IsZero() {
+		return nil, errors.New("heartbeat timestamp is required")
+	}
+	body, err := buildV103DeviceRegisterBody(profile, profile.DeviceID, profile.InstallID, now)
+	if err != nil {
+		return nil, err
+	}
+	return p.buildV103DeviceRegisterRequest(profile, body)
+}
+
+func (p V103DeviceProtocol) buildV103DeviceRegisterRequest(profile DeviceProfile, body []byte) (*http.Request, error) {
 	origin, err := v103RegistrationOrigin(p.RegisterOrigin)
 	if err != nil {
 		return nil, err
@@ -62,7 +85,6 @@ func (p V103DeviceProtocol) BuildRegistrationRequest(profile DeviceProfile, now 
 	origin.Path = v103RegisterPath
 	origin.RawPath = ""
 	origin.RawQuery = query.Encode()
-
 	request, err := http.NewRequest(http.MethodPost, origin.String(), bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -246,6 +268,10 @@ type v103RegistrationEnvelope struct {
 }
 
 func buildV103RegistrationBody(profile DeviceProfile, generatedAt time.Time) ([]byte, error) {
+	return buildV103DeviceRegisterBody(profile, "0", "0", generatedAt)
+}
+
+func buildV103DeviceRegisterBody(profile DeviceProfile, deviceID, installID string, generatedAt time.Time) ([]byte, error) {
 	d := profile.Device
 	issuedAt := generatedAt.Add(-200 * time.Millisecond)
 	header := v103RegisterHeader{
@@ -291,8 +317,8 @@ func buildV103RegistrationBody(profile DeviceProfile, generatedAt time.Time) ([]
 		GuestMode:      0,
 		IsSystemApp:    0,
 		SDKFlavor:      "china",
-		DeviceID:       "0",
-		InstallID:      "0",
+		DeviceID:       deviceID,
+		InstallID:      installID,
 	}
 	plain, err := json.Marshal(v103RegistrationEnvelope{
 		MagicTag:  "ss_app_log",

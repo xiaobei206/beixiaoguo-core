@@ -231,16 +231,29 @@ func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 	}
 }
 
-func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
+func TestV103ActivateDeviceRunsRegisterThenHeartbeatAndActivation(t *testing.T) {
 	var requests []string
+	var registerBodies [][]byte
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests = append(requests, r.Method+" "+r.URL.Path)
 		switch r.URL.Path {
 		case v103RegisterPath:
 			if r.Method != http.MethodPost || r.URL.Query().Get("tt_data") != "a" {
-				t.Errorf("unexpected registration request: %s %s", r.Method, r.URL.String())
+				t.Errorf("unexpected registration/heartbeat request: %s %s", r.Method, r.URL.String())
 			}
-			_, _ = w.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\"}"))
+			body, readErr := io.ReadAll(r.Body)
+			if readErr != nil {
+				t.Errorf("read registration body: %v", readErr)
+			}
+			registerBodies = append(registerBodies, body)
+			if len(registerBodies) == 1 {
+				_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+				return
+			}
+			w.Header().Add("Set-Cookie", "ttreq=heartbeat-ticket; Path=/; HttpOnly")
+			w.Header().Add("Set-Cookie", "store-region=cn; Path=/")
+			w.Header().Add("Set-Cookie", "store-region-src=cn; Path=/")
+			_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"heartbeat-egdi"}`))
 		case v103ActivationPath:
 			query := r.URL.Query()
 			if r.Method != http.MethodGet || query.Get("device_id") != "7100000000000011" ||
@@ -260,7 +273,7 @@ func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
 		DeviceProtocol: V103DeviceProtocol{
 			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
 		},
-		RequestBudget: 2,
+		RequestBudget: 3,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -273,7 +286,28 @@ func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
 	if profile.DeviceID != "7100000000000011" || profile.InstallID != "7200000000000022" {
 		t.Fatalf("activation returned unexpected profile: %#v", profile)
 	}
-	if got := strings.Join(requests, ","); got != "POST "+v103RegisterPath+",GET "+v103ActivationPath {
+	if profile.KlinkEGDI != "heartbeat-egdi" || profile.TTReq != "heartbeat-ticket" ||
+		profile.StoreRegion != "cn" || profile.StoreRegionSrc != "cn" ||
+		profile.LastDeviceHeartbeatAt == 0 || profile.LastDeviceHeartbeatAttemptAt == 0 {
+		t.Fatalf("heartbeat response state was not persisted: %#v", profile)
+	}
+	if len(registerBodies) != 2 {
+		t.Fatalf("registration/heartbeat bodies = %d, want 2", len(registerBodies))
+	}
+	heartbeatPlain := decryptV103RegistrationEnvelope(t, registerBodies[1])
+	var heartbeatPayload struct {
+		Header struct {
+			DeviceID  string `json:"device_id"`
+			InstallID string `json:"install_id"`
+		} `json:"header"`
+	}
+	if err := json.Unmarshal(heartbeatPlain, &heartbeatPayload); err != nil {
+		t.Fatal(err)
+	}
+	if heartbeatPayload.Header.DeviceID != profile.DeviceID || heartbeatPayload.Header.InstallID != profile.InstallID {
+		t.Fatalf("heartbeat request did not carry the existing identity pair: %#v", heartbeatPayload.Header)
+	}
+	if got := strings.Join(requests, ","); got != "POST "+v103RegisterPath+",POST "+v103RegisterPath+",GET "+v103ActivationPath {
 		t.Fatalf("request sequence = %s", got)
 	}
 }

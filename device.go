@@ -87,8 +87,10 @@ type DeviceProfile struct {
 	KlinkEGDI      string    `json:"klink_egdi,omitempty"`
 	TTReq          string    `json:"ttreq,omitempty"`
 	StoreRegion    string    `json:"store_region,omitempty"`
-	StoreRegionSrc string    `json:"store_region_src,omitempty"`
-	CreatedAt      time.Time `json:"created_at"`
+	StoreRegionSrc               string    `json:"store_region_src,omitempty"`
+	LastDeviceHeartbeatAt        int64     `json:"last_device_heartbeat_at,omitempty"`
+	LastDeviceHeartbeatAttemptAt int64     `json:"last_device_heartbeat_attempt_at,omitempty"`
+	CreatedAt                    time.Time `json:"created_at"`
 	RegisteredAt   time.Time `json:"registered_at,omitempty"`
 }
 
@@ -98,6 +100,12 @@ type RegistrationResult struct {
 	DeviceID  string
 	InstallID string
 	KlinkEGDI string
+}
+
+// DeviceHeartbeatProtocol is an optional extension for protocols that refresh
+// anonymous guest state using an existing registered identity pair.
+type DeviceHeartbeatProtocol interface {
+	BuildHeartbeatRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
 }
 
 // DeviceProtocol adapts the device registration and activation wire format.
@@ -179,6 +187,9 @@ func validateDeviceProfile(profile DeviceProfile) error {
 	}
 	if (profile.DeviceID == "") != (profile.InstallID == "") {
 		return fmt.Errorf("device_id and install_id must be present together")
+	}
+	if profile.LastDeviceHeartbeatAt < 0 || profile.LastDeviceHeartbeatAttemptAt < 0 {
+		return fmt.Errorf("heartbeat timestamps cannot be negative")
 	}
 	for name, value := range map[string]string{"device_id": profile.DeviceID, "install_id": profile.InstallID} {
 		if value != "" && (strings.TrimSpace(value) != value || value == "0" || len(value) > 128 || hasControlChars(value) || strings.Contains(value, ";")) {
@@ -310,6 +321,7 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	if err != nil {
 		return DeviceProfile{}, err
 	}
+	profile = c.ensureDeviceHeartbeat(ctx, profile)
 	if c.activatedDeviceID == profile.DeviceID {
 		return profile, nil
 	}
@@ -336,6 +348,65 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	}
 	c.activatedDeviceID = profile.DeviceID
 	return profile, nil
+}
+
+// ensureDeviceHeartbeat best-effort refreshes anonymous guest state.
+ // A response with a different identity pair is rejected without mutating the
+ // existing identity, EGDI or Cookie state.
+func (c *Client) ensureDeviceHeartbeat(ctx context.Context, profile DeviceProfile) DeviceProfile {
+	heartbeatProtocol, ok := c.deviceProtocol.(DeviceHeartbeatProtocol)
+	if !ok || ctx == nil || ctx.Err() != nil {
+		return profile
+	}
+	now := c.clock()
+	nowMillis := now.UnixMilli()
+	const heartbeatInterval = int64((6 * time.Hour) / time.Millisecond)
+	const retryInterval = int64((30 * time.Minute) / time.Millisecond)
+	due := profile.KlinkEGDI == "" || profile.LastDeviceHeartbeatAt <= 0 ||
+		nowMillis-profile.LastDeviceHeartbeatAt >= heartbeatInterval
+	if !due {
+		return profile
+	}
+	if profile.LastDeviceHeartbeatAttemptAt > 0 &&
+		(nowMillis < profile.LastDeviceHeartbeatAttemptAt ||
+			nowMillis-profile.LastDeviceHeartbeatAttemptAt < retryInterval) {
+		return profile
+	}
+
+	profile.LastDeviceHeartbeatAttemptAt = nowMillis
+	// Persist the attempt before network I/O so a failed request is not retried
+	// on every operation or immediately after process restart.
+	if err := c.saveDeviceProfile(ctx, profile); err != nil {
+		return profile
+	}
+	request, err := heartbeatProtocol.BuildHeartbeatRequest(profile, now)
+	guardRequestBodyClose(request)
+	defer closeRequestBody(request)
+	if err != nil || validateBuiltRequest(request, http.MethodPost) != nil {
+		return profile
+	}
+
+	heartbeatCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	response, err := c.doWithPolicy(heartbeatCtx, request, requestPolicy{noRedirect: true})
+	if err != nil {
+		return profile
+	}
+	body, err := readAndCloseResponse(response)
+	if err != nil || response.StatusCode < 200 || response.StatusCode >= 300 {
+		return profile
+	}
+	refreshed, err := c.deviceProtocol.ParseRegistrationResponse(response.StatusCode, body)
+	if err != nil || refreshed.DeviceID != profile.DeviceID || refreshed.InstallID != profile.InstallID {
+		return profile
+	}
+	if refreshed.KlinkEGDI != "" {
+		profile.KlinkEGDI = refreshed.KlinkEGDI
+	}
+	captureAnonymousGuestCookies(&profile, response.Cookies())
+	profile.LastDeviceHeartbeatAt = nowMillis
+	_ = c.saveDeviceProfile(ctx, profile)
+	return profile
 }
 
 // captureAnonymousGuestCookies stores only the three anonymous cookie fields
