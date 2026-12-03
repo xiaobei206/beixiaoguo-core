@@ -132,7 +132,7 @@ The development PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) ad
 
 The two fixtures used by Core are synthetic test-only structures and do not contain captured user/device traffic. They must not be cited as live protocol evidence. A deterministic fixture signer and fixture registration/activation protocol test Core's request orchestration only.
 
-For code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed go mod verify, gofmt, vet, tests, race tests and builds on Go 1.26.11 and 1.27.4. The real request chain remains incomplete because Core still lacks the built-in v1.0.3 signing algorithms, encrypted device registration and verified guest-state lifecycle; live Protocol-Verified and Device-Verified remain Open/Not verified.
+For code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed go mod verify, gofmt, vet, tests, race tests and builds on Go 1.26.11 and 1.27.4. The real request chain remains incomplete because at that historical point Core still lacked the built-in v1.0.3 signing algorithms, encrypted device registration and verified guest-state lifecycle; live Protocol-Verified and Device-Verified remain Open/Not verified.
 
 
 ## 10. Implemented v1.0.3 signer and anonymous device chain (2026-12-03)
@@ -170,3 +170,17 @@ This is source-informed and locally tested; the service has not yet been contact
 `PR #7` was closed without merge, but its search/detail/catalog and signer/device implementation was subsequently migrated into `main` by commit `bc83bf1ca8bfaba0ae95e1759c7d91c9292347ef` and later commits. Do not treat the old PR state as the current implementation status.
 
 Implemented in main: `SearchCatalog`, `GetSeriesDetail` (including episode list parsing), `V103CatalogProtocol`, `V103Signer`, `V103DeviceProtocol`, guest-state allowlist, and heartbeat. Unit tests and local fake-server/transport replay cover request construction and orchestration. Not verified: live registration/heartbeat/activation acceptance, real search/detail schema and signing acceptance, current service business-code behaviour, handset/TV operation, and low-end-device performance.
+
+
+## 13. Generic sign_v3 headers and branch selection (2026-12-04)
+
+The generic v1.0.3 catalog GET and series-detail POST path now uses `internal/v103sign.SignRequestV3` through `V103Signer`:
+
+- Keeps `ts = floor(now_ms/1000)` fixed while probing `_rticket = now_ms + offset` for offsets 0..127; accepts only branch 0.
+- Emits complete locally generated `x-argus` and `x-ladon` envelopes with odd nonces, rather than historical short timestamp placeholders.
+- Emits zero Gorgon flags and shares the Gorgon random field with Helios.
+- Medusa takes the absolute request URL as input but, according to the referenced sign_v3 source, hashes query and body data only. The actual request authority/path remain unchanged in the signed URL and are checked by Core integration tests; they are not inputs to the Medusa digest.
+- Propagates signer errors to Core instead of allowing a failed branch search to masquerade as an empty signature.
+- Does not alter the independent playback V5 signer/query profile.
+
+This change is implemented and its Go CI matrix passes at exact SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`. It remains source-informed. Live server acceptance and physical-device behaviour have not been verified. Older sections above describe historical SHA-specific checkpoints and must not be read as the current signing implementation.
