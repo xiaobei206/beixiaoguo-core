@@ -13,6 +13,9 @@ fail() { failures+=("$1"); }
 if [[ ! "$RELEASE_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   fail "RELEASE_VERSION must be a semantic version such as v1.0.0"
 fi
+if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+  fail "RELEASE_SHA must be a full 40-character lowercase commit SHA"
+fi
 
 head_sha="$(git rev-parse HEAD)"
 if [[ "$RELEASE_SHA" != "$head_sha" ]]; then
@@ -23,7 +26,11 @@ if [[ -n "$(git status --porcelain)" ]]; then
   fail "working tree is not clean"
 fi
 
-tag="refs/tags/$RELEASE_VERSION"
+tag_version="$RELEASE_VERSION"
+if [[ "$tag_version" != v* ]]; then
+  tag_version="v$tag_version"
+fi
+tag="refs/tags/$tag_version"
 if git show-ref --verify --quiet "$tag"; then
   fail "tag $RELEASE_VERSION already exists; preflight will not overwrite it"
 fi
@@ -67,12 +74,7 @@ fi
 printf 'Release preflight for %s at %s\n' "$RELEASE_VERSION" "$head_sha"
 go mod verify
 
-mapfile -t go_files < <(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')
-if (("${#go_files[@]}" > 0)); then
-  unformatted="$(gofmt -l "${go_files[@]}")"
-else
-  unformatted=""
-fi
+unformatted="$(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*' -exec gofmt -l {} +)"
 if [[ -n "$unformatted" ]]; then
   printf 'Go files need gofmt:\n%s\n' "$unformatted" >&2
   exit 1
