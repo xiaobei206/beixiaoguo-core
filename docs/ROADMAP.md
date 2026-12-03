@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第三轮修复集独立定向复审为 PASS WITH CARRY-FORWARD（PR #4 仍开放），但完整 M2 门禁未通过；M3 第一版 fixture-backed 播放编排/模型切片已实现；Go 1.26.x/1.27.x CI run #54 在 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 全项成功，独立审核待进行；真实上游 adapter、DRM 解包、实机播放均未验证。**  
+**当前状态：M1.1 独立审核通过；M2 第三轮修复集独立定向复审为 PASS WITH CARRY-FORWARD（PR #4 仍开放），但完整 M2 门禁未通过；M3 第一版 fixture-backed 播放编排/模型切片已实现；Go 1.26.x/1.27.x CI run #54 在 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 全项成功，独立审核待进行；最新 M3 独立审核报告为 CHANGES REQUIRED；P1/P2 代码修复已提交并通过 Actions #56 双版本 CI，等待新 SHA 的独立 targeted re-review。真实上游 adapter、DRM 解包、实机播放均未验证。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,7 +10,7 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；PR #4 仍开放；真实注册/目录协议、实机与完整验收门禁仍未完成 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | 第一版 fixture-backed route/model/DRM-safety slice 已编码；Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 双版本全项通过，独立审核待完成；真实协议、解包与设备门禁未完成 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | 第一版 fixture-backed route/model/DRM-safety slice 已编码；独立审核报告 findings 的 P1/P2 已修复；Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 在 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 双版本全项通过，等待独立 targeted re-review；真实协议、解包与设备门禁未完成 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
@@ -234,3 +234,13 @@
 ## 变更规则
 
 若实际证据要求改变阶段顺序或架构，应在 `docs/DECISIONS.md` 记录原因、替代方案、兼容影响和回滚方式，再更新本路线。不能只在聊天里临时改变长期计划。
+
+
+## M3 独立审核整改记录（2026-12-03）
+
+- 独立审核报告：[M3 第一版独立技术审核报告](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m3-independent-review-2026-12-03/docs/reviews/2026-12-03-m3-review.md)；报告目标 SHA 为 `e3c624cdf3262473446c782707bc964786dfa4e2`，结论 **CHANGES REQUIRED**。原始审核报告未被修改。
+- **P1-01（已由代码修复，待独立定向复审关闭）：** 在公共 `doWithPolicy` 的 signed policy 边界拒绝 `Request.Host != "" && Request.Host != Request.URL.Host`，返回稳定 `CodeSignatureInvalid`，且在扣请求预算和进入 Transport 前拒绝。覆盖 Legacy 与 fallback 两条预签名请求回归测试，验证请求未达到 Transport、错误不可降级。
+- **P2-01（已由代码修复，待独立定向复审关闭）：** 播放预检继续记录通用的 `PlaybackFailureDevicePrecondition` 诊断，但公开错误包装会保留原始稳定 Core ErrorCode，不再把注册、ProfileStore、档案错误统一改成 `CodeDeviceActivation`。测试覆盖注册构造失败、Store Load/Save 失败、Store 缺失、档案无效、激活构造失败；另验证缺失档案按既有流程进入注册而非错误地向调用方返回 ProfileNotFound。
+- 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
+- GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
+- 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。

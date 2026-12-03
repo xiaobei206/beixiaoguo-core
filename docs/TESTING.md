@@ -158,3 +158,11 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - synthetic `testdata/m3/playback-candidate-clear.json` 只覆盖归一化 DTO，不是服务端原始响应。
 
 本次新增 27 项 `TestPlayback*` 测试由 fixture protocol + fake RoundTripper 执行。GitHub Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 在精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 上，Go 1.26.x 与 Go 1.27.x 均通过 go mod verify、gofmt、vet、普通测试、race、build。早期 run #46–#53 的失败未计为通过，最终修正后由 #54 完整验证。该测试集不覆盖真实 V5/Legacy parser、Spade Derive、真实设备播放和解密，均为 Not Verified。
+
+
+## 11. M3 独立审核 P1/P2 回归（2026-12-03）
+
+- P1-01：预签名请求在共享 signed-policy 边界拒绝非空且与 URL authority 不同的 `Request.Host`，错误码为 `CodeSignatureInvalid`。分别覆盖 Legacy route 和 `fallback_api`，断言请求未到达 RoundTripper/Transport，且签名类终止错误不会使状态机继续降级。
+- P2-01：播放预检错误包装保留原始 Core ErrorCode。测试分别验证注册请求构造失败、ProfileStore Load/Save 失败、ProfileStore 未配置、档案解码无效、激活请求构造失败；另验证 ProfileNotFound 代表未注册档案并按生命周期进行注册，不会被误当成已失败的 ProfileNotFound。
+- 该代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322)：Go 1.26.x / Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 均成功。
+- 独立审核原报告结论仍为 CHANGES REQUIRED；修复后的新 SHA 尚待独立 Reviewer targeted re-review。代码测试通过不是审核结论，也不替代真实服务/设备验收。

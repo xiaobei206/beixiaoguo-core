@@ -7,7 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 当前 main HEAD：`2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb`（M3 第一版 fixture-backed slice + CI/测试修正）。
+- 当前 main HEAD：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`（M3 审核 P1/P2 修复及格式同步；对应 Actions run #56 双版本全项通过）。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
@@ -226,4 +226,13 @@ M2 实现按小步直接提交到 main。主要源码提交：
 4. 在至少一台 Android 实机验证实际媒体持续解码/解密；不能以 URL、HTTP 200 或封面作为通过。
 5. iOS 共享模型 fixture 验证与 M3 全部验收门禁未满足前，不得标记 M3 完成。
 
-最后更新日期：2026-12-03（main `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb`；Actions run #54 双版本全项通过；完整 M2 与 M3 真实协议/DRM 解包/实机门禁未完成）。
+最后更新日期：2026-12-03（main `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`；M3 审核 P1/P2 已作代码修复；Actions run #56 双版本全项通过；待独立 targeted re-review，完整 M2 与 M3 真实协议/DRM 解包/实机门禁未完成）。
+
+## M3 独立审核整改记录（2026-12-03）
+
+- 独立审核报告：[M3 第一版独立技术审核报告](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m3-independent-review-2026-12-03/docs/reviews/2026-12-03-m3-review.md)；报告目标 SHA 为 `e3c624cdf3262473446c782707bc964786dfa4e2`，结论 **CHANGES REQUIRED**。原始审核报告未被修改。
+- **P1-01（已由代码修复，待独立定向复审关闭）：** 在公共 `doWithPolicy` 的 signed policy 边界拒绝 `Request.Host != "" && Request.Host != Request.URL.Host`，返回稳定 `CodeSignatureInvalid`，且在扣请求预算和进入 Transport 前拒绝。覆盖 Legacy 与 fallback 两条预签名请求回归测试，验证请求未达到 Transport、错误不可降级。
+- **P2-01（已由代码修复，待独立定向复审关闭）：** 播放预检继续记录通用的 `PlaybackFailureDevicePrecondition` 诊断，但公开错误包装会保留原始稳定 Core ErrorCode，不再把注册、ProfileStore、档案错误统一改成 `CodeDeviceActivation`。测试覆盖注册构造失败、Store Load/Save 失败、Store 缺失、档案无效、激活构造失败；另验证缺失档案按既有流程进入注册而非错误地向调用方返回 ProfileNotFound。
+- 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
+- GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
+- 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。
