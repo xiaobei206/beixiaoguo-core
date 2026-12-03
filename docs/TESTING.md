@@ -241,3 +241,25 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 对照源为固定 `openhongguo v1.0.3` 的 `internal/protocol/parse.go`；它会将 bytevc2/bvc2/vvc/h266 过滤，ByteVC1 和 HEVC 保留。
 - 实现提交 `659417ff81ec2e608901ede30e5c2ae152e36426` / Actions [Run #100](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132450378)；端到端测试提交 `099099882190ac7d4934ab80a664822d4bede87e` / Actions [Run #101](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132740388)。两者 Go 1.26.11 / 1.27.4 双矩阵 verify、gofmt、vet、test、race、build 全部通过。
 - 测试用本地 synthetic responses/fake Transport，不是线上抓包，不证明真实设备硬解或持续播放；这些事项仍需最终人工验收。
+
+## 14. Mobile façade 与 M4 绑定产物验证
+
+### Go 单测与 API 边界
+
+- `TestNewClientRequiresValidDeviceWhenProfileIsAbsent`、`TestNewClientRestoresDeviceFromSavedProfile` 和 `TestNewClientRejectsInvalidRestoredProfileContents` 验证新档案、恢复路径及整个 `DeviceProfile` 的语义校验；不要只以 `json.Valid` 证明档案有效。
+- `TestDecodePlaybackOptionsIsStrictAndBounded` 验证 options JSON 的字段白名单、输入大小与 codec 限制。
+- `TestMobileFacadeExportedSignaturesUseOnlySupportedTypes` 检查导出的移动 façade 签名仅使用 gomobile 可表达的基本类型。
+- `TestMobileFacadeDoesNotExportProtectedContentKeys` 防止移动 API 意外添加派生内容密钥/KeyMaterial 导出方法。播放结果只提供常规元数据、受保护状态与诊断。
+- `TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity`、`TestCancelStopsAnInFlightMobileOperation` 覆盖取消、等待、显式重置和操作后的档案生命周期。
+
+### 干净 checkout 的绑定构建
+
+- 绑定目标固定为 `./bindings/mobile`，不把根包绑定为 Java/Objective-C API。
+- `make install-gomobile` 先执行固定版本 `go get -tool`，再进行 `go mod download`、`go mod verify`、`go list golang.org/x/mobile/bind`，确认模块图与校验记录存在后才安装两个工具。该目标也必须能由本地开发者独立执行，不能依赖 workflow 上某个隐式前置步骤。
+- Mobile bindings CI 需分别成功执行 Android AAR（ARMv7 + ARM64）和 iOS device/simulator XCFramework；同时检查 AAR ZIP 与 XCFramework `Info.plist`。
+- 新 workflow 会在构建后生成 `BUILD-INFO.txt` 和 `SHA256SUMS`，内容记录源码 commit、workflow run、Go/gomobile 版本及目标平台。上传前在 runner 上校验 manifest；下载后应再次用 `sha256sum -c SHA256SUMS`（Linux artifact）或 `shasum -a 256 -c SHA256SUMS`（macOS artifact）复验。
+- AAR 与 XCFramework 必须对应相同的 `core_commit`。不要将不同 SHA 的平台产物打包成同一个 SDK release；不要将旧 run 的 artifact 当作当前 main 构建结果。
+
+### 仍然独立的验收
+
+CI 产物结构和 hash 验证不替代 Java/Objective-C 实际 API inspection、真实 App 集成、Android/iOS 设备生命周期、长时间播放、旧设备资源测量或线上服务兼容检查。上述内容按 M4/M5 与最终人工验收记录分开维护。
