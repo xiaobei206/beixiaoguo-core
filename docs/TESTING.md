@@ -1,0 +1,91 @@
+# 测试与验证策略
+
+## 1. 测试金字塔
+
+### 单元测试
+- 纯数据模型、错误分类、播放结果验证、缓存和预算逻辑。
+- 不访问真实网络，不依赖设备 ID 或外部服务。
+- 关键分支应可由表驱动测试穷尽。
+
+### 协议 fixture 测试
+- 使用 `testdata/protocol/` 中的脱敏 JSON 样本。
+- 使用 fake Transport 捕获方法、URL、Query、Header、Body 与调用顺序。
+- fixture 记录样本来源、采集日期、协议路径和脱敏状态。
+- 同一个响应应有正常、缺字段、字段类型变化、空结果和异常数据场景。
+
+### 契约测试
+- 验证请求构造、签名输入、签名家族、关键 Header 和 body。
+- 比较 Android/iOS 绑定暴露的类型与错误语义。
+- 不把密钥、Cookie、token 或完整设备 ID 写入测试断言输出。
+
+### 集成测试
+- 本地 fixture server 覆盖完整 Client 调用流程。
+- 测试取消、超时、重复调用、并发安全、设备恢复、请求预算和日志脱敏。
+- CI 不依赖线上接口可用。
+
+### 真实设备测试
+- 在维护者可用的低端 Android、主力 Android 上验证。
+- iOS 在绑定阶段加入真实设备检查。
+- 记录设备型号、系统版本、Core commit、应用版本、动作步骤、结果与资源数据。
+- 模拟器通过不代替实机通过；旗舰设备通过不代替低端设备通过。
+
+## 2. 播放专项覆盖矩阵
+
+| 场景 | 预期 |
+|---|---|
+| single 成功 | 不发起后续路线 |
+| single 空/无效模型 | 按策略进入 multi |
+| multi 成功 | 不发起 video_tab/legacy |
+| video_tab 成功 | 不发起 legacy |
+| 前路线明确 404/405 | 按路线能力策略降级 |
+| 401/403/签名失败 | 按终止类策略处理，不做无意义 codec 扇出 |
+| 429 | 有界退避或返回；不触发请求风暴 |
+| 5xx/Transport 错误 | 有界 retry，遵守总 deadline |
+| 设备拒绝 | 只按明确策略刷新设备并有限重试 |
+| context cancel | 立即停止后续请求 |
+| fallback_api 多变体 | 成功即停；终止错误不继续 |
+| 主/备用流 DRM 冲突 | 不产生密钥不一致的合并模型 |
+| 混合加密与明文流 | Protected 语义明确且密钥关系安全 |
+| 编码差异 | 设备能力选择可解释、可测试 |
+
+## 3. DRM 专项测试
+
+至少包含：
+- primary / alternate 相同 KeyMaterial；
+- primary / alternate 不同 KeyMaterial；
+- 一侧加密、一侧明文；
+- 同清晰度但不同 URL/codec/encryption；
+- stream 被替换、追加和去重；
+- KeyMaterial 缺失、格式异常或无法解包；
+- 未选中的 protected stream 不影响当前选中 stream 的语义，且不能误报为全模型安全；
+- 日志、错误和序列化结果不泄露 KeyMaterial。
+
+若模型无法安全表示多个 key context，应拒绝合并或返回独立候选结果，不允许静默覆盖密钥。
+
+## 4. 测试命令基线
+
+M1 落地后至少提供清晰的 Makefile 入口，例如：
+- `make test`
+- `make test-go`
+- `make test-race`
+- `make lint`
+- `make build-android`
+- `make build-ios`
+
+具体命令必须在实际工程存在后验证。文档中列出命令不代表它们现在可执行。
+
+## 5. CI 要求
+
+- Pull Request/主分支对 Go 测试、vet、格式与生成代码执行检查。
+- Android AAR 与 Kotlin 测试纳入 CI。
+- iOS XCFramework/Swift 测试使用合适的 macOS runner。
+- CI fixture server 仅监听本地，不调用真实第三方 API。
+- 对构建产物上传 artifact，记录校验和及来源 commit。
+- 只有实际 GitHub Actions run 为成功才标记 CI passed。
+
+## 6. 测试数据安全
+
+- fixture 中删除或替换设备标识、账号信息、Cookie、token、签名、密钥及个人数据。
+- 对 URL 查询参数做白名单保留，非必要字段全部脱敏。
+- 不把完整原始抓包直接提交到公开仓库。
+- 若某个协议样本无法安全公开，保留可复现的结构化脱敏样本和本地测试说明。
