@@ -527,47 +527,54 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
+	// The reference SDK extracts fallback_api independently of whether the
+	// primary media model is usable. Preserve it in the partial candidate so
+	// ResolvePlayback can still attempt the protocol-provided fallback on parse
+	// or validation failures.
+	candidate := PlaybackCandidate{
+		EpisodeID:   episodeID,
+		FallbackAPI: v103PlaybackFallbackValue(entry["fallback_api"]),
+	}
 	modelRaw, err := v103PlaybackObject(entry["video_model"])
 	if err != nil {
-		return PlaybackCandidate{}, err
+		return candidate, err
 	}
 	var video v103PlaybackVideoModel
 	if err := json.Unmarshal(modelRaw, &video); err != nil {
-		return PlaybackCandidate{}, fmt.Errorf("decode playback video model: %w", err)
+		return candidate, fmt.Errorf("decode playback video model: %w", err)
 	}
+	candidate.FallbackAPI = firstV103NonEmpty(candidate.FallbackAPI, v103PlaybackFallbackValue(video.FallbackAPI))
 	if video.VideoDuration < 0 || video.VideoDuration > 7*24*60*60 {
-		return PlaybackCandidate{}, errors.New("playback duration is outside the accepted range")
+		return candidate, errors.New("playback duration is outside the accepted range")
 	}
 	expires, err := firstV103PlaybackExpiry(video.URLExpire, video.ExpireTime, entry["url_expire"], entry["expire_time"], envelope["url_expire"], envelope["expire_time"])
 	if err != nil {
-		return PlaybackCandidate{}, err
+		return candidate, err
 	}
-	candidate := PlaybackCandidate{
-		EpisodeID: episodeID, VideoID: strings.TrimSpace(video.VideoID),
-		MediaType:       strings.TrimSpace(video.MediaType),
-		DurationSeconds: int(video.VideoDuration + 0.5), ExpiresAt: expires,
-		FallbackAPI: firstV103NonEmpty(v103PlaybackFallbackValue(entry["fallback_api"]), v103PlaybackFallbackValue(video.FallbackAPI)),
-	}
+	candidate.VideoID = strings.TrimSpace(video.VideoID)
+	candidate.MediaType = strings.TrimSpace(video.MediaType)
+	candidate.DurationSeconds = int(video.VideoDuration + 0.5)
+	candidate.ExpiresAt = expires
 	items, err := v103PlaybackItems(video.VideoList)
 	if err != nil {
-		return PlaybackCandidate{}, err
+		return candidate, err
 	}
 	var dynamicAudio []json.RawMessage
 	if len(items) == 0 && len(bytes.TrimSpace(video.DynamicVideo)) > 0 && !bytes.Equal(bytes.TrimSpace(video.DynamicVideo), []byte("null")) {
 		dynamicRaw, dynamicErr := v103PlaybackObject(video.DynamicVideo)
 		if dynamicErr != nil {
-			return PlaybackCandidate{}, dynamicErr
+			return candidate, dynamicErr
 		}
 		var dynamic struct {
 			VideoList json.RawMessage   `json:"dynamic_video_list"`
 			AudioList []json.RawMessage `json:"dynamic_audio_list"`
 		}
 		if err := json.Unmarshal(dynamicRaw, &dynamic); err != nil {
-			return PlaybackCandidate{}, fmt.Errorf("decode dynamic playback model: %w", err)
+			return candidate, fmt.Errorf("decode dynamic playback model: %w", err)
 		}
 		items, err = v103PlaybackRawItems(dynamic.VideoList, "")
 		if err != nil {
-			return PlaybackCandidate{}, err
+			return candidate, err
 		}
 		dynamicAudio = dynamic.AudioList
 		for i := range items {
@@ -576,13 +583,13 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		}
 	}
 	if len(items) == 0 || len(items) > 32 {
-		return PlaybackCandidate{}, errors.New("playback model has no usable video representations")
+		return candidate, errors.New("playback model has no usable video representations")
 	}
 	candidate.Streams = make([]PlaybackStreamCandidate, 0, len(items))
 	for _, item := range items {
 		stream, streamErr := item.toCandidate(video.KeySeed)
 		if streamErr != nil {
-			return PlaybackCandidate{}, streamErr
+			return candidate, streamErr
 		}
 		if stream.URL != "" {
 			candidate.Streams = append(candidate.Streams, stream)
@@ -600,7 +607,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		}
 	}
 	if len(candidate.Streams) == 0 {
-		return PlaybackCandidate{}, errors.New("playback response contains no valid stream URL")
+		return candidate, errors.New("playback response contains no valid stream URL")
 	}
 	return candidate, nil
 }

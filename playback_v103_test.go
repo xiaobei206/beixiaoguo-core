@@ -237,6 +237,37 @@ func TestV103PlaybackV5RequestCanPassThroughCoreSigner(t *testing.T) {
 	}
 }
 
+func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	const fallbackURL = "https://play.fqnovel.com/fallback?signature=fixture"
+
+	tests := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "entry fallback survives empty video list",
+			body: `{"code":0,"data":{"fallback_api":"https://play.fqnovel.com/fallback?signature=fixture","video_model":"{\\"video_id\\":\\"video-1\\",\\"video_list\\":[]} "}}`,
+		},
+		{
+			name: "model fallback survives invalid expiry",
+			body: `{"code":0,"data":{"video_model":"{\\"video_id\\":\\"video-2\\",\\"url_expire\\":\\"not-a-timestamp\\",\\"fallback_api\\":\\"https://play.fqnovel.com/fallback?signature=fixture\\",\\"video_list\\":[{\\"main_url\\":\\"https://media.invalid/video.mp4\\",\\"video_meta\\":{\\"definition\\":\\"720p\\"}}]}"}}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			candidate, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK, []byte(test.body), "episode")
+			if err == nil {
+				t.Fatal("invalid primary model unexpectedly parsed")
+			}
+			if candidate.FallbackAPI != fallbackURL {
+				t.Fatalf("fallback API lost on parse error: candidate=%+v err=%v", candidate, err)
+			}
+		})
+	}
+}
+
 func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
 	video := map[string]any{
 		"status": 10, "video_id": "video-123", "media_type": "video", "video_duration": 42.5,
