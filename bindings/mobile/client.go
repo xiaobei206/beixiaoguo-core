@@ -98,8 +98,9 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		Device:                device,
 		DeviceProtocol:        core.V103DeviceProtocol{},
 		CatalogProtocol:       core.V103CatalogProtocol{},
-		CatalogExtrasProtocol: core.V103CatalogProtocol{},
-		SeriesProtocol:        core.V103CatalogProtocol{},
+		CatalogExtrasProtocol:    core.V103CatalogProtocol{},
+		CatalogDiscoveryProtocol: core.V103CatalogProtocol{},
+		SeriesProtocol:           core.V103CatalogProtocol{},
 		PlaybackProtocol:      core.NewV103PlaybackProtocol(),
 		Signer:                core.NewV103Signer(),
 	})
@@ -157,6 +158,17 @@ func (c *Client) ShortRank(content string, board string, cursor string) (string,
 func (c *Client) HotSearch() (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.HotSearch(ctx)
+	})
+}
+
+// DiscoverCatalog loads one bookmall discovery page. Pass the returned cursor
+// unchanged to fetch the next page; an empty channel resumes the cursor's channel.
+func (c *Client) DiscoverCatalog(channel string, cursor string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.DiscoverCatalog(ctx, core.CatalogDiscoverOptions{
+			Channel: channel,
+			Cursor:  cursor,
+		})
 	})
 }
 

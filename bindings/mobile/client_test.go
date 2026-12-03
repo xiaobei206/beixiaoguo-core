@@ -346,8 +346,9 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		ProfileStore:    store,
 		Device:          testDevice(),
 		DeviceProtocol:  fakeDeviceProtocol{origin: server.URL},
-		CatalogProtocol: fakeCatalogProtocol{origin: server.URL},
-		Signer:          fakeSigner{},
+		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
+		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
+		Signer:                   fakeSigner{},
 		RequestTimeout:  2 * time.Second,
 	})
 	if err != nil {
@@ -451,6 +452,109 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 		hotEnvelope.Data.Boards[0].Items[0].SeriesID != "7100000000000811" ||
 		hotEnvelope.ProfileJSON != suggestionEnvelope.ProfileJSON {
 		t.Fatalf("mobile hot-search = %#v", hotEnvelope)
+	}
+}
+
+func TestMobileDiscoverCatalogReturnsPagesAndUpdatedProfile(t *testing.T) {
+	var offsets []string
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/reading/bookapi/bookmall/tab/v1/":
+			if request.URL.Query().Get("tab_type") != "-1" || request.Header.Get("X-Test-Signature") == "" {
+				t.Errorf("unexpected mobile discover tab request: %s headers=%v", request.URL, request.Header)
+			}
+			_, _ = writer.Write([]byte(`{
+				"code":0,
+				"data":{"tab_item":[{
+					"tab_type":16,"session_id":"mobile-session-001","client_template":2,
+					"cell_data":[{
+						"cell_id_str":"7100000000000201","show_type":169,
+						"cell_data":[{"video_data":[{
+							"series_id":"7100000000000202",
+							"video_detail":{"series_title":"Mobile Lantern"}
+						}]}]
+					}]
+				}]}
+			}`))
+		case "/reading/bookapi/bookmall/cell/change/v1/":
+			if request.Header.Get("X-Test-Signature") == "" {
+				t.Errorf("mobile cell-change request is not signed")
+			}
+			offset := request.URL.Query().Get("offset")
+			offsets = append(offsets, offset)
+			switch offset {
+			case "0":
+				_, _ = writer.Write([]byte(`{
+					"code":"0","data":{"has_more":true,"next_offset":20,"session_id":"mobile-session-002",
+					"cell_view":{"cell_data":[{"video_data":[{
+						"series_id":"7100000000000203",
+						"video_detail":{"series_title":"Mobile River"}
+					}]}]}}
+				}`))
+			case "20":
+				_, _ = writer.Write([]byte(`{
+					"code":0,"data":{"has_more":false,"next_offset":0,"session_id":"mobile-session-002",
+					"cell_view":{"cell_data":[{"book_data":[{
+						"book_id":"7100000000000204","book_name":"Mobile Book","serial_count":18
+					}]}]}}
+				}`))
+			default:
+				t.Errorf("unexpected mobile discover offset %q", offset)
+				http.Error(writer, "bad offset", http.StatusBadRequest)
+			}
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	client := newTestMobileClient(t, server, store)
+	defer client.Close()
+
+	firstJSON, err := client.DiscoverCatalog("", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first struct {
+		Data        core.CatalogPage `json:"data"`
+		ProfileJSON string           `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(firstJSON), &first); err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Data.Items) != 2 || first.Data.Items[0].ID != "7100000000000202" ||
+		first.Data.Items[1].ID != "7100000000000203" || !first.Data.HasMore || first.Data.Cursor == "" {
+		t.Fatalf("first mobile discover response = %#v", first.Data)
+	}
+	if first.ProfileJSON == "" || strings.Contains(first.Data.Cursor, "mobile-session-002") {
+		t.Fatal("discover envelope must persist profile while keeping its cursor opaque")
+	}
+
+	secondJSON, err := client.DiscoverCatalog("", first.Data.Cursor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var second struct {
+		Data        core.CatalogPage `json:"data"`
+		ProfileJSON string           `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(secondJSON), &second); err != nil {
+		t.Fatal(err)
+	}
+	if len(second.Data.Items) != 1 || second.Data.Items[0].ID != "7100000000000204" ||
+		second.Data.HasMore || second.Data.Cursor != "" {
+		t.Fatalf("second mobile discover response = %#v", second.Data)
+	}
+	if second.ProfileJSON != first.ProfileJSON || client.ProfileJSON() != first.ProfileJSON {
+		t.Fatal("discover operations should preserve one anonymous profile")
+	}
+	if strings.Join(offsets, ",") != "0,20" {
+		t.Fatalf("mobile discover offsets = %v", offsets)
 	}
 }
 
