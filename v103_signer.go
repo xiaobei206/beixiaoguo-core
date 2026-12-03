@@ -232,7 +232,6 @@ func splitV103SigningQuery(raw string) ([][2]string, int64, error) {
 	return pairs, ticket, nil
 }
 
-
 // isV103CatalogGETPath is an explicit allowlist. A path is not signable merely
 // because it belongs to the same host or shares the same query shape.
 func isV103CatalogGETPath(path string) bool {

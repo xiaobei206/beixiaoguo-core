@@ -94,14 +94,14 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		store.present = true
 	}
 	inner, err := core.NewClient(core.Options{
-		ProfileStore:     store,
-		Device:           device,
-		DeviceProtocol:   core.V103DeviceProtocol{},
+		ProfileStore:          store,
+		Device:                device,
+		DeviceProtocol:        core.V103DeviceProtocol{},
 		CatalogProtocol:       core.V103CatalogProtocol{},
 		CatalogExtrasProtocol: core.V103CatalogProtocol{},
 		SeriesProtocol:        core.V103CatalogProtocol{},
-		PlaybackProtocol: core.NewV103PlaybackProtocol(),
-		Signer:           core.NewV103Signer(),
+		PlaybackProtocol:      core.NewV103PlaybackProtocol(),
+		Signer:                core.NewV103Signer(),
 	})
 	if err != nil {
 		store.destroy()

@@ -384,12 +384,12 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
 			return server.Client().Transport.RoundTrip(request)
 		}),
-		ProfileStore:         store,
-		Device:               testDevice(),
-		DeviceProtocol:       fakeDeviceProtocol{origin: server.URL},
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        fakeDeviceProtocol{origin: server.URL},
 		CatalogExtrasProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
-		Signer:               fakeSigner{},
-		RequestTimeout:       2 * time.Second,
+		Signer:                fakeSigner{},
+		RequestTimeout:        2 * time.Second,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -403,7 +403,7 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 	}
 	var suggestionEnvelope struct {
 		Data        []core.CatalogSuggestion `json:"data"`
-		ProfileJSON string                  `json:"profile_json"`
+		ProfileJSON string                   `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(suggestionsJSON), &suggestionEnvelope); err != nil {
 		t.Fatal(err)
