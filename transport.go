@@ -9,24 +9,54 @@ import (
 	"time"
 )
 
-// Transport is the only network boundary used by Client. Implementations must
-// honor req.Context() and be safe for concurrent use.
-//
-// *http.Client satisfies this interface and is suitable for tests and custom
-// transports. Client supplies the request context and deadline.
+// Transport is the legacy high-level transport boundary. Implementations must
+// honor request contexts and support concurrent use. A custom implementation
+// owns its redirect policy: Client cannot inspect redirects hidden inside an
+// arbitrary Do implementation. In particular, it MUST reject every redirect
+// for signed requests and state-changing POST requests, and MUST reject
+// cross-origin redirects. Prefer Options.RoundTripper so Client can enforce
+// these rules itself.
 type Transport interface {
 	Do(req *http.Request) (*http.Response, error)
 }
 
-var errCrossOriginRedirect = errors.New("cross-origin redirect blocked")
+// RoundTripper is the lower-level HTTP exchange boundary. Unlike http.Client,
+// a RoundTripper must not follow redirects; Client wraps it in an http.Client
+// and applies the Core redirect policy centrally.
+type RoundTripper interface {
+	RoundTrip(req *http.Request) (*http.Response, error)
+}
+
+var (
+	errCrossOriginRedirect   = errors.New("cross-origin redirect blocked")
+	errSignedRedirect        = errors.New("redirect blocked for signed request")
+	errUnsafeMethodRedirect  = errors.New("redirect blocked for state-changing request")
+	errNoRedirect            = errors.New("redirect disabled for request")
+	errRequestBudgetExceeded = errors.New("request budget exceeded")
+	errResponseTooLarge      = errors.New("response body exceeds configured limit")
+)
 
 const (
-	defaultRequestTimeout = 15 * time.Second
-	dialTimeout           = 5 * time.Second
-	tlsHandshakeTimeout   = 5 * time.Second
-	idleConnectionTimeout = 30 * time.Second
-	maxConnectionsPerHost = 4
+	defaultRequestTimeout       = 15 * time.Second
+	dialTimeout                 = 5 * time.Second
+	tlsHandshakeTimeout         = 5 * time.Second
+	idleConnectionTimeout       = 30 * time.Second
+	maxConnectionsPerHost       = 4
+	defaultMaxResponseBodyBytes = int64(8 << 20)
+	defaultMaxProfileBytes      = int64(64 << 10)
+	defaultMaxRequestBodyBytes  = int64(1 << 20)
+	defaultMaxConcurrent        = 4
+	defaultRequestBudget        = 4
+	maxRedirects                = 10
 )
+
+type requestPolicyKey struct{}
+type requestBudgetKey struct{}
+
+type requestPolicy struct {
+	noRedirect bool
+	signed     bool
+}
 
 // newDefaultTransport uses the standard library and keeps the connection pool
 // deliberately small for low-resource devices. It does not start background
@@ -49,23 +79,52 @@ func newDefaultTransport() *http.Client {
 		ExpectContinueTimeout: time.Second,
 	}
 
-	return &http.Client{
-		Transport:     pool,
-		CheckRedirect: checkRedirect,
-	}
+	return guardedHTTPClient(&http.Client{Transport: pool})
 }
 
-// checkRedirect allows same-origin redirects but blocks a change in scheme,
-// host, or effective port. Signed custom headers must never be forwarded to a
-// different origin by the default client.
-func checkRedirect(req *http.Request, via []*http.Request) error {
-	if len(via) > 0 && !sameOrigin(req.URL, via[0].URL) {
-		return errCrossOriginRedirect
+func guardedHTTPClient(source *http.Client) *http.Client {
+	if source == nil {
+		return newDefaultTransport()
 	}
-	// Preserve net/http's default maximum redirect count when using a custom
-	// CheckRedirect callback.
-	if len(via) >= 10 {
+	clone := *source
+	previous := clone.CheckRedirect
+	clone.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if err := checkRedirect(req, via); err != nil {
+			return err
+		}
+		if previous != nil {
+			return previous(req, via)
+		}
+		return nil
+	}
+	return &clone
+}
+
+func checkRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) > 0 {
+		if policy, ok := via[0].Context().Value(requestPolicyKey{}).(requestPolicy); ok {
+			if policy.noRedirect {
+				return errNoRedirect
+			}
+			if policy.signed {
+				return errSignedRedirect
+			}
+		}
+		if via[0].Method == http.MethodPost || via[0].Method == http.MethodPut ||
+			via[0].Method == http.MethodPatch || via[0].Method == http.MethodDelete {
+			return errUnsafeMethodRedirect
+		}
+		if !sameOrigin(req.URL, via[0].URL) {
+			return errCrossOriginRedirect
+		}
+	}
+	if len(via) >= maxRedirects {
 		return errors.New("stopped after 10 redirects")
+	}
+	if budget, ok := req.Context().Value(requestBudgetKey{}).(*requestBudget); ok && budget != nil {
+		if err := budget.consume(); err != nil {
+			return err
+		}
 	}
 	return nil
 }
