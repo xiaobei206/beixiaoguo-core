@@ -166,3 +166,11 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - P2-01：播放预检错误包装保留原始 Core ErrorCode。测试分别验证注册请求构造失败、ProfileStore Load/Save 失败、ProfileStore 未配置、档案解码无效、激活请求构造失败；另验证 ProfileNotFound 代表未注册档案并按生命周期进行注册，不会被误当成已失败的 ProfileNotFound。
 - 该代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322)：Go 1.26.x / Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 均成功。
 - 独立审核原报告结论仍为 CHANGES REQUIRED；修复后的新 SHA 尚待独立 Reviewer targeted re-review。代码测试通过不是审核结论，也不替代真实服务/设备验收。
+
+
+## 10. v1.0.3 Search / Series Detail adapter
+
+- `catalog_v103_test.go` checks ordered search query construction, the `video_detail` POST body, baseline request headers, numeric/string IDs, object/array `video_data`, cursor handling, episode numbering, missing playability tri-state, malformed/service-error responses and Core lifecycle wiring.
+- `testdata/m2/v103-search-response-shape.json` and `testdata/m2/v103-series-detail-shape.json` are **synthetic shape fixtures**, not raw live captures; IDs/names are test values and image links use `media.invalid`.
+- On code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed dependency verification, formatting, vet, standard tests, race tests and builds on Go 1.26.11 and 1.27.4. Run #57 failed only the format gate on the pre-format SHA; the current SHA includes the format fix.
+- These tests do not verify the service's signature acceptance, device registration, guest cookies, real response schema or physical-device behaviour. `Protocol-Verified` remains Open; `Device-Verified` remains Not verified.

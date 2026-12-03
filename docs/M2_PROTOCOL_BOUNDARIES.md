@@ -122,3 +122,12 @@ Client.SearchCatalog 的调用顺序：
 ## 8. 阶段边界
 
 M2 不实现播放地址解析、播放路线 fallback、DRM/key material、弹幕、播放器能力选择、gomobile bindings 或 Android UI。上述能力仍属于后续阶段，不能通过增加“预留接口”提前混入当前提交。
+
+
+## 9. Source-informed Search and Series Detail Adapter (2026-12-03)
+
+The development PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) adds `V103CatalogProtocol` plus `Client.GetSeriesDetail`. It uses fields and shapes observed in [`openhongguo` v1.0.3](https://github.com/xiaobei206/openhongguo/tree/v1.0.3), including the short-play search route `GET /reading/bookapi/search/tab/v`, single-series detail `POST /novel/player/video_detail/v1/`, ordered device query fields, the known `biz_param` fields, nested `search_tabs` results and `data.video_data.video_list` episode fields.
+
+The two fixtures used by Core are synthetic test-only structures and do not contain captured user/device traffic. They must not be cited as live protocol evidence. A deterministic fixture signer and fixture registration/activation protocol test Core's request orchestration only.
+
+For code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed go mod verify, gofmt, vet, tests, race tests and builds on Go 1.26.11 and 1.27.4. The real request chain remains incomplete because Core still lacks the built-in v1.0.3 signing algorithms, encrypted device registration and verified guest-state lifecycle; live Protocol-Verified and Device-Verified remain Open/Not verified.

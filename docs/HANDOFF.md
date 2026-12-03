@@ -236,3 +236,13 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
 - GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
 - 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。
+
+
+## M2 增量切片：v1.0.3 搜索与作品详情（2026-12-03）
+
+- PR：[ #7 — feat: add v1.0.3 catalog detail adapter](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，开发分支 `dev/m2-catalog-detail-api-20261203`，未合并；`main` 仍为 `f609fec8658825250529f7fac21fe7864326e1ce`。
+- 代码/测试 SHA：`616364f19cc2cb8d2ad07068b322334a891d31e7`。Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 对精确 head SHA 的 Go 1.26.x（实际 1.26.11）和 Go 1.27.x（实际 1.27.4）均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。首次 run #57 只因新 Go 文件未 gofmt 失败；提交 `616364f` 修正格式后 run #58 全绿。
+- 已实现：`SeriesProtocol`、`Client.GetSeriesDetail`、v1.0.3 搜索/单作品详情请求构造与对应 parser；测试覆盖查询字段顺序、详情 POST body/headers、数字/字符串 ID、分集编号、缺失 `disable_play`、错误/畸形响应，以及假注册 → 假激活 → fixture signer → 详情请求链。
+- Fixture 是本地合成结构样本，含测试 ID/标题和 `media.invalid` 域名；并非线上抓包。测试通过只证明 Core orchestration 与 parser contract，不证明服务端接受请求。
+- 状态：Implemented / CI-Verified（以上述 SHA 为界）；Protocol-Verified = Open；Device-Verified = Not verified。
+- 尚未完成的 M2 阻塞：v1.0.3 内置签名算法与其 entropy/timestamp 选择、真实加密 device_register 请求、线上激活/匿名 guest cookie 与 profile 补充字段、真实脱敏响应对照。不能把当前 adapter 当作端到端可用客户端。

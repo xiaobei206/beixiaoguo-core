@@ -1,0 +1,34 @@
+# v1.0.3 Search and Series Detail Compatibility Note
+
+**Date:** 2026-12-03  
+**Reference source:** [openhongguo v1.0.3](https://github.com/xiaobei206/openhongguo/tree/v1.0.3), immutable commit [c38e6e063173845b3f65f8f294981a38d41321ba](https://github.com/xiaobei206/openhongguo/commit/c38e6e063173845b3f65f8f294981a38d41321ba).  
+**Core PR:** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7).  
+**Code/test SHA with green CI:** `616364f19cc2cb8d2ad07068b322334a891d31e7`; [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223).  
+**Evidence status:** source-inspected; synthetic local contract tests and CI passed; live verification not performed.
+
+## Observed request contract
+
+The v1.0.3 source identifies `api5-normal-sinfonlinea.fqnovel.com` as the API origin. Short-play search uses `GET /reading/bookapi/search/tab/v`; single-series detail uses `POST /novel/player/video_detail/v1/`.
+
+Detail body fields observed in the old SDK are `series_id` and `biz_param` with `caller_scene=single_col`, `detail_page_version=0`, empty `from_video_id`, `need_all_video_definition=false`, `need_mp4_align=false`, `source=4`, and `video_id_type=1`.
+
+The ordered search fields follow `internal/protocol/request.go`'s `SignedSearchPairsFor`: device identity/fingerprint pairs first; then `query`, `tab_type`, `count`, `offset`, `use_correct`, `bookshelf_search_plan`, `search_source`, `tab_name`, `bookstore_tab`, `user_is_login`; the old signing function appends `ts` and `_rticket`.
+
+## Observed response contract
+
+Search parsing reads `search_tabs`, short-play `tab_type=11`, `has_more`, `next_offset`, `data[].video_data`, and series IDs/titles/summaries. The detail parser reads `data.video_data`, series title/intro/cover/count/status/pay type/content type/create time, and `video_list`. Episode fields include `vid`, `vid_index`, `title`, `duration`, `series_id`, `disable_play`, `vertical`, `is_newly_update`, `cover` / `episode_cover`, and `content_type`.
+
+## Deliberate boundaries
+
+- Core fixtures use synthetic titles/IDs and `media.invalid`; they are not raw HTTP captures.
+- The new adapter is a request-construction/parser slice. The Core still lacks the built-in v1.0.3 signature algorithms and encrypted `device_register` request plus any verified guest-cookie/profile state. It is not end-to-end live ready.
+- The Core Signer remains injected; it must reproduce the path-sensitive URL hash, timestamp search, body stub and signature headers using the same body bytes that are transmitted. Tests with `fixtureSigner` do not prove service-side signature acceptance.
+- `disable_play` is tri-state: a missing upstream field means `PlayabilityKnown=false`, not playable.
+- Code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7` passed Go CI run #58 on Go 1.26.11 and Go 1.27.4. This is CI-Verified, not Protocol-Verified or Device-Verified.
+- Formal licence compatibility review remains part of the release gate; no whole-repository source copy was made.
+
+## Required follow-up
+
+1. Implement or independently re-create the exact v1.0.3 signer against immutable upstream test vectors and document the required source/licence attribution.
+2. Implement encrypted anonymous device registration and establish the required activation/guest-state contract.
+3. Compare sanitized real search/detail requests and responses with a currently working reference run before marking Protocol-Verified.

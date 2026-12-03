@@ -244,3 +244,10 @@
 - 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
 - GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
 - 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。
+
+
+## 2026-12-03 — v1.0.3 搜索/作品详情切片
+
+PR #7 在独立分支增加 `SeriesProtocol` / `Client.GetSeriesDetail` 和 source-informed `V103CatalogProtocol`。提交 `616364f19cc2cb8d2ad07068b322334a891d31e7` 的 Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 在 Go 1.26.11、1.27.4 下的 verify / format / vet / test / race / build 均成功。测试数据明确为合成结构 fixture，不是原始线上响应。
+
+此项为 M2 的代码与测试增量，并不关闭 M2：真实 signer、加密注册、真实匿名激活/guest state、Protocol-Verified 与 Device-Verified 仍为 Open/Not verified。
