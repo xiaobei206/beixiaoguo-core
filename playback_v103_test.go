@@ -365,8 +365,8 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 		t.Fatal(err)
 	}
 	model, err := json.Marshal(map[string]any{
-		"video_id": "video-end-to-end",
-		"media_type": "video",
+		"video_id":       "video-end-to-end",
+		"media_type":     "video",
 		"video_duration": 42,
 		"video_list": []any{
 			map[string]any{
@@ -441,20 +441,20 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 		}
 		return &http.Response{
 			StatusCode: status,
-			Header: http.Header{"Content-Type": []string{"application/json"}},
-			Body: io.NopCloser(bytes.NewReader(body)),
-			Request: request,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
 		}, nil
 	})
 	client, err := NewClient(Options{
-		RoundTripper: roundTrip,
-		ProfileStore: &playbackMemoryStore{profile: stored},
-		Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		RoundTripper:     roundTrip,
+		ProfileStore:     &playbackMemoryStore{profile: stored},
+		Device:           testDevice(),
+		DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
 		PlaybackProtocol: NewV103PlaybackProtocol(),
-		Signer: NewV103Signer(),
-		RequestTimeout: 2 * time.Second,
-		Clock: func() time.Time { return now },
+		Signer:           NewV103Signer(),
+		RequestTimeout:   2 * time.Second,
+		Clock:            func() time.Time { return now },
 	})
 	if err != nil {
 		t.Fatal(err)
