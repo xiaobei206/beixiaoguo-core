@@ -7,7 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 当前 main HEAD：`da341dbb67687af85fc2c8894dcace5bea2b1003`（承载 `e54b3c0` 的主机/ROM 协议修复及其 gofmt 修正）；代码/测试 SHA `da341db` 的 Actions Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 状态以本档案最近更新为准。
+- 当前 main HEAD：`533c2699d02e5a789d9256bafa60b02218a2ba4e`（包含主机 A/ROM 查询修复、fallback partial candidate 保留及真实 Core 调用链回归测试）；精确 SHA 的 Actions Run [#99](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47131319132) 双 Go 版本全项通过。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
@@ -333,3 +333,29 @@ M2 实现按小步直接提交到 main。主要源码提交：
 1. 核实 Run #94 的两个 Go job 完整结果，再处理任何实际失败。
 2. 继续按 ROADMAP 完成 M3 余下的协议/parser/fallback 和安全边界代码测试；不要将合成 fixture 宣称为线上抓包。
 3. 推进 M2 尚缺的真实注册/激活/目录证据、M3 实际服务/媒体验证准备与 M4 gomobile façade/AAR/XCFramework 可构建性；将不可在云端完成的实机事项列为最终人工验收，不虚报通过。
+
+## M3 fallback 解析失败恢复修复（2026-12-03）
+
+源码复核 `openhongguo v1.0.3` 的 `internal/protocol/playback_fallback.go` 后确认，旧 SDK 会先独立提取 `fallback_api`，再尝试解析主播放模型。因此即使主 `video_model` 不可用，只要 envelope/entry 可读且包含备用地址，仍能进入 fallback。
+
+Core 之前只在主模型字段、时长、过期时间和 streams 全部解析成功后才把 `FallbackAPI` 放入 candidate；parser 在主模型错误时返回零值 candidate，导致 `ResolvePlayback` 无法调用本已有的 fallback 编排。现已修正：先从 entry 提取备用地址构造 partial candidate，主模型后续任何字段/representation 校验失败时均返回该 partial candidate + error；成功解码模型后再补充 nested `video_model.fallback_api`。
+
+### 提交与 CI
+
+- 实现提交：`33da77f47aae8612c28496d46c123bcae7ce8880`。
+- 初始手写 nested JSON 测试样本在 Actions Run #95 中失败（JSON fixture 转义错误，不是实现回归）；改为 `json.Marshal` 构造样本：`dcc42c66720083836d4ee4b982cb5ba87a97ded5`。
+- Run #96 曾因两处 map 对齐不符合 gofmt 而失败；格式提交 `7a5bde9ca3d0088036ccba41b5740c9839bd0ea3` 后，Actions [Run #97](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47130387343) 精确 SHA 双版本全项通过。
+- 追加完整调用链测试 `TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure`：真实 Core V103 signer + adapter + bounded Transport，本地响应模拟首个 single V5 返回无可用视频列表但带 fallback_api，验证 fallback GET 保留原签名 query、添加第一组 codec selector、解析备用 streams，并精确断言 activation → primary V5 host A → fallback host 的请求顺序。实现/测试提交 `c6f05665adc438399ad566cde6ee183f47ccc994`。
+- Run #98 只因新测试函数前多余空行导致 gofmt 失败；格式提交 `533c2699d02e5a789d9256bafa60b02218a2ba4e` 后，Actions [Run #99](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47131319132) Go 1.26.11 / 1.27.4 均通过 go mod verify、gofmt、vet、test、race、build。
+
+### 当前 M3 证据与边界
+
+- 现在代码已验证主模型解析失败时的备用 API 保留与 Core 级 fallback 请求完整链路，但响应仍是本地构造数据，非线上抓包；服务端签名接受、真实 fallback response schema、媒体下载/解密/播放均未实测。
+- M3 仍需独立 targeted re-review，并核对原始上游样本与流字段（尤其动态 DASH/audio、状态码及设备 codec 选择）；完整 M2 真实设备、线上注册/激活/目录门禁仍未关闭。
+- 期间保留早期 CI 失败记录：Run #95 nested JSON fixture 构造失败；Run #96 gofmt 失败；Run #98 gofmt 多余空行失败。它们已分别由后续提交修正，不能当成最终 SHA 的失败结果，也不应从历史中删除。
+
+### 当前接力顺序
+
+1. 继续对照固定 `openhongguo v1.0.3` 的原始 playback fixture，逐字段复核解析和流选择，不猜测缺省语义。
+2. 完成 M3 可在 Go CI 中完成的 adapter/parser/状态机测试与独立复审准备；真实服务、设备播放与持续解码列为最后一次人工验收矩阵。
+3. 在 M2/M3 代码范围和门禁证据整理完成后，按 `docs/MOBILE_BINDINGS.md` 进入 M4 façade；不能把 Linux Go CI 当成 AAR/XCFramework 验证。

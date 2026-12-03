@@ -113,3 +113,13 @@ Tag：`v1.0.3`
 - Core 在 `DeviceDescriptor` 增加可选 `ROMVersion`，实现相同派生规则，不填写具体机型/ROM 常量。`v103PlaybackQueryPairs` 将该字段放入所有 V5 路线的有序签名 query。
 
 修复提交：`e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；格式修正：`da341dbb67687af85fc2c8894dcace5bea2b1003`。本地测试仅核验与公开固定 tag 源码行为一致，不代表线上服务当前必定接受该请求。
+
+## 9. 主模型解析失败时的 fallback_api 保留
+
+对照固定 `openhongguo v1.0.3` 的 `internal/protocol/playback_fallback.go`：旧实现通过独立 `PlaybackFallbackAPI` 函数先定位 episode entry，再分别检查内嵌 `video_model.fallback_api` 和 entry-level `fallback_api`。这意味着备用地址的提取不依赖主模型是否能形成有效播放流。
+
+Core 初版 parser 则把 `FallbackAPI` 放在主视频模型、时长、expiry 和 streams 都解析通过后才构造的 candidate 中；因此主模型缺少可用 representation 或字段非法时，返回空 candidate + error，既有 `ResolvePlayback` 状态机虽支持 parse failure fallback，但看不到备用地址。
+
+现已改为在主模型解析前初始化 partial candidate，优先保留 entry fallback；主模型解码成功后再补充 nested fallback，并在后续字段/流校验失败时返回该 partial candidate + error。这样可保留 Core 现有安全策略：仅对可降级的 invalid-response/no-compatible-stream 类错误尝试 fallback；非零业务码、429、签名错误、取消、预算耗尽等仍不进入 codec 扇出。
+
+实现提交 `33da77f47aae8612c28496d46c123bcae7ce8880`；完整调用链测试 `c6f05665adc438399ad566cde6ee183f47ccc994`；格式提交 `533c2699d02e5a789d9256bafa60b02218a2ba4e`。Run #97 通过 parser 回归，Run #99 在精确 SHA 上通过 Go 1.26.11/1.27.4 全门禁。测试使用本地 fake transport 与 synthetic response，不是原始线上录包。

@@ -224,3 +224,11 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 首轮 Actions [Run #93](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47128549036) 在两个 Go 版本的 `make fmt-check` 阶段失败；日志只指出 `device.go` 字段对齐和 `playback_v103_test.go` map 字面量对齐。此结果不计为测试通过。
 - 纯格式修正提交：`da341dbb67687af85fc2c8894dcace5bea2b1003`；精确 SHA 的 Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 状态与 job 结果由 HANDOFF 最新记录维护。
 - 测试仍为本地协议构造与固定源码契约回归，不发起真实上游请求；Protocol-Verified 和 Device-Verified 不随 CI 自动关闭。
+
+### M3 partial fallback candidate 与端到端回归（2026-12-03）
+
+- `TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails` 覆盖 entry fallback 在空 `video_list` 时保留，以及嵌套 model fallback 在 invalid expiry 时保留。
+- `TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure` 通过真实 `V103PlaybackProtocol`、`V103Signer`、Core client 和 fake RoundTripper 模拟注册后调用 single V5：主响应无可用流但带 fallback_api，确认备用 GET 的 host、原签名 query、codec variant、结果 streams 与精确请求顺序。
+- 实现提交 `33da77f`，端到端测试 `c6f0566`，格式提交 `533c269`。Actions [Run #99](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47131319132) 对精确 SHA `533c2699d02e5a789d9256bafa60b02218a2ba4e` 的 Go 1.26.11 / 1.27.4 均通过 verify / format / vet / test / race / build。
+- Run #95 的 nested JSON 转义问题、Run #96 的 map gofmt、Run #98 的额外空行 gofmt 已修复并在更后面的精确 SHA 重新验证；历史失败如实保留，不与最终 CI 结果混为一谈。
+- 测试仅本地 fake transport。真实上游 fallback 返回 shape、请求签名接受、最终媒体可下载、CENC 解密及电视/iOS/Android 播放仍未验证。

@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-03）：M1.1 独立审核通过；M2/M3 已实现多个 fixture-backed Core 切片，但真实上游与设备门禁仍开放。M3 single/multi 主机及 `rom_version` 修复已进入 main（代码提交 `e54b3c0`，格式提交 `da341db`）；Actions Run #94 的结果以 [HANDOFF](HANDOFF.md) 最新记录为准。旧 M3 审核报告只覆盖其固定 SHA 的修复范围，不代表完整 M3 通过。M4 移动绑定、M5 Android 集成、M6 稳定发布尚未开始。**  
+**当前状态（2026-12-03）：M1.1 独立审核通过；M2/M3 已实现多个 fixture-backed Core 切片，但真实上游与设备门禁仍开放。M3 主机 A/`rom_version` 修复已由 Run #94 通过；fallback partial candidate 与 Core signer/Transport 端到端回归已由精确 SHA `533c269` 的 Actions Run #99 双版本全项通过。M3 独立 targeted re-review、M2/M3 真实服务与设备门禁仍未完成；M4 移动绑定、M5 Android 集成、M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,7 +10,7 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；审核 PR #4 已关闭未合并；真实注册/目录协议、实机与完整验收门禁仍未完成 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 single/multi/video_tab/Legacy adapter、响应解析、key_seed/Spade 已实现；主机 A/B 与 `rom_version` 差异已修正（`e54b3c0`）；最新双版本 CI Run #94 待核实；独立审核与真实服务/设备门禁未完成 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 single/multi/video_tab/Legacy adapter、响应解析、key_seed/Spade 已实现；主机 A/B、`rom_version`、主模型解析失败时保留 fallback_api 与 Core fallback 请求链均已修复；Run #99 双版本全项通过；独立审核与真实服务/设备门禁未完成 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
@@ -283,3 +283,10 @@ Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入�
 - `rom_version` 已放入公共 V5 query builder，位于 `iid` 前，使 single、multi、video_tab 都进入签名查询；`TestDeviceDescriptorPlaybackROMVersion` 和请求测试覆盖显式值、派生值、已带后缀、非法字段以及 host 选择。
 - 修复源码提交：`e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；gofmt 修复：`da341dbb67687af85fc2c8894dcace5bea2b1003`。Run #93 仅因 gofmt 未过而失败，已按日志修正；Run #94 为格式修复后的精确 SHA 验证，结果见 HANDOFF。
 - 本地 fixture/CI 只能证明请求构造符合已核对的 v1.0.3 源码契约，不代表红果当前线上服务或设备接受请求。真实服务与物理设备门禁保持 Open。
+
+## 2026-12-03 — M3 fallback 解析失败恢复与端到端验证
+
+- 对照 v1.0.3 的 `PlaybackFallbackAPI` 后发现 Core parser 丢弃 partial fallback candidate 的缺陷，已在 `33da77f` 修正。解析主模型失败时，若 entry 已经能提供合法 fallback_api，parser 仍将地址保留在返回的 candidate 中，供 `ResolvePlayback` 根据既定策略进行备用调用。
+- 测试提交：`dcc42c6` 使用 `json.Marshal` 生成两种失败 envelope；`7a5bde9` 只修 gofmt。Run #97 对精确 SHA 双版本通过。
+- `c6f0566` 增加端到端测试：V103 signer + primary single V5 + partial candidate + fallback GET + alternate response parse + stream selection；`533c269` 修正 gofmt。Run #99 对精确 SHA 双版本 verify/fmt/vet/test/race/build 全部通过。
+- 本地测试不访问外网，不证明服务端真实响应或设备播放；M3 的代码验证范围扩展，但其 Protocol-Verified/Device-Verified 与独立审核门槛仍 Open。
