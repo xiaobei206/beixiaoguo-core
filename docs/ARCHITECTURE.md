@@ -170,3 +170,17 @@ M2 第一版仍保持根包的轻量模块化单体，没有按蓝图提前铺�
 设备与目录协议由纯 adapter 构造/解析，不能在 adapter 中隐藏 I/O。当前 fixture adapter 是合成数据，只证明 Core lifecycle + signer + bounded I/O 的端到端执行。真实上游请求参数、注册加密 envelope、签名算法和线上 schema 仍未接入；不得把此 fixture 切片标记为真实上游兼容。详细约束见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)。
 
 当前 M2 不包含 Playback、DRM、gomobile bindings 或 Android UI，也不修改稳定 openhongguo。
+
+
+## 14. M3 第一版播放边界快照
+
+M3 第一版继续保持根包轻量模块化单体，没有增加空业务包：
+- `playback.go` 定义固定路线顺序、请求/解析协议端口、错误分类、请求预算、候选与最终播放模型、流选择和安全诊断。
+- `PlaybackProtocol` 只构造/解析，不做 I/O。每个 route request 由 Core 统一校验、签名/预签名策略、并发、总请求预算、超时和响应体读取。
+- V5 路由使用 M2 `Signer`；Legacy 必须由 adapter 提供其协议签名后的请求，通过预签名受限路径发送，不把 Legacy Argus/Ladon 当成 V5 signer。
+- video_tab 保持 bodyless GET，但其 V5 签名输入必须是非 nil 的空字节切片（MD5(empty) 语义）；Core 将 signing body override 限制为该 route，线上 adapter 仍待实现。
+- 每条 Stream 私有持有对应的 wrapped KeyMaterial；不同响应/密钥上下文不合并。Playback 分开提供含受保护流（any）与所有流均受保护（all）的语义；所选 Stream 的材料需显式访问，普通 JSON 与 String/GoString 格式不输出 KeyMaterial。
+- `PlaybackCapabilities` 只承载调用方确认支持的 codec 名称，不引入 Android/iOS 类型；未提供能力时只代表未知，不声称设备一定能解码。
+- `PlaybackDiagnostics` 只记录 route、stage、failure kind、HTTP status、请求计数和最终选择，不包含完整 URL、签名或设备凭据。
+
+这只是 Core orchestration 与规范化模型快照；真实红果 endpoint builder/parser、Spade unwrap、AAR/XCFramework 与实际播放验证尚未完成。详见 ADR-0018/0019 与 M3 compatibility research。

@@ -1,0 +1,19 @@
+{
+  "episode_id": "fixture-episode-720p",
+  "video_id": "fixture-video-720p",
+  "media_type": "video",
+  "duration_seconds": 92,
+  "expires_at": 1900000000,
+  "streams": [
+    {
+      "definition": "720p",
+      "quality": "normal",
+      "codec": "h264",
+      "width": 1280,
+      "height": 720,
+      "bitrate": 1200000,
+      "url": "https://media.invalid/fixture-720p.mp4",
+      "protected": false
+    }
+  ]
+}

@@ -141,3 +141,20 @@
 - **决策：** DeviceID 与 InstallID 必须同时为空（Pending）或同时为非空规范值（Registered）；Registered 值不得仅含空白、不得有首尾空白、精确值不得为 `0`，并继续执行长度、控制字符和分号校验。Profile 编码和解码采用相同规则。
 - **原因：** 设备身份状态只应由经过验证、可持久化的 ID pair 表示；损坏档案不应被误判为已注册并跳过注册。
 - **影响：** 不规范的历史档案以 CodeProfileInvalid 明确失败，不做静默 Trim 或身份轮换。真实服务返回值在保存前仍由 adapter 调用链统一 TrimSpace 后再校验。
+
+
+## ADR-0018：Playback 使用固定路线与独立有界 operation budget
+
+- **状态：** Accepted（M3 第一版实现；真实协议 adapter 待验证）
+- **日期：** 2026-12-03
+- **决策：** Core 严格按 v1.0.3 的 `single V5 → multi V5 → video_tab → legacy` 顺序执行；single/multi 各 2 次（仅 2xx 空 Body 重试一次），video_tab 允许 1/2 次、仅空结果或 adapter 明确确认的 404/405 才可 host failover，Legacy 1 次。播放 operation 默认 budget 14、最大可配置 64；fallback_api 五种 codec 变体在一次 ResolvePlayback 内全局最多 5 次，成功即停止。新预算通过 context 传给现有 requestBudget，并继续使用 Client 并发槽位、超时与响应体上限；M2 普通 operation 默认 4 次预算不变。
+- **原因：** 还原 v1.0.3 已验证路线/重试语义，同时避免无界 codec 扇出和并行路线请求；播放最多 14 次来自注册/激活 2 + 路线 2+2+2+1 + fallback 5 的最坏情况分析。
+- **影响：** 新增 `Options.PlaybackRequestBudget`。adapter 不得在内部执行 I/O；V5 使用 M2 Signer，Legacy 必须保留其独立签名家族并提供预签名 Request。HTTP 404/405 仅在 adapter 对当前 route/variant 有协议证据时降级。真实 endpoint 与签名尚未接入，不声称线上兼容。
+
+## ADR-0019：Playback DRM KeyMaterial 归属每条 Stream，禁止跨上下文合并
+
+- **状态：** Accepted（M3 第一版数据不变量；实际 Spade 解包待实现）
+- **日期：** 2026-12-03
+- **决策：** KeyMaterial 作为不透明、不可 JSON 序列化的包装 envelope 与单条候选 Stream 绑定；最终 PlaybackStream 内部保存私有材料。不同 response、URL、codec、加密方案或 key context 的流不做自动合并。没有密钥上下文证据时保留独立候选，不把单个 KeyMaterial 提升为 Playback 全局密钥。分别表达是否存在受保护流、是否全部受保护和当前选择流的 Protected。
+- **原因：** 旧模型有一个 Playback.KeyMaterial，而旧 fallback 合并可将不同响应流合并到单个模型；这不能证明密钥兼容。错误密钥关联会产生“有 URL 但不能解密”的假成功。
+- **影响：** 明文流不能带 key；受保护流必须带有效包装材料与 Encryption 元数据；缺失/异常时 fail closed。普通 JSON、String/GoString 和诊断摘要均不输出密钥。当前只验证 Base64 包装 envelope 形状，不表示 Spade 解包或真实解密已完成。

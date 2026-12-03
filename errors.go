@@ -31,6 +31,7 @@ const (
 	CodeProtocol                ErrorCode = "protocol"
 	CodeDeviceRegistration      ErrorCode = "device_registration"
 	CodeDeviceActivation        ErrorCode = "device_activation"
+	CodeDeviceRejected          ErrorCode = "device_rejected"
 	CodeHTTPStatus              ErrorCode = "http_status"
 )
 

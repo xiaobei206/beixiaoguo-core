@@ -89,7 +89,7 @@
 
 | 日期 | 主题 | 外部来源/版本 | 本项目状态 |
 |---|---|---|---|
-| — | 尚无已吸收修复 | — | 等待首次有证据的修复 |
+| 2026-12-03 | M3 播放路线 / fallback / DRM 安全边界研究 | openhongguo v1.0.3 + Amor5207/lvguo-core commits `59c02cc`, `1b02b38`, `98e13a6` | 自主 Core fixture slice；真实 adapter/DRM/设备未验证；未复制外部代码 |
 
 ## 7. 重要区分：学习、兼容与复制
 

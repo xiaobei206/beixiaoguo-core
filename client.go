@@ -48,6 +48,12 @@ type Options struct {
 	DeviceProtocol DeviceProtocol
 	// CatalogProtocol builds and parses the catalog search vertical slice.
 	CatalogProtocol CatalogProtocol
+	// PlaybackProtocol builds and parses playback requests without doing I/O.
+	PlaybackProtocol PlaybackProtocol
+	// PlaybackRequestBudget bounds device preflight, route attempts and fallback
+	// variants. Zero selects 14 exchanges, the v1.0.3 worst-case route budget;
+	// non-playback operations retain their separate default 4-exchange budget.
+	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.
 	Signer Signer
 	// Clock is injectable for deterministic protocol tests; nil selects time.Now.
@@ -70,6 +76,8 @@ type Client struct {
 	device               DeviceDescriptor
 	deviceProtocol       DeviceProtocol
 	catalogProtocol      CatalogProtocol
+	playbackProtocol     PlaybackProtocol
+	playbackRequestBudget int
 	signer               Signer
 	clock                func() time.Time
 	activatedDeviceID    string
@@ -79,13 +87,17 @@ type Client struct {
 // starting background goroutines.
 func NewClient(options Options) (*Client, error) {
 	if options.RequestTimeout < 0 || options.MaxResponseBodyBytes < 0 ||
-		options.MaxProfileBytes < 0 || options.MaxConcurrentRequests < 0 || options.RequestBudget < 0 {
+		options.MaxProfileBytes < 0 || options.MaxConcurrentRequests < 0 || options.RequestBudget < 0 ||
+		options.PlaybackRequestBudget < 0 {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("resource limits must not be negative"))
+	}
+	if options.PlaybackRequestBudget > maxPlaybackRequestBudget {
+		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("PlaybackRequestBudget must not exceed 64"))
 	}
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
 	}
-	if options.DeviceProtocol != nil || options.CatalogProtocol != nil {
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.PlaybackProtocol != nil {
 		if err := options.Device.Validate(); err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
 		}
@@ -117,6 +129,10 @@ func NewClient(options Options) (*Client, error) {
 	if budget == 0 {
 		budget = defaultRequestBudget
 	}
+	playbackBudget := options.PlaybackRequestBudget
+	if playbackBudget == 0 {
+		playbackBudget = defaultPlaybackRequestBudget
+	}
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now
@@ -134,6 +150,8 @@ func NewClient(options Options) (*Client, error) {
 		device:               options.Device,
 		deviceProtocol:       options.DeviceProtocol,
 		catalogProtocol:      options.CatalogProtocol,
+		playbackProtocol:     options.PlaybackProtocol,
+		playbackRequestBudget: playbackBudget,
 		signer:               options.Signer,
 		clock:                clock,
 	}
@@ -178,13 +196,23 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 // DoSigned takes ownership of req.Body and closes it exactly once on return;
 // callers must not reuse or separately close that original body.
 func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Response, error) {
+	return c.doSigned(ctx, req, profile, nil, false)
+}
+
+// doSignedWithSigningBody applies a protocol-specific signer input while keeping
+// the transmitted HTTP request body unchanged.
+func (c *Client) doSignedWithSigningBody(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte) (*http.Response, error) {
+	return c.doSigned(ctx, req, profile, signingBody, true)
+}
+
+func (c *Client) doSigned(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte, override bool) (*http.Response, error) {
 	defer closeRequestBody(req)
 	if c == nil || ctx == nil || req == nil || req.URL == nil {
 		return nil, newCoreError(CodeInvalidArgument, "client.do_signed", errors.New("client, context, request and URL are required"))
 	}
 	var response *http.Response
 	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
-		signed, err := c.signRequest(budgeted, req, profile)
+		signed, err := c.signRequestWithBodyOverride(budgeted, req, profile, signingBody, override)
 		if err != nil {
 			return err
 		}
@@ -229,6 +257,13 @@ func guardRequestBodyClose(req *http.Request) {
 }
 
 func (c *Client) signRequest(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Request, error) {
+	return c.signRequestWithBodyOverride(ctx, req, profile, nil, false)
+}
+
+// signRequestWithBodyOverride preserves protocol-specific signing inputs that
+// intentionally differ from the transmitted body, such as V5 video_tab's
+// MD5(empty) signing input for a bodyless GET.
+func (c *Client) signRequestWithBodyOverride(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte, override bool) (*http.Request, error) {
 	if c.signer == nil {
 		return nil, newCoreError(CodeSignerUnavailable, "signer.sign", nil)
 	}
@@ -257,7 +292,11 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 			return nil, newCoreError(CodeInvalidArgument, "signer.sign", errors.New("signed request body exceeds limit"))
 		}
 	}
-	input := SigningInput{Method: method, URL: req.URL.String(), Body: append([]byte(nil), body...), Profile: profile}
+	signatureInputBody := append([]byte(nil), body...)
+	if override {
+		signatureInputBody = append([]byte{}, signingBody...)
+	}
+	input := SigningInput{Method: method, URL: req.URL.String(), Body: signatureInputBody, Profile: profile}
 	signature, err := c.signer.Sign(ctx, input)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {

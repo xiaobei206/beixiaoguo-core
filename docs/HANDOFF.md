@@ -12,7 +12,7 @@
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
 - M2 第一版源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 的旧 CI 证据为 run #22。
 - M2 初审 1 项 P1/4 项 P2、第一轮复审 3 项 P2、第二轮继续复审 3 项 P2 均已提交开发整改。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 GitHub Actions [run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x / 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
-- 2026-12-03 三份 M2 审核记录仍保留独立审核者的原始结论；最新 follow-up 报告对 SHA `1bc587d` 的结论为 **CHANGES REQUIRED**。本轮 3 项新 P2 已修复，Host override 采用安全默认拒绝（只有 Request.Host 与 URL.Host 不同才拒绝），仍需独立审核者对新 SHA 定向复核。真实上游、实机和更广目录能力门禁仍未完成。报告见 [初审](reviews/2026-12-03-m2-review.md) 与 [第二轮继续复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
+- M2 最新第三轮修复后独立定向复审结论为 **PASS WITH CARRY-FORWARD**，报告仅在审核分支及开放 [PR #4](https://github.com/xiaobei206/beixiaoguo-core/pull/4)，尚未进入 main；审核报告保留原样。完整 M2 仍未验收，真实注册/激活/目录协议、线上证据、设备联调和老设备性能门禁继续 carry-forward。
 
 ## 2. M1 / M1.1 审核和 CI 历史
 
@@ -187,3 +187,42 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 开发者没有修改三份独立审核报告，也没有自行写入 Reviewer 的复审结论；当前等待对新 SHA 的独立定向复核。
 
 最后更新日期：2026-12-03（初审及前两轮复审共 11 项代码 Finding 均已完成开发整改；最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 Go 1.26.x / 1.27.x run #45 全绿；等待独立定向复审；完整 M2 门禁未完成）。
+
+
+## 10. M3 第一版开发交接（2026-12-03）
+
+## M3 第一版实现状态（2026-12-03）
+
+当前已有第一版 fixture-backed 播放编排代码，尚不代表 M3 完成：
+- 根包新增 playback.go，提供固定四路线顺序、路由尝试策略、错误分类、统一预算、流模型、codec 能力选择和脱敏诊断。
+- PlaybackProtocol 是纯适配端口，只构造/解析，不执行网络 I/O；真实 V5/Legacy 请求体、真实签名向量和响应 parser 尚未接入。
+- single/multi V5 保留 2 次尝试（只对 2xx 空响应重试一次）；video_tab 允许 1 或 2 次（第 2 次由 adapter 切换 host，并只对空响应或明确标记的 404/405 降级）；Legacy 固定一次。
+- 默认播放 operation budget 为 14 次：最坏情况下注册/激活 2 + single 2 + multi 2 + video_tab 2 + legacy 1 + 全调用共享 fallback_api 变体 5。最大可配置 64；普通 operation 默认预算仍为 4。两种预算均使用现有同一 Client requestBudget 与并发/响应体限制。
+- fallback_api 仅在主模型无法选出兼容流或主模型解析/校验失败时尝试；有效主流直接成功后不再调用备用接口。备用结果整体替换原候选，不跨响应合并 streams。
+- 流级 KeyMaterial 单独持有，密钥上下文不同的同清晰度流也不合并。明文/受保护混合、全部受保护与含受保护流由不同语义表达。当前只校验并保存 Base64 包装 envelope；Spade 解包、真实 DRM 解密和播放器实测尚未实现/验证。
+- 当前 fixture 是新 Core 归一化 DTO 的合成样本，不是红果上游原始响应，也不证明真实 API 或设备兼容。
+- 当前源码 SHA 的 CI 和独立审核待提交后实跑；Android/iOS 绑定及真实设备播放未验证。
+
+完整差异与外部研究见 docs/compatibility/2026-12-03-playback-m3-research.md。
+
+### M2 状态提醒
+- M2 第三轮修复集复审报告：[2026-12-03-m2-rereview-third.md](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m2-third-rereview-2026-12-03/docs/reviews/2026-12-03-m2-rereview-third.md)，结论 PASS WITH CARRY-FORWARD；报告归档 PR #4 仍 Open，main HEAD 不含此报告。
+- CI run #45 精确验证 `ae5d9b4a46da915f5496afcc488437194a652574`，不能把 CI 结果说成覆盖后续文档 SHA `6ab86b8`。
+- 完整 M2 继续未完成：真实匿名注册加密 envelope、激活 2xx 业务码核实、V5/目录签名向量与 parser、真实设备注册激活目录闭环、老 Android 资源实测、消费端 ProfileStore 与许可证/代码迁移许可决策。
+
+### M3 当前未完成项
+- 没有红果真实 single/multi/video_tab/Legacy protocol adapter；当前仅存在 adapter port 与合成 fixture test double。
+- 尚无可公开的真实脱敏播放响应 fixture；normalized candidate JSON 只覆盖新 DTO。
+- 没有实际 Spade unwrap/ContentKey API，Base64 格式检查不代表 key 可解包。
+- 没有真实上游请求、真实 Android/iOS、模拟器或播放器解码实测；均为 Not Verified。
+- 本提交 SHA 的 GitHub Actions 尚待执行；以实际 Actions run 为准。
+- M3 独立审核报告必须由独立 Reviewer 生成，开发者不写入 `docs/reviews/`。
+
+### 下一步
+1. 等待本次源码提交的 Go 1.26.x / 1.27.x Actions，按实际日志修复格式、vet、普通测试、race 或 build 失败。
+2. 补齐真实协议 adapter 所需的 M2 registration/profile/Signer 契约与播放响应证据，再增加真实脱敏 fixtures。
+3. 实施 Spade KeyMaterial unwrap 的独立测试向量，并在确认密钥—流关系后再开放真实 DRM 交付。
+4. 在至少一台 Android 实机验证实际媒体持续解码/解密；不能以 URL、HTTP 200 或封面作为通过。
+5. 再交独立 Reviewer 对明确 SHA 定向审查；未满足 M3 全验收前不得标记 M3 完成。
+
+最后更新日期：2026-12-03（M3 第一版 fixture-backed 实现；具体 SHA/CI 结果待提交后填入；完整 M2 与 M3 真实协议/实机门禁未完成）。

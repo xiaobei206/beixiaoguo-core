@@ -140,3 +140,21 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 响应体 deadline/cancel 在 Body.Read 阶段仍能分类；race detector 检查 timeout cleanup 的并发安全。
 
 上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x 与 Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。此前 run #41/#42 的 vet 失败及 run #43 的测试失败已按实际日志修正，run #44 通过了修复后的源码/测试；run #45 又验证了最终 GoDoc commit。失败记录不计为通过。本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
+
+
+## 10. M3 第一版播放编排与 DRM 边界测试
+
+本节测试由 fixture protocol + 本地 fake RoundTripper 执行，不访问真实红果服务：
+- 四条路线固定顺序；任一路线首次成功并选出流后不再访问后续路线。
+- single/multi 仅 2xx 空响应重试一次；video_tab bodyless GET 使用非 nil 空 signing body，可对明确的空结果/404/405尝试第二 host；Legacy 仅一次。
+- 401/403、429、5xx、签名/设备拒绝、请求取消、deadline、budget exhausted 均不会盲目推进后续路线。
+- 404/405 无 route-level 证据不降级；fallback_api 404/405 需要独立的 variant-level 证据。
+- 主结果有效可选时不调用 fallback_api；fallback 选择成功即停止后续变体；一次 ResolvePlayback 的 fallback 变体全局最多 5 次；fallback 429 只发一条备用请求。
+- fallback URL allowlist（HTTPS fqnovel.com/snssdk.com）、只替换 codec 查询参数并保留签名查询片段；fallback 结果替换原候选而不是合并跨响应 streams。
+- 默认播放总预算 14，可配置上限 64；预算跨设备注册/激活、全部路线和 fallback 共享一个 requestBudget；并发槽位和 Body 上限仍由 M2 Client 管理。
+- 明文/加密混合流、所有流受保护语义、缺失/非法 KeyMaterial、过期媒体 URL、同清晰度不同 codec/Encryption/KeyMaterial 独立关联。
+- codec 能力由调用方输入；支持 codec 被筛选，能力未知与支持已确认分开表达。
+- KeyMaterial 不进入 JSON、默认格式化文本和诊断；FallbackAPI、媒体 URL、签名参数不进入诊断。
+- synthetic `testdata/m3/playback-candidate-clear.json` 只覆盖归一化 DTO，不是服务端原始响应。
+
+本次新增 TestPlayback 测试集由本次代码提交覆盖；在提交后的 GitHub Actions run 成功前不记录为 CI passed。Go 1.26.x/1.27.x race、vet、format 和 build 结果待对应 SHA 的实际 Actions 证明。该测试集不覆盖真实 V5/Legacy parser、Spade Derive、真实设备播放和解密，均为 Not Verified。

@@ -23,9 +23,11 @@ The new project exists to:
 
 ## Current status
 
-M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前 M2 第一版已实现设备档案与注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed 目录搜索垂直切片。真实上游注册加密、签名家族及目录 endpoint adapter 仍待脱敏证据与真实设备联调；不能将本地 fixture 通过宣称为线上协议已打通。
+M1/M1.1 已完成，M1.1 独立审核通过。M2 第一版实现了设备档案、注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed SearchCatalog。M2 第三轮修复集的独立定向复审结论为 **PASS WITH CARRY-FORWARD**，报告归档 PR [#4](https://github.com/xiaobei206/beixiaoguo-core/pull/4) 目前仍开放、尚未进入 main；完整 M2 仍未验收，真实注册加密、目录协议、实机联调、老设备资源测量和许可证边界决策仍待完成。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 初审的 1 项 P1/4 项 P2、第一轮复审的 3 项 P2、第二轮继续复审的 3 项 P2 均已完成开发整改。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 Go CI [run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x 和 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。签名请求现在支持 nil Header、将空 Method 规范化为 GET、拒绝与 URL.Host 不同的 Request.Host 覆盖；设备档案注册 ID 必须是规范的非空成对值。该结果仍不代表真实上游协议或实机联调通过；真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md)、[第二轮复审报告](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m2-rereview-2026-12-03/docs/reviews/2026-12-03-m2-rereview-followup.md) 与 [复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
+M3 第一版已新增 fixture-backed 播放协调与平台无关模型：固定 v1.0.3 四路线顺序、有限重试/请求预算、按路由签名家族、fallback 早停、codec 能力筛选、按 Stream 绑定 DRM envelope 以及脱敏诊断。它仍是 **Core orchestration/model slice**，并没有真实红果 route adapter、V5/Legacy parser/签名向量或 Spade 解包；当前 normalized DTO fixture 不代表真实上游响应。M3 当前 SHA 的 Go CI 待实际 Actions 结果，真实 Android/iOS 设备播放和解密为 Not Verified。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md) 与 [M3 兼容研究记录](docs/compatibility/2026-12-03-playback-m3-research.md)。
+
+本项目不修改稳定仓库 `openhongguo`，也不依赖 `lvguo-core` 运行。Android UI、AAR/XCFramework 绑定仍属于后续阶段，不在 M3 第一版范围内。
 
 ## Quick start
 
