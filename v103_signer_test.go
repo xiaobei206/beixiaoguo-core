@@ -79,7 +79,7 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 	}
 
 	badURL := *request.URL
-	badURL.Path = "/novel/player/video_model/v1/"
+	badURL.Path = "/novel/player/video_model/v2/"
 	if _, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: http.MethodPost, URL: badURL.String(), Body: body, Profile: profile,
 	}); err == nil {
