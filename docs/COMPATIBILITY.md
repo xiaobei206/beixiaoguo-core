@@ -90,6 +90,7 @@
 | 日期 | 主题 | 外部来源/版本 | 本项目状态 |
 |---|---|---|---|
 | 2026-12-03 | M3 播放路线 / fallback / DRM 安全边界研究 | openhongguo v1.0.3 + Amor5207/lvguo-core commits `59c02cc`, `1b02b38`, `98e13a6` | 自主 Core fixture slice；真实 adapter/DRM/设备未验证；未复制外部代码 |
+| 2026-12-04 | 通用目录/详情 sign_v3 完整签名头族 | lvguo-core `core-v1.1.10` / commit `870e8f7bd479dec711bc9fe689fc00b3e03398af` | 本地实现与双版本 Go CI 通过；真实上游/设备未验证；未复制 GPL 代码；见 [报告](compatibility/2026-12-04-sign-v3-true-headers.md) |
 
 ## 7. 重要区分：学习、兼容与复制
 
