@@ -395,9 +395,9 @@ func TestM2DoSignedHandlesNilHeaderWithoutMutatingOriginalRequest(t *testing.T) 
 
 func TestM2DoSignedNormalizesEmptyMethodToGet(t *testing.T) {
 	var signingMethod string
-	var targetMethod string
+	targetMethods := make(chan string, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		targetMethod = r.Method
+		targetMethods <- r.Method
 		if got := r.Header.Get("X-M2-Signature"); got != "get-method-ok" {
 			t.Errorf("signature header = %q, want get-method-ok", got)
 		}
@@ -430,8 +430,9 @@ func TestM2DoSignedNormalizesEmptyMethodToGet(t *testing.T) {
 	if signingMethod != http.MethodGet {
 		t.Fatalf("SigningInput.Method = %q, want GET", signingMethod)
 	}
-	if targetMethod != http.MethodGet {
-		t.Fatalf("wire HTTP method = %q, want GET", targetMethod)
+	wireMethod := <-targetMethods
+	if wireMethod != http.MethodGet {
+		t.Fatalf("wire HTTP method = %q, want GET", wireMethod)
 	}
 	if req.Method != "" {
 		t.Fatalf("DoSigned mutated the caller's original Method to %q", req.Method)
