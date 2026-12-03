@@ -154,7 +154,7 @@ type PlaybackCandidate struct {
 	EpisodeID       string                    `json:"episode_id,omitempty"`
 	VideoID         string                    `json:"video_id,omitempty"`
 	MediaType       string                    `json:"media_type,omitempty"`
-	DurationSeconds int                      `json:"duration_seconds,omitempty"`
+	DurationSeconds int                       `json:"duration_seconds,omitempty"`
 	ExpiresAt       int64                     `json:"expires_at,omitempty"`
 	AudioURL        string                    `json:"audio_url,omitempty"`
 	FallbackAPI     string                    `json:"-"`
@@ -196,12 +196,12 @@ func (s PlaybackStream) GoString() string { return s.String() }
 // Playback is a validated, unmerged model from exactly one protocol response.
 // It intentionally has no ambiguous package-level Protected boolean.
 type Playback struct {
-	EpisodeID       string            `json:"episode_id"`
-	VideoID         string            `json:"video_id,omitempty"`
-	MediaType       string            `json:"media_type,omitempty"`
+	EpisodeID       string           `json:"episode_id"`
+	VideoID         string           `json:"video_id,omitempty"`
+	MediaType       string           `json:"media_type,omitempty"`
 	DurationSeconds int              `json:"duration_seconds,omitempty"`
-	ExpiresAt       int64             `json:"expires_at,omitempty"`
-	AudioURL        string            `json:"audio_url,omitempty"`
+	ExpiresAt       int64            `json:"expires_at,omitempty"`
+	AudioURL        string           `json:"audio_url,omitempty"`
 	Streams         []PlaybackStream `json:"streams"`
 }
 
