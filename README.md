@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M1.1 hardening passed on Go 1.26.x / 1.27.x; awaiting second independent review; M2 not started  
+**Status:** M1.1 independently reviewed and approved; M2 may begin with documented carry-forward items  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -66,6 +66,8 @@ make bench
 | [Mobile binding boundary](docs/MOBILE_BINDINGS.md) | Separate Go-native API from future gomobile façade |
 | [Benchmark records](docs/benchmarks/) | Development and physical-device measurement records |
 | [Decision log](docs/DECISIONS.md) | Architectural decisions and why they were made |
+| [Review process](docs/REVIEW_PROCESS.md) | Independent review, severity, approval and handoff rules |
+| [Review archive](docs/reviews/) | Auditable milestone review records |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |
 
 ## Non-goals
