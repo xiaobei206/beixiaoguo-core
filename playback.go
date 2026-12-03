@@ -277,7 +277,7 @@ func (k PlaybackDerivedKey) Hex() string { return strings.Clone(k.hex) }
 // Version returns the stream scheme marker associated with the derived key.
 func (k PlaybackDerivedKey) Version() string { return strings.Clone(k.version) }
 
-func (PlaybackDerivedKey) String() string { return "PlaybackDerivedKey([REDACTED])" }
+func (PlaybackDerivedKey) String() string   { return "PlaybackDerivedKey([REDACTED])" }
 func (PlaybackDerivedKey) GoString() string { return "PlaybackDerivedKey([REDACTED])" }
 
 // DeriveContentKey derives the per-stream content key for this selection.

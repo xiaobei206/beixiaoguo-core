@@ -18,13 +18,12 @@ import (
 )
 
 const (
-	v103PlaybackVersionCode = "74332"
-	v103PlaybackVersionName = "7.4.3.32"
-	v103PlaybackSinglePath  = "/novel/player/video_model/v1/"
-	v103PlaybackMultiPath   = "/novel/player/multi_video_model/v1/"
-	v103PlaybackVideoPath   = "/reading/bookapi/video_tab/video_model/v1/"
-	v103PlaybackLegacyPath  = "/novel/player/video_model/v1/"
-	v103PlaybackFallbackPath = "https://"
+	v103PlaybackVersionCode  = "74332"
+	v103PlaybackVersionName  = "7.4.3.32"
+	v103PlaybackSinglePath   = "/novel/player/video_model/v1/"
+	v103PlaybackMultiPath    = "/novel/player/multi_video_model/v1/"
+	v103PlaybackVideoPath    = "/reading/bookapi/video_tab/video_model/v1/"
+	v103PlaybackLegacyPath   = "/novel/player/video_model/v1/"
 )
 
 // V103PlaybackProtocol implements the v1.0.3 single, multi, video_tab and
@@ -224,7 +223,7 @@ func (p V103PlaybackProtocol) multiBody(episodeID string) ([]byte, error) {
 			"use_os_player": false, "use_server_dns": false, "video_platform": 1024,
 		},
 		"mixed_video_id_map": map[string][]string{strconv.Itoa(contentType): {episodeID}},
-		"dr_scene": "player",
+		"dr_scene":           "player",
 	})
 	if err != nil {
 		return nil, err
@@ -548,7 +547,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	}
 	candidate := PlaybackCandidate{
 		EpisodeID: episodeID, VideoID: strings.TrimSpace(video.VideoID),
-		MediaType: strings.TrimSpace(video.MediaType),
+		MediaType:       strings.TrimSpace(video.MediaType),
 		DurationSeconds: int(video.VideoDuration + 0.5), ExpiresAt: expires,
 		FallbackAPI: firstNonEmpty(v103PlaybackFallbackValue(entry["fallback_api"]), v103PlaybackFallbackValue(video.FallbackAPI)),
 	}
@@ -741,28 +740,28 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 }
 
 type v103PlaybackWireItem struct {
-	MainURL        string          `json:"main_url"`
-	BackupURL      string          `json:"backup_url"`
-	BackupURL1     string          `json:"backup_url_1"`
-	BackupURL2     string          `json:"backup_url_2"`
-	HLS            json.RawMessage `json:"hls"`
-	M3U8           string          `json:"m3u8"`
-	Encrypt        json.RawMessage `json:"encrypt"`
-	EncryptInfo    json.RawMessage `json:"encrypt_info"`
-	GearDESKey     string          `json:"gear_des_key"`
-	SpadeA         string          `json:"spade_a"`
-	KID            string          `json:"kid"`
-	CheckInfo      json.RawMessage `json:"check_info"`
-	Encryption     string          `json:"encryption_method"`
-	Definition     string          `json:"definition"`
-	Quality        string          `json:"quality"`
-	QualityDesc    string          `json:"quality_desc"`
-	Codec          string          `json:"codec_type"`
-	Width          int             `json:"vwidth"`
-	Height         int             `json:"vheight"`
-	Bitrate        int64           `json:"bitrate"`
-	Size           int64           `json:"size"`
-	VType          string          `json:"vtype"`
+	MainURL     string          `json:"main_url"`
+	BackupURL   string          `json:"backup_url"`
+	BackupURL1  string          `json:"backup_url_1"`
+	BackupURL2  string          `json:"backup_url_2"`
+	HLS         json.RawMessage `json:"hls"`
+	M3U8        string          `json:"m3u8"`
+	Encrypt     json.RawMessage `json:"encrypt"`
+	EncryptInfo json.RawMessage `json:"encrypt_info"`
+	GearDESKey  string          `json:"gear_des_key"`
+	SpadeA      string          `json:"spade_a"`
+	KID         string          `json:"kid"`
+	CheckInfo   json.RawMessage `json:"check_info"`
+	Encryption  string          `json:"encryption_method"`
+	Definition  string          `json:"definition"`
+	Quality     string          `json:"quality"`
+	QualityDesc string          `json:"quality_desc"`
+	Codec       string          `json:"codec_type"`
+	Width       int             `json:"vwidth"`
+	Height      int             `json:"vheight"`
+	Bitrate     int64           `json:"bitrate"`
+	Size        int64           `json:"size"`
+	VType       string          `json:"vtype"`
 	Meta           struct {
 		Definition string `json:"definition"`
 		Quality    string `json:"quality"`
@@ -778,12 +777,12 @@ type v103PlaybackWireItem struct {
 func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandidate, error) {
 	stream := PlaybackStreamCandidate{
 		Definition: firstNonEmpty(item.Meta.Definition, item.Definition),
-		Quality: firstNonEmpty(item.Meta.Quality, item.Quality, item.QualityDesc),
-		Codec: firstNonEmpty(item.Meta.Codec, item.Codec),
-		Width: firstNonZero(item.Meta.Width, item.Width),
-		Height: firstNonZero(item.Meta.Height, item.Height),
-		Bitrate: firstNonZeroInt64(item.Meta.Bitrate, item.Bitrate),
-		Size: firstNonZeroInt64(item.Meta.Size, item.Size),
+		Quality:    firstNonEmpty(item.Meta.Quality, item.Quality, item.QualityDesc),
+		Codec:      firstNonEmpty(item.Meta.Codec, item.Codec),
+		Width:      firstNonZero(item.Meta.Width, item.Width),
+		Height:     firstNonZero(item.Meta.Height, item.Height),
+		Bitrate:    firstNonZeroInt64(item.Meta.Bitrate, item.Bitrate),
+		Size:       firstNonZeroInt64(item.Meta.Size, item.Size),
 		HLS: v103PlaybackTruthy(item.HLS) || strings.TrimSpace(item.M3U8) != "" ||
 			strings.EqualFold(item.VType, "m3u8"),
 		DASH: strings.EqualFold(firstNonEmpty(item.Meta.VType, item.VType), "dash"),
@@ -800,10 +799,10 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		}
 	}
 	info := struct {
-		Encrypt           bool   `json:"encrypt"`
-		EncryptionMethod  string `json:"encryption_method"`
-		KID               string `json:"kid"`
-		SpadeA             string `json:"spade_a"`
+		Encrypt          bool   `json:"encrypt"`
+		EncryptionMethod string `json:"encryption_method"`
+		KID              string `json:"kid"`
+		SpadeA            string `json:"spade_a"`
 	}{}
 	if len(bytes.TrimSpace(item.EncryptInfo)) > 0 && bytes.TrimSpace(item.EncryptInfo)[0] == '{' {
 		if err := json.Unmarshal(item.EncryptInfo, &info); err != nil {

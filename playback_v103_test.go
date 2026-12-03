@@ -209,7 +209,7 @@ func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
 		"url_expire": 1_893_456_000,
 		"video_list": []any{
 			map[string]any{
-				"main_url": "https://media.invalid/clear.mp4",
+				"main_url":   "https://media.invalid/clear.mp4",
 				"backup_url": "https://media.invalid/clear-backup.mp4",
 				"video_meta": map[string]any{
 					"definition": "720p", "quality": "normal", "codec_type": "h264",
@@ -270,7 +270,7 @@ func TestV103PlaybackAdapterParsesVideoTabKeyedListAndFallbackEnvelope(t *testin
 		"video_id": "video-tab", "video_duration": 30,
 		"video_list": map[string]any{
 			"0": map[string]any{
-				"main_url": "https://media.invalid/360.mp4",
+				"main_url":   "https://media.invalid/360.mp4",
 				"video_meta": map[string]any{"codec_type": "h264", "vwidth": 640, "vheight": 360},
 			},
 		},
