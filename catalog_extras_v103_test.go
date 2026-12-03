@@ -325,7 +325,9 @@ func TestHotSearchUsesSharedDeviceLifecycleAndSigner(t *testing.T) {
 	}
 	defer client.Close()
 	result, err := client.HotSearch(context.Background())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(result.Boards) != 1 || len(result.Boards[0].Items) != 1 || result.Boards[0].Items[0].SeriesID != "7100000000000811" {
 		t.Fatalf("hot search = %#v", result)
 	}
