@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M2/M3 Core adapters are implemented as fixture-backed slices; V5 host/ROM and fallback parse recovery fixes are committed to `main` (latest CI Run #99 passed both Go versions); independent review, real-upstream, physical-device, mobile-binding and release gates remain open. See [HANDOFF](docs/HANDOFF.md)  
+**Status:** M2/M3 Core adapters are implemented as source-informed, fixture-tested slices; V5 primary host/`rom_version`, fallback parse recovery and ByteVC2/VVC compatibility fixes are in `main` (Actions Run #101 passed both Go versions). Independent review, live protocol, physical-device, mobile-binding and release gates remain open. See [HANDOFF](docs/HANDOFF.md)  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -25,7 +25,7 @@ The new project exists to:
 
 M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现已进入主线，包含 v1.0.3 搜索与作品详情、请求签名、匿名设备注册/激活、guest state 持久化与 heartbeat。相关自动化测试已有双 Go 版本 CI 记录；但没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
 
-M3 已实现通用播放协调器和 v1.0.3 适配：single/multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码及逐 Stream 的 Spade 内容密钥派生。2026-12-03 的协议复核又修正了 single/multi 主机必须使用 A、B→A 仅用于 video_tab，并补齐签名查询中的 `rom_version`；对应代码提交为 `e54b3c0`，格式修正为 `da341db`。此前基础适配 SHA `3bc093e` 已由 Actions Run #90 双版本全项通过；最新修复的 CI 状态与真实协议/设备验证状态以 [HANDOFF](docs/HANDOFF.md) 为准。补充的 fallback 端到端测试还通过 Core signer、Transport 和 `fallback_api` 回放了主响应解析失败后的完整备用请求链。测试仍使用本地合成 fixture 或固定向量，不访问真实服务，也不等于真实播放器完成解码。
+M3 已实现通用播放协调器和 v1.0.3 适配：single/multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码及逐 Stream 的 Spade 内容密钥派生。协议复核修正 single/multi 固定使用主机 A、video_tab B→A 回退，并补齐有序签名参数 `rom_version`。随后修复主模型解析失败时丢失 `fallback_api` 的问题，并按 v1.0.3 规则过滤 ByteVC2/VVC：混合流保留常规编码，纯 ByteVC2/VVC 会触发备用请求。Run #101 对精确 SHA `0990998` 的 Go 1.26/1.27 双矩阵全项通过。所有播放响应均为本地合成测试数据；线上签名接受、媒体下载、真实 CENC 解密及设备播放尚未验证。
 
 当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 

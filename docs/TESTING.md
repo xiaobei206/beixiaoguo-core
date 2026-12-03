@@ -232,3 +232,12 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 实现提交 `33da77f`，端到端测试 `c6f0566`，格式提交 `533c269`。Actions [Run #99](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47131319132) 对精确 SHA `533c2699d02e5a789d9256bafa60b02218a2ba4e` 的 Go 1.26.11 / 1.27.4 均通过 verify / format / vet / test / race / build。
 - Run #95 的 nested JSON 转义问题、Run #96 的 map gofmt、Run #98 的额外空行 gofmt 已修复并在更后面的精确 SHA 重新验证；历史失败如实保留，不与最终 CI 结果混为一谈。
 - 测试仅本地 fake transport。真实上游 fallback 返回 shape、请求签名接受、最终媒体可下载、CENC 解密及电视/iOS/Android 播放仍未验证。
+
+## 14. ByteVC2/VVC 过滤与真实 Core fallback 回归
+
+- `TestV103PlaybackAdapterFiltersByteVC2WhenCompatibleStreamsExist` 验证混合流只移除 ByteVC2/VVC，并保留 H.264、HEVC、ByteVC1。
+- `TestV103PlaybackAdapterRejectsOnlyByteVC2AndVVCStreams` 覆盖 `bytevc2`、`bvc2`、`vvc`、`h266` only；错误类型为 `PlaybackFailureNoCompatibleStream`，Stream 列表清空但 `fallback_api` 不丢失，且该失败可被既有有限状态机降级。
+- `TestV103PlaybackClientUsesFallbackAPIAfterOnlyByteVC2PrimaryModel` 经 Core signer、V103 adapter、请求预算与 fake Transport 回放：首个 single V5 只返回 ByteVC2，随后 fallback GET 返回 H.264；验证 fallback 诊断、最终 H.264 选择和请求顺序。
+- 对照源为固定 `openhongguo v1.0.3` 的 `internal/protocol/parse.go`；它会将 bytevc2/bvc2/vvc/h266 过滤，ByteVC1 和 HEVC 保留。
+- 实现提交 `659417ff81ec2e608901ede30e5c2ae152e36426` / Actions [Run #100](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132450378)；端到端测试提交 `099099882190ac7d4934ab80a664822d4bede87e` / Actions [Run #101](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132740388)。两者 Go 1.26.11 / 1.27.4 双矩阵 verify、gofmt、vet、test、race、build 全部通过。
+- 测试用本地 synthetic responses/fake Transport，不是线上抓包，不证明真实设备硬解或持续播放；这些事项仍需最终人工验收。

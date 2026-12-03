@@ -123,3 +123,13 @@ Core 初版 parser 则把 `FallbackAPI` 放在主视频模型、时长、expiry 
 现已改为在主模型解析前初始化 partial candidate，优先保留 entry fallback；主模型解码成功后再补充 nested fallback，并在后续字段/流校验失败时返回该 partial candidate + error。这样可保留 Core 现有安全策略：仅对可降级的 invalid-response/no-compatible-stream 类错误尝试 fallback；非零业务码、429、签名错误、取消、预算耗尽等仍不进入 codec 扇出。
 
 实现提交 `33da77f47aae8612c28496d46c123bcae7ce8880`；完整调用链测试 `c6f05665adc438399ad566cde6ee183f47ccc994`；格式提交 `533c2699d02e5a789d9256bafa60b02218a2ba4e`。Run #97 通过 parser 回归，Run #99 在精确 SHA 上通过 Go 1.26.11/1.27.4 全门禁。测试使用本地 fake transport 与 synthetic response，不是原始线上录包。
+
+## 10. ByteVC2/VVC compatibility and fallback policy
+
+Fixed baseline: `openhongguo v1.0.3` `internal/protocol/parse.go`. The reference parser treats `bytevc2`, `bvc2`, `vvc`, and `h266` as the ByteVC2/VVC family. If a playback response includes any conventional rendition, it filters those representations while retaining H.264, HEVC and ByteVC1; if only ByteVC2/VVC renditions remain, it returns a no-compatible-stream failure so normal route/fallback policy can continue.
+
+Core now applies this policy inside `V103PlaybackProtocol.ParsePlaybackResponse`. Unsupported-only candidates retain `fallback_api` and return `PlaybackFailureNoCompatibleStream`, so the existing bounded resolver can attempt the observed fallback API. A dedicated Core integration test makes the primary single V5 response ByteVC2-only and the fallback response H.264, then verifies the final selected codec is H.264.
+
+Implementation SHA `659417ff81ec2e608901ede30e5c2ae152e36426` passed Actions Run #100; the ByteVC2-only → H.264 end-to-end test SHA `099099882190ac7d4934ab80a664822d4bede87e` passed Run #101 on Go 1.26.11 and 1.27.4, including verify, formatting, vet, tests, race and build.
+
+This matches the fixed v1.0.3 source policy but is not a live device diagnosis. Only a real media response and actual target TV decoder can establish whether this policy fixes the user's audio-only/static-cover symptom. The user has deferred all manual/physical-device verification until code work is complete.

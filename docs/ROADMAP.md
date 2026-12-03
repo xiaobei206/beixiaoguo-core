@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-03）：M1.1 独立审核通过；M2/M3 已实现多个 fixture-backed Core 切片，但真实上游与设备门禁仍开放。M3 主机 A/`rom_version` 修复已由 Run #94 通过；fallback partial candidate 与 Core signer/Transport 端到端回归已由精确 SHA `533c269` 的 Actions Run #99 双版本全项通过。M3 独立 targeted re-review、M2/M3 真实服务与设备门禁仍未完成；M4 移动绑定、M5 Android 集成、M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-03）：M1.1 独立审核通过；M2 搜索/作品详情/分集 parser、V103 signer、匿名设备注册/激活/heartbeat 已在 main 实现，但线上 Protocol-Verified 和 Device-Verified 未关闭。M3 主机 A/`rom_version`、partial fallback、ByteVC2/VVC 过滤与 ByteVC2-only → H.264 fallback 已实现；精确 SHA `0990998` 的 Actions Run #101 双 Go 版本全项通过。M3 独立 targeted review、真实服务/媒体设备门禁仍未完成。下一阶段是 M4 移动 façade；M5 Android 集成和 M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md])。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -9,8 +9,8 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；审核 PR #4 已关闭未合并；真实注册/目录协议、实机与完整验收门禁仍未完成 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 single/multi/video_tab/Legacy adapter、响应解析、key_seed/Spade 已实现；主机 A/B、`rom_version`、主模型解析失败时保留 fallback_api 与 Core fallback 请求链均已修复；Run #99 双版本全项通过；独立审核与真实服务/设备门禁未完成 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 四路线 adapter、key_seed/Spade 已实现；主机 A/`rom_version`、parse-error fallback、ByteVC2/VVC filter 与 ByteVC2-only → H.264 fallback 已修复；Run #101 双 Go 版本全项通过；独立 review、线上媒体与实机播放仍开放 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
@@ -132,7 +132,7 @@
 - Transport 边界：保留历史高层 Transport 入口，明确自定义实现的 redirect 责任；推荐 RoundTripper，由 Core 管理 http.Client 和跳转策略。
 - 签名边界：Signer 接收不可变输入快照；限制其不能更改 method/origin/path/body；拒绝凭据和 framing headers；所有已签名请求禁止 301/302/303/307/308 自动跟随。
 - 资源边界：默认 15 秒请求/响应体 deadline、8 MiB 响应体、64 KiB profile、签名请求体默认 1 MiB（MaxRequestBodyBytes 可配置至 8 MiB）、4 个并发请求、每 operation 4 次网络交换预算；读取响应体期间占用并发槽位。
-- 目录最小垂直切片：SearchCatalog 串起 profile → register → activate → build → sign → fetch → parse，覆盖分页校验和本地 fixture server 端到端回放。
+- 目录垂直切片：SearchCatalog 和 GetSeriesDetail 分别串起 profile → registration/heartbeat → activation → build → sign → fetch → parse；V103CatalogProtocol 解析搜索卡片与单作品 episode list。
 - 新增 M2 fixture 和测试：设备档案生成/校验、Store Load 快照防御、注册/激活/目录调用顺序、签名 redirect 全状态、响应体上限/MaxInt64 边界、DoSigned 原始 Body 关闭、可配置请求体限额、并发与请求预算、签名器越权/缺失场景。
 - 架构/协议契约见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)；决策记录 ADR-0011 至 ADR-0013。
 
@@ -140,10 +140,10 @@
 - 真实上游注册加密报文、endpoint 字段与注册响应协议 adapter。
 - 真实目录搜索请求字段、签名家族/签名输入向量与响应 schema。
 - 脱敏的上游协议样本来源登记、License 决策与真实设备联调。
-- 详情、分集、发现、分类、榜单等其它目录接口。
+- 独立发现、分类、榜单等目录 endpoint；单作品详情已返回 episode 列表。真实服务对现有搜索/详情接口的接受仍待 live verification。
 - Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
 
-当前仍只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现。初审 1 项 P1/4 项 P2、两轮复审共 6 项 P2 已完成开发整改；新增问题覆盖请求 Body 所有权、重定向、签名 Header/Method/Host 输入和注册身份规范化。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 已在 Go 1.26.x / 1.27.x 通过，等待独立定向复审。Host override 采用安全默认拒绝，未宣称真实协议签名 authority 已验证。此结果不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+以上是 M2 最初第一版范围快照；此后 source-informed v1.0.3 搜索/作品详情、签名和匿名设备链已通过主线提交进入 main，具体以本文后续增量记录和 docs/HANDOFF.md 顶部状态为准。初审 1 项 P1/4 项 P2、两轮复审共 6 项 P2 已完成开发整改；新增问题覆盖请求 Body 所有权、重定向、签名 Header/Method/Host 输入和注册身份规范化。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 已在 Go 1.26.x / 1.27.x 通过，等待独立定向复审。Host override 采用安全默认拒绝，未宣称真实协议签名 authority 已验证。此结果不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
 
 ## M2 — 独立审核记录（2026-12-03）
 
@@ -169,6 +169,7 @@
 - 流级 KeyMaterial 单独持有，密钥上下文不同的同清晰度流也不合并。明文/受保护混合、全部受保护与含受保护流由不同语义表达。当前只校验并保存 Base64 包装 envelope；Spade 解包、真实 DRM 解密和播放器实测尚未实现/验证。
 - 当前 fixture 是新 Core 归一化 DTO 的合成样本，不是红果上游原始响应，也不证明真实 API 或设备兼容。
 - 本次新增的 27 项 `TestPlayback*`；Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 在精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 的 Go 1.26.x/1.27.x 双矩阵中，go mod verify、gofmt、vet、test、race、build 全部成功。独立审核、Android/iOS 绑定及真实设备播放未完成。
+- ByteVC2/VVC 流兼容策略现与 `openhongguo v1.0.3` 一致：同响应有 H.264/HEVC/ByteVC1 时过滤 ByteVC2/VVC；仅有该类流时以 no-compatible-stream 进入 fallback。Run #100 覆盖 parser，Run #101 覆盖 ByteVC2-only → H.264 fallback，均双 Go 版本全项成功。
 - 差异和外部研究见 [M3 播放路线与 DRM 兼容研究](compatibility/2026-12-03-playback-m3-research.md)。
 - v1.0.3 adapter 固定 7.4.3.32 V5 查询字段与 gzip body；video_tab 使用非 nil 空 signing body 但不发送 HTTP Body；默认 host failover 顺序为 sinfonlineb → sinfonlinea。Legacy 使用独立 Argus/Ladon 预签名，不复用 V5 Signer。
 - 原始响应 parser 已读取 `video_model` 字符串/对象、`video_model_data[episodeID]`、数组/键值 video_list、dynamic_video/audio、backup URLs、过期时间和每 Stream encryption metadata；错误业务码保持终止，损坏/不完整 media model 作为解析错误进入既有状态机。
@@ -290,3 +291,10 @@ Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入�
 - 测试提交：`dcc42c6` 使用 `json.Marshal` 生成两种失败 envelope；`7a5bde9` 只修 gofmt。Run #97 对精确 SHA 双版本通过。
 - `c6f0566` 增加端到端测试：V103 signer + primary single V5 + partial candidate + fallback GET + alternate response parse + stream selection；`533c269` 修正 gofmt。Run #99 对精确 SHA 双版本 verify/fmt/vet/test/race/build 全部通过。
 - 本地测试不访问外网，不证明服务端真实响应或设备播放；M3 的代码验证范围扩展，但其 Protocol-Verified/Device-Verified 与独立审核门槛仍 Open。
+
+## 2026-12-03 — ByteVC2/VVC 流过滤与 fallback
+
+- `V103PlaybackProtocol` 按 v1.0.3 兼容规则识别 ByteVC2/VVC：混合表示时只删除 bytevc2/bvc2/vvc/h266；ByteVC1 与 HEVC/H.264 保留。
+- 只有 ByteVC2/VVC 的主 V5 响应返回 `PlaybackFailureNoCompatibleStream`，partial candidate 的 fallback_api 保留并由有界 fallback 状态机处理。
+- 实现 SHA `659417f` / Run #100 通过；ByteVC2-only → H.264 的 Core 完整链测试 SHA `0990998` / Run #101 通过。两次 CI 均为 Go 1.26.11/1.27.4 的 verify、gofmt、vet、test、race、build 全绿。
+- 这属于代码/固定源码兼容验证，不表示真实电视已经播放或解码成功；M3 的实际媒体和设备门禁仍 Open。

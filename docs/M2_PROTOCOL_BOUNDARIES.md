@@ -1,15 +1,15 @@
 # M2 协议与请求边界
 
-**状态：** M2 第一版及两轮审核发现项的开发整改说明；最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 已由 Go CI run #45 在 Go 1.26.x / 1.27.x 全部验证通过，等待新 SHA 的独立定向复审；线上协议适配仍待证据和真实设备验证。  
-**范围：** 设备档案、匿名注册/激活生命周期、Transport、签名门面、目录搜索最小垂直切片。  
-**明确不包含：** Playback、DRM、播放器、gomobile、Android UI。
+**状态：** 本文最初记录 M2 第一版边界；后续 v1.0.3 搜索/详情、签名和设备注册/激活/heartbeat 已由主线提交吸收。当前代码实现不代表线上 Protocol-Verified 或 Device-Verified。  
+**范围：** 设备档案、匿名注册/激活/heartbeat、Transport、Signer、搜索、单作品详情与 episode list。  
+**阶段边界：** Playback/DRM 属于 M3；gomobile/Android/iOS 绑定属于 M4；Android UI 属于 M5。
 
 ## 1. 分层规则
 
 根包采用轻量模块化单体。Core 管理状态和 I/O；协议 adapter 只构造和解析数据，不得隐藏网络请求。
 
 - DeviceProtocol：构造匿名注册 POST、解析注册响应、构造激活 GET。
-- CatalogProtocol：构造目录搜索 GET、解析分页响应。
+- CatalogProtocol：构造目录搜索 GET、解析分页响应；`SeriesProtocol` 扩展负责单作品详情 POST 与 episode list 解析。
 - Signer：输入不可变的请求快照，返回签名后的 query URL 和 signature headers。
 - Transport：历史兼容的高层 Do 接口；自定义实现必须自行遵守重定向规则。
 - RoundTripper：首选注入面；Core 包装为 http.Client，可统一执行重定向和请求策略。
@@ -89,7 +89,7 @@ MaxResponseBodyBytes 在 NewClient 中拒绝负值；Read 不计算可能溢出�
 
 请求预算通过 context 在单次调用内共享。目录搜索的注册、激活和搜索请求共享同一预算；超限返回 CodeRequestBudgetExceeded。请求的重试/fallback 尚未实现，不允许在 adapter 内自行重试。
 
-## 6. 目录搜索最小垂直切片
+## 6. 目录搜索与作品详情垂直切片
 
 Client.SearchCatalog 的调用顺序：
 
@@ -106,7 +106,9 @@ Client.SearchCatalog 的调用顺序：
 
 默认 page size 20，允许 1..50；query 最长 256 字节；cursor 最长 1024 字节。HasMore=true 必须返回非空 Cursor。
 
-当前仓库内的 fixture adapter 只用于本地完整回放，不代表真实上游的 endpoint、签名参数、注册加密 envelope 或 JSON schema 已被验证。
+`Client.GetSeriesDetail` 复用相同 profile/register/heartbeat/activate、request budget、Signer 和 bounded Transport 生命周期，通过 `V103CatalogProtocol` 构造 `video_detail` POST 并校验 series ID 与每个 episode 的归属。`disable_play` 缺失时用 `PlayabilityKnown=false` 表达未知，不猜测成 true。
+
+当前仓库已包含 source-informed `V103DeviceProtocol`、`V103Signer`、`V103CatalogProtocol` 和本地 fixture/httptest 回放；这些测试不代表真实上游 endpoint、签名接受、注册 envelope 或 JSON schema 已在红果线上得到验证。
 
 ## 7. 真实上游接入前置门禁
 
@@ -162,3 +164,9 @@ This is source-informed and locally tested; the service has not yet been contact
 `DeviceDescriptor` 增加可选 `ROMVersion`（JSON `rom_version`）字段。它属于客户端显式配置的设备档案，不通过运行时探测猜测 ROM。播放 query builder 调用 `PlaybackROMVersion()`：非空显式 `ROMVersion` 优先；缺省时按旧版 `openhongguo v1.0.3` 规则从必填 `Build` 生成 `Build + "+release-keys"`，若 Build 已含后缀则不重复追加。字段有长度、控制字符、分号和括号校验。
 
 该 JSON 字段为 `omitempty` 可选字段，既有 schema v1 档案没有此键时仍可解码；不会因为增加字段而提升 profile schema 版本。若设备 ROM 不符合通用 release-keys 规则，调用方应提供真实 `ROMVersion` 覆盖值，不能依赖 Core 硬编码某个厂商或设备默认值。
+
+## 12. Current main-line implementation status (2026-12-03)
+
+`PR #7` was closed without merge, but its search/detail/catalog and signer/device implementation was subsequently migrated into `main` by commit `bc83bf1ca8bfaba0ae95e1759c7d91c9292347ef` and later commits. Do not treat the old PR state as the current implementation status.
+
+Implemented in main: `SearchCatalog`, `GetSeriesDetail` (including episode list parsing), `V103CatalogProtocol`, `V103Signer`, `V103DeviceProtocol`, guest-state allowlist, and heartbeat. Unit tests and local fake-server/transport replay cover request construction and orchestration. Not verified: live registration/heartbeat/activation acceptance, real search/detail schema and signing acceptance, current service business-code behaviour, handset/TV operation, and low-end-device performance.

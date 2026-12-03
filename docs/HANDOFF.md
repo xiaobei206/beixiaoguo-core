@@ -7,10 +7,10 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 当前 main HEAD：`533c2699d02e5a789d9256bafa60b02218a2ba4e`（包含主机 A/ROM 查询修复、fallback partial candidate 保留及真实 Core 调用链回归测试）；精确 SHA 的 Actions Run [#99](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47131319132) 双 Go 版本全项通过。
+- 当前 main HEAD：`099099882190ac7d4934ab80a664822d4bede87e`（包含主机 A/`rom_version`、parse-error fallback、ByteVC2/VVC 过滤及 ByteVC2-only → H.264 fallback 端到端测试）；精确 SHA 的 Actions Run [#101](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132740388) 在 Go 1.26.11 / 1.27.4 的 verify、gofmt、vet、test、race、build 全部通过。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
-- M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
+- M2 主线已包含设备档案、V103 匿名注册/激活/heartbeat、guest state、V103Signer、搜索及单作品详情/分集解析；这些为 source-informed、fixture/httptest 验证的实现，不等同真实服务验收。
 - M2 第一版源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 的旧 CI 证据为 run #22。
 - M2 初审 1 项 P1/4 项 P2、第一轮复审 3 项 P2、第二轮继续复审 3 项 P2 均已提交开发整改。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 GitHub Actions [run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x / 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
 - M2 最新第三轮修复后独立定向复审结论为 **PASS WITH CARRY-FORWARD**；审核报告所在 [PR #4](https://github.com/xiaobei206/beixiaoguo-core/pull/4) 已关闭但未合并，报告仍未进入 main，原报告保持不变。完整 M2 仍未验收，真实注册/激活/目录协议、线上证据、设备联调和老设备性能门禁继续 carry-forward。
@@ -100,24 +100,24 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - HTTP/2 MaxConnsPerHost 只控制连接池，不代替 Core semaphore。
 - context cancel/deadline 会自动结束 response body 并释放槽位；sync.Once 保证清理仅发生一次。
 
-### 目录最小垂直切片
-- catalog.go 提供 CatalogSearchOptions、CatalogItem、CatalogPage、CatalogProtocol。
-- SearchCatalog 完整编排：读取/创建档案 → 注册 → 激活 → 构造 GET → 签名 → 受控请求 → 有界读取 → 分页解析/校验。
-- 校验 query/cursor/page size、item 数、必填 id/title 和 hasMore cursor。
-- testdata/m2/registration_response.json 与 catalog_search.json 是合成 fixture；本地 httptest 测试验证 POST register → GET activate → signed GET catalog 的顺序和幂等性。
-- 目录当前仅 SearchCatalog；详情、分集、发现、分类、榜单等未实现。
+### 目录协议垂直切片
+- `catalog.go` 提供搜索与基础目录模型；`catalog_detail.go` 提供 `SeriesProtocol`、`Client.GetSeriesDetail` 和 episode DTO/校验。
+- `catalog_v103.go` 的 `V103CatalogProtocol` 构造 v1.0.3 搜索 GET、单作品详情 POST，并解析搜索卡片、作品详情与分集列表；缺失 `disable_play` 保留为未知状态，不当作可播放。
+- `V103Signer` 为已接入的搜索/详情请求提供 v1.0.3 签名；设备侧 `V103DeviceProtocol` 覆盖注册、激活、heartbeat 与 guest cookie allowlist。
+- 本地 httptest/fake signer 覆盖注册 → heartbeat → 激活 → 搜索/详情调用链、查询顺序和响应结构；testdata 中的样本是合成 fixture，不是线上抓包。
+- 发现、分类、榜单及其它未接入的独立目录 endpoint 仍未实现；详情接口已返回作品下的 episode 列表。
 
 详细 API/adapter/资源约束见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)。架构、测试与决策同步在 ARCHITECTURE.md、TESTING.md、DECISIONS.md 和 ROADMAP.md。
 
 ## 5. 未完成事项与明确限制
 
-1. **真实上游协议 adapter 尚未接入。** 当前 DeviceProtocol/CatalogProtocol 测试实现是 fixture adapter；真实注册加密 envelope、endpoint 字段、签名算法/向量和实际响应 schema 尚未由脱敏抓包验证。
-2. 真实协议样本必须记录来源/日期/版本并脱敏；仓库 License 仍待维护者决定。没有批量复制 openhongguo 或其它上游代码。
-3. 至少一轮真实设备联网注册、激活与目录搜索尚未完成；本地 fixture 成功不能冒充线上兼容。
-4. M2 设备 CPU/内存/请求成本实测尚未完成。当前 Go CI 和 fixture 测试不是低端 Android 性能数据。
-5. 目录只做 search 最小切片；其它目录接口待后续证据和开发。
-6. gomobile bindings、Android AAR、iOS XCFramework、Android UI 未实现。
-7. Playback/DRM 属于 M3，本轮没有创建/改动相关功能。
+1. **Source-informed v1.0.3 adapters 已接入，Live Protocol-Verified 仍 Open。** Core 已有 V103DeviceProtocol、V103Signer、V103CatalogProtocol、V103PlaybackProtocol；真实红果服务对当前请求签名、设备参数、响应 schema 和灰度行为的接受情况尚未通过脱敏 live capture 验证。
+2. 当前实现依据固定 `openhongguo v1.0.3` 源码、签名回归向量与合成 fixture；线上样本应继续登记来源/日期/版本并脱敏。不要把合成 fixture 描述成线上抓包。
+3. 至少一轮真实设备联网注册、激活、搜索、详情和持续播放尚未完成；本地 fake transport/Go CI 不等于线上兼容。
+4. M2/M3 在旧 Android 设备的 CPU、内存、请求成本和持续解码性能实测尚未完成。
+5. 搜索与单作品详情/episode 列表已有实现；发现、分类、榜单等其它独立目录 endpoint 仍待证据与开发。
+6. gomobile façade、Android AAR、iOS XCFramework、Android UI 尚未实现。
+7. Spade 派生有固定 v1.0.3 回归向量，但真实受保护媒体的下载、DRM/CENC 解密与播放器验证仍未完成。
 8. 稳定仓库 openhongguo 未修改，亦未增加对 beixiaoguo-core 的依赖。
 
 ## 6. 当前审核结论与下一步
@@ -174,9 +174,10 @@ M2 实现按小步直接提交到 main。主要源码提交：
 ### 仍未解除的 M2 门禁与观察项
 - **M2-Q1 Open：** 激活 HTTP 2xx Response Body 是否包含业务失败码，必须在真实脱敏上游响应中确认；目前不做猜测性解析。
 - **设备轮换 Deferred：** 在获得真实的失效/设备拒绝触发条件与协议契约前，不自动轮换身份；避免破坏已注册设备状态。
-- 真实注册加密 envelope、线上目录 adapter/签名向量/响应 schema、真实设备联网注册/激活/搜索、老 Android 性能测量以及详情/分集/发现/分类/榜单接口仍未完成。
-- 没有修改 openhongguo；没有实现 Playback/DRM、gomobile、AAR/XCFramework 或 Android UI。
-- 下一步：由独立审核者按 docs/REVIEW_PROCESS.md 对修复 SHA 做定向复审；不在本开发回合宣称 M2 全阶段验收完成。
+- 仍缺真实注册/heartbeat/激活、搜索/详情请求被线上服务接受的证据，真实 guest cookie/EGDI 生命周期对照，异常业务码语义，低端 Android 性能及真实设备验收。
+- 发现、分类、榜单等独立目录 endpoint 仍未接入。
+- M3 的真实播放请求/媒体下载/DRM 解密、gomobile façade、AAR/XCFramework 和 Android UI 尚未交付。
+- 下一步是继续完成 M3 source-contract 缺口和 M4 façade；最终将线上协议、真实设备与老电视持续播放列入一次性人工验收。
 
 ### 第二轮继续复审新增问题整改（2026-12-03）
 
@@ -240,7 +241,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 
 ## M2 增量切片：v1.0.3 搜索与作品详情（2026-12-03）
 
-- PR：[ #7 — feat: add v1.0.3 catalog detail adapter](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，开发分支 `dev/m2-catalog-detail-api-20261203`，未合并；`main` 仍为 `f609fec8658825250529f7fac21fe7864326e1ce`。
+- 历史开发 PR：[ #7 — feat: add v1.0.3 catalog detail adapter](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 后来关闭且未合并；其搜索/详情及后续 signer/device 代码已由 main 提交 `bc83bf1ca8bfaba0ae95e1759c7d91c9292347ef` 迁入主线。以下记录是当时 PR 分支开发快照，不代表当前分支状态。
 - 代码/测试 SHA：`616364f19cc2cb8d2ad07068b322334a891d31e7`。Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 对精确 head SHA 的 Go 1.26.x（实际 1.26.11）和 Go 1.27.x（实际 1.27.4）均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。首次 run #57 只因新 Go 文件未 gofmt 失败；提交 `616364f` 修正格式后 run #58 全绿。
 - 已实现：`SeriesProtocol`、`Client.GetSeriesDetail`、v1.0.3 搜索/单作品详情请求构造与对应 parser；测试覆盖查询字段顺序、详情 POST body/headers、数字/字符串 ID、分集编号、缺失 `disable_play`、错误/畸形响应，以及假注册 → 假激活 → fixture signer → 详情请求链。
 - Fixture 是本地合成结构样本，含测试 ID/标题和 `media.invalid` 域名；并非线上抓包。测试通过只证明 Core orchestration 与 parser contract，不证明服务端接受请求。
@@ -252,7 +253,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 
 **当前开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)  
 **最新代码/测试 SHA：** `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`  
-**精确 CI：** [Actions run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) — Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。PR #7 仍未合并，`main` 不包含本节开发分支改动。
+**精确 CI（该历史分支 SHA）：** [Actions run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) — Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。该 PR 未合并；代码后来已由 `bc83bf1` 等主线提交迁入 main，当前状态以本文件顶部和后续记录为准。
 
 ### 当前已经实现的能力
 
@@ -283,7 +284,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 
 **当前精确代码/测试 SHA：** `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`  
 **GitHub Actions：** [run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) — Go 1.26.11 与 Go 1.27.4 两套 job 均成功，包含 go mod verify、gofmt、vet、test、race、build。  
-**开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，仍是未合并分支，main 未更改。
+**历史开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 后来关闭未合并；本节代码随 `bc83bf1` 等提交已经迁入 main。此处 SHA/CI 是历史开发快照，不应覆盖当前分支状态。
 
 前一轮 heartbeat mismatch 回归先于实现被提交；因此此前某一段交接文字把 heartbeat 描述为已实现是不准确的。**本节 SHA 才是包含完整 heartbeat 实现的版本**：
 - `DeviceProfile` 持久化 `LastDeviceHeartbeatAt` 与 `LastDeviceHeartbeatAttemptAt`。
@@ -325,7 +326,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - **不伪造设备默认值：** Core 不自动探测 ROM，也不写死特定厂商值。设备若使用非 release-keys 格式，应由调用方提供真实 ROMVersion。可选 JSON 字段不改变 schema v1，旧档案无字段时继续解码。
 
 源码提交 `e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；格式修正 `da341dbb67687af85fc2c8894dcace5bea2b1003`。
-- Actions Run #93 对 e54b3c0 的结果为 failure，失败点仅是 gofmt，没有运行 vet/test/race/build；按实际日志修正后，Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 对精确 SHA da341db 重新验证，最终结论在后续更新中填写。
+- Actions Run #93 对 e54b3c0 的结果为 failure，失败点仅是 gofmt，没有运行 vet/test/race/build；按实际日志修正后，Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 对精确 SHA da341db 重新验证，Go 1.26.11 / 1.27.4 两套 job 的 verify、gofmt、vet、test、race、build 全部成功。
 - 这些测试只证明 Core 请求构造与固定 v1.0.3 源码契约相符；真实服务是否接受当前设备/签名、实际播放与媒体解密仍是 Not verified。
 
 ### 下一步优先级
@@ -357,5 +358,20 @@ Core 之前只在主模型字段、时长、过期时间和 streams 全部解析
 ### 当前接力顺序
 
 1. 继续对照固定 `openhongguo v1.0.3` 的原始 playback fixture，逐字段复核解析和流选择，不猜测缺省语义。
-2. 完成 M3 可在 Go CI 中完成的 adapter/parser/状态机测试与独立复审准备；真实服务、设备播放与持续解码列为最后一次人工验收矩阵。
-3. 在 M2/M3 代码范围和门禁证据整理完成后，按 `docs/MOBILE_BINDINGS.md` 进入 M4 façade；不能把 Linux Go CI 当成 AAR/XCFramework 验证。
+2. 完成 M3 剩余 parser/状态机源码差异复核，重点覆盖 mixed codec、ByteVC2/VVC 与 fallback 组合；Run #101 已对 ByteVC2-only → H.264 流程通过双版本 CI。
+3. 推进 M4 `bindings/mobile` façade 的最小可绑定 API 与 Go 单测；只有真实 Android SDK/NDK、macOS/Xcode 环境实际产出 AAR/XCFramework 后才能关闭 M4 门禁。线上协议与物理设备播放留待最后人工验收。
+
+## M3 Codec 兼容与 ByteVC2/VVC fallback（2026-12-03）
+
+对照固定 `openhongguo v1.0.3` `internal/protocol/parse.go`：旧 parser 会将 `bytevc2`/`bvc2`/`vvc`/`h266` 归为不兼容流；同一响应中存在 H.264/HEVC/ByteVC1 等其它流时只过滤这类表示，若仅剩 ByteVC2/VVC 则返回 no-compatible-stream，让既有 fallback/route budget 处理。ByteVC1 和 HEVC 不会被误删。
+
+- Core 已在 `V103PlaybackProtocol` parser 层实现同一策略：混合流过滤 ByteVC2/VVC；unsupported-only 返回 `PlaybackFailureNoCompatibleStream`，并保留 entry `fallback_api`。
+- 实现提交 `659417ff81ec2e608901ede30e5c2ae152e36426`；混合/unsupported-only 回归测试由 Actions [Run #100](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132450378) 对 Go 1.26.11 / 1.27.4 双版本全项通过。
+- 端到端测试提交 `099099882190ac7d4934ab80a664822d4bede87e` 将主 V5 fixture 改为 ByteVC2-only，fallback fixture 返回 H.264；验证诊断明确记录 `no_compatible_stream`、请求 fallback、最终选择 H.264。Actions [Run #101](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132740388) 双版本 verify/gofmt/vet/test/race/build 全部通过。
+- 这证明 Core 按 v1.0.3 契约过滤不兼容流并走本地 fallback；不等于用户的真实电视/播放器已经验证，仍需最终实机播放、视频解码与持续播放验收。
+
+## 当前继续开发顺序
+
+1. 继续核对 V103 parser 的 DASH/audio、protected/clear mixed stream、expire 和 service error 语义，不猜测缺省。
+2. M3 源码完成后安排独立 targeted review，保存未修复/待线上验证项。
+3. 启动 M4 `bindings/mobile` façade 与 gomobile bind 验证；根包原生 API 不直接作为移动绑定 API。
