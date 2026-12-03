@@ -48,6 +48,8 @@ type Options struct {
 	DeviceProtocol DeviceProtocol
 	// CatalogProtocol builds and parses the catalog search vertical slice.
 	CatalogProtocol CatalogProtocol
+	// CatalogExtrasProtocol builds and parses auxiliary catalog search surfaces.
+	CatalogExtrasProtocol CatalogExtrasProtocol
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
@@ -78,6 +80,7 @@ type Client struct {
 	device                DeviceDescriptor
 	deviceProtocol        DeviceProtocol
 	catalogProtocol       CatalogProtocol
+	catalogExtrasProtocol CatalogExtrasProtocol
 	seriesProtocol        SeriesProtocol
 	playbackProtocol      PlaybackProtocol
 	playbackRequestBudget int
@@ -100,7 +103,7 @@ func NewClient(options Options) (*Client, error) {
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
 	}
-	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.CatalogExtrasProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
 		if err := options.Device.Validate(); err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
 		}
@@ -153,6 +156,7 @@ func NewClient(options Options) (*Client, error) {
 		device:                options.Device,
 		deviceProtocol:        options.DeviceProtocol,
 		catalogProtocol:       options.CatalogProtocol,
+		catalogExtrasProtocol: options.CatalogExtrasProtocol,
 		seriesProtocol:        options.SeriesProtocol,
 		playbackProtocol:      options.PlaybackProtocol,
 		playbackRequestBudget: playbackBudget,

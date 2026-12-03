@@ -356,6 +356,80 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 	return newClient(inner, store)
 }
 
+func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/reading/bookapi/search/suggest/v1/":
+			if request.URL.Query().Get("q") != "lantern" || request.Header.Get("X-Fixture-Signature") == "" {
+				t.Errorf("unexpected suggestions request: %s", request.URL)
+			}
+			_, _ = writer.Write([]byte(`{"code":0,"data":{"query_result_v2":[{"name":"Lantern Court","keyword":"7100000000000101","word_type":2}]}}`))
+		case "/reading/bookapi/search/cue/v1/":
+			if request.URL.Query().Get("cue_type") != "1" || request.Header.Get("X-Fixture-Signature") == "" {
+				t.Errorf("unexpected cues request: %s", request.URL)
+			}
+			_, _ = writer.Write([]byte(`{"code":0,"data_v1":[{"text":"书名"},{"text":"主角"}]}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	inner, err := core.NewClient(core.Options{
+		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+			return server.Client().Transport.RoundTrip(request)
+		}),
+		ProfileStore:         store,
+		Device:               testDevice(),
+		DeviceProtocol:       fakeDeviceProtocol{origin: server.URL},
+		CatalogExtrasProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
+		Signer:               fakeSigner{},
+		RequestTimeout:       2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := newClient(inner, store)
+	defer client.Close()
+
+	suggestionsJSON, err := client.SearchSuggestions(" lantern ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var suggestionEnvelope struct {
+		Data        []core.CatalogSuggestion `json:"data"`
+		ProfileJSON string                  `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(suggestionsJSON), &suggestionEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	if len(suggestionEnvelope.Data) != 1 || suggestionEnvelope.Data[0].Text != "Lantern Court" ||
+		suggestionEnvelope.Data[0].Keyword != "7100000000000101" || suggestionEnvelope.ProfileJSON == "" {
+		t.Fatalf("mobile suggestions envelope = %#v", suggestionEnvelope)
+	}
+
+	cuesJSON, err := client.SearchCues()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cueEnvelope struct {
+		Data        []string `json:"data"`
+		ProfileJSON string   `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(cuesJSON), &cueEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(cueEnvelope.Data, []string{"书名", "主角"}) ||
+		cueEnvelope.ProfileJSON != suggestionEnvelope.ProfileJSON {
+		t.Fatalf("mobile cues envelope = %#v", cueEnvelope)
+	}
+}
+
 func TestSearchCatalogReturnsResultAndUpdatedProfileJSON(t *testing.T) {
 	var mu sync.Mutex
 	var calls []string

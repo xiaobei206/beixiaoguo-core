@@ -97,8 +97,9 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		ProfileStore:     store,
 		Device:           device,
 		DeviceProtocol:   core.V103DeviceProtocol{},
-		CatalogProtocol:  core.V103CatalogProtocol{},
-		SeriesProtocol:   core.V103CatalogProtocol{},
+		CatalogProtocol:       core.V103CatalogProtocol{},
+		CatalogExtrasProtocol: core.V103CatalogProtocol{},
+		SeriesProtocol:        core.V103CatalogProtocol{},
 		PlaybackProtocol: core.NewV103PlaybackProtocol(),
 		Signer:           core.NewV103Signer(),
 	})
@@ -126,6 +127,20 @@ func (c *Client) SearchCatalog(query string, cursor string, pageSize int32) (str
 			Query: query, Cursor: cursor, PageSize: int(pageSize),
 		})
 		return page, err
+	})
+}
+
+// SearchSuggestions returns structured suggestions for the current input prefix.
+func (c *Client) SearchSuggestions(prefix string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.SearchSuggestions(ctx, prefix)
+	})
+}
+
+// SearchCues returns the rotating prompt labels shown in the search box.
+func (c *Client) SearchCues() (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.SearchCues(ctx)
 	})
 }
 

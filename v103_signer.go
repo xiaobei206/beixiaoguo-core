@@ -63,7 +63,7 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 	var query string
 	var upstreamHeaders map[string]string
 	switch {
-	case input.Method == http.MethodGet && u.Path == v103SearchPath:
+	case input.Method == http.MethodGet && isV103CatalogGETPath(u.Path):
 		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
 		if err != nil {
 			return Signature{}, err
@@ -230,4 +230,16 @@ func splitV103SigningQuery(raw string) ([][2]string, int64, error) {
 		pairs = append(pairs, [2]string{key, value})
 	}
 	return pairs, ticket, nil
+}
+
+
+// isV103CatalogGETPath is an explicit allowlist. A path is not signable merely
+// because it belongs to the same host or shares the same query shape.
+func isV103CatalogGETPath(path string) bool {
+	switch path {
+	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath:
+		return true
+	default:
+		return false
+	}
 }
