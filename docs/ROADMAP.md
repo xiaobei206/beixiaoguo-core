@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第一版设备/Transport/签名/目录 fixture 垂直切片已提交，双版本 CI 正在验证，等待 M2 独立审核。真实上游 adapter 与实机联调尚未完成。**  
+**当前状态：M1.1 独立审核通过；M2 第一版设备/Transport/签名/目录 fixture 垂直切片已提交，Go 1.26.x / 1.27.x CI 全部通过，等待 M2 独立审核。真实上游 adapter 与实机联调尚未完成。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -126,7 +126,7 @@
 
 ## M2 — 第一版实现与验证记录（2026-12-03）
 
-### 已实现（等待当前 commit 的正式 CI 结果与独立审核）
+### 已实现（当前源码 commit 的正式 CI 已通过；等待独立审核）
 - 设备档案 schema v1：CSPRNG 本地身份字段、设备描述校验、版本化 JSON 持久化、64 KiB 上限。
 - 注册/激活生命周期：纯 DeviceProtocol adapter、注册 ID 成对校验、按 Client 串行化、幂等注册、每 Client 激活状态；注册和激活均禁止重定向。
 - Transport 边界：保留历史高层 Transport 入口，明确自定义实现的 redirect 责任；推荐 RoundTripper，由 Core 管理 http.Client 和跳转策略。
@@ -143,7 +143,7 @@
 - 详情、分集、发现、分类、榜单等其它目录接口。
 - Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
 
-当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为可审核的 M2 第一版实现；M2 是否验收通过由独立审核及后续真实协议证据决定。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为可审核的 M2 第一版实现；Go 1.26.x / 1.27.x CI run #22 已通过。M2 是否验收通过由独立审核及后续真实协议证据决定。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
 
 ## M3 — Playback 与 DRM
 
