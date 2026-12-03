@@ -343,13 +343,13 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
 			return server.Client().Transport.RoundTrip(request)
 		}),
-		ProfileStore:    store,
-		Device:          testDevice(),
-		DeviceProtocol:  fakeDeviceProtocol{origin: server.URL},
+		ProfileStore:             store,
+		Device:                   testDevice(),
+		DeviceProtocol:           fakeDeviceProtocol{origin: server.URL},
 		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
 		Signer:                   fakeSigner{},
-		RequestTimeout:  2 * time.Second,
+		RequestTimeout:           2 * time.Second,
 	})
 	if err != nil {
 		t.Fatal(err)
