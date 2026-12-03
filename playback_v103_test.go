@@ -526,7 +526,7 @@ func TestPlaybackSelectionDerivesOnlyItsOwnSpadeKeyAndRedactsIt(t *testing.T) {
 // TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure exercises
 // the real V103 adapter, Core signer, bounded transport and fallback parser as
 // one operation. The fallback URL is preserved from an unusable primary model.
-func TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure(t *testing.T) {
+func TestV103PlaybackClientUsesFallbackAPIAfterOnlyByteVC2PrimaryModel(t *testing.T) {
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	profile := v103TestRegisteredProfile(t)
 	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
@@ -558,8 +558,14 @@ func TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure(t *testi
 	}
 
 	primaryModel, err := json.Marshal(map[string]any{
-		"video_id":   "video-primary-unusable",
-		"video_list": []any{},
+		"video_id": "video-primary-bytevc2-only",
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/bytevc2-only.mp4",
+			"video_meta": map[string]any{
+				"definition": "2160p", "codec_type": "bytevc2",
+				"vwidth": 2160, "vheight": 3840, "bitrate": 9_000_000,
+			},
+		}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -642,6 +648,16 @@ func TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure(t *testi
 	}
 	if !resolution.Diagnostics.FallbackUsed || resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 {
 		t.Fatalf("fallback diagnostics = %+v", resolution.Diagnostics)
+	}
+	foundNoCompatibleAttempt := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == PlaybackRouteSingleV5 && attempt.Failure == PlaybackFailureNoCompatibleStream {
+			foundNoCompatibleAttempt = true
+			break
+		}
+	}
+	if !foundNoCompatibleAttempt {
+		t.Fatalf("primary ByteVC2-only response was not diagnosed as incompatible: %+v", resolution.Diagnostics)
 	}
 	if resolution.Selection.Stream.URL != "https://media.invalid/fallback.mp4" ||
 		resolution.Selection.Stream.Codec != "h264" ||
