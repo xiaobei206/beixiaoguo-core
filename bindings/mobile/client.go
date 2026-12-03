@@ -181,11 +181,11 @@ func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, 
 			ContainsProtectedStreams bool `json:"contains_protected_streams"`
 			AllStreamsProtected bool `json:"all_streams_protected"`
 		}{
-			Playback: resolution.Playback,
-			SelectedStream: resolution.Selection.Stream,
-			Diagnostics: resolution.Diagnostics,
+			Playback:                 resolution.Playback,
+			SelectedStream:           resolution.Selection.Stream,
+			Diagnostics:              resolution.Diagnostics,
 			ContainsProtectedStreams: resolution.Playback.ContainsProtectedStreams(),
-			AllStreamsProtected: resolution.Playback.AllStreamsProtected(),
+			AllStreamsProtected:      resolution.Playback.AllStreamsProtected(),
 		}, nil
 	})
 }
@@ -207,7 +207,7 @@ func (c *Client) DeriveSelectedContentKey() (string, error) {
 		return "", errors.New("key_derivation_failed")
 	}
 	encoded, err := json.Marshal(struct {
-		KeyHex string `json:"key_hex"`
+		KeyHex        string `json:"key_hex"`
 		SchemeVersion string `json:"scheme_version"`
 	}{KeyHex: key.Hex(), SchemeVersion: key.Version()})
 	if err != nil {
@@ -303,7 +303,7 @@ func (c *Client) withOperation(operation func(context.Context) (any, error)) (st
 		return "", mobileCoreError(err)
 	}
 	encoded, err := json.Marshal(struct {
-		Data any `json:"data"`
+		Data        any    `json:"data"`
 		ProfileJSON string `json:"profile_json"`
 	}{Data: data, ProfileJSON: c.store.snapshotJSON()})
 	if err != nil {
@@ -360,7 +360,7 @@ func decodePlaybackOptions(raw string) (core.PlaybackOptions, error) {
 		return core.PlaybackOptions{}, errors.New("playback options JSON is too large")
 	}
 	var input struct {
-		Quality string `json:"quality"`
+		Quality         string   `json:"quality"`
 		SupportedCodecs []string `json:"supported_codecs"`
 		PreferredCodecs []string `json:"preferred_codecs"`
 	}
@@ -491,4 +491,3 @@ func wipe(data []byte) {
 		data[index] = 0
 	}
 }
-
