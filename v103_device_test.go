@@ -231,6 +231,52 @@ func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 	}
 }
 
+
+func TestDeleteProfileClearsActivationCache(t *testing.T) {
+	var registrations, activations int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case v103RegisterPath:
+			registrations++
+			_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+		case v103ActivationPath:
+			activations++
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: &memoryProfileStore{},
+		Device:       testDevice(),
+		DeviceProtocol: V103DeviceProtocol{
+			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
+		},
+		RequestBudget: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	for cycle := 1; cycle <= 2; cycle++ {
+		if _, err := client.ActivateDevice(context.Background()); err != nil {
+			t.Fatalf("ActivateDevice cycle %d: %v", cycle, err)
+		}
+		if cycle == 1 {
+			if err := client.DeleteProfile(context.Background()); err != nil {
+				t.Fatalf("DeleteProfile: %v", err)
+			}
+		}
+	}
+	if registrations != 2 || activations != 2 {
+		t.Fatalf("after delete/recreate: registrations=%d activations=%d, want 2/2", registrations, activations)
+	}
+}
+
 func TestV103ActivateDeviceRunsRegisterThenHeartbeatAndActivation(t *testing.T) {
 	var requests []string
 	var registerBodies [][]byte

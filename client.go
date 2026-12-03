@@ -445,12 +445,21 @@ func (c *Client) DeleteProfile(ctx context.Context) error {
 	if err := c.checkProfileStore(ctx, "client.profile.delete"); err != nil {
 		return err
 	}
+	if err := c.acquireDeviceLock(ctx); err != nil {
+		return err
+	}
+	defer c.releaseDeviceLock()
+
 	if err := c.profileStore.Delete(ctx); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return contextError(ctxErr, "client.profile.delete")
 		}
 		return newCoreError(CodeProfileStore, "client.profile.delete", err)
 	}
+	// Activation is cached per DeviceID on the Client. Removing the profile
+	// invalidates that cache even if a subsequent registration receives the
+	// same server-side DeviceID.
+	c.activatedDeviceID = ""
 	return nil
 }
 
