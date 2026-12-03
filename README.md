@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M2/M3 Core adapters are implemented as source-informed, fixture-tested slices; V5 primary host/`rom_version`, fallback parse recovery and ByteVC2/VVC compatibility fixes are in `main` (Actions Run #101 passed both Go versions). Independent review, live protocol, physical-device, mobile-binding and release gates remain open. See [HANDOFF](docs/HANDOFF.md)  
+**Status:** M2/M3 protocol and playback code is implemented as source-informed, fixture-tested slices, but real-service/device gates remain open. M4's first Android AAR and iOS XCFramework were both generated and structurally validated in [Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) on source SHA `72a826a`; subsequent commits now make the tool dependency graph reproducible and add API-boundary regression tests, so check [HANDOFF](docs/HANDOFF.md) for current CI against the latest SHA before using artifacts. No stable release or real-device verification is claimed.  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -25,11 +25,11 @@ The new project exists to:
 
 M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现已进入主线，包含 v1.0.3 搜索与作品详情、请求签名、匿名设备注册/激活、guest state 持久化与 heartbeat。相关自动化测试已有双 Go 版本 CI 记录；但没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
 
-M3 已实现通用播放协调器和 v1.0.3 适配：single/multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码及逐 Stream 的 Spade 内容密钥派生。协议复核修正 single/multi 固定使用主机 A、video_tab B→A 回退，并补齐有序签名参数 `rom_version`。随后修复主模型解析失败时丢失 `fallback_api` 的问题，并按 v1.0.3 规则过滤 ByteVC2/VVC：混合流保留常规编码，纯 ByteVC2/VVC 会触发备用请求。Run #101 对精确 SHA `0990998` 的 Go 1.26/1.27 双矩阵全项通过。所有播放响应均为本地合成测试数据；线上签名接受、媒体下载、真实 CENC 解密及设备播放尚未验证。
+M3 已有通用播放协调器、v1.0.3 route adapter、parser、codec fallback 与逐 Stream 的受保护状态模型。single/multi host、`rom_version`、`fallback_api` 恢复以及 ByteVC2/VVC 过滤有合成 fixture 和双版本 Go CI 证据。首轮 M3 审核整改曾对旧 SHA 获得 targeted review PASS WITH CARRY-FORWARD；该结论不自动覆盖当前 `main` 后续源码。线上签名接受、真实响应结构、媒体授权/DRM 播放链路及 Android/iOS 实机仍未验证。移动 façade 不向普通应用 JSON 导出 `KeyMaterial` 或派生内容密钥。
 
 当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 
-本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。Android UI、AAR/XCFramework 绑定仍属于后续阶段，不在当前 M3 Core 适配范围内。
+本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。M4 的 `bindings/mobile` façade 与 Android AAR/iOS XCFramework 构建工作流已进入 `main`；首次两端产物已由 run #6 生成并通过结构检查。最新改动的 CI 状态、产物对应 SHA、未完成的审核和人工验收门禁以 [HANDOFF](docs/HANDOFF.md) 为准。Android UI 集成与旧设备验收属于 M5/最终阶段，不能由绑定 CI 代替。
 ## Quick start
 
 ```sh
@@ -41,7 +41,7 @@ make build
 make bench
 ```
 
-默认 HTTP Transport 使用 Go 标准库，连接池、响应体大小、并发、单次操作请求数和请求/响应体 deadline 均有明确上限。签名、注册与激活请求不自动跟随重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。M2 设备档案和协议边界见 [M2 协议与请求边界](docs/M2_PROTOCOL_BOUNDARIES.md)。Go 原生 API 与未来 gomobile 绑定 API 分离；边界见 [移动绑定设计](docs/MOBILE_BINDINGS.md)。
+默认 HTTP Transport 使用 Go 标准库，连接池、响应体大小、并发、单次操作请求数和请求/响应体 deadline 均有明确上限。签名、注册与激活请求不自动跟随重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。M2 设备档案和协议边界见 [M2 协议与请求边界](docs/M2_PROTOCOL_BOUNDARIES.md)。Go 原生 API 与 `bindings/mobile` façade 严格分离；移动入口、profile JSON 生命周期和 M4 验收边界见 [移动绑定契约](docs/MOBILE_BINDINGS.md)。当前模块将固定 gomobile 工具与其间接构建依赖记录在 `go.mod`，避免只依赖 CI 临时修改。
 
 ## Engineering principles
 
