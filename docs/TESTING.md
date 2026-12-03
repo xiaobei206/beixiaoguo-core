@@ -174,3 +174,14 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - `testdata/m2/v103-search-response-shape.json` and `testdata/m2/v103-series-detail-shape.json` are **synthetic shape fixtures**, not raw live captures; IDs/names are test values and image links use `media.invalid`.
 - On code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed dependency verification, formatting, vet, standard tests, race tests and builds on Go 1.26.11 and 1.27.4. Run #57 failed only the format gate on the pre-format SHA; the current SHA includes the format fix.
 - These tests do not verify the service's signature acceptance, device registration, guest cookies, real response schema or physical-device behaviour. `Protocol-Verified` remains Open; `Device-Verified` remains Not verified.
+
+
+## 11. v1.0.3 signer / registration / activation / heartbeat
+
+- `internal/v103sign` retains the v1.0.3 request signer and upstream signature test vectors; `V103Signer` is scoped to the currently implemented search GET and single-series detail POST. It must preserve request origin and path and omits empty optional headers.
+- `V103DeviceProtocol` tests decrypt its local tt-data envelope and inspect the gzip plaintext, digest, bootstrap device fields, numeric/string registration IDs, EGDI parsing, and required headers.
+- Local `httptest` lifecycle test checks initial `device_register` → heartbeat `device_register` → `app_alert_check`, verifies heartbeat keeps the original device/install identity, and persists server-issued EGDI and guest cookies.
+- Heartbeat tests are local contract tests only. They do not prove the service accepts the request or returns the exact same cookies/EGDI in production.
+- `catalog_v103_test.go` checks persisted guest Cookie is included on search only when `ttreq` is present.
+- Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`: Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) passed Go 1.26.11 and 1.27.4 on go mod verify, gofmt, vet, standard tests, race tests and build.
+- `Protocol-Verified` and `Device-Verified` remain Open / Not verified until sanitized live traffic and actual handset/TV operation validate the chain.

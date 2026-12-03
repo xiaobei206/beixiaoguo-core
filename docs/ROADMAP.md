@@ -251,3 +251,16 @@
 PR #7 在独立分支增加 `SeriesProtocol` / `Client.GetSeriesDetail` 和 source-informed `V103CatalogProtocol`。提交 `616364f19cc2cb8d2ad07068b322334a891d31e7` 的 Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 在 Go 1.26.11、1.27.4 下的 verify / format / vet / test / race / build 均成功。测试数据明确为合成结构 fixture，不是原始线上响应。
 
 此项为 M2 的代码与测试增量，并不关闭 M2：真实 signer、加密注册、真实匿名激活/guest state、Protocol-Verified 与 Device-Verified 仍为 Open/Not verified。
+
+## 2026-12-03 — M2 签名、匿名设备生命周期与 heartbeat 续接
+
+PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 当前开发分支已在搜索/详情 adapter 之外增加：
+- v1.0.3 搜索及单作品详情签名器，包含上游签名测试向量和 Apache 2.0 来源副本；
+- 加密匿名初始注册、身份/EGDI 解析和 guest Cookie allowlist 持久化；
+- 有源码证据的 `app_alert_check` 激活请求；
+- 使用原身份对的匿名 heartbeat、6h 到期检查、30min 失败冷却以及身份不匹配拒绝更新；
+- 搜索请求复用已存 guest Cookie 的回归测试。
+
+当前最新精确代码/测试 SHA：`304c5e5302cff955c5d6a64cdee2f3e9da6726cb`。Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) 在 Go 1.26.11 与 Go 1.27.4 的依赖校验、格式、vet、单元测试、race 和 build 均通过。
+
+状态：Implemented / Unit-Tested / CI-Verified。真实服务的 Protocol-Verified 与手机/电视 Device-Verified 仍为 Open / Not verified；不能把 httptest 通过称为真实红果注册或线上播放成功。M2 仍需真实响应对照和设备验收，之后继续 M3 真实播放/DRM。

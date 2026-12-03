@@ -246,3 +246,34 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - Fixture 是本地合成结构样本，含测试 ID/标题和 `media.invalid` 域名；并非线上抓包。测试通过只证明 Core orchestration 与 parser contract，不证明服务端接受请求。
 - 状态：Implemented / CI-Verified（以上述 SHA 为界）；Protocol-Verified = Open；Device-Verified = Not verified。
 - 尚未完成的 M2 阻塞：v1.0.3 内置签名算法与其 entropy/timestamp 选择、真实加密 device_register 请求、线上激活/匿名 guest cookie 与 profile 补充字段、真实脱敏响应对照。不能把当前 adapter 当作端到端可用客户端。
+
+
+## M2 端到端代码切片更新（2026-12-03，当前分支状态）
+
+**当前开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)  
+**最新代码/测试 SHA：** `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`  
+**精确 CI：** [Actions run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) — Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。PR #7 仍未合并，`main` 不包含本节开发分支改动。
+
+### 当前已经实现的能力
+
+- `SeriesProtocol` / `Client.GetSeriesDetail` 与 `V103CatalogProtocol`：短剧搜索、单作品详情和分集解析。
+- `V103Signer`：对当前实现的搜索 GET 和单作品详情 POST 使用 v1.0.3 签名家族；保留请求 authority/path，进行时间戳候选选择，发送非空签名 headers。算法源自 `openhongguo` v1.0.3 的 `internal/protocol/sign`，上游测试向量随内置包保留。
+- `V103DeviceProtocol`：匿名 `device_register` 初始注册；构造 `ss_app_log`、gzip、SHA-512、AES-CBC、tt-data envelope；解析身份与 EGDI。
+- 真实源码已确认的 `app_alert_check` 激活 GET：`log5-applog-lf.fqnovel.com/service/2/app_alert_check/`。
+- allowlist guest state：仅保留 `klink_egdi`、`ttreq`、`store-region`、`store-region-src`；目录搜索在有 `ttreq` 时带上匿名 guest Cookie。
+- 匿名 heartbeat：复用 `device_register`，使用原有 device/install ID；6 小时更新间隔、30 分钟失败重试冷却；仅在服务器返回完全相同的身份对时接受新的 EGDI/Cookie，不轮换身份。
+- 所有设备 HTTP 调用继续经过 Core 的请求预算、响应大小限制、取消/超时、redirect 禁止和资源清理边界。
+
+### 证据状态
+
+- **Implemented：** 上述请求构造、签名适配、解析、生命周期、guest state 与 heartbeat 代码。
+- **Unit-Tested：** 本地 fixture / httptest 覆盖签名向量、请求字段、TTEncrypt envelope 解包、响应解析、注册→heartbeat→激活顺序、身份保持、guest Cookie 持久化与下游使用。
+- **CI-Verified：** 仅对精确 SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` 有效；Actions run #70 的两套 Go、race 和 build 全绿。
+- **Protocol-Verified：Open。** 目前没有以真实红果服务接受的请求/响应证明此完整链路；本地服务器不会被算作线上验证。目录结构 fixture 是合成样本，不是脱敏抓包。
+- **Device-Verified：Not verified。** 尚未在真实手机/电视执行注册、搜索、详情和持续播放验收。
+
+### M2 尚存门禁
+
+真实线上注册、激活、搜索、详情、heartbeat 的请求/响应对照；真实 Cookie 及 EGDI 生命周期；异常业务码和真实服务端拒绝原因的验证；实际设备验收。M2 的代码切片显著推进，但在这些事实验证完成前，不把 M2 标为完整通过。
+
+早期 HANDOFF 中“Core 尚无内置 signer / 注册 / 激活”的文字，是 SHA `616364f19cc2cb8d2ad07068b322334a891d31e7` 时点的历史状态；后续提交已实现这些能力，请以本节最新 SHA 为准。

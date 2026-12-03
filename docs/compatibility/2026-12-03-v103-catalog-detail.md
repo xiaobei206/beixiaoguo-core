@@ -32,3 +32,17 @@ Search parsing reads `search_tabs`, short-play `tab_type=11`, `has_more`, `next_
 1. Implement or independently re-create the exact v1.0.3 signer against immutable upstream test vectors and document the required source/licence attribution.
 2. Implement encrypted anonymous device registration and establish the required activation/guest-state contract.
 3. Compare sanitized real search/detail requests and responses with a currently working reference run before marking Protocol-Verified.
+
+
+## Current implementation update — signer and anonymous device lifecycle
+
+The Core PR #7 now includes the v1.0.3 signer, encrypted anonymous registration, app-alert activation and anonymous heartbeat in addition to search/series detail.
+
+- Latest code/test SHA: `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`.
+- CI: [Actions run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220); Go 1.26.11 and 1.27.4 both passed dependency verification, gofmt, vet, standard tests, race tests and build.
+- Registration: `POST /service/2/device_register/` on `log5-applog-lq.fqnovel.com`, with the ordered `ss_app_log` gzip + tt-data envelope.
+- Activation: `GET /service/2/app_alert_check/` on `log5-applog-lf.fqnovel.com`.
+- Heartbeat reuses registration with the existing IDs. A mismatched response does not change the stored identity pair. Guest EGDI and `ttreq/store-region/store-region-src` cookies are allowlisted and persisted.
+- The signer source was adapted from `openhongguo` v1.0.3 and retains the upstream test vectors and Apache 2.0 license copy under `internal/v103sign/`.
+
+These are implemented and locally tested request contracts, not proof of live service acceptance. No real captured response set or physical-device result has yet established Protocol-Verified or Device-Verified. The earlier follow-up items above describe the state before these later commits; use this update and current HANDOFF section as the latest status.

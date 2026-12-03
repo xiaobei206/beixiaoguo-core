@@ -131,3 +131,15 @@ The development PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) ad
 The two fixtures used by Core are synthetic test-only structures and do not contain captured user/device traffic. They must not be cited as live protocol evidence. A deterministic fixture signer and fixture registration/activation protocol test Core's request orchestration only.
 
 For code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed go mod verify, gofmt, vet, tests, race tests and builds on Go 1.26.11 and 1.27.4. The real request chain remains incomplete because Core still lacks the built-in v1.0.3 signing algorithms, encrypted device registration and verified guest-state lifecycle; live Protocol-Verified and Device-Verified remain Open/Not verified.
+
+
+## 10. Implemented v1.0.3 signer and anonymous device chain (2026-12-03)
+
+The current PR #7 branch now includes a source-derived signer for the implemented catalog routes and the anonymous device lifecycle:
+- Registration: `POST https://log5-applog-lq.fqnovel.com/service/2/device_register/`; ordered `ss_app_log` bootstrap plaintext, gzip, tt-data envelope and server identity/EGDI parse.
+- Activation: `GET https://log5-applog-lf.fqnovel.com/service/2/app_alert_check/`; the endpoint and query family were confirmed in `openhongguo` v1.0.3 `sdk/client.go`.
+- Heartbeat: the same `device_register` endpoint with existing device/install IDs in the encrypted body. Only a response whose identity pair exactly matches the stored pair may refresh EGDI/cookies. It never rotates identity.
+- Guest state is allowlisted to `klink_egdi`, `ttreq`, `store-region`, and `store-region-src`. Cookie attachment to search is conditional on `ttreq`.
+- Signer source provenance and the upstream Apache 2.0 license are recorded under `internal/v103sign/`.
+
+Local tests and CI do not establish live acceptance. Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` passed Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) on Go 1.26.11 and 1.27.4, including vet, tests, race and build. The live service's acceptance, returned guest state, current response shape, and actual device operation remain **Protocol-Verified = Open / Device-Verified = Not verified**. Synthetic fixture files remain synthetic.
