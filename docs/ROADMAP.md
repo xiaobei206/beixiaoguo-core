@@ -173,7 +173,7 @@
 - v1.0.3 adapter 固定 7.4.3.32 V5 查询字段与 gzip body；video_tab 使用非 nil 空 signing body 但不发送 HTTP Body；默认 host failover 顺序为 sinfonlineb → sinfonlinea。Legacy 使用独立 Argus/Ladon 预签名，不复用 V5 Signer。
 - 原始响应 parser 已读取 `video_model` 字符串/对象、`video_model_data[episodeID]`、数组/键值 video_list、dynamic_video/audio、backup URLs、过期时间和每 Stream encryption metadata；错误业务码保持终止，损坏/不完整 media model 作为解析错误进入既有状态机。
 - `internal/v103media` 已实现 key_seed URL AES-CBC 解码与 Spade `spade_a` 派生。Spade 使用公开 v1.0.3 回归向量；导出的选择 API 仅在显式调用 `PlaybackSelection.DeriveContentKey` 时返回派生 AES hex，默认格式化仍脱敏。
-- 新切片的自动化测试、Go 1.26/1.27 CI、独立 targeted re-review 和真实设备播放均待当前代码提交后的结果；本地向量通过不构成线上或媒体解密验收。
+- 当前代码精确 SHA `3bc093e326e47e05665a998112ea44b0159e2a5d` 的自动化测试、Go 1.26.11/1.27.4 CI、race 与 build 全部通过（Actions [Run #90](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47123073431)）。独立 targeted re-review、真实线上协议与真实设备播放仍未完成；本地向量通过不构成线上或媒体解密验收。
 
 
 

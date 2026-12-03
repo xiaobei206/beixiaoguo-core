@@ -210,3 +210,9 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - `PlaybackSelection.DeriveContentKey` 只派生当前选中 Stream 的包装密钥；clear stream 必须返回错误，派生值默认 String/GoString 脱敏。
 
 以上全为本地纯函数与合成响应测试。即使 Go CI 全绿，也只证明实现与固定兼容向量一致；不证明红果服务当前接受请求，也不证明 MediaCodec、ExoPlayer 或电视硬件可以完成真实 CENC 解密和持续播放。当前代码提交的 Actions 结果会在 HANDOFF 最新记录中补充。
+### 当前 M3 adapter 精确 CI 证据
+
+- Code/test SHA `3bc093e326e47e05665a998112ea44b0159e2a5d`。
+- Actions [Run #90](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47123073431)：Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、gofmt、vet、test、race、build。
+- 早期的同切片提交曾在格式检查和 vet 阶段失败；已通过逐条修正后重新提交。最终 SHA 的两个 job 全部成功，不能把早期失败 run 算成最终通过。
+- 该 CI 不会请求外网播放 endpoint，测试继续只使用本地 fake transport、合成 JSON 与固定回归向量。

@@ -305,3 +305,12 @@ M2 实现按小步直接提交到 main。主要源码提交：
 **当前验证状态：** 代码和测试已准备随本次原子提交进入 main。GitHub Actions 双 Go 版本、race、vet、build 结果将在提交后补记。线上 API、Android/iOS/电视及真实媒体解密均 Not Verified。M3 仍需继续完成 fallback 变体的真实响应 contract、选流/DRM 边界、完整操作链路测试和后续绑定/API 交付。
 
 **执行约束继续有效：** 直接在 main；一个可测试 slice 一次原子提交；提交后检查精确 SHA 的 CI；及时同步 ROADMAP/HANDOFF/TESTING；不要求用户在开发中间手工操作；不得用合成测试冒充真实服务或设备验收。
+### v1.0.3 Playback adapter CI 结果（2026-12-03）
+
+**当前精确代码 SHA：** `3bc093e326e47e05665a998112ea44b0159e2a5d`。
+**GitHub Actions：** [Run #90](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47123073431)，run ID `47123073431`，结论 `success`。
+**矩阵：** Go 1.26.11 与 Go 1.27.4 两个 job 均通过 `go mod verify`、`make fmt-check`、`make vet`、`make test-go`、`make test-race`、`make build`。
+
+此前针对该切片的多轮 CI 先后发现并修正 gofmt 对齐、helper 命名冲突、与已有 route path 常量重复、遗留 signingBody 检查以及 dynamic_video_list 的 RawMessage 类型定义；**以本节精确 SHA/Run #90 为通过依据**。这不是线上请求证据，也不是 Android、iOS、电视或 CENC 播放验收。
+
+下一切片重点：Playback `ResolvePlayback` 的 v1.0.3 adapter 集成级端到端 fixture；补全 fallback_api 真实 wire schema 的边界梳理，完善 HLS/DASH 表示、过期/错误业务码分类、受保护与明文混合流验证，再继续 M3 余下工作。

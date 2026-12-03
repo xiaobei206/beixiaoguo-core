@@ -25,7 +25,7 @@ The new project exists to:
 
 M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现已进入主线，包含 v1.0.3 搜索与作品详情、请求签名、匿名设备注册/激活、guest state 持久化与 heartbeat。相关自动化测试已有双 Go 版本 CI 记录；但没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
 
-M3 已有通用播放协调器，并正在把 v1.0.3 协议适配接入：single V5、multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码，以及逐 Stream 的 Spade 内容密钥派生。每一条能力都用本地合成 fixture 或公开回归向量自动测试；这些测试不访问真实服务，也不等于真实播放器完成解码。当前新增适配切片的 CI 与独立定向复审状态以 [HANDOFF](docs/HANDOFF.md) 最新记录为准。
+M3 已有通用播放协调器，并正在把 v1.0.3 协议适配接入：single V5、multi V5、video_tab、独立 Argus/Ladon Legacy 请求、原始播放模型解析、key_seed URL 解码，以及逐 Stream 的 Spade 内容密钥派生。每一条能力都用本地合成 fixture 或公开回归向量自动测试；这些测试不访问真实服务，也不等于真实播放器完成解码。当前新增适配切片精确 SHA `3bc093e326e47e05665a998112ea44b0159e2a5d` 已通过 Go 1.26.11/1.27.4 双矩阵（依赖校验、gofmt、vet、test、race、build，Actions Run #90）；独立定向复审和真实设备验证状态以 [HANDOFF](docs/HANDOFF.md) 最新记录为准。
 
 当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 
