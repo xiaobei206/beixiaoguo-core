@@ -242,7 +242,7 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 实现提交 `659417ff81ec2e608901ede30e5c2ae152e36426` / Actions [Run #100](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132450378)；端到端测试提交 `099099882190ac7d4934ab80a664822d4bede87e` / Actions [Run #101](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47132740388)。两者 Go 1.26.11 / 1.27.4 双矩阵 verify、gofmt、vet、test、race、build 全部通过。
 - 测试用本地 synthetic responses/fake Transport，不是线上抓包，不证明真实设备硬解或持续播放；这些事项仍需最终人工验收。
 
-## 14. Mobile façade 与 M4 绑定产物验证
+## 15. Mobile façade 与 M4 绑定产物验证
 
 ### Go 单测与 API 边界
 
@@ -251,15 +251,24 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - `TestMobileFacadeExportedSignaturesUseOnlySupportedTypes` 检查导出的移动 façade 签名仅使用 gomobile 可表达的基本类型。
 - `TestMobileFacadeDoesNotExportProtectedContentKeys` 防止移动 API 意外添加派生内容密钥/KeyMaterial 导出方法。播放结果只提供常规元数据、受保护状态与诊断。
 - `TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity`、`TestCancelStopsAnInFlightMobileOperation` 覆盖取消、等待、显式重置和操作后的档案生命周期。
+- `TestOperationTimeoutStopsAnInFlightMobileOperation` 使用阻塞的本地 HTTP handler 验证单次 operation timeout 会真正取消在途请求，并将结果映射为稳定 `timeout`，而不是 `canceled`。在 SHA `b4b9d49` 的 Go CI run #133 中通过两个 Go 版本及 race。
 
 ### 干净 checkout 的绑定构建
 
 - 绑定目标固定为 `./bindings/mobile`，不把根包绑定为 Java/Objective-C API。
-- `make install-gomobile` 先执行固定版本 `go get -tool`，再进行 `go mod download`、`go mod verify`、`go list golang.org/x/mobile/bind`，确认模块图与校验记录存在后才安装两个工具。该目标也必须能由本地开发者独立执行，不能依赖 workflow 上某个隐式前置步骤。
+- `go.mod` 显式登记固定版本的 `gomobile`/`gobind` 工具和 `x/mod`、`x/sync`、`x/tools` 间接依赖；`go.sum` 已纳入仓库。`make install-gomobile` 只执行 `go mod download`、`go mod verify`、`go list golang.org/x/mobile/bind` 和两个固定工具的安装，不在构建时隐式修改依赖图。干净 checkout 的 Android 与 iOS job 已实跑通过。
 - Mobile bindings CI 需分别成功执行 Android AAR（ARMv7 + ARM64）和 iOS device/simulator XCFramework；同时检查 AAR ZIP 与 XCFramework `Info.plist`。
 - 新 workflow 会在构建后生成 `BUILD-INFO.txt` 和 `SHA256SUMS`，内容记录源码 commit、workflow run、Go/gomobile 版本及目标平台。上传前在 runner 上校验 manifest；下载后应再次用 `sha256sum -c SHA256SUMS`（Linux artifact）或 `shasum -a 256 -c SHA256SUMS`（macOS artifact）复验。
-- AAR 与 XCFramework 必须对应相同的 `core_commit`。不要将不同 SHA 的平台产物打包成同一个 SDK release；不要将旧 run 的 artifact 当作当前 main 构建结果。
+- AAR 与 XCFramework 必须对应相同的 `core_commit`。SHA `b4b9d49` 的 [Mobile bindings run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356) 已生成 [Android AAR](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15750226710/zip) 与 [iOS XCFramework](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15749369850/zip)。我下载后再次执行 manifest 校验，全部通过；两份 artifact 的 `GO-SUMS.txt` 均与 main 的 `go.sum` 逐字节一致。不要将不同 SHA 的平台产物打包成同一个 SDK release；不要将旧 run 的 artifact 当作当前 main 构建结果。
 
 ### 仍然独立的验收
 
 CI 产物结构和 hash 验证不替代 Java/Objective-C 实际 API inspection、真实 App 集成、Android/iOS 设备生命周期、长时间播放、旧设备资源测量或线上服务兼容检查。上述内容按 M4/M5 与最终人工验收记录分开维护。
+
+### SHA `b4b9d49` 双平台绑定验收记录
+
+- Go CI [run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325)：Go 1.26.x/1.27.x 完整通过。
+- Mobile bindings CI [run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356)：Android AAR 与 iOS XCFramework 两个 job success。
+- Android API 用 `javap -public` 读取 `classes.jar`；iOS API 从 `Mobile.objc.h` 读取。两个 ABI 均未暴露派生内容密钥或 KeyMaterial 方法。完整签名见 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
+- 两个 artifact 下载后使用 `sha256sum -c SHA256SUMS` 复验成功，且 manifest 的 `core_commit`、`workflow_run_id` 完全一致。Android 包内含 ARMv7/ARM64；iOS 包含 device ARM64 与 simulator ARM64/x86_64。
+- 绑定产物和 CI 仍不能代表真实 app、服务端授权响应、硬件解码/播放或低端设备资源已通过。
