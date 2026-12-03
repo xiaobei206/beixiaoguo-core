@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片已在 main，但真实服务、设备、旧设备性能和完整播放门禁仍开放。M3 P1/P2 修复集在 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD；后续源码变化仍需以当前 main 重新复核。M4 `bindings/mobile` 第一版 façade 与 Android/iOS CI 已建立；此前绑定构建失败于 gomobile 模块依赖图检查，修复后的 Go CI run #119（SHA `72a826a`）通过，Mobile bindings run #3 正在验证新依赖图处理和两端产物。M5 Android 应用集成及 M6 稳定发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 的全部后续代码。M4 `bindings/mobile` façade 已进入主线；[Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 曾在 SHA `72a826a` 成功生成并上传 AAR/XCFramework。随后针对干净 checkout 缺少 gomobile 校验和记录的问题，将固定工具依赖图准备、下载、校验和 `go list` 前置检查收敛到 `make install-gomobile`，并将需要的间接依赖写入 `go.mod`；最新配置 SHA `8e145f7` 的 Go CI run #128 与 Mobile bindings run #12 正在验证，未通过前不将最新配置的 M4 构建标记完成。M5 Android UI 集成与 M6 正式发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -204,7 +204,7 @@
 - [x] 用 JSON 字符串承载复杂模型，并限制输入长度、验证设备/档案结构、保留稳定低细节错误码。
 - [x] 为 façade 建立 Go 单测，覆盖新建与恢复 profile、输入校验、重置/关闭和操作生命周期等。
 - [x] 建立 Android AAR（ARMv7/ARM64）与 iOS XCFramework CI，并校验构建产物结构。
-- [x] 根据真实 Actions 日志修复 CI 中的 gomobile 当前模块依赖图准备；绑定前显式执行 `go get -tool` 与 `go list golang.org/x/mobile/bind` 检查。
+- [x] 根据真实 Actions 日志修复 gomobile 当前模块依赖图：`go.mod` 锁定工具间接依赖；`make install-gomobile` 通过固定版本 `go get -tool` 生成必要校验记录、下载/校验模块并执行 `go list golang.org/x/mobile/bind`，之后才安装二进制。Android/iOS 都通过该目标准备构建环境。
 - [x] 移动 façade 不导出 `KeyMaterial`、派生内容密钥或 key hex；当前仅返回播放元数据、受保护状态与诊断。架构决策见 ADR-0020。
 
 ### 未关闭事项
@@ -216,8 +216,9 @@
 
 ### 当前验证记录（2026-12-04）
 
-- 首次 Mobile bindings run #3 在 Android 与 iOS 两端失败，实际报错均为 gomobile 检查当前模块时无法解析 `golang.org/x/mobile/bind`；不是已证实的 Go 编译失败。
-- 已加入工具依赖图显式准备步骤。精确 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d` 的 [Go CI run #122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274268) 已通过。精确同一 SHA 的 [Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 在更新本记录时仍为 in_progress；未拿到两个 job 的最终结论与 AAR/XCFramework artifact 之前，不标记 M4 构建通过。
+- 首次 Mobile bindings CI [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47139912699) 在 Android/iOS 两端均因 `golang.org/x/mobile/bind` 不在当前模块依赖图而失败；这不是已证实的源代码编译失败。
+- 修复后的首个成功基线是精确 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d`：Go CI [run #122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274268) 与 Mobile bindings [run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 均成功；run #6 确认 Android AAR 和 iOS XCFramework 两个 job 成功，并上传了 [AAR artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15746319771/zip) 和 [XCFramework artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15748529978/zip)。这些产物对应 SHA `72a826a`，不应与后续源代码混用。
+- 后续为了不依赖 workflow 临时执行 `go get`，把间接依赖显式加入 `go.mod` 并调整构建前置目标。但 SHA `bfbd62e` 的 Go CI run #126 成功、Mobile run #10 失败：`go list` 提示 `golang.org/x/mobile/bind` 缺 `go.sum` 项，因为 `go.sum` 尚未被存入仓库。现已把固定版本 `go get -tool`、模块下载/校验及 `go list` 统一收敛到 `make install-gomobile`，workflow 不再在其前单独调用 `go list`。新配置 SHA `8e145f7ded8d31dc575846817986ab55abf8c366` 的 Go CI run #128 与 Mobile bindings run #12 在更新记录时仍在排队/运行；最终通过状态必须以两个 workflow run 的实际 job 结果与 artifact 为准。
 
 ## M5 — 新 Android 应用集成
 
