@@ -10,7 +10,8 @@
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
-- M2 源码通过 Go 1.26.x / 1.27.x 完整 GitHub Actions CI（run #22）。当前状态是**等待 M2 独立审核**，不是宣称 M2 已完成真实上游兼容或全部验收。
+- M2 源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 通过 Go 1.26.x / 1.27.x GitHub Actions CI（run #22）。
+- 2026-12-03 M2 独立审核结论为 **CHANGES REQUIRED**：存在 M2-P1-01 重定向策略缺口及四项 P2；完整 M2 的真实上游、实机和更广目录能力门禁仍未完成。报告：`[2026-12-03-m2-review.md](reviews/2026-12-03-m2-review.md)`。
 
 ## 2. M1 / M1.1 审核和 CI 历史
 
@@ -117,21 +118,16 @@ M2 实现按小步直接提交到 main。主要源码提交：
 7. Playback/DRM 属于 M3，本轮没有创建/改动相关功能。
 8. 稳定仓库 openhongguo 未修改，亦未增加对 beixiaoguo-core 的依赖。
 
-## 6. 下一步：M2 独立审核
+## 6. 当前审核结论与下一步
 
-开发已暂停在 M2 第一版 fixture-backed 垂直切片，下一步不是继续扩张功能，而是按 REVIEW_PROCESS 对源码 commit 233201d5ea2e19e1fed7187740bca55822997ce5 做独立审查。
-
-独立审核应特别检查：
-- custom Transport contract 是否足以防止隐藏重定向绕过策略；
-- ProfileStore.Load MUST 所有权是否表达清晰、测试是否充分；
-- 签名输入/输出约束、query 变更能力和 redirect 拦截是否安全；
-- Body timeout callback、并发槽位释放、Read/Close 交错与 race 行为；
-- operation request budget 是否覆盖注册、激活、目录请求及 redirect；
-- DeviceProfile 字段校验、Store 写入状态、注册失败/激活失败语义；
-- SearchCatalog 对分页/异常响应的校验是否合理；
-- 是否应该在当前阶段实现真实协议 adapter，还是应先补齐可公开脱敏样本和 License 决策。
-
-如审核发现问题，按 REVIEW_PROCESS 报告严重性并定向修复；未经用户明确要求，不开始 M3，不做 Playback/DRM。
+2026-12-03 对 M2 第一版 fixture-backed vertical slice 的独立审核已完成：
+- 报告：[2026-12-03-m2-review.md](reviews/2026-12-03-m2-review.md)。
+- 结论：**CHANGES REQUIRED**。
+- 核心阻塞项：`M2-P1-01`，`transport.go:103-124` 的普通 `Client.Do` redirect 策略按常见方法黑名单而不是 GET/HEAD 安全白名单；某些自定义有副作用的方法仍可能自动跟随同源重定向。
+- 另外记录 `M2-P2-01` 至 `M2-P2-04`：DoSigned 原始请求 Body 生命周期、MaxInt64 响应上限整数溢出、零值 DeviceDescriptor 延迟失败、1 MiB 签名请求体限制与可配置性文档不一致。
+- Developer 下一步应先修复 P1，并尽量一并解决 P2；在修复 commit 上重跑完整 Go 1.26.x / 1.27.x CI，再请求针对新 SHA 的独立复审。
+- 这次只审核 M2 第一版切片。真实注册加密 envelope、线上请求字段和签名算法/向量、真实服务联调、实际设备联调、低端 Android 性能数据以及其他目录接口仍未完成；这些不得因 M2 fixture CI 通过而标记完成。
+- 是否完成完整 M2，仍须按 `docs/ROADMAP.md` 中的真实上游/设备门禁验收，或由维护者明确记录阶段范围调整。未经用户明确要求，不开始 M3，不做 Playback/DRM。
 
 ## 7. 历史性能与移动边界
 
@@ -147,4 +143,4 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 修复者按报告逐项改动；审核者对修复后的新 SHA 定向复核。
 - AGENTS.md、HANDOFF、ROADMAP 与 review archive 是跨会话交接依据，不要求某个单一对话一直持续。
 
-最后更新日期：2026-12-03（M2 第一版源码 CI 双版本通过；等待独立审核）。
+最后更新日期：2026-12-03（M2 第一版 CI 双版本通过；独立审核 CHANGES REQUIRED，完整 M2 门禁未完成）。

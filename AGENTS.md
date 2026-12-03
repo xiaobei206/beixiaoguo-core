@@ -1,6 +1,6 @@
 # AGENTS — Beixiaoguo Core 工程规则
 
-本文件是所有人工贡献者、ChatGPT/GPT、代码代理和自动化工具的强制规则。开始任何工作前必须阅读本文件及 README、docs/HANDOFF.md；涉及架构、协议或性能时，还必须阅读对应专题文档。
+本文件是所有人工贡献者、ChatGPT/GPT、代码代理和自动化工具的强制规则。开始任何工作前必须阅读本文件、README、docs/PROJECT_CHARTER.md 和 docs/HANDOFF.md；执行独立审核时还必须阅读 docs/REVIEW_PROCESS.md 与 docs/INDEPENDENT_REVIEW_PROMPT.md；涉及架构、协议或性能时，还必须阅读对应专题文档。
 
 ## 1. 项目身份与安全边界
 
@@ -92,3 +92,7 @@
 - 开发者按报告处理发现项，不应自行修改/删除审核历史；修复后更新 HANDOFF 并请求对新 SHA 进行 targeted re-review。
 - 审核者复核后在原报告的 Re-review 区域追加结果，或新建关联报告；不能把旧 SHA 的通过结论自动套用到新代码。
 - 每次新会话只需从仓库恢复上下文，不要求沿用某个 GPT 对话或模型实例。审核流程详见 `docs/REVIEW_PROCESS.md`。
+
+
+- 项目背景、历史基线、维护者意图和冲突决策优先级统一以 `docs/PROJECT_CHARTER.md` 为准，当前阶段状态以 `docs/HANDOFF.md` / `docs/ROADMAP.md` 和实际 GitHub 状态为准。
+- 审核流程、专项检查表、证据等级、Finding 门槛和报告模板统一维护在 `docs/REVIEW_PROCESS.md`。不要重复创建一组内容相同的背景/清单/模板文档；独立审核提示词单独保留在 `docs/INDEPENDENT_REVIEW_PROMPT.md`。
