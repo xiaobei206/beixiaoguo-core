@@ -167,9 +167,9 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			HasMore   bool            `json:"has_more"`
+			HasMore    bool            `json:"has_more"`
 			NextOffset json.RawMessage `json:"next_offset"`
-			CellView  json.RawMessage `json:"cell_view"`
+			CellView   json.RawMessage `json:"cell_view"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
@@ -194,12 +194,12 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 	items := make([]CatalogRankItem, 0, len(rows))
 	for _, row := range rows {
 		var wire struct {
-			ID           json.RawMessage `json:"book_id"`
-			Title        string          `json:"book_name"`
-			Author       string          `json:"author"`
-			Cover        string          `json:"thumb_url"`
-			Score        string          `json:"rank_score"`
-			Recommend    json.RawMessage `json:"recommend_info"`
+			ID        json.RawMessage `json:"book_id"`
+			Title     string          `json:"book_name"`
+			Author    string          `json:"author"`
+			Cover     string          `json:"thumb_url"`
+			Score     string          `json:"rank_score"`
+			Recommend json.RawMessage `json:"recommend_info"`
 		}
 		if err := json.Unmarshal(row, &wire); err != nil {
 			return CatalogRankPage{}, fmt.Errorf("decode ranking book row: %w", err)

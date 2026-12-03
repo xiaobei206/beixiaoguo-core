@@ -78,7 +78,7 @@ func (c *Client) GetCatalogRankGroups(ctx context.Context) ([]CatalogRankGroup, 
 		if err != nil {
 			return newCoreError(CodeProtocol, operation+".build", err)
 		}
-		body, err := c.executeSignedCatalogGET(budgeted, operation, request)
+		body, err := c.executeSignedCatalogGET(budgeted, operation, request, profile)
 		if err != nil {
 			return err
 		}
@@ -126,7 +126,7 @@ func (c *Client) GetCatalogRankRows(ctx context.Context, options CatalogRankRows
 		if err != nil {
 			return newCoreError(CodeProtocol, operation+".build", err)
 		}
-		body, err := c.executeSignedCatalogGET(budgeted, operation, request)
+		body, err := c.executeSignedCatalogGET(budgeted, operation, request, profile)
 		if err != nil {
 			return err
 		}
@@ -147,12 +147,12 @@ func (c *Client) GetCatalogRankRows(ctx context.Context, options CatalogRankRows
 
 // executeSignedCatalogGET shares Core's validation, signer, request-budget,
 // redirect and bounded-body policy for read-only catalog surfaces.
-func (c *Client) executeSignedCatalogGET(ctx context.Context, operation string, request *http.Request) ([]byte, error) {
+func (c *Client) executeSignedCatalogGET(ctx context.Context, operation string, request *http.Request, profile DeviceProfile) ([]byte, error) {
 	defer closeRequestBody(request)
 	if err := validateBuiltRequest(request, http.MethodGet); err != nil {
 		return nil, newCoreError(CodeProtocol, operation+".build", err)
 	}
-	signed, err := c.signRequest(ctx, request, DeviceProfile{})
+	signed, err := c.signRequest(ctx, request, profile)
 	if err != nil {
 		return nil, err
 	}
