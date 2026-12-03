@@ -8,7 +8,7 @@
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core（最低 Go 1.26.0）
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；本次未修改旧仓库。
-- **M1 工程骨架已完成；M1.1 网络安全、超时分类、Profile 所有权和移动绑定边界加固已实现，Go 1.26.x / 1.27.x CI 全部通过。当前暂停，等待第二次独立架构审核；不得开始 M2。**
+- **M1 与 M1.1 已完成并通过独立审核；Go 1.26.x / 1.27.x CI 通过。M2 可以开始，但必须先处理本审核记录列出的兼容与资源边界事项。**
 
 ## 2. Git 提交与 CI 证据
 
@@ -77,15 +77,35 @@
 5. 尚无真实上游 API、匿名设备注册/激活、签名、目录、播放路线、DRM 或诊断链路。
 6. 没有 AAR、XCFramework 或 Android UI。
 
-## 6. 下一项工作：第二次独立架构审核
+## 6. 下一项工作：开始 M2（先读独立审核报告）
 
-**不要开始 M2。** 请审核者以当前 main 实际代码为准，重点复核：
-- same-origin 计算（scheme/host/effective port）和跨域重定向拒绝是否完整；注入自定义 Transport 的安全责任是否清晰；
-- net.Error.Timeout 分类与 Body.Read 返回 CoreError 是否满足未来 retry/fallback 的语义；
-- Profile.Data 防御性复制与 Store 所有权契约是否明确；
-- Go 原生 API 与绑定 façade 的文档边界是否合理，未来 gomobile 目标包是否只暴露支持类型；
-- M1.1 失败 CI 记录、修复提交和最终双版本成功是否可追溯。
+M1.1 已通过独立审核，详细结论见 [2026-12-03 M1.1 独立审核](reviews/2026-12-03-m1.1-review.md)。M2 可以开始，不需要再次从头审核 M1；新开发会话应先读取 [审核接力规则](REVIEW_PROCESS.md)。
 
-审核通过后，先按阶段安排补充目标设备测量，再由维护者明确授权进入 M2。License 在外部代码迁移或正式发布前必须确认。
+M2 开工前必须纳入以下事项：
+- 在 Transport 的 GoDoc 明确说明：默认 Client 的跨 Origin 重定向保护只适用于默认 Transport；注入的自定义 `*http.Client`/Transport 必须自行配置或承担重定向策略。
+- `ProfileStore.Load` 的“调用方独立快照”契约改为 MUST；真实 Store 实现必须证明不会向调用方暴露内部可变切片。
+- 对签名请求明确重定向策略。same-origin 并不等于签名仍然有效；尤其需要覆盖 POST 的 301/302/303/307/308 行为，不能在未重新签名时自动重放已签名请求。
+- 在读取真实上游响应前设计最大响应体字节数，超限必须有稳定错误，不允许无界读入内存。
+- 不把 `MaxConnsPerHost` 当作 HTTP/2 请求并发上限；如业务流程会并发发起多个请求，应在 Core 层设置有界 request concurrency / request budget。
 
-最后更新日期：2026-12-03（M1.1 双版本 CI 通过；等待第二次独立架构审核）。
+建议 M2 先完成设备档案 schema 与 Store 安全契约，再实现设备注册/激活及一个最小 catalog 垂直切片；签名与目录接口按可验证小步迁移。不要提前实现 Playback/DRM（属于 M3）。
+
+License 仍需维护者确认后，才能批量移植旧 SDK 或外部源码。
+
+
+## 7. 独立审核归档与接力
+
+- M1.1 独立审核记录：[docs/reviews/2026-12-03-m1.1-review.md](reviews/2026-12-03-m1.1-review.md)。
+- 审核流程：[docs/REVIEW_PROCESS.md](REVIEW_PROCESS.md)。
+- 审核结论：**PASS WITH CARRY-FORWARD**。未发现阻止 M1.1 通过的 P1/P0 缺陷；自定义 Transport 重定向责任、ProfileStore.Load 快照契约、签名请求同源跳转语义、HTTP/2 并发上限与响应体限额要在 M2 具体实现前明确。
+- 被审核的代码版本：M1.1 功能/测试 commit `8265ae20083fd8c5dcf89112d474312139395b80`；审核开始时 main HEAD 为 `9f53e0919fe2c5e185ee73efa76e1b5cb01b1eff`。后续审核档案提交属于文档记录。
+- CI 证据：[Go CI run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)，对应代码 HEAD `8265ae2`，Go 1.26.x / 1.27.x 全部通过。
+
+## 8. 开发与审核的接力方式
+
+- 开发 GPT 按 ROADMAP 完成一个可验收里程碑，更新 HANDOFF 和证据。
+- 独立审核 GPT 根据 REVIEW_PROCESS 检查具体 SHA，并保存审计报告。
+- 修复者按报告逐项处理；审核者对修复后的新 SHA 定向复核。
+- 不要求任何单一对话持续到项目完工；仓库中的 AGENTS、HANDOFF、ROADMAP 和 review archive 是跨对话唯一交接依据。
+
+最后更新日期：2026-12-03（M1.1 独立审核通过；M2 获准开始，带后续落实事项）。
