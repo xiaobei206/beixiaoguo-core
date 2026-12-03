@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+failures=()
+fail() { failures+=("$1"); }
+
+: "${RELEASE_VERSION:?Set RELEASE_VERSION, for example v1.0.0}"
+: "${RELEASE_SHA:?Set RELEASE_SHA to the exact reviewed commit SHA}"
+
+if [[ ! "$RELEASE_VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  fail "RELEASE_VERSION must be a semantic version such as v1.0.0"
+fi
+
+head_sha="$(git rev-parse HEAD)"
+if [[ "$RELEASE_SHA" != "$head_sha" ]]; then
+  fail "RELEASE_SHA does not match HEAD ($head_sha)"
+fi
+
+if [[ -n "$(git status --porcelain)" ]]; then
+  fail "working tree is not clean"
+fi
+
+tag="refs/tags/$RELEASE_VERSION"
+if git show-ref --verify --quiet "$tag"; then
+  fail "tag $RELEASE_VERSION already exists; preflight will not overwrite it"
+fi
+
+for file in LICENSE go.mod README.md docs/M6_RELEASE_READINESS.md docs/release/ACCEPTANCE.md; do
+  if [[ ! -s "$file" ]]; then
+    fail "required release file is missing or empty: $file"
+  fi
+done
+
+acceptance="docs/release/ACCEPTANCE.md"
+required_gates=(
+  ROOT_LICENSE
+  DEPENDENCY_LICENSES
+  API_FREEZE
+  M2_REVIEW
+  M3_REVIEW
+  M4_REVIEW
+  M5_APP_INTEGRATION
+  LIVE_PROTOCOL
+  ANDROID_DEVICE
+  IOS_DEVICE
+  TV_DEVICE
+  OWNER_SIGNOFF
+)
+
+if [[ -s "$acceptance" ]]; then
+  for gate in "${required_gates[@]}"; do
+    if ! grep -Eq "^${gate}=PASS$" "$acceptance"; then
+      fail "release acceptance gate is not PASS: $gate"
+    fi
+  done
+fi
+
+if (("${#failures[@]}" > 0)); then
+  printf 'Release preflight BLOCKED (%d gate(s)):\n' "${#failures[@]}" >&2
+  printf ' - %s\n' "${failures[@]}" >&2
+  exit 1
+fi
+
+printf 'Release preflight for %s at %s\n' "$RELEASE_VERSION" "$head_sha"
+go mod verify
+
+mapfile -t go_files < <(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*')
+if (("${#go_files[@]}" > 0)); then
+  unformatted="$(gofmt -l "${go_files[@]}")"
+else
+  unformatted=""
+fi
+if [[ -n "$unformatted" ]]; then
+  printf 'Go files need gofmt:\n%s\n' "$unformatted" >&2
+  exit 1
+fi
+
+go vet ./...
+go test ./...
+go test -race ./...
+go build ./...
+
+printf 'Release preflight PASS. No tag or release was created.\n'

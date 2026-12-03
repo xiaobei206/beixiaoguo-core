@@ -46,3 +46,16 @@
 ## 5. Current conclusion
 
 M6 is **not complete**. The Core repository has meaningful implementation and CI progress, but root licensing, full dependency licensing, independent review, M5 integration and final real-device acceptance are unresolved. This document is the release gate checklist, not authorization to publish.
+
+
+## Fail-closed release preflight
+
+A maintainer can run `scripts/release-preflight.sh` with `RELEASE_VERSION`
+and `RELEASE_SHA` set to the exact reviewed commit. It refuses to proceed if
+the root `LICENSE` is absent, the tree is dirty, the tag already exists, or
+any item in [the acceptance manifest](release/ACCEPTANCE.md) is not explicitly
+marked `PASS`. Only after these gates pass does it run module verification,
+formatting, vet, unit tests, race tests and builds. It never creates a tag or
+release. The manifest is intentionally PENDING until the maintainer and final
+device tests provide evidence.
+
