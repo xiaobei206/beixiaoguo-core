@@ -4,13 +4,10 @@
 package mobile
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -495,9 +492,3 @@ func wipe(data []byte) {
 	}
 }
 
-// keep net/http imported in this package's implementation surface without
-// exposing it in any gomobile signature; this assertion also documents that
-// the memory profile is the only platform-side adapter required.
-var _ = http.MethodGet
-var _ = bytes.MinRead
-var _ = fmt.Sprintf
