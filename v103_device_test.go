@@ -231,7 +231,6 @@ func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 	}
 }
 
-
 func TestDeleteProfileClearsActivationCache(t *testing.T) {
 	var registrations, activations int
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
