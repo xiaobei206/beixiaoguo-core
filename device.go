@@ -23,6 +23,8 @@ type DeviceDescriptor struct {
 	OSVersion  string `json:"os_version"`
 	OSAPI      int    `json:"os_api"`
 	Build      string `json:"build"`
+	// ROMVersion optionally overrides the release ROM value derived from Build.
+	ROMVersion string `json:"rom_version,omitempty"`
 	Resolution string `json:"resolution"`
 	DPI        int    `json:"dpi"`
 	Channel    string `json:"channel"`
@@ -39,6 +41,11 @@ func (d DeviceDescriptor) Validate() error {
 			return fmt.Errorf("invalid device field %s", name)
 		}
 	}
+	if d.ROMVersion != "" && (strings.TrimSpace(d.ROMVersion) == "" ||
+		len(d.ROMVersion) > 64 || hasControlChars(d.ROMVersion) ||
+		strings.ContainsAny(d.ROMVersion, ";()")) {
+		return fmt.Errorf("invalid device field rom_version")
+	}
 	if d.OSAPI <= 0 || d.DPI <= 0 {
 		return fmt.Errorf("device os_api and dpi must be positive")
 	}
@@ -47,6 +54,19 @@ func (d DeviceDescriptor) Validate() error {
 		return fmt.Errorf("device resolution must be height*width")
 	}
 	return nil
+}
+
+// PlaybackROMVersion returns the explicit ROM version when configured.
+// For compatibility with v1.0.3, an omitted value is derived from the required
+// build identifier using the reference SDK's "+release-keys" convention.
+func (d DeviceDescriptor) PlaybackROMVersion() string {
+	if d.ROMVersion != "" {
+		return d.ROMVersion
+	}
+	if d.Build == "" || strings.HasSuffix(d.Build, "+release-keys") {
+		return d.Build
+	}
+	return d.Build + "+release-keys"
 }
 
 func hasControlChars(value string) bool {

@@ -45,6 +45,35 @@ func readV103RequestBody(t *testing.T, request *http.Request) []byte {
 	return body
 }
 
+func TestDeviceDescriptorPlaybackROMVersion(t *testing.T) {
+	device := testDevice()
+	wantDerived := device.Build + "+release-keys"
+	if got := device.PlaybackROMVersion(); got != wantDerived {
+		t.Fatalf("derived ROM version = %q, want %q", got, wantDerived)
+	}
+
+	device.ROMVersion = "custom-rom-release"
+	if got := device.PlaybackROMVersion(); got != device.ROMVersion {
+		t.Fatalf("explicit ROM version = %q, want %q", got, device.ROMVersion)
+	}
+	if err := device.Validate(); err != nil {
+		t.Fatalf("valid explicit ROM version was rejected: %v", err)
+	}
+
+	device.ROMVersion = ""
+	device.Build = "build-id+release-keys"
+	if got := device.PlaybackROMVersion(); got != device.Build {
+		t.Fatalf("release-keys suffix was duplicated: %q", got)
+	}
+
+	for _, invalid := range []string{" ", "bad;rom", "bad\nrom", strings.Repeat("x", 65)} {
+		device.ROMVersion = invalid
+		if err := device.Validate(); err == nil {
+			t.Errorf("invalid ROMVersion %q was accepted", invalid)
+		}
+	}
+}
+
 func TestV103PlaybackAdapterBuildsSingleAndMultiV5Requests(t *testing.T) {
 	protocol := NewV103PlaybackProtocol()
 	profile := v103TestRegisteredProfile(t)
@@ -67,6 +96,9 @@ func TestV103PlaybackAdapterBuildsSingleAndMultiV5Requests(t *testing.T) {
 		if built.Request.Method != http.MethodPost || built.Request.URL.Path != test.path {
 			t.Fatalf("%s request = %s %s", test.route, built.Request.Method, built.Request.URL)
 		}
+		if built.Request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+			t.Fatalf("%s host = %q, want the primary host api5-normal-sinfonlinea.fqnovel.com", test.route, built.Request.URL.Host)
+		}
 		if built.Request.Header.Get("Content-Encoding") != "gzip" ||
 			built.Request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
 			t.Fatalf("%s content headers = %v", test.route, built.Request.Header)
@@ -81,7 +113,8 @@ func TestV103PlaybackAdapterBuildsSingleAndMultiV5Requests(t *testing.T) {
 			t.Fatal(err)
 		}
 		if query.Get("_rticket") != "1800000000123" || query.Get("version_code") != v103PlaybackVersionCode ||
-			query.Get("version_name") != v103PlaybackVersionName || query.Get("klink_egdi") != "fixture-egdi" {
+			query.Get("version_name") != v103PlaybackVersionName || query.Get("klink_egdi") != "fixture-egdi" ||
+			query.Get("rom_version") != profile.Device.PlaybackROMVersion() {
 			t.Fatalf("%s query missing V5 values: %v", test.route, query)
 		}
 		compressed := readV103RequestBody(t, built.Request)
@@ -143,6 +176,7 @@ func TestV103PlaybackAdapterBuildsBodylessVideoTabWithHostFailover(t *testing.T)
 		"video_id": "episode-123", "video_id_type": "0", "device_level": "1",
 		"need_all_video_definition": "true", "video_platform": "1024",
 		"from_video_id": "",
+		"rom_version": profile.Device.PlaybackROMVersion(),
 	} {
 		if query.Get(key) != want {
 			t.Errorf("video_tab query %s=%q, want %q", key, query.Get(key), want)

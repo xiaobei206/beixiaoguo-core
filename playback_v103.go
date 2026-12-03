@@ -102,7 +102,9 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	origin := origins[0]
+	// apiOrigins is ordered for video_tab failover (B then A). Its last
+	// element is always the configured primary host used by single/multi V5.
+	origin := origins[len(origins)-1]
 	var path string
 	var body []byte
 	switch route {
@@ -130,8 +132,9 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 			[2]string{"from_video_id", ""},
 		)
 		if len(origins) == 2 {
-			// The v1.0.3 fallback order is the secondary host first, then the
-			// configured primary host. Both requests are freshly signed by Core.
+			// Only video_tab uses the observed B -> A host fallback. Both
+			// requests are freshly signed by Core.
+			origin = origins[0]
 			if attempt == 2 {
 				origin = origins[1]
 			}
@@ -481,6 +484,7 @@ func v103PlaybackQueryPairs(profile DeviceProfile, deviceType string, now time.T
 		{"need_personal_recommend", "1"},
 		{"player_so_load", "1"},
 		{"is_android_pad_screen", pad},
+		{"rom_version", profile.Device.PlaybackROMVersion()},
 		{"iid", profile.InstallID},
 		{"device_id", profile.DeviceID},
 	}
