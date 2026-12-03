@@ -21,7 +21,7 @@ Adapter 的 Build*/Parse* 方法不得执行网络 I/O、读写 Store、写日�
 
 当前 schema v1 只包含：
 - 本地生成的 CDID、OpenUDID、ClientUDID、OAID、ReqID；
-- 创建档案时固定的 DeviceDescriptor；
+- 创建档案时固定的 DeviceDescriptor（包含可选 `ROMVersion`，供后续 v1.0.3 V5 播放签名查询使用）；
 - 注册服务返回的 DeviceID、InstallID；
 - 创建/注册时间戳。
 
@@ -156,3 +156,9 @@ The latest Core code has a real heartbeat implementation, not only a protocol sk
 - Tests cover request sequence, decrypted heartbeat body IDs, returned state persistence, mismatch rejection and retry cooldown.
 
 This is source-informed and locally tested; the service has not yet been contacted with this production protocol implementation. Exact SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` passed [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) on Go 1.26.11/1.27.4. Protocol-Verified and Device-Verified remain Open / Not verified.
+
+## 附：DeviceDescriptor 的 v1.0.3 ROM 查询兼容字段（2026-12-03）
+
+`DeviceDescriptor` 增加可选 `ROMVersion`（JSON `rom_version`）字段。它属于客户端显式配置的设备档案，不通过运行时探测猜测 ROM。播放 query builder 调用 `PlaybackROMVersion()`：非空显式 `ROMVersion` 优先；缺省时按旧版 `openhongguo v1.0.3` 规则从必填 `Build` 生成 `Build + "+release-keys"`，若 Build 已含后缀则不重复追加。字段有长度、控制字符、分号和括号校验。
+
+该 JSON 字段为 `omitempty` 可选字段，既有 schema v1 档案没有此键时仍可解码；不会因为增加字段而提升 profile schema 版本。若设备 ROM 不符合通用 release-keys 规则，调用方应提供真实 `ROMVersion` 覆盖值，不能依赖 Core 硬编码某个厂商或设备默认值。

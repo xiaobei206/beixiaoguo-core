@@ -200,6 +200,8 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 新增 `playback_v103_test.go` 覆盖：
 - single/multi V5 的 endpoint、查询参数、Content-Encoding、gzip JSON body、匿名 Cookie/region headers 与默认 content_type；并把完整请求交给 `V103Signer` 进行本地签名适配回归。
 - video_tab GET 的 bodyless request + non-nil empty signing input、固定参数及默认备用 host 顺序；自定义 origin 不启用未经确认的备用 host。
+- single/multi V5 必须使用主机 A；只有 video_tab 使用 B → A 的双主机 failover。回归测试分别断言 single/multi 指向 A、video_tab 第一次 B 第二次 A。
+- single/multi/video_tab 共用有序 V5 查询构造，必须携带 `rom_version` 并位于 `iid` 之前；`DeviceDescriptor.ROMVersion` 显式值优先，否则按 v1.0.3 规则从 Build 追加 `+release-keys`，不硬编码具体设备 ROM。
 - Legacy POST 使用独立 Argus/Ladon/Gorgon/Helios/Khronos 预签名，不生成 V5 Medusa，也不经过 V5 signer 重签。
 - 播放响应中 `video_model` 字符串模型、`video_model_data[episodeID]`、video_list map/array、主备 URL、媒体时长/URL expiry、mixed clear/protected streams、fallback_api 及 nested fallback envelope。
 - 非零业务码保持终止、protected metadata 缺失 wrapped key 时 fail closed、错误 Origin scheme 拒绝、Base64 URL 解码和 selected-stream key isolation。
@@ -216,3 +218,9 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - Actions [Run #90](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47123073431)：Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、gofmt、vet、test、race、build。
 - 早期的同切片提交曾在格式检查和 vet 阶段失败；已通过逐条修正后重新提交。最终 SHA 的两个 job 全部成功，不能把早期失败 run 算成最终通过。
 - 该 CI 不会请求外网播放 endpoint，测试继续只使用本地 fake transport、合成 JSON 与固定回归向量。
+### 当前 M3 协议修复 CI 证据（2026-12-03）
+
+- 请求主机与 `rom_version` 修复代码：`e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`。
+- 首轮 Actions [Run #93](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47128549036) 在两个 Go 版本的 `make fmt-check` 阶段失败；日志只指出 `device.go` 字段对齐和 `playback_v103_test.go` map 字面量对齐。此结果不计为测试通过。
+- 纯格式修正提交：`da341dbb67687af85fc2c8894dcace5bea2b1003`；精确 SHA 的 Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 状态与 job 结果由 HANDOFF 最新记录维护。
+- 测试仍为本地协议构造与固定源码契约回归，不发起真实上游请求；Protocol-Verified 和 Device-Verified 不随 CI 自动关闭。

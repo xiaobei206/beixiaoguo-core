@@ -7,13 +7,13 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 当前 main HEAD：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`（M3 审核 P1/P2 修复及格式同步；对应 Actions run #56 双版本全项通过）。
+- 当前 main HEAD：`da341dbb67687af85fc2c8894dcace5bea2b1003`（承载 `e54b3c0` 的主机/ROM 协议修复及其 gofmt 修正）；代码/测试 SHA `da341db` 的 Actions Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 状态以本档案最近更新为准。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
 - M2 第一版源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 的旧 CI 证据为 run #22。
 - M2 初审 1 项 P1/4 项 P2、第一轮复审 3 项 P2、第二轮继续复审 3 项 P2 均已提交开发整改。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 GitHub Actions [run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x / 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
-- M2 最新第三轮修复后独立定向复审结论为 **PASS WITH CARRY-FORWARD**，报告仅在审核分支及开放 [PR #4](https://github.com/xiaobei206/beixiaoguo-core/pull/4)，尚未进入 main；审核报告保留原样。完整 M2 仍未验收，真实注册/激活/目录协议、线上证据、设备联调和老设备性能门禁继续 carry-forward。
+- M2 最新第三轮修复后独立定向复审结论为 **PASS WITH CARRY-FORWARD**；审核报告所在 [PR #4](https://github.com/xiaobei206/beixiaoguo-core/pull/4) 已关闭但未合并，报告仍未进入 main，原报告保持不变。完整 M2 仍未验收，真实注册/激活/目录协议、线上证据、设备联调和老设备性能门禁继续 carry-forward。
 
 ## 2. M1 / M1.1 审核和 CI 历史
 
@@ -302,7 +302,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - `internal/v103media` 提供 key_seed URL 解码与 Spade wrapped key 派生；`PlaybackSelection.DeriveContentKey` 显式返回当前选中流的派生 key，默认格式化脱敏。
 - 新增 adapter、签名链、parser、URL 解码、Spade 固定向量和密钥格式化测试。测试全部是本地合成数据/公开固定向量，不是红果在线测试。
 
-**当前验证状态：** 代码和测试已准备随本次原子提交进入 main。GitHub Actions 双 Go 版本、race、vet、build 结果将在提交后补记。线上 API、Android/iOS/电视及真实媒体解密均 Not Verified。M3 仍需继续完成 fallback 变体的真实响应 contract、选流/DRM 边界、完整操作链路测试和后续绑定/API 交付。
+**当时验证状态（基础 adapter 切片提交前）：** 代码和测试准备进入 main；CI 结果尚未产生。后续源码、CI 证据与当前未完成项以本节后续记录和 HANDOFF 顶部状态为准。线上 API、Android/iOS/电视及真实媒体解密均 Not Verified。
 
 **执行约束继续有效：** 直接在 main；一个可测试 slice 一次原子提交；提交后检查精确 SHA 的 CI；及时同步 ROADMAP/HANDOFF/TESTING；不要求用户在开发中间手工操作；不得用合成测试冒充真实服务或设备验收。
 ### v1.0.3 Playback adapter CI 结果（2026-12-03）
@@ -314,3 +314,22 @@ M2 实现按小步直接提交到 main。主要源码提交：
 此前针对该切片的多轮 CI 先后发现并修正 gofmt 对齐、helper 命名冲突、与已有 route path 常量重复、遗留 signingBody 检查以及 dynamic_video_list 的 RawMessage 类型定义；**以本节精确 SHA/Run #90 为通过依据**。这不是线上请求证据，也不是 Android、iOS、电视或 CENC 播放验收。
 
 下一切片重点：Playback `ResolvePlayback` 的 v1.0.3 adapter 集成级端到端 fixture；补全 fallback_api 真实 wire schema 的边界梳理，完善 HLS/DASH 表示、过期/错误业务码分类、受保护与明文混合流验证，再继续 M3 余下工作。
+## 当前会话协议复核与原子修复（2026-12-03）
+
+本轮从 `main` HEAD `762ec12722ae35aa854c62ddf6ca4405501c86e4` 接手，并在 `main` 直接提交，没有将旧的未合并 M2 分支混入主线。
+
+### 已修复
+
+- **single/multi 主机选择：** `apiOrigins()` 的 `[B, A]` 顺序只服务 `video_tab` 的备用查询。常规 single/multi V5 改为使用列表最后一项，即配置主机 A；`video_tab` 仍为 B → A。回归断言覆盖 single/multi 指向 A、video_tab 第一次 B、第二次 A。
+- **V5 rom_version：** 对照 `openhongguo v1.0.3` 的 `sdk/model/device.go` 和 `internal/protocol/playback_v5.go`，确认显式 ROMVersion 优先，否则从 Build 派生 `+release-keys`，且已有后缀不重复。Core 的 DeviceDescriptor 已增加可选 ROMVersion；公共 V5 query builder 将 rom_version 放到 iid 前，覆盖 single/multi/video_tab。
+- **不伪造设备默认值：** Core 不自动探测 ROM，也不写死特定厂商值。设备若使用非 release-keys 格式，应由调用方提供真实 ROMVersion。可选 JSON 字段不改变 schema v1，旧档案无字段时继续解码。
+
+源码提交 `e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；格式修正 `da341dbb67687af85fc2c8894dcace5bea2b1003`。
+- Actions Run #93 对 e54b3c0 的结果为 failure，失败点仅是 gofmt，没有运行 vet/test/race/build；按实际日志修正后，Run [#94](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47129205221) 对精确 SHA da341db 重新验证，最终结论在后续更新中填写。
+- 这些测试只证明 Core 请求构造与固定 v1.0.3 源码契约相符；真实服务是否接受当前设备/签名、实际播放与媒体解密仍是 Not verified。
+
+### 下一步优先级
+
+1. 核实 Run #94 的两个 Go job 完整结果，再处理任何实际失败。
+2. 继续按 ROADMAP 完成 M3 余下的协议/parser/fallback 和安全边界代码测试；不要将合成 fixture 宣称为线上抓包。
+3. 推进 M2 尚缺的真实注册/激活/目录证据、M3 实际服务/媒体验证准备与 M4 gomobile façade/AAR/XCFramework 可构建性；将不可在云端完成的实机事项列为最终人工验收，不虚报通过。

@@ -105,3 +105,11 @@ Tag：`v1.0.3`
 ### 证据边界
 
 上述实现以 source-inspected v1.0.3 contract 和合成 fixture/公开固定向量为依据。测试没有请求真实红果 endpoint，不会验证当前服务端的灰度字段、设备指纹、签名接受、限流行为、fallback 真实业务语义，也没有下载媒体并执行实际 CENC 解密。不得将本地签名构造成功、Spade key 向量通过或取得 media URL 标记为线上协议通过或设备播放通过。Apache-2.0 的移植代码隔离在 `internal/v103media`，并保留包级 License 和来源记录；未复制 GPL-3.0 `lvguo-core` 的实现。
+## 8. V5 primary host 与 rom_version 的源码对照（2026-12-03）
+
+对照固定基线 `openhongguo v1.0.3`：
+- `sdk/media.go` 的 single/multi V5 通过配置的 `apiOrigin` 发送；B → A 的备用主机列表只在 `resolveVideoTab` 中构造和遍历。因此 Core 的 `apiOrigins()` 返回 `[B, A]` 是 `video_tab` failover 顺序，不能让 single/multi 直接取 `[0]`。
+- `internal/protocol/playback_v5.go` 的 `PlaybackV5Pairs` 和 `VideoTabPairs` 都包含 `rom_version`，其值由 `Device.PlaybackROMVersion()` 提供，并放在 `iid` 前。`sdk/model/device.go` 的规则是显式 `ROMVersion` 优先，否则以 `Build` 追加 `+release-keys`（已有后缀不重复）。
+- Core 在 `DeviceDescriptor` 增加可选 `ROMVersion`，实现相同派生规则，不填写具体机型/ROM 常量。`v103PlaybackQueryPairs` 将该字段放入所有 V5 路线的有序签名 query。
+
+修复提交：`e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；格式修正：`da341dbb67687af85fc2c8894dcace5bea2b1003`。本地测试仅核验与公开固定 tag 源码行为一致，不代表线上服务当前必定接受该请求。

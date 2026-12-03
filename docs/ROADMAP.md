@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第三轮修复集独立定向复审为 PASS WITH CARRY-FORWARD（PR #4 仍开放），但完整 M2 门禁未通过；M3 第一版 fixture-backed 播放编排/模型切片已实现；Go 1.26.x/1.27.x CI run #54 在 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 全项成功，独立审核待进行；最新 M3 独立审核报告为 CHANGES REQUIRED；P1/P2 代码修复已提交并通过 Actions #56 双版本 CI，等待新 SHA 的独立 targeted re-review。真实上游 adapter、DRM 解包、实机播放均未验证。**  
+**当前状态（2026-12-03）：M1.1 独立审核通过；M2/M3 已实现多个 fixture-backed Core 切片，但真实上游与设备门禁仍开放。M3 single/multi 主机及 `rom_version` 修复已进入 main（代码提交 `e54b3c0`，格式提交 `da341db`）；Actions Run #94 的结果以 [HANDOFF](HANDOFF.md) 最新记录为准。旧 M3 审核报告只覆盖其固定 SHA 的修复范围，不代表完整 M3 通过。M4 移动绑定、M5 Android 集成、M6 稳定发布尚未开始。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -9,8 +9,8 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；PR #4 仍开放；真实注册/目录协议、实机与完整验收门禁仍未完成 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | 第一版 fixture-backed route/model/DRM-safety slice 已编码；独立审核报告 findings 的 P1/P2 已修复；Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 在 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 双版本全项通过，等待独立 targeted re-review；真实协议、解包与设备门禁未完成 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；审核 PR #4 已关闭未合并；真实注册/目录协议、实机与完整验收门禁仍未完成 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | v1.0.3 single/multi/video_tab/Legacy adapter、响应解析、key_seed/Spade 已实现；主机 A/B 与 `rom_version` 差异已修正（`e54b3c0`）；最新双版本 CI Run #94 待核实；独立审核与真实服务/设备门禁未完成 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
@@ -275,3 +275,11 @@ PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 当前开发分支
 Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入代码（修正于提交 `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`），不再只是测试或文档占位。它使用已有身份对构造 TTEncrypt body，执行 6 小时到期策略和 30 分钟失败冷却，并在身份对不匹配时拒绝更新 guest state。注册→heartbeat→激活及 heartbeat 身份不匹配两个回归场景已覆盖。
 
 [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) 对精确 SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` 的 Go 1.26.11 / 1.27.4 依赖校验、gofmt、vet、test、race、build 均通过。真实服务和设备验证仍未完成。
+
+## 2026-12-03 — M3 V5 请求主机与 rom_version 修正
+
+- 源码复核发现 `apiOrigins()` 的顺序专用于 `video_tab` 的备用路线（B → A）；single/multi 不应读取列表第一项，而应固定使用配置主机 A。`e54b3c0` 已修正并新增 single/multi 主机断言，同时保留 video_tab B → A 测试。
+- `openhongguo v1.0.3` 的 `Device` 有独立可选 `ROMVersion` 与 `PlaybackROMVersion()`：显式值优先，未提供时从 `Build` 按 `+release-keys` 规则生成。Core 的 `DeviceDescriptor` 原来没有这个字段；现已增加可选 `ROMVersion`，不设置硬编码设备默认值，保留 `DeviceProfile` schema v1 的向后读取兼容。
+- `rom_version` 已放入公共 V5 query builder，位于 `iid` 前，使 single、multi、video_tab 都进入签名查询；`TestDeviceDescriptorPlaybackROMVersion` 和请求测试覆盖显式值、派生值、已带后缀、非法字段以及 host 选择。
+- 修复源码提交：`e54b3c0cfe5be3d490c8aa77b921e747b5d88e79`；gofmt 修复：`da341dbb67687af85fc2c8894dcace5bea2b1003`。Run #93 仅因 gofmt 未过而失败，已按日志修正；Run #94 为格式修复后的精确 SHA 验证，结果见 HANDOFF。
+- 本地 fixture/CI 只能证明请求构造符合已核对的 v1.0.3 源码契约，不代表红果当前线上服务或设备接受请求。真实服务与物理设备门禁保持 Open。
