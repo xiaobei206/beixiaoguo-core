@@ -123,7 +123,11 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 注册 POST → 激活 GET → signed catalog GET 的完整本地服务器调用顺序、注册/激活幂等性和目录分页解析。
 - 已签名 GET/POST 对 301、302、303、307、308 的自动重定向全部拒绝，目的服务器没有收到第二跳请求。
 - 签名器不得改变 origin/path，不得注入 Cookie 等凭据/framing headers；缺少 Signer/DeviceProtocol 时必须明确失败。
-- Response Body 超过配置上限时返回 CodeResponseTooLarge。
+- 普通 Do 仅允许未签名 GET/HEAD 同源跳转；OPTIONS、TRACE、PROPFIND、LOCK、PURGE、未知自定义方法和 POST/PUT/PATCH/DELETE 对 301/302/303/307/308 均拒绝第二跳，返回 CodeRedirectRejected。
+- DoSigned 的原始请求 Body 在成功、签名器失败和请求体超限路径均关闭恰好一次；目录 adapter 构造的请求 Body 也由 SearchCatalog 在所有返回路径关闭。
+- Response Body 超过配置上限时返回 CodeResponseTooLarge；MaxInt64 与 MaxInt64-1 上限读取测试不会 panic。
+- MaxRequestBodyBytes 默认 1 MiB；测试确认配置为 2 MiB 后可实际签名并发送超过默认 1 MiB 的请求体，负数或超过 8 MiB 直接被 NewClient 拒绝。
+- 若配置 DeviceProtocol 或 CatalogProtocol，缺失/零值 DeviceDescriptor 在 NewClient 阶段返回 CodeInvalidArgument，不推迟到首次注册/搜索。 
 - request budget 在一次 operation 内跨注册/激活/目录交换共享；超过上限返回 CodeRequestBudgetExceeded。
 - 达到 Client 并发槽位上限时快速返回 CodeConcurrencyLimit，响应体关闭后释放槽位。
 - 响应体 deadline/cancel 在 Body.Read 阶段仍能分类；race detector 检查 timeout cleanup 的并发安全。
