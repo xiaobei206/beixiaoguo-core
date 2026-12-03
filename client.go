@@ -12,7 +12,8 @@ import (
 	"time"
 )
 
-// Options configures a Client. Zero values select conservative defaults.
+// Options configures a Client. Resource-limit zero values select defaults.
+// Device must be valid whenever DeviceProtocol or CatalogProtocol is configured.
 type Options struct {
 	// Transport is the legacy high-level HTTP boundary. A custom implementation
 	// that is not *http.Client owns and MUST enforce its own redirect policy.
@@ -30,6 +31,9 @@ type Options struct {
 	MaxResponseBodyBytes int64
 	// MaxProfileBytes bounds the serialized device profile. Zero selects 64 KiB.
 	MaxProfileBytes int64
+	// MaxRequestBodyBytes bounds the body snapshot passed to Signer. Zero selects
+	// 1 MiB. Positive overrides are limited to 8 MiB to keep signing memory bounded.
+	MaxRequestBodyBytes int64
 	// MaxConcurrentRequests is a fail-fast cap on in-flight exchanges, including
 	// response-body reads. Zero selects 4. It is independent of HTTP/2 streams.
 	MaxConcurrentRequests int
@@ -57,6 +61,7 @@ type Client struct {
 	requestTimeout       time.Duration
 	maxResponseBodyBytes int64
 	maxProfileBytes      int64
+	maxRequestBodyBytes  int64
 	requestBudgetLimit   int
 	requestSlots         chan struct{}
 	deviceLock           chan struct{}
@@ -75,6 +80,14 @@ func NewClient(options Options) (*Client, error) {
 		options.MaxProfileBytes < 0 || options.MaxConcurrentRequests < 0 || options.RequestBudget < 0 {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("resource limits must not be negative"))
 	}
+	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
+		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
+	}
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil {
+		if err := options.Device.Validate(); err != nil {
+			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
+		}
+	}
 	if options.Transport != nil && options.RoundTripper != nil {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("choose Transport or RoundTripper, not both"))
 	}
@@ -89,6 +102,10 @@ func NewClient(options Options) (*Client, error) {
 	maxProfile := options.MaxProfileBytes
 	if maxProfile == 0 {
 		maxProfile = defaultMaxProfileBytes
+	}
+	maxRequestBody := options.MaxRequestBodyBytes
+	if maxRequestBody == 0 {
+		maxRequestBody = defaultMaxRequestBodyBytes
 	}
 	maxConcurrent := options.MaxConcurrentRequests
 	if maxConcurrent == 0 {
@@ -108,6 +125,7 @@ func NewClient(options Options) (*Client, error) {
 		requestTimeout:       timeout,
 		maxResponseBodyBytes: maxBody,
 		maxProfileBytes:      maxProfile,
+		maxRequestBodyBytes:  maxRequestBody,
 		requestBudgetLimit:   budget,
 		requestSlots:         make(chan struct{}, maxConcurrent),
 		deviceLock:           make(chan struct{}, 1),
@@ -152,7 +170,10 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 
 // DoSigned applies the injected signer and executes the request with redirects
 // disabled. Signed requests are never automatically replayed, even same-origin.
+// DoSigned takes ownership of req.Body and closes it exactly once on return;
+// callers must not reuse or separately close that original body.
 func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Response, error) {
+	defer closeRequestBody(req)
 	if c == nil || ctx == nil || req == nil || req.URL == nil {
 		return nil, newCoreError(CodeInvalidArgument, "client.do_signed", errors.New("client, context, request and URL are required"))
 	}
@@ -168,6 +189,15 @@ func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile Device
 	return response, err
 }
 
+
+// closeRequestBody releases a request body whose ownership has transferred to
+// a Core entry point. It deliberately mirrors net/http's best-effort cleanup.
+func closeRequestBody(req *http.Request) {
+	if req != nil && req.Body != nil && req.Body != http.NoBody {
+		_ = req.Body.Close()
+	}
+}
+
 func (c *Client) signRequest(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Request, error) {
 	if c.signer == nil {
 		return nil, newCoreError(CodeSignerUnavailable, "signer.sign", nil)
@@ -181,12 +211,12 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 		if err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "signer.sign", err)
 		}
-		body, err = io.ReadAll(io.LimitReader(reader, defaultMaxRequestBodyBytes+1))
+		body, err = io.ReadAll(io.LimitReader(reader, c.maxRequestBodyBytes+1))
 		_ = reader.Close()
 		if err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "signer.sign", err)
 		}
-		if int64(len(body)) > defaultMaxRequestBodyBytes {
+		if int64(len(body)) > c.maxRequestBodyBytes {
 			return nil, newCoreError(CodeInvalidArgument, "signer.sign", errors.New("signed request body exceeds limit"))
 		}
 	}
