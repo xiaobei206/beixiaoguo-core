@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第三轮修复集独立定向复审为 PASS WITH CARRY-FORWARD（PR #4 仍开放），但完整 M2 门禁未通过；M3 第一版 fixture-backed 播放编排/模型切片已实现，当前 SHA 的 CI 与独立审核待进行，真实上游 adapter、DRM 解包、实机播放均未验证。**  
+**当前状态：M1.1 独立审核通过；M2 第三轮修复集独立定向复审为 PASS WITH CARRY-FORWARD（PR #4 仍开放），但完整 M2 门禁未通过；M3 第一版 fixture-backed 播放编排/模型切片已实现；Go 1.26.x/1.27.x CI run #54 在 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 全项成功，独立审核待进行；真实上游 adapter、DRM 解包、实机播放均未验证。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,7 +10,7 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 第三轮修复集 PASS WITH CARRY-FORWARD；PR #4 仍开放；真实注册/目录协议、实机与完整验收门禁仍未完成 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | 第一版 fixture-backed route/model/DRM-safety slice 已编码；当前 SHA CI/独立审核待完成，真实协议、解包与设备门禁未完成 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | 第一版 fixture-backed route/model/DRM-safety slice 已编码；Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 双版本全项通过，独立审核待完成；真实协议、解包与设备门禁未完成 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
@@ -168,7 +168,7 @@
 - fallback_api 仅在主模型无法选出兼容流或主模型解析/校验失败时尝试；有效主流直接成功后不再调用备用接口。备用结果整体替换原候选，不跨响应合并 streams。
 - 流级 KeyMaterial 单独持有，密钥上下文不同的同清晰度流也不合并。明文/受保护混合、全部受保护与含受保护流由不同语义表达。当前只校验并保存 Base64 包装 envelope；Spade 解包、真实 DRM 解密和播放器实测尚未实现/验证。
 - 当前 fixture 是新 Core 归一化 DTO 的合成样本，不是红果上游原始响应，也不证明真实 API 或设备兼容。
-- 本次新增的 26 项 `TestPlayback*` 及当前提交 SHA 的 CI 尚待实际 Actions run；Android/iOS 绑定及真实设备播放未验证。
+- 本次新增的 27 项 `TestPlayback*`；Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 在精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 的 Go 1.26.x/1.27.x 双矩阵中，go mod verify、gofmt、vet、test、race、build 全部成功。独立审核、Android/iOS 绑定及真实设备播放未完成。
 - 差异和外部研究见 [M3 播放路线与 DRM 兼容研究](compatibility/2026-12-03-playback-m3-research.md)。
 
 

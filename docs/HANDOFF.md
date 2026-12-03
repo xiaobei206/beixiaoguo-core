@@ -7,6 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
+- 当前 main HEAD：`2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb`（M3 第一版 fixture-backed slice + CI/测试修正）。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
@@ -191,7 +192,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 
 ## 10. M3 第一版开发交接（2026-12-03）
 
-## M3 第一版实现状态（2026-12-03）
+### 已实现范围（2026-12-03）
 
 当前已有第一版 fixture-backed 播放编排代码，尚不代表 M3 完成：
 - 根包新增 playback.go，提供固定四路线顺序、路由尝试策略、错误分类、统一预算、流模型、codec 能力选择和脱敏诊断。
@@ -201,7 +202,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - fallback_api 仅在主模型无法选出兼容流或主模型解析/校验失败时尝试；有效主流直接成功后不再调用备用接口。备用结果整体替换原候选，不跨响应合并 streams。
 - 流级 KeyMaterial 单独持有，密钥上下文不同的同清晰度流也不合并。明文/受保护混合、全部受保护与含受保护流由不同语义表达。当前只校验并保存 Base64 包装 envelope；Spade 解包、真实 DRM 解密和播放器实测尚未实现/验证。
 - 当前 fixture 是新 Core 归一化 DTO 的合成样本，不是红果上游原始响应，也不证明真实 API 或设备兼容。
-- 当前源码 SHA 的 CI 和独立审核待提交后实跑；Android/iOS 绑定及真实设备播放未验证。
+- Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 对精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 的 Go 1.26.x 和 1.27.x 双 job 全部成功：go mod verify、gofmt、go vet、普通测试、race 测试和 build。run #46–#53 曾因格式、枚举编译和一项设备激活诊断断言失败；均按实际日志修正，最终结果以 #54 为准。Android/iOS 绑定及真实设备播放未验证。
 
 完整差异与外部研究见 docs/compatibility/2026-12-03-playback-m3-research.md。
 
@@ -215,14 +216,14 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 尚无可公开的真实脱敏播放响应 fixture；normalized candidate JSON 只覆盖新 DTO。
 - 没有实际 Spade unwrap/ContentKey API，Base64 格式检查不代表 key 可解包。
 - 没有真实上游请求、真实 Android/iOS、模拟器或播放器解码实测；均为 Not Verified。
-- 本提交 SHA 的 GitHub Actions 尚待执行；以实际 Actions run 为准。
+- 本提交 SHA 的 CI 已通过 Actions run #54；该结果仅覆盖 fixture-backed Core 实现，不覆盖真实 API 或设备解码。
 - M3 独立审核报告必须由独立 Reviewer 生成，开发者不写入 `docs/reviews/`。
 
 ### 下一步
-1. 等待本次源码提交的 Go 1.26.x / 1.27.x Actions，按实际日志修复格式、vet、普通测试、race 或 build 失败。
-2. 补齐真实协议 adapter 所需的 M2 registration/profile/Signer 契约与播放响应证据，再增加真实脱敏 fixtures。
+1. 由独立 Reviewer 对 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 做 M3 第一版 fixture-backed route/model/DRM-safety 范围的定向审查，不写入开发者自建审核结论。
+2. 补齐真实协议 adapter 所需的 M2 registration/profile/Signer 契约与脱敏播放响应证据，再增加真实 fixtures。
 3. 实施 Spade KeyMaterial unwrap 的独立测试向量，并在确认密钥—流关系后再开放真实 DRM 交付。
 4. 在至少一台 Android 实机验证实际媒体持续解码/解密；不能以 URL、HTTP 200 或封面作为通过。
-5. 再交独立 Reviewer 对明确 SHA 定向审查；未满足 M3 全验收前不得标记 M3 完成。
+5. iOS 共享模型 fixture 验证与 M3 全部验收门禁未满足前，不得标记 M3 完成。
 
-最后更新日期：2026-12-03（M3 第一版 fixture-backed 实现；具体 SHA/CI 结果待提交后填入；完整 M2 与 M3 真实协议/实机门禁未完成）。
+最后更新日期：2026-12-03（main `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb`；Actions run #54 双版本全项通过；完整 M2 与 M3 真实协议/DRM 解包/实机门禁未完成）。

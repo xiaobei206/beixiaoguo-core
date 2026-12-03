@@ -157,4 +157,4 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - KeyMaterial 不进入 JSON、默认格式化文本和诊断；FallbackAPI、媒体 URL、签名参数不进入诊断。
 - synthetic `testdata/m3/playback-candidate-clear.json` 只覆盖归一化 DTO，不是服务端原始响应。
 
-本次新增 TestPlayback 测试集由本次代码提交覆盖；在提交后的 GitHub Actions run 成功前不记录为 CI passed。Go 1.26.x/1.27.x race、vet、format 和 build 结果待对应 SHA 的实际 Actions 证明。该测试集不覆盖真实 V5/Legacy parser、Spade Derive、真实设备播放和解密，均为 Not Verified。
+本次新增 27 项 `TestPlayback*` 测试由 fixture protocol + fake RoundTripper 执行。GitHub Actions [run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215) 在精确 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 上，Go 1.26.x 与 Go 1.27.x 均通过 go mod verify、gofmt、vet、普通测试、race、build。早期 run #46–#53 的失败未计为通过，最终修正后由 #54 完整验证。该测试集不覆盖真实 V5/Legacy parser、Spade Derive、真实设备播放和解密，均为 Not Verified。

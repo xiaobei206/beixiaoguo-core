@@ -25,7 +25,7 @@ The new project exists to:
 
 M1/M1.1 已完成，M1.1 独立审核通过。M2 第一版实现了设备档案、注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed SearchCatalog。M2 第三轮修复集的独立定向复审结论为 **PASS WITH CARRY-FORWARD**，报告归档 PR [#4](https://github.com/xiaobei206/beixiaoguo-core/pull/4) 目前仍开放、尚未进入 main；完整 M2 仍未验收，真实注册加密、目录协议、实机联调、老设备资源测量和许可证边界决策仍待完成。
 
-M3 第一版已新增 fixture-backed 播放协调与平台无关模型：固定 v1.0.3 四路线顺序、有限重试/请求预算、按路由签名家族、fallback 早停、codec 能力筛选、按 Stream 绑定 DRM envelope 以及脱敏诊断。它仍是 **Core orchestration/model slice**，并没有真实红果 route adapter、V5/Legacy parser/签名向量或 Spade 解包；当前 normalized DTO fixture 不代表真实上游响应。M3 当前 SHA 的 Go CI 待实际 Actions 结果，真实 Android/iOS 设备播放和解密为 Not Verified。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md) 与 [M3 兼容研究记录](docs/compatibility/2026-12-03-playback-m3-research.md)。
+M3 第一版已新增 fixture-backed 播放协调与平台无关模型：固定 v1.0.3 四路线顺序、有限重试/请求预算、按路由签名家族、fallback 早停、codec 能力筛选、按 Stream 绑定 DRM envelope 以及脱敏诊断。它仍是 **Core orchestration/model slice**，并没有真实红果 route adapter、V5/Legacy parser/签名向量或 Spade 解包；当前 normalized DTO fixture 不代表真实上游响应。M3 第一版源码 SHA `2bd43050cbe0a4a04d7553b353b6e7ea7abf33fb` 已通过 [GitHub Actions run #54](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47074891215)（Go 1.26.x/1.27.x：依赖校验、格式、vet、test、race、build 全部成功）；真实 Android/iOS 设备播放和解密仍为 Not Verified。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md) 与 [M3 兼容研究记录](docs/compatibility/2026-12-03-playback-m3-research.md)。
 
 本项目不修改稳定仓库 `openhongguo`，也不依赖 `lvguo-core` 运行。Android UI、AAR/XCFramework 绑定仍属于后续阶段，不在 M3 第一版范围内。
 
