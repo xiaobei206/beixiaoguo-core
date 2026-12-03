@@ -227,7 +227,6 @@ func BenchmarkClientDoFakeTransport(b *testing.B) {
 	}
 }
 
-
 type retainingProfileStore struct {
 	profile Profile
 }

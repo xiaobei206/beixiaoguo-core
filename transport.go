@@ -50,11 +50,10 @@ func newDefaultTransport() *http.Client {
 	}
 
 	return &http.Client{
-		Transport: pool,
+		Transport:     pool,
 		CheckRedirect: checkRedirect,
 	}
 }
-
 
 // checkRedirect allows same-origin redirects but blocks a change in scheme,
 // host, or effective port. Signed custom headers must never be forwarded to a

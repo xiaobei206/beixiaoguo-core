@@ -91,7 +91,6 @@ func contextError(ctxErr error, op string) error {
 	}
 }
 
-
 // classifyTransportError maps low-level network failures to stable Core codes.
 // net.Error is checked in addition to context errors because DNS and socket
 // timeouts may be reported before or independently of the request deadline.
