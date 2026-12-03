@@ -25,7 +25,7 @@ The new project exists to:
 
 M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前 M2 第一版已实现设备档案与注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed 目录搜索垂直切片。真实上游注册加密、签名家族及目录 endpoint adapter 仍待脱敏证据与真实设备联调；不能将本地 fixture 通过宣称为线上协议已打通。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 源码快照 `233201d5` 的 [GitHub Actions run #22](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47023785952) 在 Go 1.26.x 与 1.27.x 上通过；这只证明指定 Go CI 的检查通过，不代表真实上游协议或实机联调通过。当前 M2 独立审核发现需修复的重定向策略问题，且真实服务联调、老设备性能测量和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md) 与 [M2 审核报告](docs/reviews/2026-12-03-m2-review.md)。
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 审核报告中的 P1 与四项 P2 已修复并增加回归测试；修复源码 `17810e6e` 的 [GitHub Actions run #38](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47039337557) 在 Go 1.26.x 与 1.27.x 上完整通过。当前等待独立定向复审；这不代表真实上游协议或实机联调通过。真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md) 与 [M2 审核报告](docs/reviews/2026-12-03-m2-review.md)。
 
 ## Quick start
 
