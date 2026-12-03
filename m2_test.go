@@ -505,7 +505,7 @@ func TestM2RegisteredIdentityIDsMustBeCanonical(t *testing.T) {
 			profile.DeviceID = tc.deviceID
 			profile.InstallID = tc.installID
 
-			stored, encodeErr := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			_, encodeErr := encodeDeviceProfile(profile, defaultMaxProfileBytes)
 			if tc.wantValid {
 				if encodeErr != nil {
 					t.Fatalf("valid profile encode failed: %v", encodeErr)
