@@ -1,0 +1,17 @@
+{
+  "code": 0,
+  "data": {
+    "tab_item": [{
+      "tab_type": 11,
+      "cell_data": [{
+        "rank_with_category_data": {
+          "rank_algo_list": [
+            {"rank_algo": "book_rank_week", "rank_name": "周榜"},
+            {"rank_algo": 2, "rank_name": "高分榜"},
+            {"rank_algo": "book_rank_week", "rank_name": "重复周榜"}
+          ]
+        }
+      }]
+    }]
+  }
+}
