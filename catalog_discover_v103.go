@@ -237,7 +237,6 @@ func (p V103CatalogProtocol) ParseDiscoverCellChangeResponse(statusCode int, bod
 	return result, nil
 }
 
-
 func validDiscoverTypeCode(value string) bool {
 	if value == "" || len(value) > 8 {
 		return false
