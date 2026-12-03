@@ -15,7 +15,7 @@
 - 固定工具版本：`v0.0.0-20261202152028-1141fba19917`。
 - 安装命令：`make install-gomobile`。
 - 绑定目标仅为 `./bindings/mobile`，不得对仓库根包执行 `gomobile bind`。
-- 项目必须在当前模块依赖图中解析 `golang.org/x/mobile/bind`。在已固定 `tool` 依赖的基础上，CI 仍显式执行 `go get -tool` 并以 `go list golang.org/x/mobile/bind` 做前置验证，避免只安装了外部工具二进制、却没有准备好当前模块的绑定依赖图。
+- 项目必须在当前模块依赖图中解析 `golang.org/x/mobile/bind`。统一由 `make install-gomobile` 准备绑定图：以固定版本执行 `go get -tool` 注册 `gobind`/`gomobile`，再运行 `go mod download`、`go mod verify` 和 `go list golang.org/x/mobile/bind`，最后安装工具。Android/iOS workflow 都调用这一目标，不靠某个 CI step 私下生成 go.mod/go.sum 来掩盖干净 checkout 的缺口。`go.mod` 已记录绑定工具需要的 `x/mod`、`x/sync`、`x/tools` 间接依赖。
 - Android 构建使用 Linux runner、Java 17、Android SDK 平台 35、NDK 27.2.12479018；目标为 ARMv7 与 ARM64。
 - iOS 构建使用 macOS 15 runner 与 Go 1.27.4，目标为 iOS device/simulator XCFramework；需要验证实际 Xcode 工具链参与构建。
 - `gomobile` 上游仍标注为实验性工具。工具安装成功不等于 API 签名可绑定、AAR/XCFramework 构建成功或可以直接集成到应用。
