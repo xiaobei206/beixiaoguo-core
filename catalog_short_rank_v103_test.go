@@ -215,9 +215,9 @@ func TestShortRankCoreLifecyclePaginationAndCursorBinding(t *testing.T) {
 	client, err := NewClient(Options{
 		RoundTripper: server.Client().Transport,
 		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(), DeviceProtocol: deviceProtocol,
+		Device:       testDevice(), DeviceProtocol: deviceProtocol,
 		CatalogExtrasProtocol: V103CatalogProtocol{APIOrigin: server.URL},
-		Signer: NewV103Signer(), RequestBudget: 4, MaxConcurrentRequests: 1,
+		Signer:                NewV103Signer(), RequestBudget: 4, MaxConcurrentRequests: 1,
 	})
 	if err != nil {
 		t.Fatal(err)

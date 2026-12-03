@@ -41,12 +41,12 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 				} `json:"cell_selector"`
 				Cells []struct {
 					Videos []struct {
-						ID     json.RawMessage `json:"series_id"`
-						Title  string          `json:"title"`
-						Cover  string          `json:"cover"`
-						Count  json.RawMessage `json:"episode_cnt"`
-						Rank   json.RawMessage `json:"recommend_info"`
-						Score  struct {
+						ID    json.RawMessage `json:"series_id"`
+						Title string          `json:"title"`
+						Cover string          `json:"cover"`
+						Count json.RawMessage `json:"episode_cnt"`
+						Rank  json.RawMessage `json:"recommend_info"`
+						Score struct {
 							Text string `json:"RecommendText"`
 						} `json:"rec_text_item"`
 					} `json:"video_data"`
@@ -94,12 +94,12 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 		return CatalogShortRankResponse{}, fmt.Errorf("decode short-rank version: %w", err)
 	}
 	response := CatalogShortRankResponse{
-		Contents: []CatalogRankContent{},
-		Items: []CatalogShortRankItem{},
+		Contents:   []CatalogRankContent{},
+		Items:      []CatalogShortRankItem{},
 		NextOffset: envelope.Data.NextOffset,
-		HasMore: envelope.Data.HasMore,
-		SessionID: session,
-		Version: version,
+		HasMore:    envelope.Data.HasMore,
+		SessionID:  session,
+		Version:    version,
 	}
 	for _, option := range envelope.Data.CellView.Selector.Outer.Items {
 		id, err := shortRankWireString(option.ID)
@@ -140,14 +140,14 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 				return CatalogShortRankResponse{}, fmt.Errorf("decode short-rank rank: %w", err)
 			}
 			response.Items = append(response.Items, CatalogShortRankItem{
-				Position: len(response.Items) + 1,
-				Rank: rank,
-				SeriesID: id,
-				Title: title,
-				CoverURL: video.Cover,
+				Position:     len(response.Items) + 1,
+				Rank:         rank,
+				SeriesID:     id,
+				Title:        title,
+				CoverURL:     video.Cover,
 				EpisodeCount: count,
-				Score: video.Score.Text,
-				Promoted: video.Score.Text == "平台推荐",
+				Score:        video.Score.Text,
+				Promoted:     video.Score.Text == "平台推荐",
 			})
 		}
 		for _, actor := range cell.Actors {
@@ -167,14 +167,14 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 				continue
 			}
 			item := CatalogShortRankItem{
-				Position: len(response.Items) + 1,
-				ActorID: actorID,
-				UserID: userID,
-				Actor: name,
+				Position:  len(response.Items) + 1,
+				ActorID:   actorID,
+				UserID:    userID,
+				Actor:     name,
 				AvatarURL: actor.User.Base.Avatar,
-				Score: actor.Score.Text,
-				Intro: actor.Intro,
-				Details: []string{},
+				Score:     actor.Score.Text,
+				Intro:     actor.Intro,
+				Details:   []string{},
 			}
 			for _, detail := range actor.Details {
 				if detail.Text != "" {

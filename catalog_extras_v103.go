@@ -188,7 +188,6 @@ func v103IsDecimal(value string) bool {
 	return true
 }
 
-
 // BuildShortRankRequest builds the v1.0.3 anonymous short-drama ranking query.
 // Paging state is passed as decoded bounded values; Core owns cursor encoding.
 func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, content, board string, offset int, seen []string, session string, now time.Time) (*http.Request, error) {
