@@ -39,7 +39,6 @@ type Client struct {
 	activeOperations sync.WaitGroup
 	resetting        bool
 	closeOnce        sync.Once
-
 }
 
 type memoryProfileStore struct {
@@ -290,7 +289,7 @@ func (c *Client) Close() {
 		if inner != nil {
 			_ = inner.Close()
 		}
-			if c.store != nil {
+		if c.store != nil {
 			c.store.destroy()
 		}
 	})
