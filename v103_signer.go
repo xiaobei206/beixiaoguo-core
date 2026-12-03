@@ -39,8 +39,8 @@ func (s *V103Signer) playbackV5Signer(nowMillis int64) *v103sign.PlaybackV5Signe
 
 // Sign signs an ordered v1.0.3 catalog request without performing network I/O.
 // The incoming adapter URL must end in ts and _rticket candidates; the signer
-// removes those candidates and chooses the accepted pair using the legacy
-// 32-millisecond SM3 branch search.
+// removes those candidates and chooses branch-0 _rticket from a bounded
+// 128-millisecond search, matching the current sign_v3 compatibility profile.
 func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, error) {
 	if s == nil {
 		return Signature{}, errors.New("v1.0.3 signer is nil")
@@ -71,18 +71,24 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		if len(input.Body) != 0 {
 			return Signature{}, errors.New("catalog GET signing input must not contain a body")
 		}
-		query, upstreamHeaders = v103sign.SignRequest(
-			u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, nil, nil,
+		query, upstreamHeaders, err = v103sign.SignRequestV3(
+			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, nil, nil,
 		)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.3 catalog GET signing failed: %w", err)
+		}
 	case input.Method == http.MethodPost && u.Path == v103SeriesPath:
 		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
 		if err != nil {
 			return Signature{}, err
 		}
 		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders = v103sign.SignRequest(
-			u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
+		query, upstreamHeaders, err = v103sign.SignRequestV3(
+			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
 		)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.3 series-detail signing failed: %w", err)
+		}
 	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath):
 		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
 		if err != nil {

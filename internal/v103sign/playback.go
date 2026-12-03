@@ -15,12 +15,10 @@ import (
 	"strconv"
 )
 
-// The playback model endpoint (/novel/player/video_model/v1/) began rejecting
-// the four-byte timestamp stubs this package otherwise sends for x-argus and
-// x-ladon: from 2026-11-10 it answers a new anonymous device with HTTP 200 and
-// an empty body unless those two headers carry real signatures. Search,
-// video_detail and every other read still accept the stubs, so only the
-// playback path is signed here; SignPOST / SignGET are left unchanged.
+// Historical note: playback was the first path moved off timestamp-only
+// Argus/Ladon headers. Generic catalog/detail sign_v3 requests now use full
+// locally implemented envelopes through request.go; playback retains its
+// separate query profile and Medusa policy.
 //
 // X-Argus is the public "Argus 551" envelope: a protobuf bean is padded and
 // run through the Simon 64/128 block cipher, wrapped in a masked and reversed

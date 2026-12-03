@@ -1,0 +1,93 @@
+package v103sign
+
+import (
+	"crypto/md5"
+	"encoding/base64"
+	"encoding/hex"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func testV3Entropy() *Entropy {
+	return &Entropy{
+		EnvLaunch: 103, EnvPID: 11691, NowSecs: 1_800_000_000,
+		MessageRandom: 0x12345678, Random: 0x87654321, PackedRandom: 0x11223344,
+		GorgonRandom: 0x1234, HeliosRandom: 0x55667788,
+		ArgusNonce: 0x10203040, LadonNonce: 0x50607080,
+	}
+}
+
+func TestSignRequestV3UsesFullArgusLadonAndCurrentBranch(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	pairs := [][2]string{
+		{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"},
+		{"device_type", "25053RT47C"}, {"version_name", "7.4.3.32"}, {"channel", "update_64"},
+	}
+	base := "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(query, "ts=1800000000") {
+		t.Fatalf("ts must stay fixed across ticket probing: %s", query)
+	}
+	ticket, err := strconv.ParseInt(queryValue(query, "_rticket"), 10, 64)
+	if err != nil || ticket < now || ticket >= now+128 {
+		t.Fatalf("_rticket=%d err=%v, want a bounded ticket candidate", ticket, err)
+	}
+	qHash := sm3Sum([]byte(query))
+	if got := branchOf(qHash[:], make([]byte, 16), le32(uint32(now/1000))); got != 0 {
+		t.Fatalf("selected query branch = %d, want branch 0", got)
+	}
+	if headers["x-medusa"] == "" || headers["x-helios"] == "" { t.Fatal("Medusa or Helios missing") }
+	argus, err := base64.StdEncoding.DecodeString(headers["x-argus"])
+	if err != nil { t.Fatalf("x-argus is not base64: %v", err) }
+	if len(argus) < 34 || argus[0] != 0xf2 || argus[1] != 0x81 || (len(argus)-2)%16 != 0 {
+		t.Fatalf("x-argus is not a complete envelope: len=%d prefix=%x", len(argus), argus[:min(len(argus), 4)])
+	}
+	ladon, err := base64.StdEncoding.DecodeString(headers["x-ladon"])
+	if err != nil || len(ladon) < 36 { t.Fatalf("x-ladon is not a full envelope: len=%d err=%v", len(ladon), err) }
+	gorgon, err := hex.DecodeString(headers["x-gorgon"])
+	if err != nil || len(gorgon) < 6 || gorgon[4] != 0 || gorgon[5] != 0 {
+		t.Fatalf("sign_v3 Gorgon risk flags not cleared: %x err=%v", gorgon, err)
+	}
+	if _, ok := headers["x-ss-stub"]; ok { t.Fatal("bodyless GET must not include x-ss-stub") }
+}
+
+func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	pairs := [][2]string{{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"}, {"version_name", "7.4.3.32"}}
+	base := "https://api5-normal-sinfonlineb.fqnovel.com/reading/bookapi/video_detail/v1/"
+	bodyA := []byte(`{"series_id":"111","page":1}`)
+	bodyB := []byte(`{"series_id":"222","page":1}`)
+	qA, hA, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
+	if err != nil { t.Fatal(err) }
+	qAgain, hAgain, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
+	if err != nil { t.Fatal(err) }
+	_, hB, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", bodyB, testV3Entropy())
+	if err != nil { t.Fatal(err) }
+	if qA != qAgain || hA["x-argus"] != hAgain["x-argus"] || hA["x-ladon"] != hAgain["x-ladon"] {
+		t.Fatal("fixed entropy and identical inputs must produce deterministic signatures")
+	}
+	if hA["x-argus"] == hB["x-argus"] { t.Fatal("changing the body must change x-argus") }
+	bodyHash := md5.Sum(bodyA)
+	if got, want := hA["x-ss-stub"], strings.ToUpper(hex.EncodeToString(bodyHash[:])); got != want {
+		t.Fatalf("x-ss-stub = %q, want %q", got, want)
+	}
+	if hA["Content-Type"] == "" || hA["x-medusa"] == "" { t.Fatal("POST headers missing") }
+}
+
+func TestSignRequestV3RejectsInvalidBaseAndTimestamp(t *testing.T) {
+	for _, base := range []string{
+		"http://api5-normal-sinfonlinea.fqnovel.com/path",
+		"https://user@api5-normal-sinfonlinea.fqnovel.com/path",
+		"https://api5-normal-sinfonlinea.fqnovel.com/path?already=signed",
+		"https://api5-normal-sinfonlinea.fqnovel.com/path#fragment",
+	} {
+		if _, _, err := SignRequestV3(base, nil, 1_800_000_000_123, "device", "7.4.3.32", nil, testV3Entropy()); err == nil {
+			t.Errorf("invalid base URL accepted: %q", base)
+		}
+	}
+	if _, _, err := SignRequestV3("https://api5-normal-sinfonlinea.fqnovel.com/path", nil, 0, "device", "7.4.3.32", nil, testV3Entropy()); err == nil {
+		t.Fatal("zero timestamp accepted")
+	}
+}

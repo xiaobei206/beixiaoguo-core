@@ -4,9 +4,15 @@
 // origin/path invariants around the returned query and headers.
 package v103sign
 
-// SignRequest signs an ordered query and optional body for an absolute API path.
-// The returned query contains the selected ts and _rticket values. Entropy may
-// be nil to draw fresh random values. The signing code performs no network I/O.
+// SignRequest signs an ordered query and optional body using the compatibility
+// profile. New Core request paths should use SignRequestV3 to preserve errors.
 func SignRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string) {
 	return signRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
+}
+
+// SignRequestV3 signs an ordered query and optional body for an absolute HTTPS
+// request URL without query or fragment. It emits full Argus/Ladon envelopes,
+// uses branch-0 ticket selection, and includes the exact origin in Medusa.
+func SignRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
+	return signRequestV3(baseURL, pairs, nowMillis, deviceID, versionName, body, entropy)
 }
