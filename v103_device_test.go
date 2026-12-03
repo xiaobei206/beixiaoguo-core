@@ -254,7 +254,7 @@ func TestDeleteProfileClearsActivationCache(t *testing.T) {
 		DeviceProtocol: V103DeviceProtocol{
 			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
 		},
-		RequestBudget: 2,
+		RequestBudget: 3,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -271,8 +271,8 @@ func TestDeleteProfileClearsActivationCache(t *testing.T) {
 			}
 		}
 	}
-	if registrations != 2 || activations != 2 {
-		t.Fatalf("after delete/recreate: registrations=%d activations=%d, want 2/2", registrations, activations)
+	if registrations != 4 || activations != 2 {
+		t.Fatalf("after delete/recreate: register/heartbeat requests=%d activations=%d, want 4/2", registrations, activations)
 	}
 }
 
