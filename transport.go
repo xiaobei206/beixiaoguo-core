@@ -37,18 +37,18 @@ var (
 )
 
 const (
-	defaultRequestTimeout       = 15 * time.Second
-	dialTimeout                 = 5 * time.Second
-	tlsHandshakeTimeout         = 5 * time.Second
-	idleConnectionTimeout       = 30 * time.Second
-	maxConnectionsPerHost       = 4
-	defaultMaxResponseBodyBytes = int64(8 << 20)
-	defaultMaxProfileBytes      = int64(64 << 10)
-	defaultMaxRequestBodyBytes  = int64(1 << 20)
+	defaultRequestTimeout           = 15 * time.Second
+	dialTimeout                     = 5 * time.Second
+	tlsHandshakeTimeout             = 5 * time.Second
+	idleConnectionTimeout           = 30 * time.Second
+	maxConnectionsPerHost           = 4
+	defaultMaxResponseBodyBytes     = int64(8 << 20)
+	defaultMaxProfileBytes          = int64(64 << 10)
+	defaultMaxRequestBodyBytes      = int64(1 << 20)
 	maxConfigurableRequestBodyBytes = int64(8 << 20)
-	defaultMaxConcurrent        = 4
-	defaultRequestBudget        = 4
-	maxRedirects                = 10
+	defaultMaxConcurrent            = 4
+	defaultRequestBudget            = 4
+	maxRedirects                    = 10
 )
 
 type requestPolicyKey struct{}
