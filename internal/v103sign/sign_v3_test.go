@@ -3,6 +3,7 @@ package v103sign
 import (
 	"crypto/md5"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"strconv"
 	"strings"
@@ -42,6 +43,10 @@ func TestSignRequestV3UsesFullArgusLadonAndCurrentBranch(t *testing.T) {
 	}
 	if headers["x-medusa"] == "" || headers["x-helios"] == "" {
 		t.Fatal("Medusa or Helios missing")
+	}
+	helios, err := base64.StdEncoding.DecodeString(headers["x-helios"])
+	if err != nil || len(helios) < 4 || binary.LittleEndian.Uint32(helios[:4]) != testV3Entropy().GorgonRandom {
+		t.Fatalf("Gorgon and Helios must share sign_v3 random: prefix=%x err=%v", helios[:min(len(helios), 4)], err)
 	}
 	argus, err := base64.StdEncoding.DecodeString(headers["x-argus"])
 	if err != nil {
