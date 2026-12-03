@@ -706,7 +706,7 @@ func TestPlaybackFallbackRateLimitStopsRemainingVariantsAndRoutes(t *testing.T) 
 	primary := playbackCandidate(episodeID, playbackClearStream("720p", "bytevc2", "primary"))
 	primary.FallbackAPI = "https://play.fqnovel.com/api?token=private"
 	protocol := &playbackFixtureProtocol{
-		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
+		candidates:  map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 	}
