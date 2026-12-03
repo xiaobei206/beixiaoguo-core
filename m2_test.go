@@ -403,9 +403,9 @@ func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
 		wantErrCode ErrorCode
 	}{
 		{
-			name:    "success",
-			maxBody: 8,
-			signer:  &fixtureSigner{},
+			name:        "success",
+			maxBody:     8,
+			signer:      &fixtureSigner{},
 		},
 		{
 			name:    "signer failure",
@@ -416,9 +416,9 @@ func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
 			wantErrCode: CodeSignerUnavailable,
 		},
 		{
-			name:    "body exceeds configured limit",
-			maxBody: 3,
-			signer:  &fixtureSigner{},
+			name:        "body exceeds configured limit",
+			maxBody:     3,
+			signer:      &fixtureSigner{},
 			wantErrCode: CodeInvalidArgument,
 		},
 	}
