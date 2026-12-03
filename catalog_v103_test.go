@@ -271,3 +271,28 @@ func TestGetSeriesDetailUsesCoreLifecycleAndBoundedSignedTransport(t *testing.T)
 		t.Fatalf("unexpected calls register=%d activate=%d sign=%d", deviceProtocol.registrations.Load(), deviceProtocol.activations.Load(), signer.calls.Load())
 	}
 }
+
+func TestV103SearchRequestUsesPersistedGuestCookie(t *testing.T) {
+	profile := v103TestProfile(t)
+	profile.TTReq = "guest-ticket"
+	profile.StoreRegion = "cn"
+	profile.StoreRegionSrc = "cn"
+	request, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{Query: "sample"}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "passport_csrf_token=; passport_csrf_token_default=; store-region=cn; store-region-src=cn; install_id=" +
+		profile.InstallID + "; ttreq=guest-ticket"
+	if got := request.Header.Get("Cookie"); got != want {
+		t.Fatalf("guest cookie = %q, want %q", got, want)
+	}
+
+	profile.TTReq = ""
+	request, err = v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{Query: "sample"}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Header.Get("Cookie") != "" {
+		t.Fatalf("request without ttreq unexpectedly included guest cookies: %q", request.Header.Get("Cookie"))
+	}
+}
