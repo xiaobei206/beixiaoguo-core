@@ -252,12 +252,12 @@ func mergeCatalogDiscoverItems(base, extra []CatalogItem) []CatalogItem {
 
 type catalogDiscoverCursorPayload struct {
 	Channel        string
-	CellID          string
-	SessionID       string
-	ClientTemplate  string
-	ShowType        string
-	TabType         string
-	Offset          int
+	CellID         string
+	SessionID      string
+	ClientTemplate string
+	ShowType       string
+	TabType        string
+	Offset         int
 }
 
 func encodeCatalogDiscoverCursor(channel string, next CatalogDiscoverContinuation) (string, error) {
