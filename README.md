@@ -1,13 +1,13 @@
 # Beixiaoguo Core
 
-> **Current implementation snapshot (2026-12-04):** M2 catalog coverage has expanded with search suggestions, search-box cues, the search hot-search landing page, short-drama work rankings, actor rankings and opaque pagination. The Go 1.26/1.27 matrix and Android AAR/iOS XCFramework binding workflows are green for `dfec7ff`. This is an implementation/build checkpoint, **not** a claim that live upstream behaviour or final app/device playback has been manually verified. See [the handoff](docs/HANDOFF.md) and [roadmap](docs/ROADMAP.md).
+> **Current implementation snapshot (2026-12-04):** Generic v1.0.3 catalog/search/detail signing now uses the full local sign_v3 header family, branch-0 ticket selection and shared Gorgon/Helios randomness. Exact source SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4` passed Go CI on Go 1.26/1.27; its Android AAR job passed, while its iOS XCFramework job is still queued. Live upstream acceptance, consumer-app integration and physical-device playback remain unverified. See [the handoff](docs/HANDOFF.md), [roadmap](docs/ROADMAP.md) and [M6 release readiness](docs/M6_RELEASE_READINESS.md).
 
 
 > A lightweight, cross-platform media protocol and playback core.
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** 当前 `main` 为 `d0aa79490a940cd95f6b29212a90bc33c7250a6c`。Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 在 Go 1.26.x / 1.27.x 全绿；Mobile bindings [run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669) 的 Android AAR 成功并通过下载后 SHA-256 校验，iOS job 首次被取消、已对同一 SHA 发起 attempt 2 重跑，目前待执行。此前 SHA `b4b9d49` 的 Go 与 Android/iOS 绑定产物门禁均通过。M2/M3 真实服务与实机播放、独立审核和最终应用集成仍开放；不声称 stable 或实机验收通过。详见 [HANDOFF](docs/HANDOFF.md)。  
+**Status:** 当前源码验证基线为 `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`。Go CI [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962) 的 Go 1.26.x/1.27.x 全部通过；Mobile bindings [run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491) 的 Android AAR job 成功、iOS XCFramework job 尚在排队。先前 SHA `dfec7ff` 的双平台成功记录仍有效，但不替代当前 SHA 的 iOS 结果。根目录 LICENSE、独立 M3/M4 审核、M5 消费端集成、真实服务/设备验证和 M6 stable release 门禁仍开放；不声称 stable 或实机验收通过。详见 [HANDOFF](docs/HANDOFF.md) 与 [M6 release readiness](docs/M6_RELEASE_READINESS.md)。
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
