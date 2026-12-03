@@ -441,6 +441,145 @@ func TestPlaybackSelectionDerivesOnlyItsOwnSpadeKeyAndRedactsIt(t *testing.T) {
 	}
 }
 
+
+// TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure exercises
+// the real V103 adapter, Core signer, bounded transport and fallback parser as
+// one operation. The fallback URL is preserved from an unusable primary model.
+func TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure(t *testing.T) {
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	fallbackModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-fallback",
+		"media_type":     "video",
+		"video_duration": 61,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/fallback.mp4",
+			"video_meta": map[string]any{
+				"definition": "720p", "quality": "normal", "codec_type": "h264",
+				"vwidth": 720, "vheight": 1280, "bitrate": 800000,
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fallbackResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(fallbackModel)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	primaryModel, err := json.Marshal(map[string]any{
+		"video_id":   "video-primary-unusable",
+		"video_list": []any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const fallbackURL = "https://play.fqnovel.com/fallback?signature=fixture"
+	primaryResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"fallback_api": fallbackURL,
+			"video_model":  string(primaryModel),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := make([]string, 0, 3)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusOK
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("activation method = %s", request.Method)
+			}
+			status = http.StatusNoContent
+		case v103PlaybackSinglePath:
+			if request.Method != http.MethodPost || request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+				t.Errorf("primary request target = %s %s; want host A", request.Method, request.URL)
+			}
+			if request.URL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+				t.Errorf("primary rom_version = %q", request.URL.Query().Get("rom_version"))
+			}
+			for _, name := range []string{"x-khronos", "x-gorgon", "x-helios", "x-medusa", "x-argus", "x-ladon"} {
+				if request.Header.Get(name) == "" {
+					t.Errorf("Core did not attach %s", name)
+				}
+			}
+			body = primaryResponse
+		case "/fallback":
+			if request.Method != http.MethodGet || request.URL.Host != "play.fqnovel.com" {
+				t.Errorf("fallback request target = %s %s", request.Method, request.URL)
+			}
+			query := request.URL.Query()
+			if query.Get("signature") != "fixture" || query.Get("codec_type") != "1" || query.Get("force_codec") != "h264" {
+				t.Errorf("fallback query did not retain signature and apply first codec variant: %s", request.URL.RawQuery)
+			}
+			body = fallbackResponse
+		default:
+			t.Errorf("unexpected network request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:     roundTrip,
+		ProfileStore:     &playbackMemoryStore{profile: stored},
+		Device:           testDevice(),
+		DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: NewV103PlaybackProtocol(),
+		Signer:           NewV103Signer(),
+		RequestTimeout:   2 * time.Second,
+		Clock:            func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-fallback", PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !resolution.Diagnostics.FallbackUsed || resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 {
+		t.Fatalf("fallback diagnostics = %+v", resolution.Diagnostics)
+	}
+	if resolution.Selection.Stream.URL != "https://media.invalid/fallback.mp4" ||
+		resolution.Selection.Stream.Codec != "h264" ||
+		resolution.Selection.Stream.Definition != "720p" {
+		t.Fatalf("fallback selected stream = %+v", resolution.Selection.Stream)
+	}
+	wantCalls := []string{
+		http.MethodGet + " device.invalid/activate",
+		http.MethodPost + " api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+		http.MethodGet + " play.fqnovel.com/fallback",
+	}
+	if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+		t.Fatalf("Core request sequence = %s, want %s", got, wantCalls)
+	}
+	if resolution.Diagnostics.Requests != 3 {
+		t.Fatalf("Core counted %d requests, want activation + primary + fallback = 3", resolution.Diagnostics.Requests)
+	}
+}
+
 func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	profile := v103TestRegisteredProfile(t)
