@@ -244,3 +244,30 @@
 - 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
 - GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
 - 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。
+
+
+## 2026-12-03 — v1.0.3 搜索/作品详情切片
+
+PR #7 在独立分支增加 `SeriesProtocol` / `Client.GetSeriesDetail` 和 source-informed `V103CatalogProtocol`。提交 `616364f19cc2cb8d2ad07068b322334a891d31e7` 的 Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 在 Go 1.26.11、1.27.4 下的 verify / format / vet / test / race / build 均成功。测试数据明确为合成结构 fixture，不是原始线上响应。
+
+此项为 M2 的代码与测试增量，并不关闭 M2：真实 signer、加密注册、真实匿名激活/guest state、Protocol-Verified 与 Device-Verified 仍为 Open/Not verified。
+
+## 2026-12-03 — M2 签名、匿名设备生命周期与 heartbeat 续接
+
+PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 当前开发分支已在搜索/详情 adapter 之外增加：
+- v1.0.3 搜索及单作品详情签名器，包含上游签名测试向量和 Apache 2.0 来源副本；
+- 加密匿名初始注册、身份/EGDI 解析和 guest Cookie allowlist 持久化；
+- 有源码证据的 `app_alert_check` 激活请求；
+- 使用原身份对的匿名 heartbeat、6h 到期检查、30min 失败冷却以及身份不匹配拒绝更新；
+- 搜索请求复用已存 guest Cookie 的回归测试。
+
+当前最新精确代码/测试 SHA：`304c5e5302cff955c5d6a64cdee2f3e9da6726cb`。Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) 在 Go 1.26.11 与 Go 1.27.4 的依赖校验、格式、vet、单元测试、race 和 build 均通过。
+
+状态：Implemented / Unit-Tested / CI-Verified。真实服务的 Protocol-Verified 与手机/电视 Device-Verified 仍为 Open / Not verified；不能把 httptest 通过称为真实红果注册或线上播放成功。M2 仍需真实响应对照和设备验收，之后继续 M3 真实播放/DRM。
+
+
+## 2026-12-03 — heartbeat 实现的最终校验结果
+
+Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入代码（修正于提交 `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`），不再只是测试或文档占位。它使用已有身份对构造 TTEncrypt body，执行 6 小时到期策略和 30 分钟失败冷却，并在身份对不匹配时拒绝更新 guest state。注册→heartbeat→激活及 heartbeat 身份不匹配两个回归场景已覆盖。
+
+[Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) 对精确 SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` 的 Go 1.26.11 / 1.27.4 依赖校验、gofmt、vet、test、race、build 均通过。真实服务和设备验证仍未完成。

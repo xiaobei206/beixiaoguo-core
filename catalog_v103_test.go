@@ -1,0 +1,298 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func v103TestProfile(t *testing.T) DeviceProfile {
+	t.Helper()
+	device := DeviceDescriptor{
+		Brand: "Xiaomi", Model: "Redmi K80 Pro", OSVersion: "17",
+		OSAPI: 37, Build: "TEST-BUILD", Resolution: "1280*2772",
+		DPI: 480, Channel: "xiaomi_8662_64",
+	}
+	profile, err := NewAnonymousDeviceProfile(device, bytes.NewReader(make([]byte, 72)), func() time.Time {
+		return time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.DeviceID = "7100000000000991"
+	profile.InstallID = "7100000000000992"
+	profile.RegisteredAt = time.Date(2026, 12, 3, 0, 1, 0, 0, time.UTC)
+	return profile
+}
+
+func v103Fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "m2", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func v103Protocol() V103CatalogProtocol {
+	return V103CatalogProtocol{
+		APIOrigin:   "https://api.example.invalid",
+		RandomInt31: func() (int32, error) { return 7, nil },
+	}
+}
+
+func TestV103BuildSearchRequestUsesOrderedLegacyQuery(t *testing.T) {
+	profile := v103TestProfile(t)
+	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
+	request, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{
+		Query: "lantern court", Cursor: "20", PageSize: 10,
+	}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Method != http.MethodGet || request.URL.Host != "api.example.invalid" || request.URL.Path != v103SearchPath {
+		t.Fatalf("request target = %s %s", request.Method, request.URL.String())
+	}
+	keys := make([]string, 0)
+	for _, field := range strings.Split(request.URL.RawQuery, "&") {
+		key, _, ok := strings.Cut(field, "=")
+		if !ok {
+			t.Fatalf("query component missing '=': %q", field)
+		}
+		keys = append(keys, key)
+	}
+	wantPrefix := []string{"iid", "device_id", "ac", "channel", "aid", "app_name", "cdid"}
+	if len(keys) < len(wantPrefix) {
+		t.Fatalf("query keys = %#v", keys)
+	}
+	for i, key := range wantPrefix {
+		if keys[i] != key {
+			t.Fatalf("query order at %d = %q, want %q", i, keys[i], key)
+		}
+	}
+	if !strings.Contains(request.URL.RawQuery, "query=lantern%20court&tab_type=11&count=10&offset=20") {
+		t.Fatalf("search parameters missing or reordered: %s", request.URL.RawQuery)
+	}
+	if !strings.HasSuffix(request.URL.RawQuery, "ts=1796292672&_rticket=1796292672345") {
+		t.Fatalf("timestamp fields were not appended in order: %s", request.URL.RawQuery)
+	}
+	if got := request.Header.Get("x-reading-request"); got != "1796292672345-7" {
+		t.Fatalf("x-reading-request = %q", got)
+	}
+	if got := request.Header.Get("User-Agent"); !strings.Contains(got, "Android 17; zh_CN; Redmi K80 Pro; Build/TEST-BUILD; Cronet/TTNetVersion:8d40f833") {
+		t.Fatalf("User-Agent has unexpected value: %q", got)
+	}
+}
+
+func TestV103BuildSeriesDetailRequestBodyAndHeaders(t *testing.T) {
+	profile := v103TestProfile(t)
+	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
+	request, err := v103Protocol().BuildSeriesDetailRequest(profile, "7100000000000101", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Method != http.MethodPost || request.URL.Path != v103SeriesPath {
+		t.Fatalf("request target = %s %s", request.Method, request.URL.String())
+	}
+	raw, err := io.ReadAll(request.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = request.Body.Close()
+	var decoded struct {
+		SeriesID string `json:"series_id"`
+		BizParam struct {
+			CallerScene            string `json:"caller_scene"`
+			DetailPageVersion      int    `json:"detail_page_version"`
+			FromVideoID            string `json:"from_video_id"`
+			NeedAllVideoDefinition bool   `json:"need_all_video_definition"`
+			NeedMP4Align           bool   `json:"need_mp4_align"`
+			Source                 int    `json:"source"`
+			VideoIDType            int    `json:"video_id_type"`
+		} `json:"biz_param"`
+	}
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded.SeriesID != "7100000000000101" || decoded.BizParam.CallerScene != "single_col" ||
+		decoded.BizParam.DetailPageVersion != 0 || decoded.BizParam.Source != 4 || decoded.BizParam.VideoIDType != 1 ||
+		decoded.BizParam.NeedAllVideoDefinition || decoded.BizParam.NeedMP4Align || decoded.BizParam.FromVideoID != "" {
+		t.Fatalf("unexpected detail body: %s", raw)
+	}
+	if request.Header.Get("Content-Type") != "application/json; charset=UTF-8" ||
+		request.Header.Get("x-ss-stub") == "" || request.Header.Get("User-Agent") == "" {
+		t.Fatalf("missing protocol headers: %#v", request.Header)
+	}
+	if _, err := v103Protocol().BuildSeriesDetailRequest(profile, "not-an-id", now); err == nil {
+		t.Fatal("invalid series ID accepted")
+	}
+}
+
+func TestV103ParsesSearchResponseAndNumericIDs(t *testing.T) {
+	page, err := v103Protocol().ParseSearchResponse(http.StatusOK, v103Fixture(t, "v103-search-response-shape.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 {
+		t.Fatalf("items=%d, want 1: %#v", len(page.Items), page.Items)
+	}
+	item := page.Items[0]
+	if item.ID != "7100000000000101" || item.Title != "Lantern Court" ||
+		item.Description != "Synthetic fixture synopsis" ||
+		item.CoverURL != "https://media.invalid/lantern-cover.jpg" || item.EpisodeCount != 2 {
+		t.Fatalf("unexpected catalog item: %#v", item)
+	}
+	if !page.HasMore || page.Cursor != "2" {
+		t.Fatalf("page continuation = %#v", page)
+	}
+}
+
+func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
+	protocol := v103Protocol()
+	detail, err := protocol.ParseSeriesDetailResponse(http.StatusOK, v103Fixture(t, "v103-series-detail-shape.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.ID != "7100000000000101" || detail.Title != "Lantern Court" || detail.EpisodeCount != 2 ||
+		detail.Status != 1 || detail.PayType != 0 || detail.ContentType != 1 || len(detail.Episodes) != 2 {
+		t.Fatalf("unexpected detail: %#v", detail)
+	}
+	first, second := detail.Episodes[0], detail.Episodes[1]
+	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
+		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 {
+		t.Fatalf("unexpected first episode: %#v", first)
+	}
+	if second.Number != 2 || second.ID != "7200000000000102" || second.Playable || !second.PlayabilityKnown ||
+		second.CoverURL != "https://media.invalid/episode-two.jpg" {
+		t.Fatalf("unexpected second episode: %#v", second)
+	}
+	unknown := []byte("{\"code\":0,\"data\":{\"video_data\":{\"series_id_str\":\"7100000000000101\",\"series_title\":\"Unknown playability\",\"video_list\":[{\"vid\":\"7200000000000101\",\"vid_index\":1}]}}}")
+	unknownDetail, err := protocol.ParseSeriesDetailResponse(http.StatusOK, unknown)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
+		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+func TestV103RejectsServiceErrorsAndMalformedResponses(t *testing.T) {
+	protocol := v103Protocol()
+	if _, err := protocol.ParseSearchResponse(http.StatusOK, []byte("{\"code\":10001,\"search_tabs\":[]}")); err == nil {
+		t.Fatal("non-zero search service code accepted")
+	}
+	if _, err := protocol.ParseSeriesDetailResponse(http.StatusOK, []byte("{\"code\":0,\"data\":{\"video_data\":{\"series_id\":\"7100000000000101\"}}}")); err == nil {
+		t.Fatal("series detail without title accepted")
+	}
+	if _, err := protocol.ParseSeriesDetailResponse(http.StatusServiceUnavailable, []byte("{}")); err == nil {
+		t.Fatal("non-2xx series response accepted")
+	}
+	if _, err := protocol.ParseSearchResponse(http.StatusOK, []byte("not-json")); err == nil {
+		t.Fatal("malformed JSON accepted")
+	}
+}
+
+func TestV103RejectsInvalidOriginPadModeAndMissingRegisteredIdentity(t *testing.T) {
+	profile := v103TestProfile(t)
+	protocol := V103CatalogProtocol{APIOrigin: "https://user:pass@example.invalid/path"}
+	if _, err := protocol.BuildSearchRequest(profile, CatalogSearchOptions{Query: "test", PageSize: 20}, time.Now()); err == nil {
+		t.Fatal("origin with userinfo/path accepted")
+	}
+	protocol = V103CatalogProtocol{DeviceType: "television"}
+	if _, err := protocol.BuildSeriesDetailRequest(profile, "7100000000000101", time.Now()); err == nil {
+		t.Fatal("unknown device type accepted")
+	}
+	pending := profile
+	pending.DeviceID, pending.InstallID = "", ""
+	if _, err := v103Protocol().BuildSearchRequest(pending, CatalogSearchOptions{Query: "test"}, time.Now()); err == nil {
+		t.Fatal("unregistered profile accepted")
+	}
+}
+
+func TestGetSeriesDetailUsesCoreLifecycleAndBoundedSignedTransport(t *testing.T) {
+	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/register":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte("{\"device_id_str\":\"device-fixture-01\",\"install_id_str\":\"install-fixture-01\"}"))
+		case "/activate":
+			if r.URL.Query().Get("device_id") != "device-fixture-01" {
+				t.Errorf("unexpected activation request: %s", r.URL)
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case v103SeriesPath:
+			if r.Method != http.MethodPost || r.Header.Get("X-Fixture-Signature") != "verified" || r.URL.Query().Get("fixture_sig") == "" {
+				t.Errorf("request was not a signed detail POST: method=%s url=%s headers=%v", r.Method, r.URL, r.Header)
+			}
+			_, _ = w.Write(detailFixture)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	protocol := V103CatalogProtocol{
+		APIOrigin:   server.URL,
+		RandomInt31: func() (int32, error) { return 9, nil },
+	}
+	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
+	signer := &fixtureSigner{}
+	store := &memoryProfileStore{}
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport, ProfileStore: store, Device: testDevice(),
+		DeviceProtocol: deviceProtocol, SeriesProtocol: protocol, Signer: signer,
+		RequestBudget: 3, MaxConcurrentRequests: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	detail, err := client.GetSeriesDetail(context.Background(), "7100000000000101")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Title != "Lantern Court" || len(detail.Episodes) != 2 {
+		t.Fatalf("unexpected detail: %#v", detail)
+	}
+	if got := strings.Join(requests, ","); got != "POST /register,GET /activate,POST "+v103SeriesPath {
+		t.Fatalf("request sequence = %s", got)
+	}
+	if deviceProtocol.registrations.Load() != 1 || deviceProtocol.activations.Load() != 1 || signer.calls.Load() != 1 {
+		t.Fatalf("unexpected calls register=%d activate=%d sign=%d", deviceProtocol.registrations.Load(), deviceProtocol.activations.Load(), signer.calls.Load())
+	}
+}
+
+func TestV103SearchRequestUsesPersistedGuestCookie(t *testing.T) {
+	profile := v103TestProfile(t)
+	profile.TTReq = "guest-ticket"
+	profile.StoreRegion = "cn"
+	profile.StoreRegionSrc = "cn"
+	request, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{Query: "sample"}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "passport_csrf_token=; passport_csrf_token_default=; store-region=cn; store-region-src=cn; install_id=" +
+		profile.InstallID + "; ttreq=guest-ticket"
+	if got := request.Header.Get("Cookie"); got != want {
+		t.Fatalf("guest cookie = %q, want %q", got, want)
+	}
+
+	profile.TTReq = ""
+	request, err = v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{Query: "sample"}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Header.Get("Cookie") != "" {
+		t.Fatalf("request without ttreq unexpectedly included guest cookies: %q", request.Header.Get("Cookie"))
+	}
+}

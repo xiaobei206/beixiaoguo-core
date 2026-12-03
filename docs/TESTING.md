@@ -166,3 +166,31 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - P2-01：播放预检错误包装保留原始 Core ErrorCode。测试分别验证注册请求构造失败、ProfileStore Load/Save 失败、ProfileStore 未配置、档案解码无效、激活请求构造失败；另验证 ProfileNotFound 代表未注册档案并按生命周期进行注册，不会被误当成已失败的 ProfileNotFound。
 - 该代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322)：Go 1.26.x / Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 均成功。
 - 独立审核原报告结论仍为 CHANGES REQUIRED；修复后的新 SHA 尚待独立 Reviewer targeted re-review。代码测试通过不是审核结论，也不替代真实服务/设备验收。
+
+
+## 10. v1.0.3 Search / Series Detail adapter
+
+- `catalog_v103_test.go` checks ordered search query construction, the `video_detail` POST body, baseline request headers, numeric/string IDs, object/array `video_data`, cursor handling, episode numbering, missing playability tri-state, malformed/service-error responses and Core lifecycle wiring.
+- `testdata/m2/v103-search-response-shape.json` and `testdata/m2/v103-series-detail-shape.json` are **synthetic shape fixtures**, not raw live captures; IDs/names are test values and image links use `media.invalid`.
+- On code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed dependency verification, formatting, vet, standard tests, race tests and builds on Go 1.26.11 and 1.27.4. Run #57 failed only the format gate on the pre-format SHA; the current SHA includes the format fix.
+- These tests do not verify the service's signature acceptance, device registration, guest cookies, real response schema or physical-device behaviour. `Protocol-Verified` remains Open; `Device-Verified` remains Not verified.
+
+
+## 11. v1.0.3 signer / registration / activation / heartbeat
+
+- `internal/v103sign` retains the v1.0.3 request signer and upstream signature test vectors; `V103Signer` is scoped to the currently implemented search GET and single-series detail POST. It must preserve request origin and path and omits empty optional headers.
+- `V103DeviceProtocol` tests decrypt its local tt-data envelope and inspect the gzip plaintext, digest, bootstrap device fields, numeric/string registration IDs, EGDI parsing, and required headers.
+- Local `httptest` lifecycle test checks initial `device_register` → heartbeat `device_register` → `app_alert_check`, verifies heartbeat keeps the original device/install identity, and persists server-issued EGDI and guest cookies.
+- Heartbeat tests are local contract tests only. They do not prove the service accepts the request or returns the exact same cookies/EGDI in production.
+- `catalog_v103_test.go` checks persisted guest Cookie is included on search only when `ttreq` is present.
+- Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`: Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) passed Go 1.26.11 and 1.27.4 on go mod verify, gofmt, vet, standard tests, race tests and build.
+- `Protocol-Verified` and `Device-Verified` remain Open / Not verified until sanitized live traffic and actual handset/TV operation validate the chain.
+
+
+## 12. Heartbeat success / rejection / cooldown
+
+- `TestV103ActivateDeviceRunsRegisterThenHeartbeatAndActivation` verifies first registration uses the unregistered profile, heartbeat is a second POST to the same registration endpoint, its decrypted tt-data plaintext contains the exact existing device/install IDs, and activation follows it. It also verifies returned EGDI and allowlisted cookies persist.
+- `TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState` returns a different identity pair and malicious replacement EGDI/cookies; Core must retain the original IDs and guest state, still complete activation with the original IDs, record the attempt time, and suppress another heartbeat inside the 30-minute cooldown.
+- The implementation stores both heartbeat timestamps in `DeviceProfile`; the initial register body sends zero IDs, whereas heartbeat serializes the existing registered IDs.
+- Exact code/test SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`: [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) passed Go 1.26.11 and 1.27.4 including gofmt, vet, tests, race and build.
+- Local test-server success still does not prove production service acceptance or handset/TV behaviour.

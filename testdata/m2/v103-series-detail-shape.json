@@ -1,0 +1,31 @@
+{
+  "code": "0",
+  "message": "SUCCESS",
+  "data": {
+    "video_data": {
+      "series_id": 7100000000000101,
+      "series_id_str": "7100000000000101",
+      "series_title": "Lantern Court",
+      "series_intro": "Synthetic fixture synopsis",
+      "series_cover": "https://media.invalid/lantern-cover.jpg",
+      "episode_cnt": 2,
+      "series_status": 1,
+      "pay_info": {"pay_type": 0},
+      "content_type": 1,
+      "create_time": 1796200000,
+      "video_list": [
+        {
+          "vid": "7200000000000101", "vid_index": 0, "title": "Episode One",
+          "duration": 640, "series_id": 7100000000000101, "disable_play": false,
+          "vertical": true, "is_newly_update": true,
+          "episode_cover": "https://media.invalid/episode-one.jpg", "content_type": 1
+        },
+        {
+          "vid": 7200000000000102, "vid_index": 1, "title": "Episode Two",
+          "duration": 655, "series_id": "7100000000000101", "disable_play": true,
+          "cover": "https://media.invalid/episode-two.jpg", "content_type": 1
+        }
+      ]
+    }
+  }
+}

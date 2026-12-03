@@ -1,0 +1,572 @@
+package core
+
+import (
+	"bytes"
+	"crypto/md5"
+	crand "crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	defaultV103APIOrigin = "https://api5-normal-sinfonlinea.fqnovel.com"
+	v103Package          = "com.phoenix.read"
+	v103AppName          = "novelread"
+	v103AID              = "8662"
+	v103VersionName      = "7.3.9.32"
+	v103VersionCode      = "73932"
+	v103SearchPath       = "/reading/bookapi/search/tab/v"
+	v103SeriesPath       = "/novel/player/video_detail/v1/"
+)
+
+// V103CatalogProtocol builds search and single-series request shapes and parses
+// their response schema as observed in openhongguo v1.0.3. It does not implement
+// device registration, signature families or guest-cookie state.
+type V103CatalogProtocol struct {
+	APIOrigin   string
+	RandomInt31 func() (int32, error)
+	DeviceType  string // phone (default) or pad
+}
+
+var _ CatalogProtocol = V103CatalogProtocol{}
+var _ SeriesProtocol = V103CatalogProtocol{}
+
+// BuildSearchRequest preserves the query order recorded in the v1.0.3 source.
+// The injected Core Signer must perform the corresponding signing family.
+func (p V103CatalogProtocol) BuildSearchRequest(profile DeviceProfile, options CatalogSearchOptions, now time.Time) (*http.Request, error) {
+	query := strings.TrimSpace(options.Query)
+	if query == "" || len(query) > 256 || hasControlChars(query) {
+		return nil, errors.New("search query is empty or invalid")
+	}
+	count := options.PageSize
+	if count == 0 {
+		count = 20
+	}
+	if count < 1 || count > 50 {
+		return nil, errors.New("page size must be between 1 and 50")
+	}
+	offset := 0
+	if options.Cursor != "" {
+		parsed, err := strconv.Atoi(options.Cursor)
+		if err != nil || parsed < 0 {
+			return nil, errors.New("v1.0.3 search cursor must be a non-negative offset")
+		}
+		offset = parsed
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	pairs = append(pairs,
+		[2]string{"query", query},
+		[2]string{"tab_type", "11"},
+		[2]string{"count", strconv.Itoa(count)},
+		[2]string{"offset", strconv.Itoa(offset)},
+		[2]string{"use_correct", "true"},
+		[2]string{"bookshelf_search_plan", "4"},
+		[2]string{"search_source", "1"},
+		[2]string{"tab_name", "feed"},
+		[2]string{"bookstore_tab", "16"},
+		[2]string{"user_is_login", "0"},
+	)
+	requestURL, err := p.buildURL(v103SearchPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+		return nil, err
+	}
+	return request, nil
+}
+
+// ParseSearchResponse reads the short-play search tab (tab_type=11).
+// Numeric/string IDs and object/array video_data are accepted. Passing these
+// tests proves only local parser behaviour, not live API compatibility.
+func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (CatalogPage, error) {
+	if statusCode < 200 || statusCode >= 300 {
+		return CatalogPage{}, fmt.Errorf("unexpected search HTTP status %d", statusCode)
+	}
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Tabs []struct {
+			TabType    int  `json:"tab_type"`
+			HasMore    bool `json:"has_more"`
+			NextOffset int  `json:"next_offset"`
+			Data       []struct {
+				VideoData json.RawMessage `json:"video_data"`
+			} `json:"data"`
+		} `json:"search_tabs"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogPage{}, fmt.Errorf("decode search response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil {
+		return CatalogPage{}, fmt.Errorf("decode search response code: %w", err)
+	}
+	if code != "" && code != "0" {
+		return CatalogPage{}, fmt.Errorf("search returned service code %s", code)
+	}
+
+	page := CatalogPage{Items: []CatalogItem{}}
+	for _, tab := range envelope.Tabs {
+		if tab.TabType != 11 {
+			continue
+		}
+		page.HasMore = tab.HasMore
+		if tab.NextOffset > 0 {
+			page.Cursor = strconv.Itoa(tab.NextOffset)
+		}
+		for _, row := range tab.Data {
+			videos, err := v103ObjectList(row.VideoData)
+			if err != nil {
+				return CatalogPage{}, fmt.Errorf("decode search video_data: %w", err)
+			}
+			for _, rawVideo := range videos {
+				var video struct {
+					SeriesID    json.RawMessage `json:"series_id"`
+					SeriesIDStr json.RawMessage `json:"series_id_str"`
+					Title       string          `json:"title"`
+					Detail      struct {
+						SeriesTitle  string          `json:"series_title"`
+						SeriesIntro  string          `json:"series_intro"`
+						SeriesCover  string          `json:"series_cover"`
+						EpisodeCount int             `json:"episode_cnt"`
+						VideoList    json.RawMessage `json:"video_list"`
+						Cards        []struct {
+							SeriesID    json.RawMessage `json:"series_id"`
+							SeriesIDStr json.RawMessage `json:"series_id_str"`
+							Title       string          `json:"series_title"`
+							Intro       string          `json:"series_intro"`
+							Cover       string          `json:"series_cover"`
+							Count       int             `json:"episode_cnt"`
+						} `json:"video_detail_list"`
+					} `json:"video_detail"`
+				}
+				if err := json.Unmarshal(rawVideo, &video); err != nil {
+					return CatalogPage{}, fmt.Errorf("decode search video: %w", err)
+				}
+				id, err := v103FirstWireString(video.SeriesIDStr, video.SeriesID)
+				if err != nil {
+					return CatalogPage{}, fmt.Errorf("decode search series ID: %w", err)
+				}
+				title := strings.TrimSpace(video.Detail.SeriesTitle)
+				if title == "" {
+					title = strings.TrimSpace(video.Title)
+				}
+				if id != "" && title != "" {
+					count := video.Detail.EpisodeCount
+					if count == 0 {
+						items, itemErr := v103ObjectList(video.Detail.VideoList)
+						if itemErr == nil {
+							count = len(items)
+						}
+					}
+					page.Items = append(page.Items, CatalogItem{
+						ID: id, Title: title, Description: strings.TrimSpace(video.Detail.SeriesIntro),
+						CoverURL: video.Detail.SeriesCover, EpisodeCount: count,
+					})
+					continue
+				}
+				for _, card := range video.Detail.Cards {
+					cardID, err := v103FirstWireString(card.SeriesIDStr, card.SeriesID)
+					if err != nil {
+						return CatalogPage{}, fmt.Errorf("decode search card ID: %w", err)
+					}
+					cardTitle := strings.TrimSpace(card.Title)
+					if cardID == "" || cardTitle == "" {
+						continue
+					}
+					page.Items = append(page.Items, CatalogItem{
+						ID: cardID, Title: cardTitle, Description: strings.TrimSpace(card.Intro),
+						CoverURL: card.Cover, EpisodeCount: card.Count,
+					})
+				}
+			}
+		}
+	}
+	if page.HasMore && page.Cursor == "" {
+		return CatalogPage{}, errors.New("search says more data exists without next_offset")
+	}
+	if !page.HasMore {
+		page.Cursor = ""
+	}
+	return page, nil
+}
+
+// BuildSeriesDetailRequest creates the observed video_detail POST and body.
+// Signature processing remains the responsibility of Core's injected Signer.
+func (p V103CatalogProtocol) BuildSeriesDetailRequest(profile DeviceProfile, seriesID string, now time.Time) (*http.Request, error) {
+	if !validV103SeriesID(seriesID) {
+		return nil, errors.New("series ID must be a 4-25 digit identifier")
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	requestURL, err := p.buildURL(v103SeriesPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	body, err := json.Marshal(map[string]any{
+		"series_id": seriesID,
+		"biz_param": map[string]any{
+			"caller_scene":              "single_col",
+			"detail_page_version":       0,
+			"from_video_id":             "",
+			"need_all_video_definition": false,
+			"need_mp4_align":            false,
+			"source":                    4,
+			"video_id_type":             1,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodPost, requestURL.String(), bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, body); err != nil {
+		return nil, err
+	}
+	return request, nil
+}
+
+// ParseSeriesDetailResponse parses the video_detail response. Missing disable_play
+// remains unknown rather than being interpreted as playable.
+func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []byte) (CatalogSeriesDetail, error) {
+	if statusCode < 200 || statusCode >= 300 {
+		return CatalogSeriesDetail{}, fmt.Errorf("unexpected series HTTP status %d", statusCode)
+	}
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Data struct {
+			VideoData json.RawMessage `json:"video_data"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series response code: %w", err)
+	}
+	if code != "" && code != "0" {
+		return CatalogSeriesDetail{}, fmt.Errorf("series returned service code %s", code)
+	}
+	rows, err := v103ObjectList(envelope.Data.VideoData)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data: %w", err)
+	}
+	if len(rows) != 1 {
+		return CatalogSeriesDetail{}, errors.New("series response must contain exactly one video_data object")
+	}
+
+	var wire struct {
+		SeriesID    json.RawMessage `json:"series_id"`
+		SeriesIDStr json.RawMessage `json:"series_id_str"`
+		Title       string          `json:"series_title"`
+		Intro       string          `json:"series_intro"`
+		Cover       string          `json:"series_cover"`
+		Count       int             `json:"episode_cnt"`
+		Status      int             `json:"series_status"`
+		PayInfo     struct {
+			PayType int `json:"pay_type"`
+		} `json:"pay_info"`
+		ContentType int             `json:"content_type"`
+		CreateTime  int64           `json:"create_time"`
+		Episodes    json.RawMessage `json:"video_list"`
+	}
+	if err := json.Unmarshal(rows[0], &wire); err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data fields: %w", err)
+	}
+	id, err := v103FirstWireString(wire.SeriesIDStr, wire.SeriesID)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series ID: %w", err)
+	}
+	if id == "" || strings.TrimSpace(wire.Title) == "" {
+		return CatalogSeriesDetail{}, errors.New("series response is missing ID or title")
+	}
+	rawEpisodes, err := v103ObjectList(wire.Episodes)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_list: %w", err)
+	}
+
+	type episodeWire struct {
+		ID           json.RawMessage `json:"vid"`
+		Number       int             `json:"vid_index"`
+		Title        string          `json:"title"`
+		Duration     int64           `json:"duration"`
+		SeriesID     json.RawMessage `json:"series_id"`
+		DisablePlay  *bool           `json:"disable_play"`
+		Vertical     bool            `json:"vertical"`
+		IsNew        bool            `json:"is_newly_update"`
+		Cover        string          `json:"cover"`
+		EpisodeCover string          `json:"episode_cover"`
+		ContentType  int             `json:"content_type"`
+	}
+	parsed := make([]episodeWire, len(rawEpisodes))
+	minNumber := 0
+	for i, raw := range rawEpisodes {
+		if err := json.Unmarshal(raw, &parsed[i]); err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("decode episode %d: %w", i+1, err)
+		}
+		if i == 0 || parsed[i].Number < minNumber {
+			minNumber = parsed[i].Number
+		}
+	}
+	shift := 0
+	if len(parsed) > 0 && minNumber == 0 {
+		shift = 1
+	}
+	episodes := make([]CatalogEpisode, 0, len(parsed))
+	for i, item := range parsed {
+		episodeID, err := v103WireString(item.ID)
+		if err != nil || episodeID == "" {
+			return CatalogSeriesDetail{}, fmt.Errorf("episode %d has no valid ID", i+1)
+		}
+		episodeSeriesID, err := v103WireString(item.SeriesID)
+		if err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("episode %d has an invalid series ID", i+1)
+		}
+		if episodeSeriesID == "" {
+			episodeSeriesID = id
+		}
+		number := item.Number + shift
+		if number < 1 {
+			return CatalogSeriesDetail{}, fmt.Errorf("episode %d has an invalid number", i+1)
+		}
+		playable, known := false, item.DisablePlay != nil
+		if known {
+			playable = !*item.DisablePlay
+		}
+		cover := item.EpisodeCover
+		if cover == "" {
+			cover = item.Cover
+		}
+		episodes = append(episodes, CatalogEpisode{
+			ID: episodeID, SeriesID: episodeSeriesID, Number: number, Title: strings.TrimSpace(item.Title),
+			DurationSeconds: item.Duration, Playable: playable, PlayabilityKnown: known,
+			Vertical: item.Vertical, IsNew: item.IsNew, CoverURL: cover, ContentType: item.ContentType,
+		})
+	}
+	if wire.Count == 0 {
+		wire.Count = len(episodes)
+	}
+	return CatalogSeriesDetail{
+		CatalogItem: CatalogItem{ID: id, Title: strings.TrimSpace(wire.Title),
+			Description: strings.TrimSpace(wire.Intro), CoverURL: wire.Cover, EpisodeCount: wire.Count},
+		Status: wire.Status, PayType: wire.PayInfo.PayType, ContentType: wire.ContentType,
+		CreatedAtUnix: wire.CreateTime, Episodes: episodes,
+	}, nil
+}
+
+func (p V103CatalogProtocol) buildURL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {
+	originText := strings.TrimRight(strings.TrimSpace(p.APIOrigin), "/")
+	if originText == "" {
+		originText = defaultV103APIOrigin
+	}
+	origin, err := url.Parse(originText)
+	if err != nil || origin.Host == "" || (origin.Scheme != "https" && origin.Scheme != "http") ||
+		origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" ||
+		(origin.Path != "" && origin.Path != "/") {
+		return nil, errors.New("APIOrigin must be an HTTP(S) origin without path, query, userinfo or fragment")
+	}
+	if !strings.HasPrefix(path, "/") {
+		return nil, errors.New("protocol path must be absolute")
+	}
+	pairs = append(append([][2]string{}, pairs...),
+		[2]string{"ts", strconv.FormatInt(now.UnixMilli()/1000, 10)},
+		[2]string{"_rticket", strconv.FormatInt(now.UnixMilli(), 10)},
+	)
+	origin.Path = path
+	origin.RawPath = ""
+	origin.RawQuery = v103EncodeQuery(pairs)
+	return origin, nil
+}
+
+func v103DeviceQueryPairs(profile DeviceProfile, deviceType string) ([][2]string, error) {
+	if err := validateDeviceProfile(profile); err != nil {
+		return nil, fmt.Errorf("invalid registered device profile: %w", err)
+	}
+	if profile.DeviceID == "" || profile.InstallID == "" {
+		return nil, errors.New("device profile must be registered before building a signed catalog request")
+	}
+	kind, pad := "phone", "0"
+	switch deviceType {
+	case "", "phone":
+	case "pad":
+		kind, pad = "pad", "1"
+	default:
+		return nil, errors.New("DeviceType must be phone or pad")
+	}
+	d := profile.Device
+	return [][2]string{
+		{"iid", profile.InstallID},
+		{"device_id", profile.DeviceID},
+		{"ac", "wifi"},
+		{"channel", d.Channel},
+		{"aid", v103AID},
+		{"app_name", v103AppName},
+		{"cdid", profile.CDID},
+		{"version_code", v103VersionCode},
+		{"version_name", v103VersionName},
+		{"device_platform", "android"},
+		{"os", "android"},
+		{"ssmix", "a"},
+		{"device_type", d.Model},
+		{"device_brand", d.Brand},
+		{"language", "zh"},
+		{"os_api", strconv.Itoa(d.OSAPI)},
+		{"os_version", d.OSVersion},
+		{"manifest_version_code", v103VersionCode},
+		{"resolution", d.Resolution},
+		{"dpi", strconv.Itoa(d.DPI)},
+		{"update_version_code", v103VersionCode},
+		{"host_abi", "arm64-v8a"},
+		{"dragon_device_type", kind},
+		{"pv_player", v103VersionCode},
+		{"compliance_status", "0"},
+		{"need_personal_recommend", "1"},
+		{"player_so_load", "1"},
+		{"is_android_pad_screen", pad},
+		{"openudid", profile.OpenUDID},
+	}, nil
+}
+
+func (p V103CatalogProtocol) applyHeaders(request *http.Request, profile DeviceProfile, now time.Time, body []byte) error {
+	n, err := p.nextRandomInt31()
+	if err != nil {
+		return fmt.Errorf("generate reading request ID: %w", err)
+	}
+	suffix := int64(n)
+	if suffix < 0 {
+		suffix = -suffix
+	}
+	d := profile.Device
+	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
+	request.Header.Set("X-Xs-From-Web", "0")
+	request.Header.Set("x-vc-bdturing-sdk-version", "3.7.2.cn")
+	request.Header.Set("User-Agent", fmt.Sprintf("%s/%s (Linux; U; Android %s; zh_CN; %s; Build/%s; Cronet/TTNetVersion:8d40f833 2026-03-03 QuicVersion:21ac1950 2025-11-18)",
+		v103Package, v103VersionCode, d.OSVersion, d.Model, d.Build))
+	request.Header.Set("x-reading-request", fmt.Sprintf("%d-%d", now.UnixMilli(), suffix))
+	request.Header.Set("x-ss-dp", v103AID)
+	request.Header.Set("lc", "101")
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json; charset=UTF-8")
+		sum := md5.Sum(body)
+		request.Header.Set("x-ss-stub", strings.ToUpper(hex.EncodeToString(sum[:])))
+	}
+	if profile.TTReq != "" {
+		request.Header.Set("Cookie", v103GuestCookie(profile))
+	}
+	return nil
+}
+
+func (p V103CatalogProtocol) nextRandomInt31() (int32, error) {
+	if p.RandomInt31 != nil {
+		return p.RandomInt31()
+	}
+	n, err := crand.Int(crand.Reader, big.NewInt(1<<31))
+	if err != nil {
+		return 0, err
+	}
+	return int32(n.Int64()), nil
+}
+
+func v103EncodeQuery(pairs [][2]string) string {
+	parts := make([]string, len(pairs))
+	for index, pair := range pairs {
+		parts[index] = v103EncodeComponent(pair[0]) + "=" + v103EncodeComponent(pair[1])
+	}
+	return strings.Join(parts, "&")
+}
+
+func v103EncodeComponent(value string) string {
+	const unreserved = "-_.!~*'()"
+	var out strings.Builder
+	for _, char := range []byte(value) {
+		if (char >= 'A' && char <= 'Z') || (char >= 'a' && char <= 'z') ||
+			(char >= '0' && char <= '9') || strings.ContainsRune(unreserved, rune(char)) {
+			out.WriteByte(char)
+		} else {
+			out.WriteString(fmt.Sprintf("%%%02X", char))
+		}
+	}
+	return out.String()
+}
+
+func v103WireString(raw json.RawMessage) (string, error) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return "", nil
+	}
+	if raw[0] == '"' {
+		var value string
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return "", err
+		}
+		return value, nil
+	}
+	if (raw[0] >= '0' && raw[0] <= '9') || raw[0] == '-' {
+		return string(raw), nil
+	}
+	return "", errors.New("value must be a string or number")
+}
+
+func v103FirstWireString(values ...json.RawMessage) (string, error) {
+	for _, raw := range values {
+		value, err := v103WireString(raw)
+		if err != nil {
+			return "", err
+		}
+		if value != "" {
+			return value, nil
+		}
+	}
+	return "", nil
+}
+
+func v103ObjectList(raw json.RawMessage) ([]json.RawMessage, error) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return nil, nil
+	}
+	switch raw[0] {
+	case '[':
+		var many []json.RawMessage
+		if err := json.Unmarshal(raw, &many); err != nil {
+			return nil, err
+		}
+		return many, nil
+	case '{':
+		return []json.RawMessage{append(json.RawMessage(nil), raw...)}, nil
+	default:
+		return nil, errors.New("value must be an object, array or null")
+	}
+}
+
+func validV103SeriesID(value string) bool {
+	if len(value) < 4 || len(value) > 25 {
+		return false
+	}
+	return digitsOnly(value)
+}
+
+func v103GuestCookie(profile DeviceProfile) string {
+	return "passport_csrf_token=; passport_csrf_token_default=; store-region=" + profile.StoreRegion +
+		"; store-region-src=" + profile.StoreRegionSrc + "; install_id=" + profile.InstallID + "; ttreq=" + profile.TTReq
+}

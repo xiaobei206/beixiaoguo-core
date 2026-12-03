@@ -236,3 +236,60 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 代码修复提交：`96bf47b3bd1053a7a7cd5e88e4cd5abbad1cb5e4`；格式修正提交：`c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa`。
 - GitHub Actions [run #56](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47081407322) 对精确代码/测试 SHA `c7f1c3cd6f82d3bcd535a35297ce5c2bd4ebeafa` 的 Go 1.26.x 和 Go 1.27.x 均通过依赖校验、gofmt、vet、普通测试、race、build。
 - 当前 `main` 的 M3 切片仍**等待独立 Reviewer 对新 SHA 做 targeted re-review**；本记录不是自审通过声明。真实协议 adapter、Spade 解包、Android 实机持续解码/解密、iOS fixture 验证以及完整 M2/M3 阶段门禁仍未完成。
+
+
+## M2 增量切片：v1.0.3 搜索与作品详情（2026-12-03）
+
+- PR：[ #7 — feat: add v1.0.3 catalog detail adapter](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，开发分支 `dev/m2-catalog-detail-api-20261203`，未合并；`main` 仍为 `f609fec8658825250529f7fac21fe7864326e1ce`。
+- 代码/测试 SHA：`616364f19cc2cb8d2ad07068b322334a891d31e7`。Actions [run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) 对精确 head SHA 的 Go 1.26.x（实际 1.26.11）和 Go 1.27.x（实际 1.27.4）均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。首次 run #57 只因新 Go 文件未 gofmt 失败；提交 `616364f` 修正格式后 run #58 全绿。
+- 已实现：`SeriesProtocol`、`Client.GetSeriesDetail`、v1.0.3 搜索/单作品详情请求构造与对应 parser；测试覆盖查询字段顺序、详情 POST body/headers、数字/字符串 ID、分集编号、缺失 `disable_play`、错误/畸形响应，以及假注册 → 假激活 → fixture signer → 详情请求链。
+- Fixture 是本地合成结构样本，含测试 ID/标题和 `media.invalid` 域名；并非线上抓包。测试通过只证明 Core orchestration 与 parser contract，不证明服务端接受请求。
+- 状态：Implemented / CI-Verified（以上述 SHA 为界）；Protocol-Verified = Open；Device-Verified = Not verified。
+- 尚未完成的 M2 阻塞：v1.0.3 内置签名算法与其 entropy/timestamp 选择、真实加密 device_register 请求、线上激活/匿名 guest cookie 与 profile 补充字段、真实脱敏响应对照。不能把当前 adapter 当作端到端可用客户端。
+
+
+## M2 端到端代码切片更新（2026-12-03，当前分支状态）
+
+**当前开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)  
+**最新代码/测试 SHA：** `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`  
+**精确 CI：** [Actions run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) — Go 1.26.11 / Go 1.27.4 均通过 `go mod verify`、`gofmt`、`vet`、`test`、`race`、`build`。PR #7 仍未合并，`main` 不包含本节开发分支改动。
+
+### 当前已经实现的能力
+
+- `SeriesProtocol` / `Client.GetSeriesDetail` 与 `V103CatalogProtocol`：短剧搜索、单作品详情和分集解析。
+- `V103Signer`：对当前实现的搜索 GET 和单作品详情 POST 使用 v1.0.3 签名家族；保留请求 authority/path，进行时间戳候选选择，发送非空签名 headers。算法源自 `openhongguo` v1.0.3 的 `internal/protocol/sign`，上游测试向量随内置包保留。
+- `V103DeviceProtocol`：匿名 `device_register` 初始注册；构造 `ss_app_log`、gzip、SHA-512、AES-CBC、tt-data envelope；解析身份与 EGDI。
+- 真实源码已确认的 `app_alert_check` 激活 GET：`log5-applog-lf.fqnovel.com/service/2/app_alert_check/`。
+- allowlist guest state：仅保留 `klink_egdi`、`ttreq`、`store-region`、`store-region-src`；目录搜索在有 `ttreq` 时带上匿名 guest Cookie。
+- 匿名 heartbeat：复用 `device_register`，使用原有 device/install ID；6 小时更新间隔、30 分钟失败重试冷却；仅在服务器返回完全相同的身份对时接受新的 EGDI/Cookie，不轮换身份。
+- 所有设备 HTTP 调用继续经过 Core 的请求预算、响应大小限制、取消/超时、redirect 禁止和资源清理边界。
+
+### 证据状态
+
+- **Implemented：** 上述请求构造、签名适配、解析、生命周期、guest state 与 heartbeat 代码。
+- **Unit-Tested：** 本地 fixture / httptest 覆盖签名向量、请求字段、TTEncrypt envelope 解包、响应解析、注册→heartbeat→激活顺序、身份保持、guest Cookie 持久化与下游使用。
+- **CI-Verified：** 仅对精确 SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` 有效；Actions run #70 的两套 Go、race 和 build 全绿。
+- **Protocol-Verified：Open。** 目前没有以真实红果服务接受的请求/响应证明此完整链路；本地服务器不会被算作线上验证。目录结构 fixture 是合成样本，不是脱敏抓包。
+- **Device-Verified：Not verified。** 尚未在真实手机/电视执行注册、搜索、详情和持续播放验收。
+
+### M2 尚存门禁
+
+真实线上注册、激活、搜索、详情、heartbeat 的请求/响应对照；真实 Cookie 及 EGDI 生命周期；异常业务码和真实服务端拒绝原因的验证；实际设备验收。M2 的代码切片显著推进，但在这些事实验证完成前，不把 M2 标为完整通过。
+
+早期 HANDOFF 中“Core 尚无内置 signer / 注册 / 激活”的文字，是 SHA `616364f19cc2cb8d2ad07068b322334a891d31e7` 时点的历史状态；后续提交已实现这些能力，请以本节最新 SHA 为准。
+
+
+## M2 最新修正：heartbeat 实现已进入源码并通过 CI（2026-12-03）
+
+**当前精确代码/测试 SHA：** `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`  
+**GitHub Actions：** [run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) — Go 1.26.11 与 Go 1.27.4 两套 job 均成功，包含 go mod verify、gofmt、vet、test、race、build。  
+**开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，仍是未合并分支，main 未更改。
+
+前一轮 heartbeat mismatch 回归先于实现被提交；因此此前某一段交接文字把 heartbeat 描述为已实现是不准确的。**本节 SHA 才是包含完整 heartbeat 实现的版本**：
+- `DeviceProfile` 持久化 `LastDeviceHeartbeatAt` 与 `LastDeviceHeartbeatAttemptAt`。
+- 新增可选 `DeviceHeartbeatProtocol` 扩展；`V103DeviceProtocol.BuildHeartbeatRequest` 复用设备注册 endpoint 与 TTEncrypt envelope，但在 body 中放入已注册的原始 `device_id/install_id`。
+- `Client.ensureActiveDevice` 在需要激活时调用 best-effort heartbeat：EGDI 缺失、从未成功 heartbeat 或距成功超过 6 小时则尝试；失败后 30 分钟冷却。请求失败不阻断后续激活。
+- 只有 heartbeat 响应的 device/install ID 与原档案完全一致时才采纳新的 EGDI/Cookie 并更新成功时间。身份不匹配时保留原 ID 和所有原 guest state，只保存 attempt 时间。
+- 回归测试覆盖成功路径的 register → heartbeat → activation 顺序及加密 body 中的原 ID；另覆盖 mismatch 不轮换身份、不采纳 EGDI/Cookie、30 分钟内不重复 heartbeat。
+
+状态：Implemented / Unit-Tested / CI-Verified（精确 SHA 如上）。真实服务是否接受当前 heartbeat 与它返回的 cookie/EGDI 仍为 Protocol-Verified = Open；真实手机/电视操作仍为 Device-Verified = Not verified。

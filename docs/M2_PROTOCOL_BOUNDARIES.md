@@ -122,3 +122,37 @@ Client.SearchCatalog 的调用顺序：
 ## 8. 阶段边界
 
 M2 不实现播放地址解析、播放路线 fallback、DRM/key material、弹幕、播放器能力选择、gomobile bindings 或 Android UI。上述能力仍属于后续阶段，不能通过增加“预留接口”提前混入当前提交。
+
+
+## 9. Source-informed Search and Series Detail Adapter (2026-12-03)
+
+The development PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) adds `V103CatalogProtocol` plus `Client.GetSeriesDetail`. It uses fields and shapes observed in [`openhongguo` v1.0.3](https://github.com/xiaobei206/openhongguo/tree/v1.0.3), including the short-play search route `GET /reading/bookapi/search/tab/v`, single-series detail `POST /novel/player/video_detail/v1/`, ordered device query fields, the known `biz_param` fields, nested `search_tabs` results and `data.video_data.video_list` episode fields.
+
+The two fixtures used by Core are synthetic test-only structures and do not contain captured user/device traffic. They must not be cited as live protocol evidence. A deterministic fixture signer and fixture registration/activation protocol test Core's request orchestration only.
+
+For code/test SHA `616364f19cc2cb8d2ad07068b322334a891d31e7`, [Actions run #58](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47085848223) passed go mod verify, gofmt, vet, tests, race tests and builds on Go 1.26.11 and 1.27.4. The real request chain remains incomplete because Core still lacks the built-in v1.0.3 signing algorithms, encrypted device registration and verified guest-state lifecycle; live Protocol-Verified and Device-Verified remain Open/Not verified.
+
+
+## 10. Implemented v1.0.3 signer and anonymous device chain (2026-12-03)
+
+The current PR #7 branch now includes a source-derived signer for the implemented catalog routes and the anonymous device lifecycle:
+- Registration: `POST https://log5-applog-lq.fqnovel.com/service/2/device_register/`; ordered `ss_app_log` bootstrap plaintext, gzip, tt-data envelope and server identity/EGDI parse.
+- Activation: `GET https://log5-applog-lf.fqnovel.com/service/2/app_alert_check/`; the endpoint and query family were confirmed in `openhongguo` v1.0.3 `sdk/client.go`.
+- Heartbeat: the same `device_register` endpoint with existing device/install IDs in the encrypted body. Only a response whose identity pair exactly matches the stored pair may refresh EGDI/cookies. It never rotates identity.
+- Guest state is allowlisted to `klink_egdi`, `ttreq`, `store-region`, and `store-region-src`. Cookie attachment to search is conditional on `ttreq`.
+- Signer source provenance and the upstream Apache 2.0 license are recorded under `internal/v103sign/`.
+
+Local tests and CI do not establish live acceptance. Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` passed Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) on Go 1.26.11 and 1.27.4, including vet, tests, race and build. The live service's acceptance, returned guest state, current response shape, and actual device operation remain **Protocol-Verified = Open / Device-Verified = Not verified**. Synthetic fixture files remain synthetic.
+
+
+## 11. Heartbeat implementation (exact SHA 86593b11eae29c4f72ce04bdd721ba9e14cf7c6b)
+
+The latest Core code has a real heartbeat implementation, not only a protocol sketch:
+- Initial registration builds `device_id=0` and `install_id=0`.
+- Heartbeat uses the same `/service/2/device_register/` TTEncrypt envelope but writes the already stored `device_id` and `install_id`.
+- `Client.ensureActiveDevice` invokes the optional `DeviceHeartbeatProtocol` extension before activation when EGDI is absent, no successful heartbeat has been recorded, or six hours have elapsed. Failed attempts cool down for 30 minutes.
+- A heartbeat response only refreshes EGDI and allowlisted guest cookies if both identity values exactly match the stored profile. Mismatches do not rotate identity or replace guest state.
+- The attempt/success timestamps are serialized in the versioned device profile.
+- Tests cover request sequence, decrypted heartbeat body IDs, returned state persistence, mismatch rejection and retry cooldown.
+
+This is source-informed and locally tested; the service has not yet been contacted with this production protocol implementation. Exact SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` passed [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) on Go 1.26.11/1.27.4. Protocol-Verified and Device-Verified remain Open / Not verified.

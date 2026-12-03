@@ -70,9 +70,9 @@ func digitsOnly(value string) bool {
 	return true
 }
 
-// DeviceProfile is the versioned, minimal anonymous installation identity.
-// Server-issued access tokens and response cookies are excluded until their
-// storage and refresh contracts are proven.
+// DeviceProfile is the versioned anonymous installation identity. It stores
+// only the allowlisted guest state needed by the v1.0.3 request lifecycle; it
+// never stores account credentials or device_token.
 type DeviceProfile struct {
 	SchemaVersion uint16           `json:"schema_version"`
 	Device        DeviceDescriptor `json:"device"`
@@ -83,8 +83,15 @@ type DeviceProfile struct {
 	RequestID     string           `json:"req_id"`
 	DeviceID      string           `json:"device_id_str,omitempty"`
 	InstallID     string           `json:"install_id_str,omitempty"`
-	CreatedAt     time.Time        `json:"created_at"`
-	RegisteredAt  time.Time        `json:"registered_at,omitempty"`
+	// Anonymous guest state returned by the service. Values are never logged.
+	KlinkEGDI                    string    `json:"klink_egdi,omitempty"`
+	TTReq                        string    `json:"ttreq,omitempty"`
+	StoreRegion                  string    `json:"store_region,omitempty"`
+	StoreRegionSrc               string    `json:"store_region_src,omitempty"`
+	LastDeviceHeartbeatAt        int64     `json:"last_device_heartbeat_at,omitempty"`
+	LastDeviceHeartbeatAttemptAt int64     `json:"last_device_heartbeat_attempt_at,omitempty"`
+	CreatedAt                    time.Time `json:"created_at"`
+	RegisteredAt                 time.Time `json:"registered_at,omitempty"`
 }
 
 // RegistrationResult contains only the non-secret identity pair returned by
@@ -92,6 +99,13 @@ type DeviceProfile struct {
 type RegistrationResult struct {
 	DeviceID  string
 	InstallID string
+	KlinkEGDI string
+}
+
+// DeviceHeartbeatProtocol is an optional extension for protocols that refresh
+// anonymous guest state using an existing registered identity pair.
+type DeviceHeartbeatProtocol interface {
+	BuildHeartbeatRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
 }
 
 // DeviceProtocol adapts the device registration and activation wire format.
@@ -174,9 +188,22 @@ func validateDeviceProfile(profile DeviceProfile) error {
 	if (profile.DeviceID == "") != (profile.InstallID == "") {
 		return fmt.Errorf("device_id and install_id must be present together")
 	}
+	if profile.LastDeviceHeartbeatAt < 0 || profile.LastDeviceHeartbeatAttemptAt < 0 {
+		return fmt.Errorf("heartbeat timestamps cannot be negative")
+	}
 	for name, value := range map[string]string{"device_id": profile.DeviceID, "install_id": profile.InstallID} {
 		if value != "" && (strings.TrimSpace(value) != value || value == "0" || len(value) > 128 || hasControlChars(value) || strings.Contains(value, ";")) {
 			return fmt.Errorf("invalid registered identity field %s", name)
+		}
+	}
+	for name, value := range map[string]string{
+		"klink_egdi":       profile.KlinkEGDI,
+		"ttreq":            profile.TTReq,
+		"store_region":     profile.StoreRegion,
+		"store_region_src": profile.StoreRegionSrc,
+	} {
+		if len(value) > 4096 || hasControlChars(value) || strings.Contains(value, ";") {
+			return fmt.Errorf("invalid anonymous guest field %s", name)
 		}
 	}
 	return nil
@@ -294,6 +321,7 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	if err != nil {
 		return DeviceProfile{}, err
 	}
+	profile = c.ensureDeviceHeartbeat(ctx, profile)
 	if c.activatedDeviceID == profile.DeviceID {
 		return profile, nil
 	}
@@ -320,6 +348,87 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	}
 	c.activatedDeviceID = profile.DeviceID
 	return profile, nil
+}
+
+// ensureDeviceHeartbeat best-effort refreshes anonymous guest state.
+// A response with a different identity pair is rejected without mutating the
+// existing identity, EGDI or Cookie state.
+func (c *Client) ensureDeviceHeartbeat(ctx context.Context, profile DeviceProfile) DeviceProfile {
+	heartbeatProtocol, ok := c.deviceProtocol.(DeviceHeartbeatProtocol)
+	if !ok || ctx == nil || ctx.Err() != nil {
+		return profile
+	}
+	now := c.clock()
+	nowMillis := now.UnixMilli()
+	const heartbeatInterval = int64((6 * time.Hour) / time.Millisecond)
+	const retryInterval = int64((30 * time.Minute) / time.Millisecond)
+	due := profile.KlinkEGDI == "" || profile.LastDeviceHeartbeatAt <= 0 ||
+		nowMillis-profile.LastDeviceHeartbeatAt >= heartbeatInterval
+	if !due {
+		return profile
+	}
+	if profile.LastDeviceHeartbeatAttemptAt > 0 &&
+		(nowMillis < profile.LastDeviceHeartbeatAttemptAt ||
+			nowMillis-profile.LastDeviceHeartbeatAttemptAt < retryInterval) {
+		return profile
+	}
+
+	profile.LastDeviceHeartbeatAttemptAt = nowMillis
+	// Persist the attempt before network I/O so a failed request is not retried
+	// on every operation or immediately after process restart.
+	if err := c.saveDeviceProfile(ctx, profile); err != nil {
+		return profile
+	}
+	request, err := heartbeatProtocol.BuildHeartbeatRequest(profile, now)
+	guardRequestBodyClose(request)
+	defer closeRequestBody(request)
+	if err != nil || validateBuiltRequest(request, http.MethodPost) != nil {
+		return profile
+	}
+
+	heartbeatCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	response, err := c.doWithPolicy(heartbeatCtx, request, requestPolicy{noRedirect: true})
+	if err != nil {
+		return profile
+	}
+	body, err := readAndCloseResponse(response)
+	if err != nil || response.StatusCode < 200 || response.StatusCode >= 300 {
+		return profile
+	}
+	refreshed, err := c.deviceProtocol.ParseRegistrationResponse(response.StatusCode, body)
+	if err != nil || refreshed.DeviceID != profile.DeviceID || refreshed.InstallID != profile.InstallID {
+		return profile
+	}
+	if refreshed.KlinkEGDI != "" {
+		profile.KlinkEGDI = refreshed.KlinkEGDI
+	}
+	captureAnonymousGuestCookies(&profile, response.Cookies())
+	profile.LastDeviceHeartbeatAt = nowMillis
+	_ = c.saveDeviceProfile(ctx, profile)
+	return profile
+}
+
+// captureAnonymousGuestCookies stores only the three anonymous cookie fields
+// used by the v1.0.3 guest request chain. Account/session cookies are ignored.
+func captureAnonymousGuestCookies(profile *DeviceProfile, cookies []*http.Cookie) {
+	if profile == nil {
+		return
+	}
+	for _, cookie := range cookies {
+		if cookie == nil || cookie.Value == "" || len(cookie.Value) > 4096 ||
+			hasControlChars(cookie.Value) || strings.Contains(cookie.Value, ";") {
+			continue
+		}
+		switch strings.ToLower(cookie.Name) {
+		case "ttreq":
+			profile.TTReq = cookie.Value
+		case "store-region":
+			profile.StoreRegion = cookie.Value
+		case "store-region-src":
+			profile.StoreRegionSrc = cookie.Value
+		}
+	}
 }
 
 func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error) {
@@ -365,6 +474,10 @@ func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error
 	}
 	profile.DeviceID = strings.TrimSpace(registered.DeviceID)
 	profile.InstallID = strings.TrimSpace(registered.InstallID)
+	if registered.KlinkEGDI != "" {
+		profile.KlinkEGDI = registered.KlinkEGDI
+	}
+	captureAnonymousGuestCookies(&profile, response.Cookies())
 	profile.RegisteredAt = c.clock().UTC()
 	if err := validateDeviceProfile(profile); err != nil || profile.DeviceID == "" || profile.InstallID == "" {
 		return DeviceProfile{}, newCoreError(CodeDeviceRegistration, "device.register", fmt.Errorf("registration response did not contain a valid identity pair"))

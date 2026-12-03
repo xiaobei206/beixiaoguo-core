@@ -13,7 +13,7 @@ import (
 )
 
 // Options configures a Client. Resource-limit zero values select defaults.
-// Device must be valid whenever DeviceProtocol or CatalogProtocol is configured.
+// Device must be valid whenever a protocol that performs registered operations is configured.
 type Options struct {
 	// Transport is the legacy high-level HTTP boundary. A custom implementation
 	// that is not *http.Client owns and MUST enforce its own redirect policy:
@@ -48,6 +48,8 @@ type Options struct {
 	DeviceProtocol DeviceProtocol
 	// CatalogProtocol builds and parses the catalog search vertical slice.
 	CatalogProtocol CatalogProtocol
+	// SeriesProtocol builds and parses series detail and episode metadata.
+	SeriesProtocol SeriesProtocol
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
 	// PlaybackRequestBudget bounds device preflight, route attempts and fallback
@@ -76,6 +78,7 @@ type Client struct {
 	device                DeviceDescriptor
 	deviceProtocol        DeviceProtocol
 	catalogProtocol       CatalogProtocol
+	seriesProtocol        SeriesProtocol
 	playbackProtocol      PlaybackProtocol
 	playbackRequestBudget int
 	signer                Signer
@@ -97,7 +100,7 @@ func NewClient(options Options) (*Client, error) {
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
 	}
-	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.PlaybackProtocol != nil {
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
 		if err := options.Device.Validate(); err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
 		}
@@ -150,6 +153,7 @@ func NewClient(options Options) (*Client, error) {
 		device:                options.Device,
 		deviceProtocol:        options.DeviceProtocol,
 		catalogProtocol:       options.CatalogProtocol,
+		seriesProtocol:        options.SeriesProtocol,
 		playbackProtocol:      options.PlaybackProtocol,
 		playbackRequestBudget: playbackBudget,
 		signer:                options.Signer,
