@@ -183,5 +183,6 @@ Reviewer 不得：
 - Reviewer 接手入口：docs/REVIEW_START_HERE.md
 - 审核检查清单：docs/REVIEW_CHECKLISTS.md
 - 审核报告模板：docs/REVIEW_REPORT_TEMPLATE.md
+- 可复制的审核提示词：docs/INDEPENDENT_REVIEW_PROMPT.md
 - 当前状态：docs/HANDOFF.md
 - 阶段范围：docs/ROADMAP.md
