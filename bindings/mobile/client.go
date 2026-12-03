@@ -116,10 +116,10 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 
 func newClient(inner *core.Client, store *memoryProfileStore) *Client {
 	return &Client{
-		inner: inner,
-		store: store,
+		inner:            inner,
+		store:            store,
 		operationTimeout: defaultOperationTimeout,
-		active: make(map[uint64]context.CancelFunc),
+		active:           make(map[uint64]context.CancelFunc),
 	}
 }
 
@@ -149,7 +149,7 @@ func (c *Client) EnsureActiveDevice() (string, error) {
 		profile, err := c.inner.EnsureActiveDevice(ctx)
 		return struct {
 			Registered bool `json:"registered"`
-			Activated bool `json:"activated"`
+			Activated  bool `json:"activated"`
 		}{Registered: profile.DeviceID != "" && profile.InstallID != "", Activated: err == nil}, err
 	})
 }
@@ -175,11 +175,11 @@ func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, 
 		c.selection = resolution.Selection
 		c.hasSelection = true
 		return struct {
-			Playback *core.Playback `json:"playback"`
-			SelectedStream core.PlaybackStream `json:"selected_stream"`
-			Diagnostics core.PlaybackDiagnostics `json:"diagnostics"`
-			ContainsProtectedStreams bool `json:"contains_protected_streams"`
-			AllStreamsProtected bool `json:"all_streams_protected"`
+			Playback                 *core.Playback           `json:"playback"`
+			SelectedStream           core.PlaybackStream      `json:"selected_stream"`
+			Diagnostics              core.PlaybackDiagnostics `json:"diagnostics"`
+			ContainsProtectedStreams bool                     `json:"contains_protected_streams"`
+			AllStreamsProtected      bool                     `json:"all_streams_protected"`
 		}{
 			Playback:                 resolution.Playback,
 			SelectedStream:           resolution.Selection.Stream,
