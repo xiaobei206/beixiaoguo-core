@@ -91,7 +91,7 @@ type DeviceProfile struct {
 	LastDeviceHeartbeatAt        int64     `json:"last_device_heartbeat_at,omitempty"`
 	LastDeviceHeartbeatAttemptAt int64     `json:"last_device_heartbeat_attempt_at,omitempty"`
 	CreatedAt                    time.Time `json:"created_at"`
-	RegisteredAt   time.Time `json:"registered_at,omitempty"`
+	RegisteredAt                 time.Time `json:"registered_at,omitempty"`
 }
 
 // RegistrationResult contains only the non-secret identity pair returned by
