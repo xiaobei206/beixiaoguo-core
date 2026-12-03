@@ -113,3 +113,19 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 本地服务器先 flush 响应头，再延迟响应体；验证 Body.Read 返回的超时被稳定分类为 `CodeTimeout`。
 - 使用保留输入切片的 ProfileStore fake，验证调用方在 `SaveProfile` 后修改原始 `[]byte` 不会改变 Store 接收到的数据。
 - 以上均为本地 fake/httptest，不访问真实 DNS、第三方 API 或用户设备。
+
+
+## 9. M2 设备、签名、目录与资源边界测试
+
+当前 M2 本地 fixture 覆盖：
+- DeviceDescriptor 校验、随机匿名身份生成、schema v1 编码/解码和非法数据拒绝。
+- ProfileStore.Load 返回内部切片别名时，Client 的防御性拷贝不会向外暴露；Store 自身仍必须遵守独立快照 MUST 契约。
+- 注册 POST → 激活 GET → signed catalog GET 的完整本地服务器调用顺序、注册/激活幂等性和目录分页解析。
+- 已签名 GET/POST 对 301、302、303、307、308 的自动重定向全部拒绝，目的服务器没有收到第二跳请求。
+- 签名器不得改变 origin/path，不得注入 Cookie 等凭据/framing headers；缺少 Signer/DeviceProtocol 时必须明确失败。
+- Response Body 超过配置上限时返回 CodeResponseTooLarge。
+- request budget 在一次 operation 内跨注册/激活/目录交换共享；超过上限返回 CodeRequestBudgetExceeded。
+- 达到 Client 并发槽位上限时快速返回 CodeConcurrencyLimit，响应体关闭后释放槽位。
+- 响应体 deadline/cancel 在 Body.Read 阶段仍能分类；race detector 检查 timeout cleanup 的并发安全。
+
+上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。双版本正式 CI 的通过结果必须对应最终 M2 代码 commit；本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
