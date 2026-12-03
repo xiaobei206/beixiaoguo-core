@@ -1,0 +1,503 @@
+// Package mobile exposes the deliberately small gomobile-compatible API.
+// It converts platform calls into the Go-native core.Client API without
+// exporting context, net/http, ProfileStore, or other unsupported Go types.
+package mobile
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	core "github.com/xiaobei206/beixiaoguo-core"
+)
+
+const (
+	maxDeviceJSONBytes  = 4 << 10
+	maxProfileJSONBytes = 64 << 10
+	maxOptionsJSONBytes = 16 << 10
+	defaultOperationTimeout = 120 * time.Second
+	minOperationTimeoutMillis = 1_000
+	maxOperationTimeoutMillis = 300_000
+)
+
+// Client is the single public mobile handle. Its fields and all implementation
+// interfaces remain private so gobind sees only the methods below.
+type Client struct {
+	inner *core.Client
+	store *memoryProfileStore
+
+	mu sync.Mutex
+	closed bool
+	operationTimeout time.Duration
+	nextOperation uint64
+	active map[uint64]context.CancelFunc
+	operations sync.WaitGroup
+	closeOnce sync.Once
+
+	playbackMu sync.Mutex
+	selection core.PlaybackSelection
+	hasSelection bool
+}
+
+type memoryProfileStore struct {
+	mu sync.RWMutex
+	data []byte
+	present bool
+}
+
+var _ core.ProfileStore = (*memoryProfileStore)(nil)
+
+// NewClient creates a v1.0.3 mobile Core client.
+//
+// deviceJSON is a DeviceDescriptor JSON object required when profileJSON is
+// empty. When restoring a saved profile, profileJSON is the exact string
+// previously returned by ProfileJSON and its embedded device descriptor is
+// authoritative; deviceJSON may be empty, or must match it exactly.
+//
+// profileJSON contains anonymous identity and guest-state fields. The calling
+// application must persist it atomically in encrypted/private app storage and
+// must never log it or place it in ordinary preferences or analytics.
+func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
+	var device core.DeviceDescriptor
+	var initialProfile []byte
+
+	if profileJSON != "" {
+		if len(profileJSON) > maxProfileJSONBytes {
+			return nil, errors.New("profile_too_large")
+		}
+		var saved core.DeviceProfile
+		if err := decodeStrictJSON(profileJSON, &saved); err != nil {
+			return nil, errors.New("profile_invalid")
+		}
+		if saved.SchemaVersion != 1 {
+			return nil, errors.New("profile_invalid")
+		}
+		if err := saved.Device.Validate(); err != nil {
+			return nil, errors.New("profile_invalid")
+		}
+		device = saved.Device
+		if deviceJSON != "" {
+			var supplied core.DeviceDescriptor
+			if err := decodeDeviceJSON(deviceJSON, &supplied); err != nil || supplied != device {
+				return nil, errors.New("invalid_argument")
+			}
+		}
+		initialProfile = []byte(profileJSON)
+	} else {
+		if err := decodeDeviceJSON(deviceJSON, &device); err != nil {
+			return nil, errors.New("invalid_argument")
+		}
+	}
+
+	store := &memoryProfileStore{}
+	if len(initialProfile) > 0 {
+		store.data = append([]byte(nil), initialProfile...)
+		store.present = true
+	}
+	inner, err := core.NewClient(core.Options{
+		ProfileStore: store,
+		Device: device,
+		DeviceProtocol: core.V103DeviceProtocol{},
+		CatalogProtocol: core.V103CatalogProtocol{},
+		SeriesProtocol: core.V103CatalogProtocol{},
+		PlaybackProtocol: core.NewV103PlaybackProtocol(),
+		Signer: core.NewV103Signer(),
+	})
+	if err != nil {
+		store.destroy()
+		return nil, mobileCoreError(err)
+	}
+	return newClient(inner, store), nil
+}
+
+func newClient(inner *core.Client, store *memoryProfileStore) *Client {
+	return &Client{
+		inner: inner,
+		store: store,
+		operationTimeout: defaultOperationTimeout,
+		active: make(map[uint64]context.CancelFunc),
+	}
+}
+
+// SearchCatalog searches one bounded catalog page. The returned JSON envelope
+// contains {data: CatalogPage, profile_json: string}; persist the latter.
+func (c *Client) SearchCatalog(query string, cursor string, pageSize int32) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		page, err := c.inner.SearchCatalog(ctx, core.CatalogSearchOptions{
+			Query: query, Cursor: cursor, PageSize: int(pageSize),
+		})
+		return page, err
+	})
+}
+
+// GetSeriesDetail loads a single series and its ordered episode metadata.
+func (c *Client) GetSeriesDetail(seriesID string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		detail, err := c.inner.GetSeriesDetail(ctx, seriesID)
+		return detail, err
+	})
+}
+
+// EnsureActiveDevice explicitly runs the anonymous registration/heartbeat/
+// activation preflight. Device identifiers are returned only in profile_json.
+func (c *Client) EnsureActiveDevice() (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		profile, err := c.inner.EnsureActiveDevice(ctx)
+		return struct {
+			Registered bool `json:"registered"`
+			Activated bool `json:"activated"`
+		}{Registered: profile.DeviceID != "" && profile.InstallID != "", Activated: err == nil}, err
+	})
+}
+
+// ResolvePlayback resolves and selects one stream. optionsJSON may be empty or
+// contain quality, supported_codecs and preferred_codecs. Wrapped key material
+// is never included in returned JSON; call DeriveSelectedContentKey explicitly.
+func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, error) {
+	options, err := decodePlaybackOptions(optionsJSON)
+	if err != nil {
+		return "", errors.New("invalid_argument")
+	}
+	c.playbackMu.Lock()
+	defer c.playbackMu.Unlock()
+	c.selection = core.PlaybackSelection{}
+	c.hasSelection = false
+
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		resolution, resolveErr := c.inner.ResolvePlayback(ctx, episodeID, options)
+		if resolveErr != nil {
+			return nil, resolveErr
+		}
+		c.selection = resolution.Selection
+		c.hasSelection = true
+		return struct {
+			Playback *core.Playback `json:"playback"`
+			SelectedStream core.PlaybackStream `json:"selected_stream"`
+			Diagnostics core.PlaybackDiagnostics `json:"diagnostics"`
+			ContainsProtectedStreams bool `json:"contains_protected_streams"`
+			AllStreamsProtected bool `json:"all_streams_protected"`
+		}{
+			Playback: resolution.Playback,
+			SelectedStream: resolution.Selection.Stream,
+			Diagnostics: resolution.Diagnostics,
+			ContainsProtectedStreams: resolution.Playback.ContainsProtectedStreams(),
+			AllStreamsProtected: resolution.Playback.AllStreamsProtected(),
+		}, nil
+	})
+}
+
+// DeriveSelectedContentKey explicitly derives the selected protected stream's
+// content key. The returned JSON contains key_hex and scheme_version and is
+// sensitive: do not log, persist, or expose it outside the DRM player handoff.
+func (c *Client) DeriveSelectedContentKey() (string, error) {
+	if c == nil {
+		return "", errors.New("client_closed")
+	}
+	c.playbackMu.Lock()
+	defer c.playbackMu.Unlock()
+	if !c.hasSelection {
+		return "", errors.New("no_selected_stream")
+	}
+	key, err := c.selection.DeriveContentKey()
+	if err != nil {
+		return "", errors.New("key_derivation_failed")
+	}
+	encoded, err := json.Marshal(struct {
+		KeyHex string `json:"key_hex"`
+		SchemeVersion string `json:"scheme_version"`
+	}{KeyHex: key.Hex(), SchemeVersion: key.Version()})
+	if err != nil {
+		return "", errors.New("serialization_failed")
+	}
+	return string(encoded), nil
+}
+
+// ClearPlayback drops the retained selected-stream handle and its wrapped key.
+func (c *Client) ClearPlayback() {
+	if c == nil {
+		return
+	}
+	c.playbackMu.Lock()
+	c.selection = core.PlaybackSelection{}
+	c.hasSelection = false
+	c.playbackMu.Unlock()
+}
+
+// ProfileJSON returns the current anonymous profile for encrypted app-side
+// persistence. It returns an empty string when no profile exists. Call it after
+// operations, including failed operations, before closing the client.
+func (c *Client) ProfileJSON() string {
+	if c == nil || c.store == nil {
+		return ""
+	}
+	return c.store.snapshotJSON()
+}
+
+// SetOperationTimeoutMillis sets the total wall-clock timeout for each mobile
+// operation. Valid values are 1000..300000 milliseconds.
+func (c *Client) SetOperationTimeoutMillis(milliseconds int64) error {
+	if c == nil || milliseconds < minOperationTimeoutMillis || milliseconds > maxOperationTimeoutMillis {
+		return errors.New("invalid_argument")
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return errors.New("client_closed")
+	}
+	c.operationTimeout = time.Duration(milliseconds) * time.Millisecond
+	return nil
+}
+
+// Cancel cancels every operation currently running on this Client. It is safe
+// to call from a separate platform thread while a synchronous method is blocked.
+func (c *Client) Cancel() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	for _, cancel := range c.active {
+		cancel()
+	}
+	c.mu.Unlock()
+}
+
+// Close cancels in-flight work, waits for operation cleanup, closes idle HTTP
+// connections, and drops the in-memory profile and selected key material.
+// Call ProfileJSON first when the application needs to persist the latest state.
+func (c *Client) Close() {
+	if c == nil {
+		return
+	}
+	c.closeOnce.Do(func() {
+		c.mu.Lock()
+		c.closed = true
+		for _, cancel := range c.active {
+			cancel()
+		}
+		inner := c.inner
+		c.mu.Unlock()
+
+		c.operations.Wait()
+		if inner != nil {
+			_ = inner.Close()
+		}
+		c.ClearPlayback()
+		if c.store != nil {
+			c.store.destroy()
+		}
+	})
+}
+
+func (c *Client) withOperation(operation func(context.Context) (any, error)) (string, error) {
+	ctx, finish, err := c.beginOperation()
+	if err != nil {
+		return "", err
+	}
+	defer finish()
+	data, err := operation(ctx)
+	if err != nil {
+		return "", mobileCoreError(err)
+	}
+	encoded, err := json.Marshal(struct {
+		Data any `json:"data"`
+		ProfileJSON string `json:"profile_json"`
+	}{Data: data, ProfileJSON: c.store.snapshotJSON()})
+	if err != nil {
+		return "", errors.New("serialization_failed")
+	}
+	return string(encoded), nil
+}
+
+func (c *Client) beginOperation() (context.Context, func(), error) {
+	if c == nil {
+		return nil, nil, errors.New("client_closed")
+	}
+	c.mu.Lock()
+	if c.closed || c.inner == nil {
+		c.mu.Unlock()
+		return nil, nil, errors.New("client_closed")
+	}
+	timeout := c.operationTimeout
+	if timeout <= 0 {
+		timeout = defaultOperationTimeout
+	}
+	id := c.nextOperation
+	c.nextOperation++
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	c.active[id] = cancel
+	c.operations.Add(1)
+	c.mu.Unlock()
+
+	finish := func() {
+		cancel()
+		c.mu.Lock()
+		delete(c.active, id)
+		c.mu.Unlock()
+		c.operations.Done()
+	}
+	return ctx, finish, nil
+}
+
+func decodeDeviceJSON(raw string, device *core.DeviceDescriptor) error {
+	if raw == "" || len(raw) > maxDeviceJSONBytes {
+		return errors.New("invalid device descriptor JSON size")
+	}
+	if err := decodeStrictJSON(raw, device); err != nil {
+		return err
+	}
+	return device.Validate()
+}
+
+func decodePlaybackOptions(raw string) (core.PlaybackOptions, error) {
+	if raw == "" {
+		return core.PlaybackOptions{}, nil
+	}
+	if len(raw) > maxOptionsJSONBytes {
+		return core.PlaybackOptions{}, errors.New("playback options JSON is too large")
+	}
+	var input struct {
+		Quality string `json:"quality"`
+		SupportedCodecs []string `json:"supported_codecs"`
+		PreferredCodecs []string `json:"preferred_codecs"`
+	}
+	if err := decodeStrictJSON(raw, &input); err != nil {
+		return core.PlaybackOptions{}, err
+	}
+	if len(input.Quality) > 32 || len(input.SupportedCodecs) > 32 || len(input.PreferredCodecs) > 32 {
+		return core.PlaybackOptions{}, errors.New("playback options exceed limits")
+	}
+	for _, codecs := range [][]string{input.SupportedCodecs, input.PreferredCodecs} {
+		for _, codec := range codecs {
+			if codec == "" || len(codec) > 64 || hasControlChars(codec) {
+				return core.PlaybackOptions{}, errors.New("invalid codec")
+			}
+		}
+	}
+	return core.PlaybackOptions{
+		Quality: input.Quality,
+		Capabilities: core.PlaybackCapabilities{
+			SupportedCodecs: append([]string(nil), input.SupportedCodecs...),
+			PreferredCodecs: append([]string(nil), input.PreferredCodecs...),
+		},
+	}, nil
+}
+
+func decodeStrictJSON(raw string, target any) error {
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(target); err != nil {
+		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return errors.New("multiple JSON values")
+		}
+		return err
+	}
+	return nil
+}
+
+func mobileCoreError(err error) error {
+	if err == nil {
+		return nil
+	}
+	code := core.ErrorCodeOf(err)
+	if code == core.CodeUnknown {
+		return errors.New("unknown")
+	}
+	return errors.New(string(code))
+}
+
+func hasControlChars(value string) bool {
+	for _, r := range value {
+		if r < 0x20 || r == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *memoryProfileStore) Load(ctx context.Context) (core.Profile, error) {
+	if err := ctx.Err(); err != nil {
+		return core.Profile{}, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if !s.present {
+		return core.Profile{}, core.ErrProfileNotFound
+	}
+	if err := ctx.Err(); err != nil {
+		return core.Profile{}, err
+	}
+	return core.Profile{SchemaVersion: 1, Data: append([]byte(nil), s.data...)}, nil
+}
+
+func (s *memoryProfileStore) Save(ctx context.Context, profile core.Profile) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if profile.SchemaVersion != 1 || len(profile.Data) == 0 || len(profile.Data) > maxProfileJSONBytes || !json.Valid(profile.Data) {
+		return errors.New("invalid profile payload")
+	}
+	data := append([]byte(nil), profile.Data...)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		wipe(data)
+		return err
+	}
+	wipe(s.data)
+	s.data = data
+	s.present = true
+	return nil
+}
+
+func (s *memoryProfileStore) Delete(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	wipe(s.data)
+	s.data = nil
+	s.present = false
+	return nil
+}
+
+func (s *memoryProfileStore) snapshotJSON() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	if !s.present {
+		return ""
+	}
+	return string(s.data)
+}
+
+func (s *memoryProfileStore) destroy() {
+	s.mu.Lock()
+	wipe(s.data)
+	s.data = nil
+	s.present = false
+	s.mu.Unlock()
+}
+
+func wipe(data []byte) {
+	for index := range data {
+		data[index] = 0
+	}
+}
+
+// keep net/http imported in this package's implementation surface without
+// exposing it in any gomobile signature; this assertion also documents that
+// the memory profile is the only platform-side adapter required.
+var _ = http.MethodGet
+var _ = bytes.MinRead
+var _ = fmt.Sprintf
