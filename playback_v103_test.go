@@ -441,7 +441,6 @@ func TestPlaybackSelectionDerivesOnlyItsOwnSpadeKeyAndRedactsIt(t *testing.T) {
 	}
 }
 
-
 // TestV103PlaybackClientUsesFallbackAPIAfterPrimaryModelParseFailure exercises
 // the real V103 adapter, Core signer, bounded transport and fallback parser as
 // one operation. The fallback URL is preserved from an unusable primary model.
