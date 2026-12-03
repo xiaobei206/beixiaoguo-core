@@ -124,7 +124,7 @@ func TestV103ParseDiscoverTabAndCellChangeFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(change.Items) != 2 || change.Items[1].ID != "7100000000000703" ||
-		change.Items[1].Title != "River Market" || change.Items[1].EpisodeCount != 24 ||
+		change.Items[1].Title != "River Market" || change.Items[1].EpisodeCount != 2 ||
 		!change.HasMore || change.NextOffset != 20 || change.SessionID != "discover-session-002" {
 		t.Fatalf("change = %#v", change)
 	}
@@ -132,8 +132,9 @@ func TestV103ParseDiscoverTabAndCellChangeFixtures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if last.HasMore || len(last.Items) != 1 || last.Items[0].ID != "7100000000000704" ||
-		last.Items[0].Title != "Classic Book" || last.Items[0].EpisodeCount != 31 {
+	if last.HasMore || len(last.Items) != 2 || last.Items[0].ID != "7100000000000705" ||
+		last.Items[0].Title != "Side Street" || last.Items[0].EpisodeCount != 5 ||
+		last.Items[1].ID != "7100000000000704" || last.Items[1].Title != "Classic Book" || last.Items[1].EpisodeCount != 31 {
 		t.Fatalf("last page = %#v", last)
 	}
 

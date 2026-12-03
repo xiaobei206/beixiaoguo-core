@@ -334,6 +334,23 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 				}
 			}
 		}
+		if encoded := cell["video_detail"]; len(encoded) > 0 {
+			var detail struct {
+				Cards json.RawMessage `json:"video_detail_list"`
+			}
+			if err := json.Unmarshal(encoded, &detail); err != nil {
+				return fmt.Errorf("decode discover cell video detail: %w", err)
+			}
+			cards, err := v103ObjectList(detail.Cards)
+			if err != nil {
+				return fmt.Errorf("decode discover cell video cards: %w", err)
+			}
+			for _, card := range cards {
+				if err := v103AppendDiscoverCard(card, out); err != nil {
+					return err
+				}
+			}
+		}
 		if encoded := cell["book_data"]; len(encoded) > 0 {
 			books, err := v103ObjectList(encoded)
 			if err != nil {
@@ -369,7 +386,8 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 			Intro        string          `json:"series_intro"`
 			Cover        string          `json:"series_cover"`
 			EpisodeCount json.RawMessage `json:"episode_cnt"`
-			Cards        []struct {
+			VideoList    []json.RawMessage `json:"video_list"`
+			Cards        []json.RawMessage
 				ID           json.RawMessage `json:"series_id"`
 				IDString     json.RawMessage `json:"series_id_str"`
 				Title        string          `json:"series_title"`
@@ -396,6 +414,9 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 	}
 	count, err := v103DiscoverWireInt(video.Detail.EpisodeCount)
 	if err != nil || count == 0 {
+		count = len(video.Detail.VideoList)
+	}
+	if count == 0 {
 		count, _ = v103DiscoverWireInt(video.EpisodeCount)
 	}
 	intro := strings.TrimSpace(video.Detail.Intro)
@@ -403,19 +424,37 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 		*out = append(*out, CatalogItem{ID: id, Title: title, Description: intro, CoverURL: cover, EpisodeCount: count})
 	}
 	for _, card := range video.Detail.Cards {
-		cardID, err := v103FirstWireString(card.IDString, card.ID)
-		if err != nil {
-			return fmt.Errorf("decode discover card ID: %w", err)
+		if err := v103AppendDiscoverCard(card, out); err != nil {
+			return err
 		}
-		if cardID == "" || strings.TrimSpace(card.Title) == "" {
-			continue
-		}
-		cardCount, err := v103DiscoverWireInt(card.EpisodeCount)
-		if err != nil {
-			return fmt.Errorf("decode discover card episode count: %w", err)
-		}
-		*out = append(*out, CatalogItem{ID: cardID, Title: strings.TrimSpace(card.Title), Description: strings.TrimSpace(card.Intro), CoverURL: card.Cover, EpisodeCount: cardCount})
 	}
+	return nil
+}
+
+func v103AppendDiscoverCard(raw json.RawMessage, out *[]CatalogItem) error {
+	var card struct {
+		ID           json.RawMessage `json:"series_id"`
+		IDString     json.RawMessage `json:"series_id_str"`
+		Title        string          `json:"series_title"`
+		Intro        string          `json:"series_intro"`
+		Cover        string          `json:"series_cover"`
+		EpisodeCount json.RawMessage `json:"episode_cnt"`
+	}
+	if err := json.Unmarshal(raw, &card); err != nil {
+		return fmt.Errorf("decode discover card: %w", err)
+	}
+	cardID, err := v103FirstWireString(card.IDString, card.ID)
+	if err != nil {
+		return fmt.Errorf("decode discover card ID: %w", err)
+	}
+	if cardID == "" || strings.TrimSpace(card.Title) == "" {
+		return nil
+	}
+	cardCount, err := v103DiscoverWireInt(card.EpisodeCount)
+	if err != nil {
+		return fmt.Errorf("decode discover card episode count: %w", err)
+	}
+	*out = append(*out, CatalogItem{ID: cardID, Title: strings.TrimSpace(card.Title), Description: strings.TrimSpace(card.Intro), CoverURL: card.Cover, EpisodeCount: cardCount})
 	return nil
 }
 

@@ -6,6 +6,15 @@
     "session_id": "discover-session-002",
     "cell_view": {
       "cell_data": [{
+        "video_detail": {
+          "video_detail_list": [{
+            "series_id": "7100000000000705",
+            "series_title": "Side Street",
+            "series_intro": "Cell-level detail card",
+            "series_cover": "https://media.invalid/side.jpg",
+            "episode_cnt": 5
+          }]
+        },
         "book_data": [{
           "book_id": "7100000000000704",
           "book_name": "Classic Book",
