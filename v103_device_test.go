@@ -278,7 +278,6 @@ func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
 	}
 }
 
-
 func TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState(t *testing.T) {
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	var requests []string
@@ -319,7 +318,7 @@ func TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState(t *testin
 		DeviceProtocol: V103DeviceProtocol{
 			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
 		},
-		Clock: func() time.Time { return now },
+		Clock:         func() time.Time { return now },
 		RequestBudget: 3,
 	})
 	if err != nil {
