@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 实现仍以 source-informed 代码与合成 fixture 为主，真实服务、设备、老设备性能和持续播放门禁开放。M3 新增动态 DASH 视频/音轨解析、视频/音轨表示数量限制及最终 Playback 模型音轨保留测试；最新 main SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 Go CI run #139 双版本全绿。M4 已在 SHA `b4b9d49` 完成完整双平台绑定、API 检查与 artifact 校验；最新 SHA 的 Mobile bindings run #23 中 Android 成功、iOS 首次 job 被取消，attempt 2 已排队重跑，不能标记本次 iOS 通过。M4 独立 targeted review、真实 App/设备集成仍开放；M5 Android UI 集成未开始；M6 Release 受许可证和验收门禁约束。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-04）：** M1.1 独立审核已通过。M2 的搜索、详情、分集、Suggestions/Cues/HotSearch/ShortRank 和匿名设备链已进入 main；通用目录/详情请求于源码 SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4` 切换为完整 sign_v3 头族，Go CI run #47191051962 双版本通过；仍缺真实上游和完整 legacy endpoint parity。M3 的路由、fallback、codec 过滤、动态 DASH video/audio 解析均有本地 fixture，但真实 DRM/设备验收和当前 SHA 独立复审仍开放。M4 的历史双平台完整通过基线为 `b4b9d49`；当前 `7d214ff` Android job 成功、iOS job queued。M5 消费端应用在独立仓库，未在本 Core 任务范围内开展。M6 发布准备文档已建立，但根 LICENSE、公开 API 冻结评审、依赖许可证核查、M5/App/实机验收及独立里程碑审核未完成；不创建 stable tag。最新证据见 [HANDOFF](HANDOFF.md) 和 [M6 release readiness](M6_RELEASE_READINESS.md)。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -9,11 +9,11 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线与 v1.0.3 parser 在 main；新增动态 DASH video/audio、表示数量上限、最终 Playback 保留音轨回归；Go run #139 双版本通过。历史 P1/P2 targeted review 仅覆盖旧修复集；真实服务/设备播放与完整 DRM 验收仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `b4b9d49` 的完整双平台绑定/API/产物门禁通过；最新 SHA `d0aa794` 的 Android run #23 成功并复验 checksum，iOS attempt 2 重跑排队。独立 M4 review 与真实 App/设备集成仍开放 |
-| M5 | 新 Android 应用集成及老设备验收 | 未开始 |
-| M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜和短剧/演员榜单已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。完整旧 SDK endpoint parity、真实服务协议/设备验收仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | `b4b9d49` 的双平台构建/API/产物 checksum 门禁完整通过；当前 `7d214ff` Android AAR job 成功，iOS job queued。独立 M4 审核和真实 App/设备集成仍开放 |
+| M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
+| M6 | 首个稳定 Release 和后续维护机制 | 发布准备清单已建立；根 LICENSE 缺失、API freeze/独立审核、M5/App/实机验证与许可证清单未完成；不得创建 stable release |
 
 ---
 
