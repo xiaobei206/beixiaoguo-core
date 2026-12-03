@@ -91,8 +91,8 @@ func TestNewClientRestoresDeviceFromSavedProfile(t *testing.T) {
 func TestNewClientRejectsInvalidAndOversizedJSON(t *testing.T) {
 	valid, _ := json.Marshal(testDevice())
 	cases := []struct {
-		name string
-		device string
+		name    string
+		device  string
 		profile string
 	}{
 		{name: "missing device", profile: ""},
@@ -316,8 +316,8 @@ func TestSearchCatalogReturnsResultAndUpdatedProfileJSON(t *testing.T) {
 	}
 	var envelope struct {
 		Data struct {
-			Items []core.CatalogItem `json:"items"`
-			HasMore bool `json:"has_more"`
+			Items   []core.CatalogItem `json:"items"`
+			HasMore bool               `json:"has_more"`
 		} `json:"data"`
 		ProfileJSON string `json:"profile_json"`
 	}

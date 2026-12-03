@@ -16,10 +16,10 @@ import (
 )
 
 const (
-	maxDeviceJSONBytes  = 4 << 10
-	maxProfileJSONBytes = 64 << 10
-	maxOptionsJSONBytes = 16 << 10
-	defaultOperationTimeout = 120 * time.Second
+	maxDeviceJSONBytes        = 4 << 10
+	maxProfileJSONBytes       = 64 << 10
+	maxOptionsJSONBytes       = 16 << 10
+	defaultOperationTimeout   = 120 * time.Second
 	minOperationTimeoutMillis = 1_000
 	maxOperationTimeoutMillis = 300_000
 )
@@ -30,22 +30,22 @@ type Client struct {
 	inner *core.Client
 	store *memoryProfileStore
 
-	mu sync.Mutex
-	closed bool
+	mu               sync.Mutex
+	closed           bool
 	operationTimeout time.Duration
-	nextOperation uint64
-	active map[uint64]context.CancelFunc
-	operations sync.WaitGroup
-	closeOnce sync.Once
+	nextOperation    uint64
+	active           map[uint64]context.CancelFunc
+	operations       sync.WaitGroup
+	closeOnce        sync.Once
 
-	playbackMu sync.Mutex
-	selection core.PlaybackSelection
+	playbackMu   sync.Mutex
+	selection    core.PlaybackSelection
 	hasSelection bool
 }
 
 type memoryProfileStore struct {
-	mu sync.RWMutex
-	data []byte
+	mu      sync.RWMutex
+	data    []byte
 	present bool
 }
 
@@ -99,13 +99,13 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		store.present = true
 	}
 	inner, err := core.NewClient(core.Options{
-		ProfileStore: store,
-		Device: device,
-		DeviceProtocol: core.V103DeviceProtocol{},
-		CatalogProtocol: core.V103CatalogProtocol{},
-		SeriesProtocol: core.V103CatalogProtocol{},
+		ProfileStore:     store,
+		Device:           device,
+		DeviceProtocol:   core.V103DeviceProtocol{},
+		CatalogProtocol:  core.V103CatalogProtocol{},
+		SeriesProtocol:   core.V103CatalogProtocol{},
 		PlaybackProtocol: core.NewV103PlaybackProtocol(),
-		Signer: core.NewV103Signer(),
+		Signer:           core.NewV103Signer(),
 	})
 	if err != nil {
 		store.destroy()
