@@ -71,6 +71,7 @@ make bench
 | [Review process](docs/REVIEW_PROCESS.md) | Review roles, authority, scope, evidence, severity and handoff rules |
 | [Review checklists](docs/REVIEW_CHECKLISTS.md) | Risk-based and milestone-specific technical audit checklists |
 | [Review report template](docs/REVIEW_REPORT_TEMPLATE.md) | Standard evidence-based review report structure |
+| [Independent review prompt](docs/INDEPENDENT_REVIEW_PROMPT.md) | Copy-ready prompt for a new GPT to perform an independent milestone audit |
 | [Review archive](docs/reviews/) | Auditable milestone review records |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |
 
