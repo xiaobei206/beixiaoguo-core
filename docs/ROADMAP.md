@@ -361,3 +361,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - Full M2 endpoint parity against every legacy SDK surface.
 - Live upstream response validation for the newly added catalog endpoints.
 - Consumer application integration, release packaging and manual device verification (tracked outside this Core repository where appropriate).
+
+
+## M6 release gate implementation (2026-12-04)
+
+- Added `scripts/release-preflight.sh` as an executable, fail-closed preflight. It checks exact candidate SHA, a clean tree, semantic version, root license and an explicit human acceptance manifest before running `go mod verify`, gofmt, vet, tests, race tests and builds.
+- Added `docs/release/ACCEPTANCE.md`. The required license, API freeze, independent review, consumer app, live protocol and Android/iOS/TV acceptance declarations remain PENDING.
+- The script does not create tags or GitHub Releases. Root license selection remains a maintainer decision; M6 is not complete.

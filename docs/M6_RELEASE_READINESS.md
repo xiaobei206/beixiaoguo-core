@@ -59,3 +59,8 @@ formatting, vet, unit tests, race tests and builds. It never creates a tag or
 release. The manifest is intentionally PENDING until the maintainer and final
 device tests provide evidence.
 
+
+
+## Current implementation note (2026-12-04)
+
+The fail-closed preflight and acceptance manifest are implemented. This is release-process tooling, not a release approval. Until the root LICENSE is selected and all required declarations in `docs/release/ACCEPTANCE.md` are backed by evidence for one exact candidate SHA, preflight must fail and no stable tag should be published.
