@@ -69,27 +69,27 @@ type Options struct {
 // Client is the platform-neutral Core facade. Its stateful components are safe
 // for concurrent use; injected stores and legacy transports must also be safe.
 type Client struct {
-	transport             Transport
-	httpClient            *http.Client
-	profileStore          ProfileStore
-	requestTimeout        time.Duration
-	maxResponseBodyBytes  int64
-	maxProfileBytes       int64
-	maxRequestBodyBytes   int64
-	requestBudgetLimit    int
-	requestSlots          chan struct{}
-	deviceLock            chan struct{}
-	device                DeviceDescriptor
-	deviceProtocol        DeviceProtocol
-	catalogProtocol       CatalogProtocol
+	transport                Transport
+	httpClient               *http.Client
+	profileStore             ProfileStore
+	requestTimeout           time.Duration
+	maxResponseBodyBytes     int64
+	maxProfileBytes          int64
+	maxRequestBodyBytes      int64
+	requestBudgetLimit       int
+	requestSlots             chan struct{}
+	deviceLock               chan struct{}
+	device                   DeviceDescriptor
+	deviceProtocol           DeviceProtocol
+	catalogProtocol          CatalogProtocol
 	catalogExtrasProtocol    CatalogExtrasProtocol
 	catalogDiscoveryProtocol CatalogDiscoveryProtocol
-	seriesProtocol        SeriesProtocol
-	playbackProtocol      PlaybackProtocol
-	playbackRequestBudget int
-	signer                Signer
-	clock                 func() time.Time
-	activatedDeviceID     string
+	seriesProtocol           SeriesProtocol
+	playbackProtocol         PlaybackProtocol
+	playbackRequestBudget    int
+	signer                   Signer
+	clock                    func() time.Time
+	activatedDeviceID        string
 }
 
 // NewClient creates a Client without doing network or storage I/O and without
@@ -148,24 +148,24 @@ func NewClient(options Options) (*Client, error) {
 	}
 
 	client := &Client{
-		profileStore:          options.ProfileStore,
-		requestTimeout:        timeout,
-		maxResponseBodyBytes:  maxBody,
-		maxProfileBytes:       maxProfile,
-		maxRequestBodyBytes:   maxRequestBody,
-		requestBudgetLimit:    budget,
-		requestSlots:          make(chan struct{}, maxConcurrent),
-		deviceLock:            make(chan struct{}, 1),
-		device:                options.Device,
-		deviceProtocol:        options.DeviceProtocol,
-		catalogProtocol:       options.CatalogProtocol,
+		profileStore:             options.ProfileStore,
+		requestTimeout:           timeout,
+		maxResponseBodyBytes:     maxBody,
+		maxProfileBytes:          maxProfile,
+		maxRequestBodyBytes:      maxRequestBody,
+		requestBudgetLimit:       budget,
+		requestSlots:             make(chan struct{}, maxConcurrent),
+		deviceLock:               make(chan struct{}, 1),
+		device:                   options.Device,
+		deviceProtocol:           options.DeviceProtocol,
+		catalogProtocol:          options.CatalogProtocol,
 		catalogExtrasProtocol:    options.CatalogExtrasProtocol,
 		catalogDiscoveryProtocol: options.CatalogDiscoveryProtocol,
-		seriesProtocol:        options.SeriesProtocol,
-		playbackProtocol:      options.PlaybackProtocol,
-		playbackRequestBudget: playbackBudget,
-		signer:                options.Signer,
-		clock:                 clock,
+		seriesProtocol:           options.SeriesProtocol,
+		playbackProtocol:         options.PlaybackProtocol,
+		playbackRequestBudget:    playbackBudget,
+		signer:                   options.Signer,
+		clock:                    clock,
 	}
 	client.deviceLock <- struct{}{}
 
