@@ -11,7 +11,7 @@ import (
 
 const (
 	maxCatalogRankOffset = 100000
-	maxCatalogRankItems = 100
+	maxCatalogRankItems  = 100
 )
 
 // CatalogRankGroup identifies a classic ranking algorithm exposed by the
