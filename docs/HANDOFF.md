@@ -1,94 +1,90 @@
 # 会话交接档案（Handoff）
 
-> 新对话请先阅读本文件及根目录 AGENTS.md。以下状态以 2026-12-03 本次 M1 提交和 GitHub Actions 实际结果为准；继续工作前仍须重新核查 main HEAD 与 CI。
+> 新会话请先读本文件、根目录 AGENTS.md 和本次审核相关文档。以下记录以 2026-12-03 的 main 提交与真实 GitHub Actions 结果为准；继续工作前仍需核对最新 HEAD。
 
 ## 1. 项目身份与当前状态
 
-- 项目：Beixiaoguo Core
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
-- Go Module：github.com/xiaobei206/beixiaoguo-core
-- 首个消费者：xiaobei206/beixiaoguo-android
-- 稳定行为参考：xiaobei206/openhongguo Release v1.0.3
-- **状态：M1 最小 Go Core 工程骨架与 CI 已实现并通过；低端 Android 实机性能基线仍未完成。当前暂停开发，等待独立架构审核，不要开始 M2。**
+- Go Module：github.com/xiaobei206/beixiaoguo-core（最低 Go 1.26.0）
+- 稳定行为参考：xiaobei206/openhongguo v1.0.3；本次未修改旧仓库。
+- **M1 工程骨架已完成；M1.1 网络安全、超时分类、Profile 所有权和移动绑定边界加固已实现，Go 1.26.x / 1.27.x CI 全部通过。当前暂停，等待第二次独立架构审核；不得开始 M2。**
 
-## 2. 本次 M1 Git 与 CI 证据
+## 2. Git 提交与 CI 证据
 
-- M1 代码实现提交：[4aa2ba2bf34651ff763eeec2b975bf2276fa8d61](https://github.com/xiaobei206/beixiaoguo-core/commit/4aa2ba2bf34651ff763eeec2b975bf2276fa8d61)。
-- CI 配置修正提交：[0e40d7343e5bd94e28c00d54bd50754c8736bd8d](https://github.com/xiaobei206/beixiaoguo-core/commit/0e40d7343e5bd94e28c00d54bd50754c8736bd8d)。此提交修正了最初工作流中的 jobs 键拼写与 permissions 缩进问题；后续审核以当前分支中的修正版为准。
-- GitHub Actions：[Go CI run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)，head SHA 为 0e40d7343e5bd94e28c00d54bd50754c8736bd8d，最终状态 completed / success。
-- Go 1.26.x job：go mod verify、格式、vet、普通测试、race、build 全部成功。
-- Go 1.27.x job：go mod verify、格式、vet、普通测试、race、build 全部成功。
-- 工作流只覆盖平台无关 Go Core，不包含 Android AAR、iOS XCFramework 或移动端实机播放构建。
-- 本次随后对 HANDOFF/README/ROADMAP 的 Markdown-only 更新被工作流 paths-ignore 有意忽略；没有改动上述 CI 已验证的 Go 源码或工作流。继续时可用 main 最新 SHA 核验这类文档提交。
+- M1 初始代码：[4aa2ba2](https://github.com/xiaobei206/beixiaoguo-core/commit/4aa2ba2bf34651ff763eeec2b975bf2276fa8d61)。
+- M1 CI 修正：[0e40d73](https://github.com/xiaobei206/beixiaoguo-core/commit/0e40d7343e5bd94e28c00d54bd50754c8736bd8d)。
+- M1.1 功能实现：[98add5d](https://github.com/xiaobei206/beixiaoguo-core/commit/98add5dc558ef1fccf37cd089b252c6acc043fec)。
+- gofmt 修正：[a5cc1ef](https://github.com/xiaobei206/beixiaoguo-core/commit/a5cc1ef4ceb52009c564de58273472c085e0e4e4)。
+- 测试文件格式修正：[8265ae2](https://github.com/xiaobei206/beixiaoguo-core/commit/8265ae20083fd8c5dcf89112d474312139395b80)。
+- M1 原始 CI：[run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)，Go 1.26.x 与 1.27.x 均通过。
+- M1.1 最终 CI：[run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)，head SHA 为 8265ae20083fd8c5dcf89112d474312139395b80，状态 completed / success。
+- Go 1.26.x 和 Go 1.27.x 两个 job 均实际通过：go mod verify、gofmt、go vet、go test、go test -race、go build。
+- 两次 M1.1 格式失败均有真实 run 记录：run 47018775127 首轮发现四个 Go 文件未 gofmt；run 47018921437 修复后仍发现 client_test.go 中顶层声明缺空行。随后提交修正，run 47019082402 双版本全绿。
+- CI 只覆盖平台无关 Go Core；没有生成 Android AAR 或 iOS XCFramework，也没有移动设备实测。
 
-## 3. 已实现的 M1 范围
+## 3. M1.1 代码改动
 
-### 工程与公开 API
+### 默认 HTTP 重定向安全
 
-- go.mod：模块路径正确，最低 Go 版本 1.26.0。
-- 根包公开 Client、Options、Transport、ProfileStore、Profile 与稳定错误模型。
-- Client.Do：请求 clone、context deadline、调用方取消、错误分类、response body 生命周期管理。
-- Client.Close：释放默认 Transport 的 idle connections。
-- LoadProfile / SaveProfile / DeleteProfile：调用注入的 ProfileStore。
-- 默认 HTTP Transport 仅使用标准库 net/http；请求默认超时 15 秒，拨号与 TLS 握手 timeout 各 5 秒；连接池设置有界。
-- CoreError 的错误字符串不直接输出底层 cause，底层原因仍可通过 Unwrap 用 errors.Is/As 检查。
-- Profile 目前只是带 schema 版本及不透明载荷的最小边界；实际匿名设备字段、敏感数据白名单和持久化适配器留到 M2 设计。
+- 默认 HTTP Client 设置 CheckRedirect，只允许 same-origin 重定向；scheme、hostname 或有效端口任一变化都会拒绝。
+- 跨 Origin 拒绝映射为新的稳定错误码 CodeRedirectRejected（redirect_rejected）。
+- 同 Origin redirect 继续可用，并保留同域请求 Header；标准库默认最多 10 次 redirect 的限制由自定义 CheckRedirect 明确保留。
+- 自定义注入 Transport 自己负责内部 redirect policy；默认安全策略只由内置 HTTP Client 保证。
+- 测试：TestDefaultTransportBlocksCrossOriginRedirect 与 TestDefaultTransportAllowsSameOriginRedirect。目标服务器测试确认未收到带 X-Gorgon 的跳转请求。
 
-### 测试与 CI
+### 网络超时分类与响应体生命周期
 
-- 本地 fixture：testdata/transport/ok.json。
-- client_test.go 覆盖本地 httptest server、fake Transport、ProfileStore fake CRUD、请求超时/取消、Transport 同时返回 response+error 时的 body 清理、输入校验及错误消息脱敏。
-- Benchmark：Client 初始化与 fake Transport 请求。
-- Makefile：test、test-go、test-race、lint、fmt-check、vet、build、bench、install-gomobile。
-- 运行时没有第三方依赖；gomobile 仅固定为单独构建工具，不进入 Go Module 依赖。
+- 新增 classifyTransportError：context deadline/cancel 仍优先处理；随后识别 net.Error.Timeout()；未分类网络错误仍为 CodeTransport。
+- 新增 DNS 与拨号超时的确定性 fake 错误测试（net.DNSError、net.OpError）；这不是对真实 DNS 服务发起的测试。
+- cancelOnCloseBody.Read 现在会把 Body 读取阶段的 context deadline/cancel 和 net.Error timeout 转为 CoreError，避免只有 Client.Do 阶段能分类超时。
+- 测试：TestClientClassifiesDNSAndDialTimeouts、TestClientClassifiesResponseBodyTimeout。
 
-## 4. 工具链与性能记录
+### Profile 数据所有权
 
-- Go Module 最低版本：1.26.0。
-- CI 矩阵：Go 1.26.x、1.27.x，ubuntu-latest。
-- gomobile 工具固定版本：v0.0.0-20261202152028-1141fba19917；M1 没有生成移动绑定。
-- 本地开发容器只有 Go 1.23.2。为执行本地 smoke test，临时将 go.mod 改为 1.23.0，测试后立即恢复为提交值 1.26.0；所以本地结果不能冒充 Go 1.26/1.27 测试。目标工具链测试已由前述真实 Actions run 成功证明。
-- 本地实际通过：make lint、make test、make test-race、make build、make bench、go mod verify。
-- 开发机 benchmark 数据：BenchmarkClientInitialization 963.0 ns/op、1,960 B/op、15 allocs/op；BenchmarkClientDoFakeTransport 801.8 ns/op、985 B/op、11 allocs/op。环境、限制见 [benchmark 记录](benchmarks/2026-12-03-m1.md)。
-- 没有采集 RAM，也没有进行 Android ART/gomobile/AAR 或老设备实测；桌面数据不代表 Android 性能。
+- Client.SaveProfile 在调用 ProfileStore.Save 前通过 cloneProfile 深拷贝 Profile.Data，保留 nil 与非 nil empty slice 的区别。
+- ProfileStore 文档明确 Load 返回调用方拥有的快照；Save 收到 Client 的独立副本，可由 Store 持有。
+- TestSaveProfileCopiesCallerData 使用保留输入切片的 Store fake，确认调用方后续修改不会改变 Store 收到的数据。
 
-## 5. 本次文件变化
+### 移动绑定边界
 
-新增：
-- .gitignore、.github/workflows/go.yml、Makefile、go.mod。
-- client.go、client_test.go、errors.go、profile_store.go、transport.go。
-- testdata/transport/ok.json。
-- docs/TOOLCHAIN.md、docs/benchmarks/README.md、docs/benchmarks/2026-12-03-m1.md。
+- 新增 docs/MOBILE_BINDINGS.md，并在架构文档中引用。
+- 根包保留 Go 原生 Client.Do(context.Context, *http.Request)、Transport、ProfileStore；这些不是 Kotlin/Swift API。
+- M4 才创建 bindings/mobile 作为唯一 gomobile bind 目标。当前未创建空包，未生成 AAR/XCFramework，未开发 Android UI。
+- façade 未来仅暴露经 gobind 验证的基础类型和包内 DTO；具体 API、取消句柄、存储映射留 M4 真实构建后确定。
 
-更新：
-- README.md、docs/ARCHITECTURE.md、docs/DECISIONS.md、docs/PERFORMANCE.md、docs/ROADMAP.md、docs/TESTING.md。
-- 本文件 docs/HANDOFF.md。
+### 性能阶段安排
 
-没有批量复制旧 SDK，没有更改 openhongguo、稳定开心果或新 Android 消费端仓库。
+- M1：建立测量方法和设备清单，不要求尚无移动产物时做 Android 实测。
+- M2：测 Go Core 请求数、分配量、响应体大小和解析成本。
+- M4：测 AAR/XCFramework 的初始化、桥接开销、内存增量和产物体积。
+- M5：测完整应用启动、CPU、内存、切集和长时间播放。
 
-## 6. 未完成事项与风险
+## 4. 当前测试与执行限制
 
-1. **低端 Android 性能基线未采集。** 尚无真实设备型号/API/SoC/RAM、启动/内存/CPU/请求资源数据；不得据此声称低端设备达标。
-2. **License 仍待维护者确认。** 在确认前不批量迁移外部源码、不发布正式 Core SDK。
-3. M1 没有设备档案具体 schema 和存储实现；这是有意留给 M2，需先设计密钥/隐私字段白名单。
-4. 尚未实现真实上游 API、匿名设备注册/激活、签名、目录、播放路线、DRM 或诊断链路。
-5. 没有 Android AAR、iOS XCFramework；没有 Android UI。
-6. 需要独立架构审核确认公开 API、错误语义、Transport 生命周期、超时/取消行为、ProfileStore 契约、资源默认值和测试覆盖。
+- 最终 Actions run #3 双版本通过所有门禁。工作流实际执行：go mod verify、make fmt-check、make vet、make test-go、make test-race、make build。
+- 新增测试使用本地 httptest/fake Transport，不访问第三方上游；DNS/拨号 timeout 使用 net.Error stub 进行确定性分类测试。
+- 本会话容器 Go 只有 1.23.2，低于 go.mod 的最低版本，且无法直接 clone GitHub 仓库，因此没有在容器内重新跑 M1.1 源码；最终验证以 Actions 真实的 Go 1.26.x 和 1.27.x job 结果为准。
+- 开发机 M1 benchmark 仍见 docs/benchmarks/2026-12-03-m1.md；不是 Android 性能数据。
 
-## 7. 下一项工作：等待独立架构审核
+## 5. 未完成事项与风险
 
-**当前不要进入 M2，也不要扩展业务功能。**
+1. 仓库 License 仍待维护者明确决定；没有擅自选 Apache-2.0，也没有迁移外部源码。
+2. 低端 Android 实机性能尚未测量，设备矩阵型号/API/SoC/RAM 仍待登记；按 M2/M4/M5 分阶段采集。
+3. gomobile 仅固定工具版本，没有真正生成/验证移动绑定。
+4. Profile 仍为不透明 schema 版本 + []byte；匿名设备字段、持久化 allowlist、密钥保护留 M2 设计。
+5. 尚无真实上游 API、匿名设备注册/激活、签名、目录、播放路线、DRM 或诊断链路。
+6. 没有 AAR、XCFramework 或 Android UI。
 
-请独立审核者以当前 main 的实际代码为准，重点审查：
-- M1 的模块边界是否足够小，是否有不必要抽象；
-- Client API 是否适合将来 gomobile 映射，同时保持 Go 使用体验；
-- Transport 的 context、redirect、response-body、timeout 与 Close 语义；
-- ProfileStore 并发、原子写入、快照和敏感字段契约；
-- 错误 code 稳定性与诊断信息脱敏；
-- 老 Android 的默认连接池/超时设定是否需要设备实测后调整；
-- CI 是否覆盖 M1 真正需要的最低门禁。
+## 6. 下一项工作：第二次独立架构审核
 
-审核通过前只处理审核明确指出的 M1 缺陷。审核之后先补低端 Android 设备基线并关闭 M1 验收门禁，再由维护者明确授权开始 M2。
+**不要开始 M2。** 请审核者以当前 main 实际代码为准，重点复核：
+- same-origin 计算（scheme/host/effective port）和跨域重定向拒绝是否完整；注入自定义 Transport 的安全责任是否清晰；
+- net.Error.Timeout 分类与 Body.Read 返回 CoreError 是否满足未来 retry/fallback 的语义；
+- Profile.Data 防御性复制与 Store 所有权契约是否明确；
+- Go 原生 API 与绑定 façade 的文档边界是否合理，未来 gomobile 目标包是否只暴露支持类型；
+- M1.1 失败 CI 记录、修复提交和最终双版本成功是否可追溯。
 
-最后更新日期：2026-12-03（M1 实施、双版本 CI 通过；等待独立架构审核与老设备基线）。
+审核通过后，先按阶段安排补充目标设备测量，再由维护者明确授权进入 M2。License 在外部代码迁移或正式发布前必须确认。
+
+最后更新日期：2026-12-03（M1.1 双版本 CI 通过；等待第二次独立架构审核）。

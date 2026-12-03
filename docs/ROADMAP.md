@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1 最小 Go Core 已实现，Go 1.26/1.27 Actions 已通过；低端 Android 实机基线与独立架构审核待完成。**  
+**当前状态：M1.1 网络与移动 API 边界加固已在 Go 1.26.x / 1.27.x CI 通过；等待第二次独立审核。M2 尚未开始。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -8,7 +8,7 @@
 | 阶段 | 目标 | 状态 |
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
-| M1 | Go Core 骨架、工具链、测试框架、CI | 代码与双版本 CI 通过；老 Android 实机性能门禁待完成 |
+| M1 | Go Core 骨架、工具链、测试框架、CI | M1 工程骨架及 M1.1 双版本 CI 通过；等待二次审核 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 未开始 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
@@ -40,7 +40,7 @@
 - [x] 实现最小公开 Client、Options、稳定错误类型。
 - [x] 建立可注入的 Transport 与 ProfileStore 边界。
 - [x] 建立本地 fixture server、fake transport、测试目录和脱敏规则。
-- [x] 配置 gofmt、go vet、go test、race 检查入口与 GitHub Actions；目标版本 CI 结果仍待实际核验。
+- [x] 配置 gofmt、go vet、go test、race 检查入口与 GitHub Actions；M1 及 M1.1 双版本结果均已实跑。
 - [x] 完成本地假服务器端到端样例，覆盖取消/超时路径。
 - [x] 增加基础 benchmark 与测量记录格式；开发机记录见 `docs/benchmarks/`。
 - [x] 建立低端设备清单模板和分阶段测量方法；实际测量按 M2/M4/M5 执行。
@@ -71,7 +71,7 @@
 - [x] Profile 保存入口复制 `[]byte`，并明确调用方与 Store 的数据所有权。
 - [x] 明确 Go 原生 API 与未来 `bindings/mobile` façade 的边界，不在本阶段生成绑定或实现 UI。
 - [x] 将性能测量拆分到 M1 方法/设备清单、M2 Core 请求、M4 绑定产物、M5 完整应用。
-- [ ] 重新运行 Go 1.26.x / 1.27.x 的完整 CI。
+- [x] 重新运行 Go 1.26.x / 1.27.x 的完整 CI；见 M1.1 验证记录。
 
 ### 验收
 - 跨 Origin 目标不会收到带自定义签名 Header 的请求；同 Origin redirect 回归通过。
@@ -79,6 +79,18 @@
 - 修改调用方原始 Profile 切片不会改变 Store 收到的数据。
 - 移动绑定设计独立成文；没有把不兼容 Go 类型暴露到未来 façade 的承诺。
 - 双版本 CI 完整通过；未生成 Android/iOS 产物，不宣称移动兼容已经验证。
+
+## M1.1 — 实施与验证记录（2026-12-03）
+
+- 功能实现提交：[98add5d](https://github.com/xiaobei206/beixiaoguo-core/commit/98add5dc558ef1fccf37cd089b252c6acc043fec)。
+- gofmt 修正提交：[a5cc1ef](https://github.com/xiaobei206/beixiaoguo-core/commit/a5cc1ef4ceb52009c564de58273472c085e0e4e4)。
+- 测试文件最后一处顶层声明格式修正：[8265ae2](https://github.com/xiaobei206/beixiaoguo-core/commit/8265ae20083fd8c5dcf89112d474312139395b80)。
+- GitHub Actions [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)：**success**。Go 1.26.x、1.27.x 均通过 go mod verify、gofmt、vet、普通测试、race 和 build。
+- 期间两次 M1.1 CI 尝试因 gofmt 门禁失败：第一轮四个 Go 文件未格式化；第二轮只剩 client_test.go 顶层声明之间缺空行。修正后 run #3 全部通过，未隐藏失败记录。
+- 测试新增跨 Origin 重定向拦截和同 Origin 跳转兼容、DNS/拨号超时分类、Response Body 读取超时和 Profile.Data 深拷贝回归。
+- 新增 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)，明确 root Go API 是原生接口，未来只对独立 bindings/mobile façade 做 gomobile bind；本阶段未生成绑定。
+- 性能测量阶段调整为 M1 方法/设备清单、M2 Core 请求、M4 AAR/XCFramework、M5 完整应用。
+- 当前暂停 M2，等待第二次独立架构审核。
 
 ## M2 — 设备、请求与目录能力
 

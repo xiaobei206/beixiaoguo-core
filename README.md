@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M1.1 hardening implemented; dual-version CI pending; M2 not started  
+**Status:** M1.1 hardening passed on Go 1.26.x / 1.27.x; awaiting second independent review; M2 not started  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -25,7 +25,7 @@ The new project exists to:
 
 M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前只交付工程边界，不代表已经实现匿名设备注册、真实上游协议、目录 API、播放解析或 DRM。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。GitHub Actions 已在 Go 1.26.x 与 1.27.x 上全部通过；低端 Android 实机性能基线仍待实测。详见 [M1 CI run](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015) 与 [交接档案](docs/HANDOFF.md)。
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。GitHub Actions 已在 Go 1.26.x 与 1.27.x 上完成 M1.1 全部检查；低端 Android 实机性能基线按 M2/M4/M5 分阶段采集。详见 [M1.1 CI run](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402) 与 [交接档案](docs/HANDOFF.md)。
 
 ## Quick start
 
@@ -39,6 +39,7 @@ make bench
 ```
 
 默认 HTTP Transport 使用 Go 标准库，连接池和请求超时有明确上限，并拒绝跨 Origin 自动重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。Go 原生 API 与未来 gomobile 绑定 API 分离；边界见 [移动绑定设计](docs/MOBILE_BINDINGS.md)。ProfileStore 只定义持久化端口；真实设备档案字段和安全持久化策略留到 M2。
+
 ## Engineering principles
 
 1. **Compatibility before cleverness.** Preserve verified wire behavior unless evidence justifies changing it.
