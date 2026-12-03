@@ -17,7 +17,7 @@
 - M1.1 功能实现：[98add5d](https://github.com/xiaobei206/beixiaoguo-core/commit/98add5dc558ef1fccf37cd089b252c6acc043fec)。
 - gofmt 修正：[a5cc1ef](https://github.com/xiaobei206/beixiaoguo-core/commit/a5cc1ef4ceb52009c564de58273472c085e0e4e4)。
 - 测试文件格式修正：[8265ae2](https://github.com/xiaobei206/beixiaoguo-core/commit/8265ae20083fd8c5dcf89112d474312139395b80)。
-- 本次交接文档提交后当前 `main` HEAD：`2ffc25b996686caca48c7710a711b20d83444b72`（仅更新 README、ROADMAP、HANDOFF）；CI 验证的源码 HEAD 为 `8265ae20083fd8c5dcf89112d474312139395b80`。
+- 本次最终 HANDOFF 同步前 `main` HEAD：`97a866c5a7793dd158c797d8c192d1dbe93ee882`；此前 `2ffc25b` 也仅更新 README、ROADMAP、HANDOFF。两笔均为文档提交，CI 验证的源码 HEAD 仍为 `8265ae20083fd8c5dcf89112d474312139395b80`。
 - M1 原始 CI：[run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)，Go 1.26.x 与 1.27.x 均通过。
 - M1.1 最终 CI：[run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)，head SHA 为 8265ae20083fd8c5dcf89112d474312139395b80，状态 completed / success。
 - Go 1.26.x 和 Go 1.27.x 两个 job 均实际通过：go mod verify、gofmt、go vet、go test、go test -race、go build。
