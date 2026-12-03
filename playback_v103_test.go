@@ -433,7 +433,7 @@ func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
 
 func TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio(t *testing.T) {
 	video := map[string]any{
-		"video_id": "dynamic-video",
+		"video_id":       "dynamic-video",
 		"video_duration": 31,
 		"dynamic_video": map[string]any{
 			"dynamic_video_list": []any{
@@ -447,7 +447,7 @@ func TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio(t *testing.T) {
 			},
 			"dynamic_audio_list": []any{
 				map[string]any{
-					"main_url": "https://media.invalid/audio.m4a",
+					"main_url":   "https://media.invalid/audio.m4a",
 					"backup_url": "https://media.invalid/audio-backup.m4a",
 				},
 			},
@@ -489,12 +489,12 @@ func TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations(t *testing.T) {
 	items := make([]any, 33)
 	for i := range items {
 		items[i] = map[string]any{
-			"main_url": "https://media.invalid/video.mpd",
+			"main_url":   "https://media.invalid/video.mpd",
 			"video_meta": map[string]any{"codec_type": "h264", "vtype": "dash"},
 		}
 	}
 	videoJSON, err := json.Marshal(map[string]any{
-		"video_id": "dynamic-limit",
+		"video_id":      "dynamic-limit",
 		"dynamic_video": map[string]any{"dynamic_video_list": items},
 	})
 	if err != nil {
