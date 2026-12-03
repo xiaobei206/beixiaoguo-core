@@ -320,7 +320,7 @@ func TestV103PlaybackAdapterRejectsBadBusinessAndDRMMetadata(t *testing.T) {
 func TestV103PlaybackAdapterDecodesBase64URLAndLimitsOrigin(t *testing.T) {
 	const target = "https://media.invalid/encoded.mp4"
 	encoded := base64.RawURLEncoding.EncodeToString([]byte(target))
-	if got, err := v103PlaybackURL(encoded, ""); err != nil || got != target {
+	if got, err := decodeV103PlaybackMediaURL(encoded, ""); err != nil || got != target {
 		t.Fatalf("base64 playback URL = %q, err=%v", got, err)
 	}
 	profile := v103TestRegisteredProfile(t)

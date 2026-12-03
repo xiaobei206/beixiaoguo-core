@@ -595,7 +595,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		var audio v103PlaybackWireItem
 		if err := json.Unmarshal(dynamicAudio[0], &audio); err == nil {
 			for _, value := range []string{audio.MainURL, audio.BackupURL, audio.M3U8} {
-				if decoded, decodeErr := v103PlaybackURL(value, video.KeySeed); decodeErr == nil {
+				if decoded, decodeErr := decodeV103PlaybackMediaURL(value, video.KeySeed); decodeErr == nil {
 					candidate.AudioURL = decoded
 					break
 				}
@@ -788,7 +788,7 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		DASH: strings.EqualFold(firstNonEmpty(item.Meta.VType, item.VType), "dash"),
 	}
 	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2} {
-		decoded, err := v103PlaybackURL(rawURL, seed)
+		decoded, err := decodeV103PlaybackMediaURL(rawURL, seed)
 		if err != nil {
 			continue
 		}
@@ -939,6 +939,6 @@ func firstNonZeroInt64(left, right int64) int64 {
 // v103PlaybackURL decodes clear, base64 and key_seed-protected playback URLs.
 // The envelope and key derivation match the Apache-2.0 v1.0.3 reference
 // implementation; see docs/compatibility/2026-12-03-playback-m3-research.md.
-func v103PlaybackURL(value, seed string) (string, error) {
+func decodeV103PlaybackMediaURL(value, seed string) (string, error) {
 	return v103media.DecodePlaybackURL(value, seed)
 }
