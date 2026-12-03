@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	v103PlaybackVersionCode = "74332"
-	v103PlaybackVersionName = "7.4.3.32"
-	v103PlaybackLegacyPath        = "/novel/player/video_model/v1/"
+	v103PlaybackVersionCode        = "74332"
+	v103PlaybackVersionName        = "7.4.3.32"
+	v103PlaybackLegacyPath         = "/novel/player/video_model/v1/"
 	v103PlaybackMaxRepresentations = 32
 )
 

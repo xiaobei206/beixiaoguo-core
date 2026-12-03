@@ -525,7 +525,7 @@ func TestV103PlaybackAdapterRejectsTooManyDynamicAudioTracks(t *testing.T) {
 		"dynamic_video": map[string]any{
 			"dynamic_video_list": []any{
 				map[string]any{
-					"main_url": "https://media.invalid/video.mpd",
+					"main_url":   "https://media.invalid/video.mpd",
 					"video_meta": map[string]any{"codec_type": "h264", "vtype": "dash"},
 				},
 			},
