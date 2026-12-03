@@ -19,7 +19,7 @@ func TestV103SignerPreservesOriginAndPathAndAddsLegacySignature(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	signed, err := (V103Signer{}).Sign(context.Background(), SigningInput{
+	signed, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: request.Method, URL: request.URL.String(), Profile: profile,
 	})
 	if err != nil {
@@ -62,7 +62,7 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	signed, err := (V103Signer{}).Sign(context.Background(), SigningInput{
+	signed, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: http.MethodPost, URL: request.URL.String(), Body: body, Profile: profile,
 	})
 	if err != nil {
@@ -80,12 +80,12 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 
 	badURL := *request.URL
 	badURL.Path = "/novel/player/video_model/v1/"
-	if _, err := (V103Signer{}).Sign(context.Background(), SigningInput{
+	if _, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: http.MethodPost, URL: badURL.String(), Body: body, Profile: profile,
 	}); err == nil {
 		t.Fatal("unimplemented path accepted by v1.0.3 catalog signer")
 	}
-	if _, err := (V103Signer{}).Sign(context.Background(), SigningInput{
+	if _, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: http.MethodGet, URL: request.URL.String(), Body: body, Profile: profile,
 	}); err == nil {
 		t.Fatal("wrong method accepted for detail path")
@@ -100,14 +100,14 @@ func TestV103SignerRejectsMalformedTimestampAndCanceledContext(t *testing.T) {
 	}
 	badURL := *request.URL
 	badURL.RawQuery = strings.Replace(badURL.RawQuery, "_rticket=1796292672345", "_rticket=1", 1)
-	if _, err := (V103Signer{}).Sign(context.Background(), SigningInput{
+	if _, err := (NewV103Signer()).Sign(context.Background(), SigningInput{
 		Method: http.MethodGet, URL: badURL.String(), Profile: profile,
 	}); err == nil {
 		t.Fatal("inconsistent timestamp accepted")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := (V103Signer{}).Sign(ctx, SigningInput{
+	if _, err := (NewV103Signer()).Sign(ctx, SigningInput{
 		Method: http.MethodGet, URL: request.URL.String(), Profile: profile,
 	}); err == nil {
 		t.Fatal("canceled signing context accepted")

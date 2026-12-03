@@ -1,13 +1,7 @@
-# v1.0.3 request-signing implementation
+# v1.0.3 signing compatibility code
 
-This internal package is adapted from:
+Source: [xiaobei206/openhongguo](https://github.com/xiaobei206/openhongguo), tag `v1.0.3`, immutable commit `c38e6e063173845b3f65f8f294981a38d41321ba`.
 
-- Repository: https://github.com/xiaobei206/openhongguo
-- Tag: `v1.0.3`
-- Immutable commit: `c38e6e063173845b3f65f8f294981a38d41321ba`
-- Original source directory: `internal/protocol/sign/`
-- Original license: Apache License 2.0 (see [LICENSE](LICENSE))
+The request-signing files in this package are adapted from `internal/protocol/sign/` in that release. The package rename from `sign` to `v103sign` and wrappers used by Beixiaoguo Core are the local integration changes. Upstream golden tests are kept alongside the implementation. The original Apache License 2.0 is copied into [LICENSE](LICENSE).
 
-The Go source files in this directory were copied from that version and adapted by renaming the package from `sign` to `v103sign`, adding this public `SignRequest` wrapper, and adding provenance/license documentation. The original algorithm and upstream test vectors are retained. Further changes must be documented here and in the changed source file.
-
-Beixiaoguo Core wraps this package with `V103Signer`, which restricts accepted methods and paths and ensures the signed URL preserves the configured request origin and path. This package itself does not register devices or perform HTTP requests.
+The V5 signer maintains a stable signer instance for one Core client lifecycle. Do not instantiate it for each request: its stable nonce/start timestamp are part of the signing envelope.
