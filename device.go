@@ -81,15 +81,15 @@ type DeviceProfile struct {
 	ClientUDID    string           `json:"clientudid"`
 	OAID          string           `json:"oaid"`
 	RequestID     string           `json:"req_id"`
-	DeviceID      string           `json:"device_id_str,omitempty"`
-	InstallID     string           `json:"install_id_str,omitempty"`
+	DeviceID        string           `json:"device_id_str,omitempty"`
+	InstallID       string           `json:"install_id_str,omitempty"`
 	// Anonymous guest state returned by the service. Values are never logged.
-	KlinkEGDI      string           `json:"klink_egdi,omitempty"`
-	TTReq          string           `json:"ttreq,omitempty"`
-	StoreRegion    string           `json:"store_region,omitempty"`
-	StoreRegionSrc string           `json:"store_region_src,omitempty"`
-	CreatedAt     time.Time        `json:"created_at"`
-	RegisteredAt  time.Time        `json:"registered_at,omitempty"`
+	KlinkEGDI       string           `json:"klink_egdi,omitempty"`
+	TTReq           string           `json:"ttreq,omitempty"`
+	StoreRegion     string           `json:"store_region,omitempty"`
+	StoreRegionSrc  string           `json:"store_region_src,omitempty"`
+	CreatedAt       time.Time        `json:"created_at"`
+	RegisteredAt    time.Time        `json:"registered_at,omitempty"`
 }
 
 // RegistrationResult contains only the non-secret identity pair returned by
@@ -186,9 +186,9 @@ func validateDeviceProfile(profile DeviceProfile) error {
 		}
 	}
 	for name, value := range map[string]string{
-		"klink_egdi": profile.KlinkEGDI,
-		"ttreq": profile.TTReq,
-		"store_region": profile.StoreRegion,
+		"klink_egdi":       profile.KlinkEGDI,
+		"ttreq":            profile.TTReq,
+		"store_region":     profile.StoreRegion,
 		"store_region_src": profile.StoreRegionSrc,
 	} {
 		if len(value) > 4096 || hasControlChars(value) || strings.Contains(value, ";") {
@@ -338,9 +338,8 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	return profile, nil
 }
 
-
- // captureAnonymousGuestCookies stores only the three anonymous cookie fields
- // used by the v1.0.3 guest request chain. Account/session cookies are ignored.
+// captureAnonymousGuestCookies stores only the three anonymous cookie fields
+// used by the v1.0.3 guest request chain. Account/session cookies are ignored.
 func captureAnonymousGuestCookies(profile *DeviceProfile, cookies []*http.Cookie) {
 	if profile == nil {
 		return
