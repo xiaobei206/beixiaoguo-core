@@ -71,10 +71,7 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		if err := decodeStrictJSON(profileJSON, &saved); err != nil {
 			return nil, errors.New("profile_invalid")
 		}
-		if saved.SchemaVersion != 1 {
-			return nil, errors.New("profile_invalid")
-		}
-		if err := saved.Device.Validate(); err != nil {
+		if err := saved.Validate(); err != nil {
 			return nil, errors.New("profile_invalid")
 		}
 		device = saved.Device

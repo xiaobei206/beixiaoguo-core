@@ -88,6 +88,55 @@ func TestNewClientRestoresDeviceFromSavedProfile(t *testing.T) {
 	}
 }
 
+func TestNewClientRejectsInvalidRestoredProfileContents(t *testing.T) {
+	makeProfile := func(t *testing.T) core.DeviceProfile {
+		t.Helper()
+		profile, err := core.NewAnonymousDeviceProfile(testDevice(), nil, func() time.Time {
+			return time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return profile
+	}
+	cases := []struct {
+		name   string
+		mutate func(*core.DeviceProfile)
+	}{
+		{
+			name: "incomplete registered identity pair",
+			mutate: func(profile *core.DeviceProfile) {
+				profile.DeviceID = "7100000000000011"
+			},
+		},
+		{
+			name: "missing creation timestamp",
+			mutate: func(profile *core.DeviceProfile) {
+				profile.CreatedAt = time.Time{}
+			},
+		},
+		{
+			name: "invalid guest state",
+			mutate: func(profile *core.DeviceProfile) {
+				profile.TTReq = "bad\nstate"
+			},
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			profile := makeProfile(t)
+			test.mutate(&profile)
+			encoded, err := json.Marshal(profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := NewClient("", string(encoded)); err == nil || err.Error() != "profile_invalid" {
+				t.Fatalf("restoring invalid profile error = %v, want profile_invalid", err)
+			}
+		})
+	}
+}
+
 func TestNewClientRejectsInvalidAndOversizedJSON(t *testing.T) {
 	valid, _ := json.Marshal(testDevice())
 	cases := []struct {

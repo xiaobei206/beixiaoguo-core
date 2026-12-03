@@ -114,6 +114,12 @@ type DeviceProfile struct {
 	RegisteredAt                 time.Time `json:"registered_at,omitempty"`
 }
 
+// Validate checks the full persisted device profile, including identity pairing,
+// generated identifiers, guest-state fields and timestamps.
+func (profile DeviceProfile) Validate() error {
+	return validateDeviceProfile(profile)
+}
+
 // RegistrationResult contains only the non-secret identity pair returned by
 // the device-registration protocol.
 type RegistrationResult struct {
