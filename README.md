@@ -3,8 +3,8 @@
 > A lightweight, cross-platform media protocol and playback core.
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
-**Module (planned):** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M0 — project initialization and engineering baseline  
+**Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
+**Status:** M1 — Go Core scaffold implemented; GitHub Actions and device validation pending  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -23,10 +23,22 @@ The new project exists to:
 
 ## Current status
 
-This repository is intentionally being initialized before feature development. **The presence of this README and planning documents does not mean the SDK is implemented or buildable yet.**
+M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前只交付工程边界，不代表已经实现匿名设备注册、真实上游协议、目录 API、播放解析或 DRM。
 
-The first implementation milestone is M1, after the M0 documents and baseline are reviewed. See [the roadmap](docs/ROADMAP.md) and [the handoff](docs/HANDOFF.md).
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M1 的 Go 1.26/1.27 GitHub Actions 结果和低端 Android 实机性能基线需以实际记录为准。
 
+## Quick start
+
+```sh
+go test ./...
+make lint
+make test
+make test-race
+make build
+make bench
+```
+
+默认 HTTP Transport 使用 Go 标准库，连接池和请求超时有明确上限。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。ProfileStore 只定义持久化端口；真实设备档案字段和安全持久化策略留到 M2。
 ## Engineering principles
 
 1. **Compatibility before cleverness.** Preserve verified wire behavior unless evidence justifies changing it.
@@ -49,6 +61,8 @@ The first implementation milestone is M1, after the M0 documents and baseline ar
 | [Performance policy](docs/PERFORMANCE.md) | Older-device resource and measurement rules |
 | [v1.0.3 baseline](docs/BASELINE.md) | Verified behavior that must not be accidentally lost |
 | [Test strategy](docs/TESTING.md) | Unit, fixture, binding, CI and real-device validation |
+| [Go toolchain](docs/TOOLCHAIN.md) | Minimum Go version, CI matrix and pinned gomobile tool |
+| [Benchmark records](docs/benchmarks/) | Development and physical-device measurement records |
 | [Decision log](docs/DECISIONS.md) | Architectural decisions and why they were made |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |
 

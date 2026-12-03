@@ -1,14 +1,14 @@
 # 路线规划（Roadmap）
 
-**当前状态：M0 — 项目初始化与长期工程基线。**  
+**当前状态：M1 最小 Go Core 已实现；GitHub Actions 和低端 Android 实机基线仍待实际验收。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
 
 | 阶段 | 目标 | 状态 |
 |---|---|---|
-| M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 进行中（本次建立文档） |
-| M1 | Go Core 骨架、工具链、测试框架、CI | 未开始 |
+| M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
+| M1 | Go Core 骨架、工具链、测试框架、CI | 实现已提交；Actions 与实机性能验收待完成 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 未开始 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
@@ -36,14 +36,14 @@
 ## M1 — Core 工程骨架
 
 ### 工作项
-- 创建 Go Module：`github.com/xiaobei206/beixiaoguo-core`。
-- 确认受支持的 Go 工具链、gomobile 版本及 CI runner。
-- 实现最小公开 Client、Options、稳定错误类型。
-- 建立可注入的 Transport 与 ProfileStore 边界。
-- 建立本地 fixture server、fake transport、测试目录和脱敏规则。
-- 配置 gofmt、go vet、go test、race（适用范围）、静态检查与 CI。
-- 先做一个端到端的本地假服务器样例，证明依赖方向和取消/超时路径。
-- 增加基础 benchmark 与测量记录格式。
+- [x] 创建 Go Module：`github.com/xiaobei206/beixiaoguo-core`。
+- [x] 确认 Go 工具链、gomobile 固定版本及 CI runner；见 `docs/TOOLCHAIN.md`。
+- [x] 实现最小公开 Client、Options、稳定错误类型。
+- [x] 建立可注入的 Transport 与 ProfileStore 边界。
+- [x] 建立本地 fixture server、fake transport、测试目录和脱敏规则。
+- [x] 配置 gofmt、go vet、go test、race 检查入口与 GitHub Actions；目标版本 CI 结果仍待实际核验。
+- [x] 完成本地假服务器端到端样例，覆盖取消/超时路径。
+- [x] 增加基础 benchmark 与测量记录格式；开发机记录见 `docs/benchmarks/`。
 
 ### 验收
 - 新仓库从干净 checkout 可以重复测试。

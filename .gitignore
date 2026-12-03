@@ -1,0 +1,10 @@
+# Go build and test outputs
+/bin/
+/dist/
+*.test
+*.out
+
+# Local editor and OS files
+.idea/
+.vscode/
+.DS_Store

@@ -64,15 +64,14 @@
 
 ## 4. 测试命令基线
 
-M1 落地后至少提供清晰的 Makefile 入口，例如：
-- `make test`
-- `make test-go`
+M1 已提供并实际执行 Go Core 命令：
+- `make fmt-check` / `make lint`
+- `make test` / `make test-go`
 - `make test-race`
-- `make lint`
-- `make build-android`
-- `make build-ios`
+- `make build`
+- `make bench`
 
-具体命令必须在实际工程存在后验证。文档中列出命令不代表它们现在可执行。
+Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK/NDK 或 macOS/Xcode 的环境实际验证后再加入。
 
 ## 5. CI 要求
 
@@ -89,3 +88,20 @@ M1 落地后至少提供清晰的 Makefile 入口，例如：
 - 对 URL 查询参数做白名单保留，非必要字段全部脱敏。
 - 不把完整原始抓包直接提交到公开仓库。
 - 若某个协议样本无法安全公开，保留可复现的结构化脱敏样本和本地测试说明。
+
+## 7. M1 实际命令与覆盖
+
+当前 Makefile 提供并在开发容器上实际执行过：
+
+- `make fmt-check` / `make lint`：gofmt 与 go vet。
+- `make test` / `make test-go`：普通单元和本地集成测试。
+- `make test-race`：race detector。
+- `make build`：Go packages build。
+- `make bench`：Client 初始化及 fake Transport 基准。
+- `go mod verify`：模块校验（M1 无第三方模块依赖）。
+
+测试覆盖本地 fixture server 的 HTTP method/path/header 与响应解析、fake Transport 注入、ProfileStore fake 的 save/load/delete、请求超时、调用方取消、Transport 返回 response+error 时的响应体清理、输入校验和错误消息脱敏。
+
+本地执行环境只有 Go 1.23.2；为执行源码 smoke test，测试期间临时将 go.mod 版本改为 1.23.0，测试完成后恢复提交值 1.26.0。因此这不是 Go 1.26/1.27 工具链通过证明。最终 CI 必须查对应 push commit 的 GitHub Actions 实际 run。
+
+本阶段 CI 只覆盖平台无关 Go Core，不覆盖 gomobile、Android AAR 或 iOS XCFramework。

@@ -134,3 +134,15 @@ beixiaoguo-core/
 ## 10. 明确禁止的过度设计
 
 除非 ADR 证明必要，不引入：微服务、数据库服务器、消息总线、泛型事件系统、复杂 DI 容器、运行时插件市场、自动代码发现、无边界缓存、并行尝试全部播放路线、后台高频轮询、媒体代理和自建转码管线。
+
+## 11. M1 实现快照
+
+M1 只实现根包的可运行最小切片，没有预先创建尚未使用的空业务包：
+
+- `client.go`：公开 `Client`、`Options`、HTTP 请求入口、档案存取入口和连接清理。
+- `transport.go`：可注入 `Transport` 接口及基于标准库的默认 HTTP 客户端；默认连接池有界。
+- `profile_store.go`：最小 `ProfileStore` 端口和不透明、带 schema 版本的档案载荷；真实设备字段/序列化推迟到 M2。
+- `errors.go`：稳定 `ErrorCode`/`CoreError`，默认错误字符串不格式化底层原因，减少 URL/token 等意外泄漏。
+- `client_test.go` 与 `testdata/transport/`：fake Transport、本地 `httptest`、ProfileStore fake、超时/取消、错误清理和基准。
+
+依赖方向仍然是 `Client → Transport/ProfileStore`；适配器由消费端注入。默认 Transport 使用 `net/http`，不引入第三方运行时依赖。没有实现上游协议、设备注册、签名、播放或 UI。
