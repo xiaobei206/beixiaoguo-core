@@ -348,6 +348,7 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		DeviceProtocol:           fakeDeviceProtocol{origin: server.URL},
 		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
+		CatalogRankingProtocol:   core.V103CatalogProtocol{APIOrigin: server.URL},
 		Signer:                   fakeSigner{},
 		RequestTimeout:           2 * time.Second,
 	})
@@ -452,6 +453,86 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 		hotEnvelope.Data.Boards[0].Items[0].SeriesID != "7100000000000811" ||
 		hotEnvelope.ProfileJSON != suggestionEnvelope.ProfileJSON {
 		t.Fatalf("mobile hot-search = %#v", hotEnvelope)
+	}
+}
+
+func TestMobileClassicRankFacadeReturnsJSONAndProfile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000101","install_id_str":"7200000000000102"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/reading/bookapi/bookmall/tab/v1/":
+			if request.URL.Query().Get("tab_type") != "11" || request.Header.Get("X-Test-Signature") == "" {
+				t.Errorf("unexpected mobile rank-groups request: %s headers=%v", request.URL, request.Header)
+			}
+			_, _ = writer.Write([]byte(`{
+				"code":0,
+				"data":{"tab_item":[{"tab_type":11,"cell_data":[{
+					"rank_with_category_data":{"rank_algo_list":[
+						{"rank_algo":"weekly","rank_name":"周榜"},
+						{"rank_algo":"score","rank_name":"高分榜"}
+					]}
+				}]}]}
+			}`))
+		case "/reading/bookapi/bookmall/cell/change/v1/":
+			if request.Header.Get("X-Test-Signature") == "" {
+				t.Errorf("mobile rank-rows request is not signed")
+			}
+			if request.URL.Query().Get("offset") != "0" || request.URL.Query().Get("change_type") != "1" {
+				t.Errorf("unexpected mobile rank-rows query: %s", request.URL.RawQuery)
+			}
+			_, _ = writer.Write([]byte(`{
+				"code":0,
+				"data":{"has_more":false,"cell_view":{"book_data":[{
+					"book_id":"7100000000000103","book_name":"Mobile Rank Book",
+					"author":"Mobile Author","rank_score":99.5,"recommend_info":"{\"rank\":1}"
+				}]}}
+			}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	client := newTestMobileClient(t, server, store)
+	defer client.Close()
+
+	groupsJSON, err := client.CatalogRankGroups()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var groups struct {
+		Data        []core.CatalogRankGroup `json:"data"`
+		ProfileJSON string                 `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(groupsJSON), &groups); err != nil {
+		t.Fatal(err)
+	}
+	if len(groups.Data) != 2 || groups.Data[0].ID != "weekly" || groups.Data[1].Name != "高分榜" || groups.ProfileJSON == "" {
+		t.Fatalf("mobile rank groups = %#v", groups)
+	}
+
+	rowsJSON, err := client.CatalogRankRows("", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows struct {
+		Data        core.CatalogRankPage `json:"data"`
+		ProfileJSON string               `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(rowsJSON), &rows); err != nil {
+		t.Fatal(err)
+	}
+	if len(rows.Data.Items) != 1 || rows.Data.Items[0].ID != "7100000000000103" ||
+		rows.Data.Items[0].Rank != 1 || rows.Data.Items[0].RankScore != "99.5" ||
+		rows.Data.HasMore || rows.ProfileJSON != groups.ProfileJSON {
+		t.Fatalf("mobile classic rank rows = %#v", rows)
+	}
+	if client.ProfileJSON() != groups.ProfileJSON {
+		t.Fatal("classic ranking facade should preserve the active anonymous profile")
 	}
 }
 

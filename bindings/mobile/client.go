@@ -100,6 +100,7 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		CatalogProtocol:          core.V103CatalogProtocol{},
 		CatalogExtrasProtocol:    core.V103CatalogProtocol{},
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{},
+		CatalogRankingProtocol:   core.V103CatalogProtocol{},
 		SeriesProtocol:           core.V103CatalogProtocol{},
 		PlaybackProtocol:         core.NewV103PlaybackProtocol(),
 		Signer:                   core.NewV103Signer(),
@@ -168,6 +169,24 @@ func (c *Client) DiscoverCatalog(channel string, cursor string) (string, error) 
 		return c.inner.DiscoverCatalog(ctx, core.CatalogDiscoverOptions{
 			Channel: channel,
 			Cursor:  cursor,
+		})
+	})
+}
+
+// CatalogRankGroups returns the available classic book ranking categories.
+func (c *Client) CatalogRankGroups() (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetCatalogRankGroups(ctx)
+	})
+}
+
+// CatalogRankRows returns one page from a classic ranking cell.
+// Use the returned next_offset as the offset for the next request.
+func (c *Client) CatalogRankRows(cellID string, offset int32) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetCatalogRankRows(ctx, core.CatalogRankRowsOptions{
+			CellID: cellID,
+			Offset: int(offset),
 		})
 	})
 }
