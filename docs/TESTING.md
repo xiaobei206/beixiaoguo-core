@@ -298,3 +298,18 @@ The tests added for the catalog surfaces use local synthetic HTTP fixtures and e
 - Shared policy: signed GET uses Core transport and activated device lifecycle; bounded response parsing and redirect policy remain in Core.
 
 The final user verification remains a separate step: connect consuming apps, exercise live service behaviour, and test on target Android/iOS devices.
+
+
+## 7. Generic v1.0.3 sign_v3 regression gate (2026-12-04)
+
+`internal/v103sign/sign_v3_test.go` and `v103_signer_test.go` cover:
+
+- Fixed `ts` with bounded 128-millisecond `_rticket` search and branch-0 selection.
+- Full Argus/Ladon envelopes (not short timestamp-only placeholders), zero Gorgon flags, and shared Gorgon/Helios randomness.
+- Deterministic signatures under injected entropy; exact POST-body binding and `x-ss-stub`.
+- Medusa's observed digest scope: query plus body MD5; changing only the absolute request origin does not change Medusa. Separate Core integration assertions ensure the signed URL retains the actual host/path.
+- Invalid HTTPS base URL, userinfo, query/fragment and timestamp rejection.
+
+For source SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`, GitHub Actions [Go CI run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962) passed verify, format, vet, tests, race and build on Go 1.26.x and Go 1.27.x.
+
+This is deterministic/local compatibility testing only. No real account registration, catalog request or live playback endpoint is called by these tests. Protocol-Verified and Device-Verified remain Open.
