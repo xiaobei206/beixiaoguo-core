@@ -1,111 +1,150 @@
 # 会话交接档案（Handoff）
 
-> 新会话请先读本文件、根目录 AGENTS.md 和本次审核相关文档。以下记录以 2026-12-03 的 main 提交与真实 GitHub Actions 结果为准；继续工作前仍需核对最新 HEAD。
+> 新会话请先读本文件、根目录 AGENTS.md、ROADMAP、REVIEW_PROCESS 和相关审核报告。开始新工作前核对 main HEAD；下面的 CI 证据明确绑定到已验证的源码 commit。
 
-## 1. 项目身份与当前状态
+## 1. 项目与当前状态
 
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
-- Go Module：github.com/xiaobei206/beixiaoguo-core（最低 Go 1.26.0）
-- 稳定行为参考：xiaobei206/openhongguo v1.0.3；本次未修改旧仓库。
-- **M1 与 M1.1 已完成并通过独立审核；Go 1.26.x / 1.27.x CI 通过。M2 可以开始，但必须先处理本审核记录列出的兼容与资源边界事项。**
+- Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
+- 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
+- M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
+- M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
+- M2 源码通过 Go 1.26.x / 1.27.x 完整 GitHub Actions CI（run #22）。当前状态是**等待 M2 独立审核**，不是宣称 M2 已完成真实上游兼容或全部验收。
 
-## 2. Git 提交与 CI 证据
+## 2. M1 / M1.1 审核和 CI 历史
 
-- M1 初始代码：[4aa2ba2](https://github.com/xiaobei206/beixiaoguo-core/commit/4aa2ba2bf34651ff763eeec2b975bf2276fa8d61)。
-- M1 CI 修正：[0e40d73](https://github.com/xiaobei206/beixiaoguo-core/commit/0e40d7343e5bd94e28c00d54bd50754c8736bd8d)。
-- M1.1 功能实现：[98add5d](https://github.com/xiaobei206/beixiaoguo-core/commit/98add5dc558ef1fccf37cd089b252c6acc043fec)。
-- gofmt 修正：[a5cc1ef](https://github.com/xiaobei206/beixiaoguo-core/commit/a5cc1ef4ceb52009c564de58273472c085e0e4e4)。
-- 测试文件格式修正：[8265ae2](https://github.com/xiaobei206/beixiaoguo-core/commit/8265ae20083fd8c5dcf89112d474312139395b80)。
-- 本次最终 HANDOFF 同步前 `main` HEAD：`97a866c5a7793dd158c797d8c192d1dbe93ee882`；此前 `2ffc25b` 也仅更新 README、ROADMAP、HANDOFF。两笔均为文档提交，CI 验证的源码 HEAD 仍为 `8265ae20083fd8c5dcf89112d474312139395b80`。
-- M1 原始 CI：[run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)，Go 1.26.x 与 1.27.x 均通过。
-- M1.1 最终 CI：[run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)，head SHA 为 8265ae20083fd8c5dcf89112d474312139395b80，状态 completed / success。
-- Go 1.26.x 和 Go 1.27.x 两个 job 均实际通过：go mod verify、gofmt、go vet、go test、go test -race、go build。
-- 两次 M1.1 格式失败均有真实 run 记录：run 47018775127 首轮发现四个 Go 文件未 gofmt；run 47018921437 修复后仍发现 client_test.go 中顶层声明缺空行。随后提交修正，run 47019082402 双版本全绿。
-- CI 只覆盖平台无关 Go Core；没有生成 Android AAR 或 iOS XCFramework，也没有移动设备实测。
+M1 源码：
+- M1 工程骨架：commit 4aa2ba2bf34651ff763eeec2b975bf2276fa8d61。
+- CI 修正：commit 0e40d7343e5bd94e28c00d54bd50754c8736bd8d。
+- Actions [run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)：Go 1.26.x、1.27.x 均通过。
 
-## 3. M1.1 代码改动
+M1.1 源码：
+- 功能实现：98add5dc558ef1fccf37cd089b252c6acc043fec。
+- 格式修正：a5cc1ef4ceb52009c564de58273472c085e0e4e4。
+- 测试文件最后一处格式修正：8265ae20083fd8c5dcf89112d474312139395b80。
+- Actions [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)：Go 1.26.x、1.27.x 的 go mod verify、gofmt、vet、test、race、build 均通过。
+- 独立审核报告：[2026-12-03-m1.1-review.md](reviews/2026-12-03-m1.1-review.md)，结论 PASS WITH CARRY-FORWARD。
 
-### 默认 HTTP 重定向安全
+## 3. M2 源码提交和正式 CI 证据
 
-- 默认 HTTP Client 设置 CheckRedirect，只允许 same-origin 重定向；scheme、hostname 或有效端口任一变化都会拒绝。
-- 跨 Origin 拒绝映射为新的稳定错误码 CodeRedirectRejected（redirect_rejected）。
-- 同 Origin redirect 继续可用，并保留同域请求 Header；标准库默认最多 10 次 redirect 的限制由自定义 CheckRedirect 明确保留。
-- 自定义注入 Transport 自己负责内部 redirect policy；默认安全策略只由内置 HTTP Client 保证。
-- 测试：TestDefaultTransportBlocksCrossOriginRedirect 与 TestDefaultTransportAllowsSameOriginRedirect。目标服务器测试确认未收到带 X-Gorgon 的跳转请求。
+M2 实现按小步直接提交到 main。主要源码提交：
+- transport 重定向与 RoundTripper boundary：45b66b7119ea61f308518a1533721e53b826c0a6。
+- 稳定错误码：3bd2215e3b4d6807403b2630abfe6668f0ced1c9。
+- ProfileStore.Load ownership contract：2eef41c2c209eb086bd84d938e9e453f8cef7943。
+- DeviceProfile、注册/激活生命周期：da22c564cb1b1e125f83fcad7c7457eff98c5717。
+- Signer DTO：1e878574b96e492ccfb339e409c3417eb0f461f5。
+- SearchCatalog 最小垂直切片：42c6e81466a0044db987c1c16f9bc96e7aff57ff。
+- Client 的请求预算、签名执行、并发和响应体上限：0921e2c3b104b079abdd56e3191023e2d835e7c0；随后格式同步。
+- M2 fixture 测试：1af695977c5783b6370aa695335c565cf6a53751；随后格式同步。
+- 控制字符校验修正：a2fb25ee7c79ac0e8eb867a83c8d6ea832e2e2f0。
+- catalog query 校验修正：b7fb7e66ed227119e6c9f238662406b0d059feed。
+- 错误码 gofmt 修正：5d3517467c59835e9fc9d6a98fa27ab968ff72af。
+- Response Body timeout cleanup race 修复：61f252f9f5c2043ff1562b2f35bf9188bd1eb7d2。
+- **最终通过 CI 的源码 commit：233201d5ea2e19e1fed7187740bca55822997ce5。**
 
-### 网络超时分类与响应体生命周期
+正式 GitHub Actions：
+- [Go CI run #22](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47023785952)
+- head SHA：233201d5ea2e19e1fed7187740bca55822997ce5
+- 状态：completed / success。
+- Go 1.26.x 与 Go 1.27.x 两个 job 均通过：go mod verify、make fmt-check、make vet、make test-go、make test-race、make build。
+- 最后一次代码变更之后的 README、ROADMAP、ARCHITECTURE、TESTING、DECISIONS、M2_PROTOCOL_BOUNDARIES 和 HANDOFF 更新均为文档改动；CI 工作流对 Markdown 路径设置 paths-ignore，未改变上述已验证源码。
 
-- 新增 classifyTransportError：context deadline/cancel 仍优先处理；随后识别 net.Error.Timeout()；未分类网络错误仍为 CodeTransport。
-- 新增 DNS 与拨号超时的确定性 fake 错误测试（net.DNSError、net.OpError）；这不是对真实 DNS 服务发起的测试。
-- cancelOnCloseBody.Read 现在会把 Body 读取阶段的 context deadline/cancel 和 net.Error timeout 转为 CoreError，避免只有 Client.Do 阶段能分类超时。
-- 测试：TestClientClassifiesDNSAndDialTimeouts、TestClientClassifiesResponseBodyTimeout。
+### M2 CI 中间失败记录（透明保留）
 
-### Profile 数据所有权
+- run #15 / #17：gofmt 阶段发现 device.go、catalog.go 的控制字符字符串被写成实际 NUL/换行；更换为 Unicode control-character 校验 helper 后修正。
+- run #19：gofmt 发现 errors.go 的常量列对齐；修正。
+- run #20：普通测试通过，race 测试发现 context.AfterFunc 回调句柄与 Body 创建流程之间的数据竞争；已移除共享句柄写入，保留 sync.Once 的关闭/释放保护。
+- run #21：移除回调句柄后，boundedResponseBody 结构字段对齐未同步，gofmt 再次拦截；随后修正。
+- run #22：最终 Go 1.26.x / 1.27.x 全部门禁通过。
+- 以上失败均是真实 Actions 结果；不能只引用最后成功记录而抹去修正过程。
 
-- Client.SaveProfile 在调用 ProfileStore.Save 前通过 cloneProfile 深拷贝 Profile.Data，保留 nil 与非 nil empty slice 的区别。
-- ProfileStore 文档明确 Load 返回调用方拥有的快照；Save 收到 Client 的独立副本，可由 Store 持有。
-- TestSaveProfileCopiesCallerData 使用保留输入切片的 Store fake，确认调用方后续修改不会改变 Store 收到的数据。
+## 4. M2 已实现的代码边界
 
-### 移动绑定边界
+### 设备档案与注册/激活
+- device.go 定义 DeviceDescriptor、schema v1 DeviceProfile 和版本化 JSON 编解码。
+- CDID、OpenUDID、ClientUDID、OAID、ReqID 使用 crypto/rand 本地生成；测试可注入 entropy/clock。
+- 设备档案默认最多 64 KiB；设备字段、标识格式、注册 ID 成对关系均校验。
+- DeviceProtocol 只构造注册请求、解析注册响应和构造激活请求；adapter 不允许隐藏 I/O。
+- RegisterDevice / ActivateDevice / EnsureActiveDevice 串行化设备生命周期，避免同一个 Client 并发重复注册。
+- 注册完成必须获得合法 DeviceID 和 InstallID；无效响应不持久化成已注册状态。
+- 激活状态目前只在 Client 内存中记忆；进程重启后允许重新激活。
+- 当前没有自动换设备/轮换策略；也没有持久化 access token、Cookie 或 attestation。
 
-- 新增 docs/MOBILE_BINDINGS.md，并在架构文档中引用。
-- 根包保留 Go 原生 Client.Do(context.Context, *http.Request)、Transport、ProfileStore；这些不是 Kotlin/Swift API。
-- M4 才创建 bindings/mobile 作为唯一 gomobile bind 目标。当前未创建空包，未生成 AAR/XCFramework，未开发 Android UI。
-- façade 未来仅暴露经 gobind 验证的基础类型和包内 DTO；具体 API、取消句柄、存储映射留 M4 真实构建后确定。
+### Transport 与重定向
+- 保留原有高层 Transport.Do 作为兼容边界；其实现若内部自建 http.Client 并跟随重定向，Core 无法拦截隐藏的每一跳，因此该 Transport 实现者必须遵循 GoDoc 中的 redirect 责任。
+- 新代码推荐 Options.RoundTripper。Core 包装为受控 http.Client，执行统一 CheckRedirect 和 operation budget。
+- 未签名、只读 GET/HEAD 仅允许 same-origin redirect；跨 Origin 及带副作用的 method 均拒绝。
+- signed、注册 POST、激活请求一律禁用自动重定向。
+- 自定义 *http.Client 走特殊识别路径：Clone 后保留原配置并在原 CheckRedirect 前叠加 Core 策略。
 
-### 性能阶段安排
+### 签名
+- signer.go 定义 SigningInput、Signature、Signer。
+- DoSigned 和 SearchCatalog 均由 Client 控制签名前后的请求。
+- Signer 不得改变 HTTP method、origin、path 或 body；只允许签名所需的 query 和合法签名 headers。
+- 拒绝 Cookie、Authorization、Host、Content-Length、Transfer-Encoding、Connection 等敏感/消息 framing header，以及空签名材料、非法 header 名和 CR/LF。
+- 缺失 Signer、签名失败或越权修改均返回稳定错误；不静默 fallback。
+- 所有签名请求的 301/302/303/307/308 均不自动跟随，same-origin 也不例外。
 
-- M1：建立测量方法和设备清单，不要求尚无移动产物时做 Android 实测。
-- M2：测 Go Core 请求数、分配量、响应体大小和解析成本。
-- M4：测 AAR/XCFramework 的初始化、桥接开销、内存增量和产物体积。
-- M5：测完整应用启动、CPU、内存、切集和长时间播放。
+### 响应体、并发和请求预算
+默认值均可由 Options 覆盖，且不是 Android 实机性能承诺：
+- RequestTimeout：15 秒，包含 Response Body 读取阶段。
+- MaxResponseBodyBytes：8 MiB，超限 CodeResponseTooLarge。
+- MaxProfileBytes：64 KiB。
+- 签名请求 body：1 MiB，需 GetBody 才可快照给 signer。
+- MaxConcurrentRequests：每 Client 4 个 in-flight 请求；直到 Body EOF/Close 才释放槽位，超限 fail-fast 返回 CodeConcurrencyLimit。
+- RequestBudget：每次高层 operation 默认 4 次网络交换；注册、激活、目录搜索共享同一预算；超限 CodeRequestBudgetExceeded。
+- HTTP/2 MaxConnsPerHost 只控制连接池，不代替 Core semaphore。
+- context cancel/deadline 会自动结束 response body 并释放槽位；sync.Once 保证清理仅发生一次。
 
-## 4. 当前测试与执行限制
+### 目录最小垂直切片
+- catalog.go 提供 CatalogSearchOptions、CatalogItem、CatalogPage、CatalogProtocol。
+- SearchCatalog 完整编排：读取/创建档案 → 注册 → 激活 → 构造 GET → 签名 → 受控请求 → 有界读取 → 分页解析/校验。
+- 校验 query/cursor/page size、item 数、必填 id/title 和 hasMore cursor。
+- testdata/m2/registration_response.json 与 catalog_search.json 是合成 fixture；本地 httptest 测试验证 POST register → GET activate → signed GET catalog 的顺序和幂等性。
+- 目录当前仅 SearchCatalog；详情、分集、发现、分类、榜单等未实现。
 
-- 最终 Actions run #3 双版本通过所有门禁。工作流实际执行：go mod verify、make fmt-check、make vet、make test-go、make test-race、make build。
-- 新增测试使用本地 httptest/fake Transport，不访问第三方上游；DNS/拨号 timeout 使用 net.Error stub 进行确定性分类测试。
-- 本会话容器 Go 只有 1.23.2，低于 go.mod 的最低版本，且无法直接 clone GitHub 仓库，因此没有在容器内重新跑 M1.1 源码；最终验证以 Actions 真实的 Go 1.26.x 和 1.27.x job 结果为准。
-- 开发机 M1 benchmark 仍见 docs/benchmarks/2026-12-03-m1.md；不是 Android 性能数据。
+详细 API/adapter/资源约束见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)。架构、测试与决策同步在 ARCHITECTURE.md、TESTING.md、DECISIONS.md 和 ROADMAP.md。
 
-## 5. 未完成事项与风险
+## 5. 未完成事项与明确限制
 
-1. 仓库 License 仍待维护者明确决定；没有擅自选 Apache-2.0，也没有迁移外部源码。
-2. 低端 Android 实机性能尚未测量，设备矩阵型号/API/SoC/RAM 仍待登记；按 M2/M4/M5 分阶段采集。
-3. gomobile 仅固定工具版本，没有真正生成/验证移动绑定。
-4. Profile 仍为不透明 schema 版本 + []byte；匿名设备字段、持久化 allowlist、密钥保护留 M2 设计。
-5. 尚无真实上游 API、匿名设备注册/激活、签名、目录、播放路线、DRM 或诊断链路。
-6. 没有 AAR、XCFramework 或 Android UI。
+1. **真实上游协议 adapter 尚未接入。** 当前 DeviceProtocol/CatalogProtocol 测试实现是 fixture adapter；真实注册加密 envelope、endpoint 字段、签名算法/向量和实际响应 schema 尚未由脱敏抓包验证。
+2. 真实协议样本必须记录来源/日期/版本并脱敏；仓库 License 仍待维护者决定。没有批量复制 openhongguo 或其它上游代码。
+3. 至少一轮真实设备联网注册、激活与目录搜索尚未完成；本地 fixture 成功不能冒充线上兼容。
+4. M2 设备 CPU/内存/请求成本实测尚未完成。当前 Go CI 和 fixture 测试不是低端 Android 性能数据。
+5. 目录只做 search 最小切片；其它目录接口待后续证据和开发。
+6. gomobile bindings、Android AAR、iOS XCFramework、Android UI 未实现。
+7. Playback/DRM 属于 M3，本轮没有创建/改动相关功能。
+8. 稳定仓库 openhongguo 未修改，亦未增加对 beixiaoguo-core 的依赖。
 
-## 6. 下一项工作：开始 M2（先读独立审核报告）
+## 6. 下一步：M2 独立审核
 
-M1.1 已通过独立审核，详细结论见 [2026-12-03 M1.1 独立审核](reviews/2026-12-03-m1.1-review.md)。M2 可以开始，不需要再次从头审核 M1；新开发会话应先读取 [审核接力规则](REVIEW_PROCESS.md)。
+开发已暂停在 M2 第一版 fixture-backed 垂直切片，下一步不是继续扩张功能，而是按 REVIEW_PROCESS 对源码 commit 233201d5ea2e19e1fed7187740bca55822997ce5 做独立审查。
 
-M2 开工前必须纳入以下事项：
-- 在 Transport 的 GoDoc 明确说明：默认 Client 的跨 Origin 重定向保护只适用于默认 Transport；注入的自定义 `*http.Client`/Transport 必须自行配置或承担重定向策略。
-- `ProfileStore.Load` 的“调用方独立快照”契约改为 MUST；真实 Store 实现必须证明不会向调用方暴露内部可变切片。
-- 对签名请求明确重定向策略。same-origin 并不等于签名仍然有效；尤其需要覆盖 POST 的 301/302/303/307/308 行为，不能在未重新签名时自动重放已签名请求。
-- 在读取真实上游响应前设计最大响应体字节数，超限必须有稳定错误，不允许无界读入内存。
-- 不把 `MaxConnsPerHost` 当作 HTTP/2 请求并发上限；如业务流程会并发发起多个请求，应在 Core 层设置有界 request concurrency / request budget。
+独立审核应特别检查：
+- custom Transport contract 是否足以防止隐藏重定向绕过策略；
+- ProfileStore.Load MUST 所有权是否表达清晰、测试是否充分；
+- 签名输入/输出约束、query 变更能力和 redirect 拦截是否安全；
+- Body timeout callback、并发槽位释放、Read/Close 交错与 race 行为；
+- operation request budget 是否覆盖注册、激活、目录请求及 redirect；
+- DeviceProfile 字段校验、Store 写入状态、注册失败/激活失败语义；
+- SearchCatalog 对分页/异常响应的校验是否合理；
+- 是否应该在当前阶段实现真实协议 adapter，还是应先补齐可公开脱敏样本和 License 决策。
 
-建议 M2 先完成设备档案 schema 与 Store 安全契约，再实现设备注册/激活及一个最小 catalog 垂直切片；签名与目录接口按可验证小步迁移。不要提前实现 Playback/DRM（属于 M3）。
+如审核发现问题，按 REVIEW_PROCESS 报告严重性并定向修复；未经用户明确要求，不开始 M3，不做 Playback/DRM。
 
-License 仍需维护者确认后，才能批量移植旧 SDK 或外部源码。
+## 7. 历史性能与移动边界
 
+- M1 benchmark 见 docs/benchmarks/2026-12-03-m1.md，仅是开发机数据。
+- M1 只建立低端 Android 测量方法/设备清单；M2 测 Go Core 请求成本；M4 测 AAR/XCFramework；M5 测完整应用。
+- 根包是 Go 原生 API；未来 gomobile 目标仍为 M4 单独建立的 bindings/mobile。没有为 M2 提前生成移动绑定。
+- 当前容器仅有 Go 1.23.2；M2 正式源码验证以 Actions Go 1.26.x / 1.27.x 为准。不要把临时兼容测试环境当成目标工具链证明。
 
-## 7. 独立审核归档与接力
+## 8. 审核接力流程
 
-- M1.1 独立审核记录：[docs/reviews/2026-12-03-m1.1-review.md](reviews/2026-12-03-m1.1-review.md)。
-- 审核流程：[docs/REVIEW_PROCESS.md](REVIEW_PROCESS.md)。
-- 审核结论：**PASS WITH CARRY-FORWARD**。未发现阻止 M1.1 通过的 P1/P0 缺陷；自定义 Transport 重定向责任、ProfileStore.Load 快照契约、签名请求同源跳转语义、HTTP/2 并发上限与响应体限额要在 M2 具体实现前明确。
-- 被审核的代码版本：M1.1 功能/测试 commit `8265ae20083fd8c5dcf89112d474312139395b80`；审核开始时 main HEAD 为 `9f53e0919fe2c5e185ee73efa76e1b5cb01b1eff`。后续审核档案提交属于文档记录。
-- CI 证据：[Go CI run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)，对应代码 HEAD `8265ae2`，Go 1.26.x / 1.27.x 全部通过。
+- 开发按 ROADMAP 完成可验收切片，更新 Handoff 与 CI 证据。
+- 独立审核 GPT 按 REVIEW_PROCESS 审核精确源码 SHA，并将报告存入 docs/reviews/。
+- 修复者按报告逐项改动；审核者对修复后的新 SHA 定向复核。
+- AGENTS.md、HANDOFF、ROADMAP 与 review archive 是跨会话交接依据，不要求某个单一对话一直持续。
 
-## 8. 开发与审核的接力方式
-
-- 开发 GPT 按 ROADMAP 完成一个可验收里程碑，更新 HANDOFF 和证据。
-- 独立审核 GPT 根据 REVIEW_PROCESS 检查具体 SHA，并保存审计报告。
-- 修复者按报告逐项处理；审核者对修复后的新 SHA 定向复核。
-- 不要求任何单一对话持续到项目完工；仓库中的 AGENTS、HANDOFF、ROADMAP 和 review archive 是跨对话唯一交接依据。
-
-最后更新日期：2026-12-03（M1.1 独立审核通过；M2 获准开始，带后续落实事项）。
+最后更新日期：2026-12-03（M2 第一版源码 CI 双版本通过；等待独立审核）。
