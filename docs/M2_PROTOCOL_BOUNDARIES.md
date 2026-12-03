@@ -1,6 +1,6 @@
 # M2 协议与请求边界
 
-**状态：** M2 实现说明；线上协议适配仍待证据和真实设备验证。  
+**状态：** M2 第一版的审核整改说明；线上协议适配仍待证据和真实设备验证，整改后的源码等待独立定向复审。  
 **范围：** 设备档案、匿名注册/激活生命周期、Transport、签名门面、目录搜索最小垂直切片。  
 **明确不包含：** Playback、DRM、播放器、gomobile、Android UI。
 
@@ -15,7 +15,7 @@
 - RoundTripper：首选注入面；Core 包装为 http.Client，可统一执行重定向和请求策略。
 - ProfileStore：应用侧存储；必须返回独立快照，Save 必须原子化。
 
-Adapter 的 Build*/Parse* 方法不得执行网络 I/O、读写 Store、写日志或修改传入 profile。所有网络交换必须经过 Client 的 timeout、body limit、concurrency 与 request budget。
+Adapter 的 Build*/Parse* 方法不得执行网络 I/O、读写 Store、写日志或修改传入 profile。所有网络交换必须经过 Client 的 timeout、body limit、concurrency 与 request budget。若配置 DeviceProtocol 或 CatalogProtocol，NewClient 会即时校验 DeviceDescriptor；不会静默合成一个未经批准的设备型号。
 
 ## 2. 设备档案
 
@@ -52,7 +52,9 @@ Client 再做一次防御性复制，但这不豁免 Store 实现契约。档案
 
 ## 4. 签名边界
 
-Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。当前边界要求：
+Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。DoSigned 将输入请求的 Body 所有权交给 Core，并在所有返回路径关闭原始 Body 恰好一次；调用方不得在调用后复用或另行关闭它。SearchCatalog 也会在所有返回路径关闭 CatalogProtocol 构造的原始请求 Body。GetBody 提供给签名器的读取快照会被独立关闭。
+
+当前边界要求：
 - 不得改变 HTTP method、origin、path 或 body；
 - 允许调整 query（签名常见输入的一部分）及附加合法签名头；
 - 拒绝 Cookie、Authorization、Host、Content-Length、Transfer-Encoding、Connection 等凭据/消息 framing header；
@@ -65,22 +67,22 @@ Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。
 ## 5. Transport 与资源限制
 
 优先使用 Options.RoundTripper。Core 将其包装为 http.Client，集中执行：
-- 未签名 GET/HEAD 只允许 same-origin redirect；
+- 未签名请求只有 GET/HEAD 允许 same-origin redirect；所有其他方法（包括 OPTIONS、TRACE、PROPFIND、LOCK 和未知自定义方法）默认拒绝自动重定向，并映射为 CodeRedirectRejected；
 - signed、register、activate 与其它有副作用的请求禁用自动 redirect；
 - 自定义高层 Transport.Do 若内部自行创建 http.Client 并跟随 redirect，Core 无法观察隐藏的每一跳，因此实现者必须自行满足上述策略。GoDoc 已明确此责任；新代码应优先传入 RoundTripper。
 
-默认值（均可由 Options 覆盖，非实测性能承诺）：
+以下是默认值和硬上限，不代表实机性能承诺。Options 可覆盖对应默认值；签名请求体另有 8 MiB 的最大可配置硬上限：
 
 | 限制 | 默认值 | 说明 |
 |---|---:|---|
 | 单请求/响应体 deadline | 15 秒 | 包括 Response Body 读取阶段 |
 | 最大 Response Body | 8 MiB | 在 Client 读取时硬限制，超限 CodeResponseTooLarge |
 | 最大 Device Profile | 64 KiB | JSON 序列化/反序列化前后限制 |
-| 最大签名请求 body | 1 MiB | 通过 GetBody 读取快照 |
+| 最大签名请求 body | 默认 1 MiB；Options.MaxRequestBodyBytes 可设为 1 byte 至 8 MiB | 通过 GetBody 读取快照；负值或超过 8 MiB 在 NewClient 阶段拒绝 |
 | 同时 in-flight 请求 | 4 | 按 Client 计数，持有到 Body EOF/Close |
 | 单次 operation 请求预算 | 4 次 | 初始请求与每次自动 redirect 都计数 |
 
-MaxConnsPerHost 只是连接池约束，不能代表 HTTP/2 stream 并发上限。Core 另外用有界 semaphore 控制请求数。当前策略为达到并发上限立即返回 CodeConcurrencyLimit，不会无限排队。
+MaxResponseBodyBytes 在 NewClient 中拒绝负值；Read 不计算可能溢出的 `remaining+1`，包括 MaxInt64 与接近 MaxInt64 的配置也不会因此 panic。MaxConnsPerHost 只是连接池约束，不能代表 HTTP/2 stream 并发上限。Core 另外用有界 semaphore 控制请求数。当前策略为达到并发上限立即返回 CodeConcurrencyLimit，不会无限排队。
 
 请求预算通过 context 在单次调用内共享。目录搜索的注册、激活和搜索请求共享同一预算；超限返回 CodeRequestBudgetExceeded。请求的重试/fallback 尚未实现，不允许在 adapter 内自行重试。
 
