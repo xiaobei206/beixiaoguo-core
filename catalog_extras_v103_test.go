@@ -345,3 +345,46 @@ func TestCatalogExtrasProtocolRequiresValidatedDevice(t *testing.T) {
 		t.Fatalf("missing device with CatalogExtrasProtocol error code=%q err=%v", ErrorCodeOf(err), err)
 	}
 }
+
+
+func TestV103HotSearchAcceptsInlineLynxJSON(t *testing.T) {
+	lynx := []byte(`[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":7100000000000811,"title":"Inline Work"}]}]}]`)
+	body, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": []any{map[string]any{"lynx_data": json.RawMessage(lynx)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := v103Protocol().ParseHotSearchResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Boards) != 1 || len(result.Boards[0].Items) != 1 ||
+		result.Boards[0].Items[0].SeriesID != "7100000000000811" {
+		t.Fatalf("inline Lynx result = %#v", result)
+	}
+}
+
+func TestValidateCatalogHotSearchRejectsUnsafeCoverAndUnboundedText(t *testing.T) {
+	base := CatalogHotItem{
+		Position: 1, SeriesID: "7100000000000811", Title: "Work",
+		CoverURL: "https://media.example/cover.jpg",
+	}
+	for _, invalid := range []CatalogHotItem{
+		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "javascript:alert(1)"},
+		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "https://user:pass@media.example/cover.jpg"},
+		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "https:///missing-host"},
+		{Position: 1, SeriesID: "id", Title: "Work", Title: strings.Repeat("x", maxCatalogHotText+1)},
+	} {
+		result := CatalogHotSearch{Boards: []CatalogHotBoard{{Name: "board", Items: []CatalogHotItem{invalid}}}}
+		if err := validateCatalogHotSearch(result); err == nil {
+			t.Errorf("accepted invalid hot-search item: %#v", invalid)
+		}
+	}
+	if err := validateCatalogHotSearch(CatalogHotSearch{
+		Boards: []CatalogHotBoard{{Name: "board", Items: []CatalogHotItem{base}}},
+	}); err != nil {
+		t.Fatalf("rejected valid hot-search result: %v", err)
+	}
+}
