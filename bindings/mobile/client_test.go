@@ -348,7 +348,6 @@ func TestSearchCatalogReturnsResultAndUpdatedProfileJSON(t *testing.T) {
 	}
 }
 
-
 func TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity(t *testing.T) {
 	entered := make(chan struct{})
 	var once sync.Once
@@ -401,13 +400,13 @@ func TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity(t *tes
 	}
 	resetResult := make(chan struct {
 		value string
-		err error
+		err   error
 	}, 1)
 	go func() {
 		value, err := client.ResetProfile()
 		resetResult <- struct {
 			value string
-			err error
+			err   error
 		}{value: value, err: err}
 	}()
 

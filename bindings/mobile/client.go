@@ -192,7 +192,6 @@ func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, 
 	})
 }
 
-
 /*
 ResetProfile explicitly discards the current anonymous identity and guest
 state. It cancels and drains in-flight operations before deleting the profile.
