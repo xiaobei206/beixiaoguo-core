@@ -23,7 +23,7 @@ The new project exists to:
 
 ## Current status
 
-M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前只交付工程边界，不代表已经实现匿名设备注册、真实上游协议、目录 API、播放解析或 DRM。
+M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前 M2 第一版已实现设备档案与注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed 目录搜索垂直切片。真实上游注册加密、签名家族及目录 endpoint adapter 仍待脱敏证据与真实设备联调；不能将本地 fixture 通过宣称为线上协议已打通。
 
 本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。GitHub Actions 已在 Go 1.26.x 与 1.27.x 上完成 M1.1 全部检查；低端 Android 实机性能基线按 M2/M4/M5 分阶段采集。详见 [M1.1 CI run](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402) 与 [交接档案](docs/HANDOFF.md)。
 
@@ -38,7 +38,7 @@ make build
 make bench
 ```
 
-默认 HTTP Transport 使用 Go 标准库，连接池和请求超时有明确上限，并拒绝跨 Origin 自动重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。Go 原生 API 与未来 gomobile 绑定 API 分离；边界见 [移动绑定设计](docs/MOBILE_BINDINGS.md)。ProfileStore 只定义持久化端口；真实设备档案字段和安全持久化策略留到 M2。
+默认 HTTP Transport 使用 Go 标准库，连接池、响应体大小、并发、单次操作请求数和请求/响应体 deadline 均有明确上限。签名、注册与激活请求不自动跟随重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。M2 设备档案和协议边界见 [M2 协议与请求边界](docs/M2_PROTOCOL_BOUNDARIES.md)。Go 原生 API 与未来 gomobile 绑定 API 分离；边界见 [移动绑定设计](docs/MOBILE_BINDINGS.md)。
 
 ## Engineering principles
 
@@ -68,6 +68,7 @@ make bench
 | [Decision log](docs/DECISIONS.md) | Architectural decisions and why they were made |
 | [Review process](docs/REVIEW_PROCESS.md) | Independent review, severity, approval and handoff rules |
 | [Review archive](docs/reviews/) | Auditable milestone review records |
+| [M2 protocol boundaries](docs/M2_PROTOCOL_BOUNDARIES.md) | Device, registration, signing, transport, catalog and resource contracts |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |
 
 ## Non-goals
