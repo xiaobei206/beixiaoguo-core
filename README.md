@@ -55,6 +55,7 @@ make bench
 | File | Purpose |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Mandatory working rules for every human or AI contributor |
+| [Project context](docs/PROJECT_CONTEXT.md) | Project history, maintainer intent, repository roles and decision boundaries |
 | [Project charter](docs/PROJECT_CHARTER.md) | Goals, scope, non-goals and constraints |
 | [Architecture](docs/ARCHITECTURE.md) | Intended package boundaries and dependency rules |
 | [Roadmap](docs/ROADMAP.md) | Milestones and acceptance gates |
@@ -66,7 +67,10 @@ make bench
 | [Mobile binding boundary](docs/MOBILE_BINDINGS.md) | Separate Go-native API from future gomobile façade |
 | [Benchmark records](docs/benchmarks/) | Development and physical-device measurement records |
 | [Decision log](docs/DECISIONS.md) | Architectural decisions and why they were made |
-| [Review process](docs/REVIEW_PROCESS.md) | Independent review, severity, approval and handoff rules |
+| [Review start here](docs/REVIEW_START_HERE.md) | Mandatory context-recovery entry point for a new independent reviewer |
+| [Review process](docs/REVIEW_PROCESS.md) | Review roles, authority, scope, evidence, severity and handoff rules |
+| [Review checklists](docs/REVIEW_CHECKLISTS.md) | Risk-based and milestone-specific technical audit checklists |
+| [Review report template](docs/REVIEW_REPORT_TEMPLATE.md) | Standard evidence-based review report structure |
 | [Review archive](docs/reviews/) | Auditable milestone review records |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |
 
