@@ -183,3 +183,13 @@
 - **原因：** 跨语言桥接与普通应用 JSON 不是密钥管理边界；当前仓库没有获得可独立验证的授权 DRM 播放器集成契约，公开导出原始密钥会把敏感材料扩散到日志、内存快照和应用层。只把“不透明的受保护状态/播放元数据”交给应用，可避免将密钥暴露误当成完成播放集成。
 - **影响：** M4 façade 暴露 `ResolvePlayback` 的元数据和诊断，但不暴露派生密钥。需要受保护媒体播放的应用必须遵循内容提供方授权的播放器/DRM 方案；不得通过本移动 façade 把原始密钥当普通 JSON 数据取得。后续有正式授权的 DRM 接口需求时，应单独审查权限、密钥生命周期与平台 API，而不是重新加入裸密钥导出。
 
+
+
+## ADR-0022：目录/详情请求采用完整 sign_v3 兼容档案，播放 V5 保持独立
+
+- **状态：** Accepted（本地实现与 Go CI 通过；线上服务与真实设备未验证）
+- **日期：** 2026-12-04
+- **决策：** v1.0.3 catalog GET 与 series-detail POST 由 `V103Signer` 调用新的 `v103sign.SignRequestV3`；完整生成 Argus/Ladon、Gorgon、Helios、Medusa。ticket 选择保持秒级 `ts` 不变，在 0..127ms 窗口寻找 branch 0。Gorgon flags 为零，Helios 与 Gorgon 共用随机字段。single/multi/video_tab 播放请求继续走独立 Playback V5 signer，不混用两种 query/body 契约。
+- **原因：** 上游 `lvguo-core core-v1.1.10` 的 sign_v3 更新明确将真实 Argus/Ladon 引入普通请求，并收紧 ticket branch 选择。Core 原通用路径的短 Argus/Ladon 占位头与播放 V5 代码不能被视为同一签名版本。逐项核对源码后发现 Medusa 虽然接收绝对 URL，但只摘要 query 与 body；origin/path 不参与 Medusa hash。
+- **实现边界：** 行为研究来源为 [release](https://github.com/Amor5207/lvguo-core/releases/tag/core-v1.1.10)、[source commit](https://github.com/Amor5207/lvguo-core/commit/870e8f7bd479dec711bc9fe689fc00b3e03398af)。该上游为 GPL-3.0；本项目未复制其源码，也未增加依赖。实现复用本仓库既有签名 primitive，并保留真实请求 host/path。不得把 source review 或本地 CI 结果表述为线上协议已验证。
+- **影响：** 新测试覆盖 branch/ticket、签名包络、POST body 和 nonce 共享；变更仅影响 V103 catalog/detail 签名路径。若将来确认真实请求特定端点使用不同 sign profile，应新增显式 profile 和 fixture，而不是把播放 V5 行为改写成通用规则。
