@@ -1,44 +1,46 @@
-# 移动端绑定 API 边界
+# 移动端绑定 API 契约
 
-## 目标
+## 当前状态
 
-Go Core 的原生 API 与 Android/iOS 的跨语言 API 是两个不同契约。根包 `core` 服务 Go 调用方和内部实现；Android/iOS 只能依赖未来单独设计的移动 façade，不能把根包当前所有导出类型直接视作绑定 API。
+M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 共用的窄 API，不直接绑定仓库根包。当前暴露的入口为：
 
-## 绑定包位置
+- `NewClient(deviceJSON, profileJSON)`：从设备描述创建客户端，或从应用保存的 profile JSON 恢复。
+- `SearchCatalog(query, cursor, pageSize)`、`GetSeriesDetail(seriesID)`：目录查询。
+- `EnsureActiveDevice()`：显式执行设备生命周期预检。
+- `ResolvePlayback(episodeID, optionsJSON)`：返回播放模型、所选流元数据和诊断。
+- `ProfileJSON()`、`ResetProfile()`：保存快照和用户显式重置匿名档案。
+- `SetOperationTimeoutMillis()`、`Cancel()`、`Close()`：管理操作期限、取消和资源释放。
 
-M4 才创建并构建：
+当前 `ResolvePlayback` 的返回值包含选中流的普通元数据和 protected 状态，但不会序列化或返回 `KeyMaterial` 或原始内容密钥。移动 façade 不提供导出派生内容密钥的 JSON API。后续若要接入受保护媒体，必须遵守内容提供方授权的 DRM/播放器集成契约，不把原始密钥作为普通应用数据暴露。
 
-```text
-beixiaoguo-core
-├── core（当前根包：Go 原生 API）
-│   ├── Client
-│   ├── Transport
-│   └── ProfileStore
-└── bindings/mobile（未来唯一 gomobile bind 目标）
-    ├── 简化的跨平台 Client façade
-    ├── 跨平台 DTO / enum / error code
-    └── 对 core.Client 的内部适配
-```
+## 类型与所有权边界
 
-当前不创建空的 `bindings/mobile` 包，不添加 Android UI，不执行 AAR/XCFramework 构建。
+1. gomobile 的目标始终是 `./bindings/mobile`，不是根包 `.`。根包仍使用 Go 原生 API。
+2. façade 的导出签名只使用跨语言边界可表达的基础类型、简单数值、字符串和 `error`。不得导出 `context.Context`、HTTP Request/Response、`ProfileStore`、`Transport` 或根包的复杂依赖注入接口。
+3. 复杂请求和响应使用有版本/有界的 JSON 字符串；不把任意 Core 对象树直接当作 Kotlin/Swift ABI。
+4. `ProfileJSON()` 可能包含匿名安装 ID 和服务端 guest state。应用应在原子写入的加密或私有存储中保存，并在每次相关操作后按需快照；不得写入普通偏好项、分析事件、日志或崩溃报告。
+5. 同一客户端实例由 façade 管理 operation timeout、取消句柄、关闭过程和档案存储。调用方应在应用生命周期结束时调用 `Close()`；关闭后不得继续复用。
+6. `ResetProfile()` 是显式用户操作：会取消并等待进行中的操作，再丢弃当前档案。SDK 不自行轮换身份。重置前如需保留档案，应用必须先读取并安全持久化 `ProfileJSON()`。
+7. 所有 JSON 输入必须校验长度、拒绝未知字段并验证字段语义。错误字符串是稳定的低细节标识，不应附带 URL、签名、设备标识或敏感协议正文。
 
-## 边界约束
+## 构建命令
 
-1. `gomobile bind` 的目标是 `bindings/mobile`，不是仓库根包；不要直接对 `.` 生成绑定。
-2. Go Mobile 当前只支持 Go 类型的一个子集；被绑定包内所有导出符号都必须满足生成器支持的签名。因此 façade 中不暴露 `context.Context`、`*http.Request`、`*http.Response`、`Transport`、`ProfileStore` 等 Go 原生类型或带不兼容方法的接口。
-3. façade 只暴露经绑定验证的基础类型与本包定义的简单 DTO。优先使用字符串、布尔值、有符号整数、浮点数、错误返回和字段受限的结构体；复杂请求/响应模型可用有版本的 JSON 字符串承载，只有确有需要时才使用 `[]byte`。
-4. `[]byte` 在语言边界存在引用/可变性语义，不能假设绑定后自动获得深拷贝。敏感 Profile、签名和 KeyMaterial 的所有权、复制和生命周期必须在 façade 中显式定义。
-5. Go 内部继续使用 `context.Context`、`Transport` 和 `ProfileStore`。移动包装层将平台调用转换为 core 调用，不把平台生命周期对象或平台 UI 类型带入核心。
-6. Go、Kotlin、Swift 的错误码、空值、分页、字段语义和取消语义应保持一致。具体方法名、同步/异步调用形式和取消句柄在 M4 通过真实生成与平台集成测试确定；M1.1 不提前冻结它们。
+工具版本固定在根目录 `Makefile`：
 
-## 验收门槛
+- `make install-gomobile`：安装固定版本的 gomobile/gobind 工具。
+- `make mobile-bind-android`：构建 ARMv7/ARM64 Android AAR。
+- `make mobile-bind-ios`：构建 iOS XCFramework。
 
-M4 必须在真正的 Go 工具链、Android SDK/NDK 与 macOS/Xcode 环境中验证生成器限制。对 façade 执行 Android 与 iOS 绑定构建；证明 root Go API 的原生类型没有泄漏；测试字节切片所有权、错误映射、取消和资源释放。不能以此文档或工具安装成功代替 AAR/XCFramework 构建成功。
+## M4 验收门槛
 
-## 官方依据
+- Android AAR 与 iOS XCFramework 在各自受支持的 CI runner 上实际生成；只安装工具或通过 Go Core CI 不算绑定构建通过。
+- 对 AAR 执行 `unzip -t`，确认 iOS XCFramework 含 `Info.plist`。
+- 对新建、恢复、损坏和超大 profile JSON 做测试；验证 profile 快照所有权、显式重置、取消、超时与关闭后的行为。
+- 检查绑定导出表，不允许不兼容的 Go 原生类型泄漏，也不允许 façade 返回 `KeyMaterial` 或原始内容密钥。
+- 移动库必须能映射回明确的 Core commit。构建产物尚未由真实应用/设备验收前，M4 与 M5 状态不得混写。
 
-- [Go Mobile gobind type restrictions](https://github.com/golang/mobile/blob/master/cmd/gobind/doc.go)：绑定包的导出符号构成跨语言接口，并列明受支持类型子集。
-- [Go Wiki: Mobile](https://tip.golang.org/wiki/Mobile)：说明移动绑定限制和语言边界开销。
-- [Go Mobile package documentation](https://pkg.go.dev/golang.org/x/mobile/cmd/gobind)：当前包文档入口。
+## 依据
 
-本文件是边界设计，不表示已经生成移动绑定或已验证某个具体 façade 签名。
+- [Go Mobile gobind type restrictions](https://github.com/golang/mobile/blob/master/cmd/gobind/doc.go)
+- [Go Wiki: Mobile](https://tip.golang.org/wiki/Mobile)
+- [Go module tool dependencies](https://go.dev/doc/modules/managing-dependencies)
