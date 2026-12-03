@@ -26,6 +26,11 @@ bench:
 	$(GO) test -run '^$$' -bench . -benchmem ./...
 
 install-gomobile:
+	$(GO) get -tool golang.org/x/mobile/cmd/gobind@$(GOMOBILE_VERSION)
+	$(GO) get -tool golang.org/x/mobile/cmd/gomobile@$(GOMOBILE_VERSION)
+	$(GO) mod download
+	$(GO) mod verify
+	$(GO) list golang.org/x/mobile/bind
 	$(GO) install golang.org/x/mobile/cmd/gomobile@$(GOMOBILE_VERSION)
 	$(GO) install golang.org/x/mobile/cmd/gobind@$(GOMOBILE_VERSION)
 
