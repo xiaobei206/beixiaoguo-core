@@ -1,5 +1,8 @@
 # Beixiaoguo Core
 
+> **Current implementation snapshot (2026-12-04):** M2 catalog coverage has expanded with search suggestions, search-box cues, the search hot-search landing page, short-drama work rankings, actor rankings and opaque pagination. The Go 1.26/1.27 matrix and Android AAR/iOS XCFramework binding workflows are green for `dfec7ff`. This is an implementation/build checkpoint, **not** a claim that live upstream behaviour or final app/device playback has been manually verified. See [the handoff](docs/HANDOFF.md) and [roadmap](docs/ROADMAP.md).
+
+
 > A lightweight, cross-platform media protocol and playback core.
 
 **Repository:** `xiaobei206/beixiaoguo-core`  

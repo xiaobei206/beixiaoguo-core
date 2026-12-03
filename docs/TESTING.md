@@ -278,3 +278,23 @@ CI 产物结构和 hash 验证不替代 Java/Objective-C 实际 API inspection�
 - `TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations` 与 `TestV103PlaybackAdapterRejectsTooManyDynamicAudioTracks` 分别验证视频表示与动态音轨超过 32 条时明确拒绝，避免异常响应放大内存/处理成本。
 - 精确 SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 在 Go 1.26.x / 1.27.x 两个矩阵均成功。Mobile run #23 的 Android binding 已成功；iOS job attempt 2 仍待完成，不能把 Go CI 结果代替 iOS 构建结果。
 
+## 2026-12-04 catalog and binding CI checkpoint
+
+Source SHA: `dfec7ff11d29202cdba32b60d6fdd8166a2f5563`
+
+| Workflow | Run | Result | Scope |
+|---|---:|---|---|
+| Go CI | [47184536217](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536217) | PASS | Go 1.26 and 1.27; formatting, vet, unit tests, race tests and package build |
+| Mobile bindings CI | [47184536037](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536037) | PASS | Android AAR; iOS XCFramework for device/simulator; archive verification |
+
+The tests added for the catalog surfaces use local synthetic HTTP fixtures and exercise request construction, signing integration, device registration/activation reuse, response parsing, bounds and cursor continuation. They do **not** call the live upstream service and must not be interpreted as live-account compatibility evidence.
+
+### Catalog regression areas added
+
+- Suggestions: structured result array, plain-string fallback, numeric/string response code, invalid prefix rejection.
+- Search cues: prompt list parsing and service-error handling.
+- Hot search: Lynx inline/string forms, work/topic boards, numeric/string IDs, output bounds and unsafe URL/text rejection.
+- Short rank: selector/sub-selector decoding, work and actor rows, mixed numeric/string fields, first/next-page request shape, session/filter IDs, actor filter omission, cursor round-trip and content/board binding.
+- Shared policy: signed GET uses Core transport and activated device lifecycle; bounded response parsing and redirect policy remain in Core.
+
+The final user verification remains a separate step: connect consuming apps, exercise live service behaviour, and test on target Android/iOS devices.

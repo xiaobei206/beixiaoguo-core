@@ -328,3 +328,36 @@ Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入�
 - Android AAR 使用 `javap -public` 检查；iOS 检查 `Mobile.objc.h`。两端只公开预期的字符串/数值 façade 和 lifecycle API，不含派生密钥/KeyMaterial 导出方法。已把准确 API 签名记录到 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
 - **门禁边界：** 当前可标记“绑定 CI、生成 API 与产物校验通过”，但不能标记“独立 M4 审核通过”、“真实 App 集成通过”或“设备播放通过”。后者仍须另一审核者/最终人工验收。
 
+## 2026-12-04 implementation progress snapshot
+
+This section records work merged into `main`; it does not supersede the milestone exit criteria above.
+
+### M2 catalog coverage — delivered slices
+
+- Search suggestions: `SearchSuggestions(ctx, prefix)`; v1.0.3 signed GET; structured and plain response forms; bounded/normalized output.
+- Search-box cues: `SearchCues(ctx)`; v1.0.3 signed GET; bounded output.
+- Search landing page: `HotSearch(ctx)`; parses Lynx cells whether `lynx_data` is inline JSON or a JSON string; exposes guess rows, work ranking boards and topic boards.
+- Short-drama rankings: `ShortRank(ctx, CatalogShortRankOptions)`; selector metadata, work and actor rows, actor rank changes, cross-page filter IDs/session, de-duplication and Core-owned `sr1.` continuation cursor.
+- Mobile façade exports the above catalog surfaces as string-returning JSON methods, with the existing updated-profile envelope.
+
+These are implemented slices, not a declaration that every old SDK endpoint has been migrated. Remaining M2 coverage and real upstream compatibility checks stay open until independently verified.
+
+### M4 binding checkpoint
+
+- The current Go package and mobile façade pass the Go 1.26/1.27 CI matrix.
+- Android AAR binding and archive verification pass.
+- iOS XCFramework device/simulator binding and archive verification pass.
+- These workflow results prove source compilation/export and packaging for the recorded commit. They do not prove a consuming app's integration or runtime behaviour on a physical device.
+
+### Current mainline evidence
+
+- Source checkpoint: `dfec7ff11d29202cdba32b60d6fdd8166a2f5563`.
+- Go CI: [run 47184536217](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536217) — success.
+- Mobile bindings CI: [run 47184536037](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536037) — success.
+- The run SHA for both workflows is the same as the source checkpoint above.
+
+### Still intentionally not marked complete
+
+- Full M2 endpoint parity against every legacy SDK surface.
+- Live upstream response validation for the newly added catalog endpoints.
+- Consumer application integration, release packaging and manual device verification (tracked outside this Core repository where appropriate).

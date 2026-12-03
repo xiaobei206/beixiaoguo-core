@@ -118,3 +118,13 @@ FOUNDATION_EXPORT MobileClient * _Nullable MobileNewClient(
 - iOS attempt 1 被取消，已单独重跑，当前 job `144492824528` queued。只有该 job 成功、产物下载后校验通过，才可把最新 SHA 的 iOS 绑定标记为通过。
 - 上文 run #17 的双平台 API 签名 inspection 与 hash 校验仍是此前 SHA `b4b9d49` 的有效证据，不自动覆盖 `d0aa794`；本次源代码增量集中在播放 parser 与其 Go tests，没有修改移动 façade API。
 
+## 2026-12-04 binding checkpoint
+
+Source SHA: `dfec7ff11d29202cdba32b60d6fdd8166a2f5563`
+
+- Go CI: [run 47184536217](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536217) — PASS on the exact source SHA.
+- Android/iOS bindings: [run 47184536037](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536037) — PASS on the exact source SHA.
+- Exported catalog façade additions: `SearchSuggestions(prefix)`, `SearchCues()`, `HotSearch()`, and `ShortRank(content, board, cursor)`.
+- The mobile methods preserve the existing JSON result plus updated `profile_json` envelope.
+
+The workflow checks that Android AAR and iOS XCFramework artifacts can be generated and archived. It does not replace linking these artifacts into the consumer applications, runtime testing on Android/iOS devices, or validating real upstream responses. Do not mark app integration or manual device testing complete based on this CI alone.

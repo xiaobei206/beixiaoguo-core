@@ -438,3 +438,31 @@ Core 之前只在主模型字段、时长、过期时间和 streams 全部解析
 - Android AAR provenance：`core_commit=d0aa79490a940cd95f6b29212a90bc33c7250a6c`、`workflow_run_id=47156742669`、Go 1.27.4、gomobile 固定版本、ARMv7/ARM64、API 21；`SHA256SUMS` 三项全 OK。
 - 下一步：完成 attempt 2 iOS 构建并下载复验；然后继续 Core 层 fixture/解析边界与独立 M4 review 准备。真实上游、DRM 解密和物理设备持续播放仍未验证。
 
+## 2026-12-04 handoff — catalog expansion
+
+### Exact source checkpoint
+
+- Branch: `main`
+- Commit: `dfec7ff11d29202cdba32b60d6fdd8166a2f5563`
+- Go CI: [47184536217](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536217) — PASS, exact same SHA.
+- Mobile bindings CI: [47184536037](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47184536037) — PASS, exact same SHA.
+
+### Implemented since the earlier handoff
+
+1. Search suggestions and search-box cues on the v1.0.3 protocol, including bounded parsers and Core-owned signed GET execution.
+2. Search landing hot-search page, including Lynx cell decoding, guess rows, work ranking boards and topic boards.
+3. Short-drama rankings, including selector metadata, work/actor row decoding, rank movement, first/next page request differences, session/filter IDs, de-duplication and Core-owned `sr1.` cursor.
+4. Mobile bindings for each new surface; Android AAR and iOS XCFramework generation/archive checks pass.
+
+### Test evidence and limits
+
+The Go CI matrix passed formatting, vet, unit tests, race tests and package builds on Go 1.26/1.27. The mobile workflow passed Android and iOS binding/archive jobs. New protocol tests use synthetic local fixtures. No live upstream request, physical device playback, or consuming-app integration was performed in this checkpoint.
+
+### Next work
+
+- Continue M2 protocol coverage by selecting the next endpoint from the roadmap only after checking that it is relevant to short-drama catalog behaviour and that its request/response contract is sufficiently grounded.
+- Add parser and request fixtures before marking each endpoint done.
+- Keep M4 façade and generated binding tests in sync with each public API addition.
+- Keep M5 consumer UI/application integration separate; do not modify a consumer repository as part of this Core task.
+- Keep the outstanding API-origin ordering review and the V5 `rom_version` source-value question visible until resolved with concrete source evidence.
+- User's final manual validation remains outstanding by design.
