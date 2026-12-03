@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/url"
@@ -47,6 +48,7 @@ func TestV103SignerPreservesOriginAndPathAndAddsLegacySignature(t *testing.T) {
 			t.Errorf("missing %s signature header", header)
 		}
 	}
+	assertCompleteV103ArgusLadon(t, signed.Headers)
 	if signed.Headers.Get("x-tt-dt") != "" {
 		t.Fatal("empty optional x-tt-dt header must be omitted")
 	}
@@ -77,6 +79,7 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 			t.Errorf("missing signed POST header %s", header)
 		}
 	}
+	assertCompleteV103ArgusLadon(t, signed.Headers)
 
 	badURL := *request.URL
 	badURL.Path = "/novel/player/video_model/v2/"
@@ -117,4 +120,16 @@ func TestV103SignerRejectsMalformedTimestampAndCanceledContext(t *testing.T) {
 func readRequestBodyForV103Test(request *http.Request) ([]byte, error) {
 	defer request.Body.Close()
 	return io.ReadAll(request.Body)
+}
+
+func assertCompleteV103ArgusLadon(t *testing.T, headers http.Header) {
+	t.Helper()
+	argus, err := base64.StdEncoding.DecodeString(headers.Get("x-argus"))
+	if err != nil || len(argus) < 34 || argus[0] != 0xf2 || argus[1] != 0x81 || (len(argus)-2)%16 != 0 {
+		t.Fatalf("x-argus is not a complete envelope: decoded_len=%d err=%v", len(argus), err)
+	}
+	ladon, err := base64.StdEncoding.DecodeString(headers.Get("x-ladon"))
+	if err != nil || len(ladon) < 36 {
+		t.Fatalf("x-ladon is not a complete envelope: decoded_len=%d err=%v", len(ladon), err)
+	}
 }
