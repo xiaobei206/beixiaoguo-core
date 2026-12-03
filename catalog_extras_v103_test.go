@@ -375,7 +375,7 @@ func TestValidateCatalogHotSearchRejectsUnsafeCoverAndUnboundedText(t *testing.T
 		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "javascript:alert(1)"},
 		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "https://user:pass@media.example/cover.jpg"},
 		{Position: 1, SeriesID: "id", Title: "Work", CoverURL: "https:///missing-host"},
-		{Position: 1, SeriesID: "id", Title: "Work", Title: strings.Repeat("x", maxCatalogHotText+1)},
+		{Position: 1, SeriesID: "id", Title: strings.Repeat("x", maxCatalogHotText+1)},
 	} {
 		result := CatalogHotSearch{Boards: []CatalogHotBoard{{Name: "board", Items: []CatalogHotItem{invalid}}}}
 		if err := validateCatalogHotSearch(result); err == nil {
