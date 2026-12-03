@@ -110,8 +110,9 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 				return errSignedRedirect
 			}
 		}
-		if via[0].Method == http.MethodPost || via[0].Method == http.MethodPut ||
-			via[0].Method == http.MethodPatch || via[0].Method == http.MethodDelete {
+		// Redirects are only safe by default for explicitly read-only methods.
+		// Do not maintain a blacklist: extension methods may have side effects.
+		if via[0].Method != http.MethodGet && via[0].Method != http.MethodHead {
 			return errUnsafeMethodRedirect
 		}
 		if !sameOrigin(req.URL, via[0].URL) {
