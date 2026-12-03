@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 的全部后续代码。M4 `bindings/mobile` façade 已进入主线；Mobile bindings run #6 曾在 SHA `72a826a` 生成并上传 Android AAR/iOS XCFramework。后续修复了干净 checkout 缺少 `go.sum` 导致的 `go list` 失败，并在 `make install-gomobile` 统一准备依赖图；新增 profile 完整校验和双平台构建 provenance/SHA-256 manifest。当前源代码 SHA `271e49f` 的 Go CI run #129 已双版本通过；最新 workflow SHA `ba3a3cd` 的 Mobile bindings run #14 正在排队，需等待两端产物和 checksums 实际通过后才能关闭 M4。M5 Android UI 集成与 M6 正式发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 全部后续代码。M4 `bindings/mobile` 已有可绑定 façade、完整 profile 校验、固定 gomobile 工具链和被提交锁定的 `go.sum`。精确 SHA `b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` 的 Go CI run #133 与 Mobile bindings run #17 均通过；Android AAR 与 iOS XCFramework 的生成 API、SHA-256 manifest、GO-SUMS 和同一 Core SHA 已经下载后复验。M4 独立 targeted review、真实 App/设备集成仍开放；M2/M3 真实服务与媒体播放验收仍未通过。M5 属于另一个消费端仓库，本轮仅推进 Core，M6 Release 继续受许可证与验收门禁约束。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -11,7 +11,7 @@
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | fixture-backed 四路线与 v1.0.3 parser 在 main；P1/P2 修复集曾获 targeted re-review PASS WITH CARRY-FORWARD，但后续代码仍需复核；真实服务/设备播放与完整 DRM/播放器验收仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | façade、profile 校验、可复现构建前置和 provenance/SHA-256 workflow 已进入 main；当前新双平台 run #14 待验证，独立 M4 review 与应用集成仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | **CI/产物门禁通过**：SHA `b4b9d49` 的 Go run #133、Mobile run #17 双端全绿；AAR/XCFramework API、GO-SUMS、SHA-256 已下载复验。独立 M4 review 与真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
 
@@ -204,21 +204,22 @@
 - [x] 用 JSON 字符串承载复杂模型，并限制输入长度、验证设备/档案结构、保留稳定低细节错误码。
 - [x] 为 façade 建立 Go 单测，覆盖新建与恢复 profile、输入校验、重置/关闭和操作生命周期等。
 - [x] 建立 Android AAR（ARMv7/ARM64）与 iOS XCFramework CI，并校验构建产物结构。
-- [x] 根据真实 Actions 日志修复 gomobile 当前模块依赖图：`go.mod` 锁定工具间接依赖；`make install-gomobile` 通过固定版本 `go get -tool` 生成必要校验记录、下载/校验模块并执行 `go list golang.org/x/mobile/bind`，之后才安装二进制。Android/iOS 都通过该目标准备构建环境。
+- [x] 根据真实 Actions 日志修复 gomobile 当前模块依赖图：`go.mod` 固定工具/间接依赖，仓库提交了 `go.sum`；`make install-gomobile` 先执行 `go mod download`、`go mod verify` 和 `go list golang.org/x/mobile/bind`，再安装固定版本工具。干净 checkout 无需在构建中隐式改写依赖图。
 - [x] 移动 façade 不导出 `KeyMaterial`、派生内容密钥或 key hex；当前仅返回播放元数据、受保护状态与诊断。架构决策见 ADR-0020。
 
 ### 未关闭事项
 
-- Android AAR 与 iOS XCFramework 必须在修复后的最新代码 SHA 上都实际生成、结构校验通过并上传 Actions artifact。工具安装与 Go CI 成功不等于绑定构建成功。
-- 检查 gobind 输出中实际的 Java/Objective-C API，确认导出签名、空值、错误和线程取消语义与文档一致。
-- 最新 workflow 已增加 `BUILD-INFO.txt` 与 `SHA256SUMS`：新 run 通过后需验证 manifest 包含 core commit 和 workflow run id、哈希检查通过，并确认两个平台产物都来自同一个 SHA。
-- 真实 Android/iOS 应用集成、实机生命周期和资源开销属于 M5/最终人工验收，不由绑定 CI 自动代替。
+- [x] 在精确 SHA `b4b9d49` 上生成 Android AAR 与 iOS XCFramework；Mobile bindings run #17 两个 job 均 success。
+- [x] 检查生成的 Java/Objective-C API；错误分别映射为 Java `Exception` 与 Obj-C `NSError **`；未发现原始内容密钥导出方法。
+- [x] 下载两端 artifact，复验 `BUILD-INFO.txt`、`GO-SUMS.txt` 与 `SHA256SUMS`；两个平台 manifest 指向同一 Core SHA/run，GO-SUMS 与仓库 `go.sum` 逐字节一致。
+- [ ] 由另一审核者完成独立 M4 targeted review；开发者不自行签署 PASS。
+- [ ] 真实 Android/iOS 应用集成、实机生命周期、低端设备资源与长时间播放属于 M5/最终人工验收，不能由绑定 CI 自动代替。
 
 ### 当前验证记录（2026-12-04）
 
 - 首次 Mobile bindings CI [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47139912699) 在 Android/iOS 两端均因 `golang.org/x/mobile/bind` 不在当前模块依赖图而失败；这不是已证实的源代码编译失败。
 - 修复后的首个成功基线是精确 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d`：Go CI [run #122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274268) 与 Mobile bindings [run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 均成功；run #6 确认 Android AAR 和 iOS XCFramework 两个 job 成功，并上传了 [AAR artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15746319771/zip) 和 [XCFramework artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15748529978/zip)。这些产物对应 SHA `72a826a`，不应与后续源代码混用。
-- 核心源码 SHA `271e49fce32b0ece1a65cf17811616addce55f93` 的 Go CI [run #129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47151729052) 已通过 Go 1.26.x / Go 1.27.x 的完整门禁。后续 commit `ba3a3cd8bc33889446e8704c07bd4cb43005ad70` 更新了移动构建 provenance/SHA-256 workflow；它的 Go CI run #130 与 [Mobile bindings run #14](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47152013279) 在本记录编辑时仍排队，必须查最新 job 状态和产物再判断。run #11 有一个长期 in-progress Android job，run #14 不能把 pending 算成功；检查它是否已结束，必要时重触发最新 workflow。
+- 中间修复期间的 run #14/#15/#16 被后续主线提交取消，不能记作成功。run #10 暴露 `go.sum` 缺失，之后从受校验的 Mobile artifact 中提取 8 行 `go.sum`，原子提交到 main；`make install-gomobile` 已改为使用该锁定文件、不再运行 `go get -tool` 修改依赖。
 
 ## M5 — 新 Android 应用集成
 
@@ -308,3 +309,13 @@ Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入�
 - 只有 ByteVC2/VVC 的主 V5 响应返回 `PlaybackFailureNoCompatibleStream`，partial candidate 的 fallback_api 保留并由有界 fallback 状态机处理。
 - 实现 SHA `659417f` / Run #100 通过；ByteVC2-only → H.264 的 Core 完整链测试 SHA `0990998` / Run #101 通过。两次 CI 均为 Go 1.26.11/1.27.4 的 verify、gofmt、vet、test、race、build 全绿。
 - 这属于代码/固定源码兼容验证，不表示真实电视已经播放或解码成功；M3 的实际媒体和设备门禁仍 Open。
+
+### M4 当前通过记录（2026-12-04；本节状态覆盖此前待验证描述）
+
+- Core 代码与测试精确 SHA：`b4b9d4907ff60a671a2a4f39120f232b61ffb6f0`。
+- [Go CI run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325)：Go 1.26.x、Go 1.27.x 全部成功，含 verify、格式、vet、test、race、build；超时回归 `TestOperationTimeoutStopsAnInFlightMobileOperation` 已纳入该 SHA。
+- [Mobile bindings CI run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356)：Android AAR 与 iOS XCFramework 两个 job 均 success。Artifacts：[Android AAR](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15750226710/zip)；[iOS XCFramework](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15749369850/zip)。
+- 两端 `BUILD-INFO.txt` 都记录 `core_commit=b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` 和 `workflow_run_id=47153810356`。下载后重新执行 SHA-256 验证全部通过，artifact 内 `GO-SUMS.txt` 与提交在仓库的 `go.sum` 完全一致。
+- Android AAR 使用 `javap -public` 检查；iOS 检查 `Mobile.objc.h`。两端只公开预期的字符串/数值 façade 和 lifecycle API，不含派生密钥/KeyMaterial 导出方法。已把准确 API 签名记录到 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
+- **门禁边界：** 当前可标记“绑定 CI、生成 API 与产物校验通过”，但不能标记“独立 M4 审核通过”、“真实 App 集成通过”或“设备播放通过”。后者仍须另一审核者/最终人工验收。
+
