@@ -258,7 +258,10 @@ func (fakeCatalogProtocol) ParseSearchResponse(status int, body []byte) (core.Ca
 type fakeSigner struct{}
 
 func (fakeSigner) Sign(_ context.Context, input core.SigningInput) (core.Signature, error) {
-	return core.Signature{URL: input.URL, Headers: make(http.Header)}, nil
+	return core.Signature{
+		URL: input.URL,
+		Headers: http.Header{"X-Test-Signature": []string{"fixture-signature"}},
+	}, nil
 }
 
 type roundTripperFunc func(*http.Request) (*http.Response, error)
