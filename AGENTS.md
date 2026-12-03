@@ -1,6 +1,6 @@
 # AGENTS — Beixiaoguo Core 工程规则
 
-本文件是所有人工贡献者、ChatGPT/GPT、代码代理和自动化工具的强制规则。开始任何工作前必须阅读本文件及 README、docs/HANDOFF.md；涉及架构、协议或性能时，还必须阅读对应专题文档。
+本文件是所有人工贡献者、ChatGPT/GPT、代码代理和自动化工具的强制规则。开始任何工作前必须阅读本文件、README、docs/PROJECT_CONTEXT.md 和 docs/HANDOFF.md；涉及审核时还必须阅读 docs/REVIEW_START_HERE.md、docs/REVIEW_PROCESS.md、docs/REVIEW_CHECKLISTS.md 和 docs/REVIEW_REPORT_TEMPLATE.md；涉及架构、协议或性能时，还必须阅读对应专题文档。
 
 ## 1. 项目身份与安全边界
 
@@ -92,3 +92,17 @@
 - 开发者按报告处理发现项，不应自行修改/删除审核历史；修复后更新 HANDOFF 并请求对新 SHA 进行 targeted re-review。
 - 审核者复核后在原报告的 Re-review 区域追加结果，或新建关联报告；不能把旧 SHA 的通过结论自动套用到新代码。
 - 每次新会话只需从仓库恢复上下文，不要求沿用某个 GPT 对话或模型实例。审核流程详见 `docs/REVIEW_PROCESS.md`。
+
+
+## 11. 项目背景恢复、证据和审核权限补充规则
+
+- 新会话必须先恢复项目历史、仓库角色、维护者意图和既有决策；入口见 docs/PROJECT_CONTEXT.md，不得把本项目当作没有历史约束的全新 SDK。
+- 项目长期背景、当前状态、实际实现和未来规划必须分开。当前状态以重新核查的 GitHub HEAD、源码、测试和 CI 为准；历史 HANDOFF 或审核报告不能替代当前证据。
+- 冲突处理、维护者权限和项目方向边界按 docs/PROJECT_CONTEXT.md 执行。实质改变产品方向、公共 API、稳定协议行为、许可证或跨仓库范围的决定必须交由维护者。
+- 任何“完成”“兼容”“性能达标”“安全”或“通过”声明都必须附证据类型和范围。源码检查、单元测试、CI、模拟器、真实设备和真实上游验证不可互相替代。
+- 审核必须针对固定 SHA 和明确 commit range；目标分支在审查期间前进时，不得把旧 SHA 结论延伸到新提交。
+- 审核者不得以个人偏好强制大规模重构，不得把未来里程碑工作列为本阶段缺陷，不得将无证据的猜测定性为确定性 Finding。
+- Finding 必须包含位置、事实/假设区分、触发场景、影响、证据、级别、信心程度、最小修复建议和可执行验收条件。
+- 并行开发时，审核者不得直接覆盖开发者正在维护的 HANDOFF、ROADMAP、README、AGENTS 或其他活跃文件；使用独立审核分支/PR，固定审查 SHA，协调后再整合。
+- Carry-forward 必须有唯一 ID、来源、责任阶段/解除条件、状态和验收证据；不能无限期滚动或只写“以后处理”。
+- 完整审核工作流和报告规范见 docs/REVIEW_PROCESS.md；新 Reviewer 必须从 docs/REVIEW_START_HERE.md 接手。
