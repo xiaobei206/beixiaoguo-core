@@ -40,9 +40,6 @@ type Client struct {
 	resetting        bool
 	closeOnce        sync.Once
 
-	playbackMu   sync.Mutex
-	selection    core.PlaybackSelection
-	hasSelection bool
 }
 
 type memoryProfileStore struct {
@@ -156,26 +153,18 @@ func (c *Client) EnsureActiveDevice() (string, error) {
 	})
 }
 
-// ResolvePlayback resolves and selects one stream. optionsJSON may be empty or
-// contain quality, supported_codecs and preferred_codecs. Wrapped key material
-// is never included in returned JSON; call DeriveSelectedContentKey explicitly.
+// ResolvePlayback resolves and returns stream metadata without exposing content keys.
+// optionsJSON may be empty or contain quality, supported_codecs and preferred_codecs.
 func (c *Client) ResolvePlayback(episodeID string, optionsJSON string) (string, error) {
 	options, err := decodePlaybackOptions(optionsJSON)
 	if err != nil {
 		return "", errors.New("invalid_argument")
 	}
-	c.playbackMu.Lock()
-	defer c.playbackMu.Unlock()
-	c.selection = core.PlaybackSelection{}
-	c.hasSelection = false
-
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		resolution, resolveErr := c.inner.ResolvePlayback(ctx, episodeID, options)
 		if resolveErr != nil {
 			return nil, resolveErr
 		}
-		c.selection = resolution.Selection
-		c.hasSelection = true
 		return struct {
 			Playback                 *core.Playback           `json:"playback"`
 			SelectedStream           core.PlaybackStream      `json:"selected_stream"`
@@ -240,45 +229,7 @@ func (c *Client) ResetProfile() (string, error) {
 	if err := inner.DeleteProfile(ctx); err != nil {
 		return "", mobileCoreError(err)
 	}
-	c.ClearPlayback()
 	return `{"reset":true}`, nil
-}
-
-// DeriveSelectedContentKey explicitly derives the selected protected stream's
-// content key. The returned JSON contains key_hex and scheme_version and is
-// sensitive: do not log, persist, or expose it outside the DRM player handoff.
-func (c *Client) DeriveSelectedContentKey() (string, error) {
-	if c == nil {
-		return "", errors.New("client_closed")
-	}
-	c.playbackMu.Lock()
-	defer c.playbackMu.Unlock()
-	if !c.hasSelection {
-		return "", errors.New("no_selected_stream")
-	}
-	key, err := c.selection.DeriveContentKey()
-	if err != nil {
-		return "", errors.New("key_derivation_failed")
-	}
-	encoded, err := json.Marshal(struct {
-		KeyHex        string `json:"key_hex"`
-		SchemeVersion string `json:"scheme_version"`
-	}{KeyHex: key.Hex(), SchemeVersion: key.Version()})
-	if err != nil {
-		return "", errors.New("serialization_failed")
-	}
-	return string(encoded), nil
-}
-
-// ClearPlayback drops the retained selected-stream handle and its wrapped key.
-func (c *Client) ClearPlayback() {
-	if c == nil {
-		return
-	}
-	c.playbackMu.Lock()
-	c.selection = core.PlaybackSelection{}
-	c.hasSelection = false
-	c.playbackMu.Unlock()
 }
 
 // ProfileJSON returns the current anonymous profile for encrypted app-side
@@ -339,8 +290,7 @@ func (c *Client) Close() {
 		if inner != nil {
 			_ = inner.Close()
 		}
-		c.ClearPlayback()
-		if c.store != nil {
+			if c.store != nil {
 			c.store.destroy()
 		}
 	})
