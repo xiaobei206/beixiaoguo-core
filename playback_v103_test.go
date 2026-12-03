@@ -483,6 +483,13 @@ func TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio(t *testing.T) {
 	if candidate.AudioURL != "https://media.invalid/audio.m4a" {
 		t.Fatalf("dynamic audio URL = %q", candidate.AudioURL)
 	}
+	playback, err := buildPlayback(candidate, "episode-dynamic", time.Unix(1, 0))
+	if err != nil {
+		t.Fatalf("build dynamic playback: %v", err)
+	}
+	if playback.AudioURL != candidate.AudioURL || len(playback.Streams) != 1 || !playback.Streams[0].DASH {
+		t.Fatalf("built playback did not retain dynamic audio/video metadata: %+v", playback)
+	}
 }
 
 func TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations(t *testing.T) {
