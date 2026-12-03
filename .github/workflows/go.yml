@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Check release preflight shell syntax
+        run: bash -n scripts/release-preflight.sh
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
