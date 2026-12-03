@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"context"
 	"compress/gzip"
 	"crypto/aes"
 	"crypto/cipher"
