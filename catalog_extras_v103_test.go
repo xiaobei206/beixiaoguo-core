@@ -241,7 +241,7 @@ func TestV103BuildAndParseHotSearchContract(t *testing.T) {
 	}
 
 	lynx := `[{"cell_name":"guess","video_data":[{"series_id":7100000000000801,"title":"Guess Work","cover":"https://media.example/guess.jpg","episode_cnt":24,"content_type":1}]},{"cell_name":"boards","cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work","cover":"https://media.example/hot.jpg","episode_cnt":"80","content_type":"1","card_tips":"389万热搜值","rec_text":"4011万热度","tag_info":{"text":"新剧"}}]},{"cell_name":"热点话题榜","video_topic":[{"topic_id":7100000000001015,"title":"Fixture topic","url":"dragon8662://search?directQueryWord=Fixture%20topic","secondary_info_list":[{"content":"热度 123"}]}]}]}]`
-	body, err := json.Marshal(map[string]any{"code":"0", "data":[]any{map[string]any{"lynx_data":lynx}}})
+	body, err := json.Marshal(map[string]any{"code": "0", "data": []any{map[string]any{"lynx_data": lynx}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,13 +278,13 @@ func TestV103HotSearchRejectsMalformedAndOversizedRows(t *testing.T) {
 	}
 	rows := make([]map[string]any, maxCatalogHotRows+1)
 	for i := range rows {
-		rows[i] = map[string]any{"series_id":i+1,"title":"work"}
+		rows[i] = map[string]any{"series_id": i + 1, "title": "work"}
 	}
-	lynx, err := json.Marshal([]any{map[string]any{"cell_data":[]any{map[string]any{"cell_name":"board","video_data":rows}}}})
+	lynx, err := json.Marshal([]any{map[string]any{"cell_data": []any{map[string]any{"cell_name": "board", "video_data": rows}}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, err := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":string(lynx)}}})
+	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,30 +307,34 @@ func TestHotSearchUsesSharedDeviceLifecycleAndSigner(t *testing.T) {
 				t.Errorf("unexpected hot-search request: %s", r.URL)
 			}
 			lynx := `[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work"}]}]}]`
-			payload, _ := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":lynx}}})
+			payload, _ := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": lynx}}})
 			_, _ = w.Write(payload)
 		default:
 			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
-	deviceProtocol := &fixtureDeviceProtocol{origin:server.URL}
+	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
 	client, err := NewClient(Options{
-		RoundTripper:server.Client().Transport, ProfileStore:&memoryProfileStore{}, Device:testDevice(),
-		DeviceProtocol:deviceProtocol, CatalogExtrasProtocol:V103CatalogProtocol{APIOrigin:server.URL},
-		Signer:NewV103Signer(), RequestBudget:3, MaxConcurrentRequests:1,
+		RoundTripper: server.Client().Transport, ProfileStore: &memoryProfileStore{}, Device: testDevice(),
+		DeviceProtocol: deviceProtocol, CatalogExtrasProtocol: V103CatalogProtocol{APIOrigin: server.URL},
+		Signer: NewV103Signer(), RequestBudget: 3, MaxConcurrentRequests: 1,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer client.Close()
 	result, err := client.HotSearch(context.Background())
 	if err != nil { t.Fatal(err) }
-	if len(result.Boards)!=1 || len(result.Boards[0].Items)!=1 || result.Boards[0].Items[0].SeriesID!="7100000000000811" {
+	if len(result.Boards) != 1 || len(result.Boards[0].Items) != 1 || result.Boards[0].Items[0].SeriesID != "7100000000000811" {
 		t.Fatalf("hot search = %#v", result)
 	}
-	want := "POST /register,GET /activate,GET "+v103SearchPlanPath
-	if got:=strings.Join(requests,","); got!=want { t.Fatalf("requests = %s, want %s",got,want) }
-	if deviceProtocol.registrations.Load()!=1 || deviceProtocol.activations.Load()!=1 {
-		t.Fatalf("device calls register=%d activate=%d",deviceProtocol.registrations.Load(),deviceProtocol.activations.Load())
+	want := "POST /register,GET /activate,GET " + v103SearchPlanPath
+	if got := strings.Join(requests, ","); got != want {
+		t.Fatalf("requests = %s, want %s", got, want)
+	}
+	if deviceProtocol.registrations.Load() != 1 || deviceProtocol.activations.Load() != 1 {
+		t.Fatalf("device calls register=%d activate=%d", deviceProtocol.registrations.Load(), deviceProtocol.activations.Load())
 	}
 }
 
