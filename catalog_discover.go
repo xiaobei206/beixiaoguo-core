@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	maxCatalogDiscoverCursorBytes = 4096
+	maxCatalogDiscoverCursorBytes  = 4096
 	maxCatalogDiscoverSessionBytes = 256
-	maxCatalogDiscoverOffset = 100000
-	maxCatalogDiscoverItems = 100
+	maxCatalogDiscoverOffset       = 100000
+	maxCatalogDiscoverItems        = 100
 )
 
 // CatalogDiscoverOptions selects one anonymous bookmall channel and page.
@@ -251,13 +251,13 @@ func mergeCatalogDiscoverItems(base, extra []CatalogItem) []CatalogItem {
 }
 
 type catalogDiscoverCursorPayload struct {
-	Channel string
-	CellID string
-	SessionID string
-	ClientTemplate string
-	ShowType string
-	TabType string
-	Offset int
+	Channel        string
+	CellID          string
+	SessionID       string
+	ClientTemplate  string
+	ShowType        string
+	TabType         string
+	Offset          int
 }
 
 func encodeCatalogDiscoverCursor(channel string, next CatalogDiscoverContinuation) (string, error) {

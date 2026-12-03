@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	v103DiscoverTabPath = "/reading/bookapi/bookmall/tab/v1/"
+	v103DiscoverTabPath        = "/reading/bookapi/bookmall/tab/v1/"
 	v103DiscoverCellChangePath = "/reading/bookapi/bookmall/cell/change/v1/"
 )
 
@@ -150,11 +150,11 @@ func (p V103CatalogProtocol) ParseDiscoverTabResponse(statusCode int, body []byt
 		Code json.RawMessage `json:"code"`
 		Data struct {
 			Tabs []struct {
-				TabType json.RawMessage `json:"tab_type"`
-				HasMore bool `json:"has_more"`
-				Session json.RawMessage `json:"session_id"`
+				TabType  json.RawMessage `json:"tab_type"`
+				HasMore  bool            `json:"has_more"`
+				Session  json.RawMessage `json:"session_id"`
 				Template json.RawMessage `json:"client_template"`
-				Cells json.RawMessage `json:"cell_data"`
+				Cells    json.RawMessage `json:"cell_data"`
 			} `json:"tab_item"`
 		} `json:"data"`
 	}
@@ -203,10 +203,10 @@ func (p V103CatalogProtocol) ParseDiscoverCellChangeResponse(statusCode int, bod
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			HasMore bool `json:"has_more"`
+			HasMore    bool            `json:"has_more"`
 			NextOffset json.RawMessage `json:"next_offset"`
-			Session json.RawMessage `json:"session_id"`
-			View json.RawMessage `json:"cell_view"`
+			Session    json.RawMessage `json:"session_id"`
+			View       json.RawMessage `json:"cell_view"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
@@ -350,22 +350,22 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 
 func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 	var video struct {
-		ID json.RawMessage `json:"series_id"`
-		IDString json.RawMessage `json:"series_id_str"`
-		Title string `json:"title"`
-		Cover string `json:"cover"`
+		ID           json.RawMessage `json:"series_id"`
+		IDString     json.RawMessage `json:"series_id_str"`
+		Title        string          `json:"title"`
+		Cover        string          `json:"cover"`
 		EpisodeCount json.RawMessage `json:"episode_cnt"`
-		Detail struct {
-			Title string `json:"series_title"`
-			Intro string `json:"series_intro"`
-			Cover string `json:"series_cover"`
+		Detail       struct {
+			Title        string          `json:"series_title"`
+			Intro        string          `json:"series_intro"`
+			Cover        string          `json:"series_cover"`
 			EpisodeCount json.RawMessage `json:"episode_cnt"`
-			Cards []struct {
-				ID json.RawMessage `json:"series_id"`
-				IDString json.RawMessage `json:"series_id_str"`
-				Title string `json:"series_title"`
-				Intro string `json:"series_intro"`
-				Cover string `json:"series_cover"`
+			Cards        []struct {
+				ID           json.RawMessage `json:"series_id"`
+				IDString     json.RawMessage `json:"series_id_str"`
+				Title        string          `json:"series_title"`
+				Intro        string          `json:"series_intro"`
+				Cover        string          `json:"series_cover"`
 				EpisodeCount json.RawMessage `json:"episode_cnt"`
 			} `json:"video_detail_list"`
 		} `json:"video_detail"`
@@ -412,10 +412,10 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 
 func v103AppendDiscoverBook(raw json.RawMessage, out *[]CatalogItem) error {
 	var book struct {
-		ID json.RawMessage `json:"book_id"`
-		Title string `json:"book_name"`
-		Intro string `json:"abstract"`
-		Cover string `json:"thumb_url"`
+		ID           json.RawMessage `json:"book_id"`
+		Title        string          `json:"book_name"`
+		Intro        string          `json:"abstract"`
+		Cover        string          `json:"thumb_url"`
 		EpisodeCount json.RawMessage `json:"serial_count"`
 	}
 	if err := json.Unmarshal(raw, &book); err != nil {

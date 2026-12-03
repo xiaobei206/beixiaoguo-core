@@ -17,10 +17,10 @@ func TestV103DiscoverChannelAndRequestContracts(t *testing.T) {
 	now := time.Date(2026, 12, 4, 10, 11, 12, 345000000, time.UTC)
 
 	cases := []struct {
-		name string
-		requestTab string
+		name        string
+		requestTab  string
 		responseTab int
-		bottom string
+		bottom      string
 	}{
 		{"", "-1", 16, "7"},
 		{"推荐", "-1", 16, "7"},
@@ -91,7 +91,7 @@ func TestV103DiscoverChannelAndRequestContracts(t *testing.T) {
 	if request.URL.Path != v103DiscoverCellChangePath {
 		t.Fatalf("cell-change path = %s", request.URL.Path)
 	}
-	if _, err := protocol.BuildDiscoverCellChangeRequest(profile, CatalogDiscoverContinuation{CellID:"bad",SessionID:"s",TabType:"16",ShowType:"169"}, now); err == nil {
+	if _, err := protocol.BuildDiscoverCellChangeRequest(profile, CatalogDiscoverContinuation{CellID: "bad", SessionID: "s", TabType: "16", ShowType: "169"}, now); err == nil {
 		t.Fatal("invalid cell continuation accepted")
 	}
 }
@@ -228,19 +228,19 @@ func TestCatalogDiscoverUsesCoreLifecycleBudgetAndChannelBoundCursor(t *testing.
 	if deviceProtocol.registrations.Load() != 1 || deviceProtocol.activations.Load() != 1 {
 		t.Fatalf("device lifecycle register=%d activate=%d", deviceProtocol.registrations.Load(), deviceProtocol.activations.Load())
 	}
-	wantPaths := "POST /register,GET /activate,GET "+v103DiscoverTabPath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath
+	wantPaths := "POST /register,GET /activate,GET " + v103DiscoverTabPath + ",GET " + v103DiscoverCellChangePath + ",GET " + v103DiscoverCellChangePath
 	if got := strings.Join(paths, ","); got != wantPaths {
 		t.Fatalf("request sequence = %s, want %s", got, wantPaths)
 	}
 }
 
 func TestCatalogDiscoverCursorRejectsMalformedAndOversizedTokens(t *testing.T) {
-	for _, token := range []string{"bad", "d1.!not-base64", "d1."+strings.Repeat("A", maxCatalogDiscoverCursorBytes)} {
+	for _, token := range []string{"bad", "d1.!not-base64", "d1." + strings.Repeat("A", maxCatalogDiscoverCursorBytes)} {
 		if _, _, err := decodeCatalogDiscoverCursor(token); err == nil {
 			t.Errorf("invalid cursor accepted: %q", token)
 		}
 	}
-	next := CatalogDiscoverContinuation{CellID:"7100000000000701",SessionID:"session",ShowType:"169",TabType:"16",Offset:20}
+	next := CatalogDiscoverContinuation{CellID: "7100000000000701", SessionID: "session", ShowType: "169", TabType: "16", Offset: 20}
 	if _, err := encodeCatalogDiscoverCursor("推荐", next); err != nil {
 		t.Fatal(err)
 	}
