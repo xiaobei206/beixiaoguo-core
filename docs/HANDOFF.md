@@ -10,8 +10,9 @@
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
-- M2 源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 通过 Go 1.26.x / 1.27.x GitHub Actions CI（run #22）。
-- 2026-12-03 M2 独立审核结论为 **CHANGES REQUIRED**：存在 M2-P1-01 重定向策略缺口及四项 P2；完整 M2 的真实上游、实机和更广目录能力门禁仍未完成。报告：`[2026-12-03-m2-review.md](reviews/2026-12-03-m2-review.md)`。
+- M2 第一版源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 的旧 CI 证据为 run #22。
+- M2 审核的 P1 与四项 P2 已修复；当前修复源码 SHA `17810e6ef0a7acc57790593123e4db8ba5ee5999` 的 GitHub Actions [run #38](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47039337557) 在 Go 1.26.x / 1.27.x 的全部 job 成功。
+- 2026-12-03 M2 初审对其原始 SHA 的历史结论为 **CHANGES REQUIRED**；整改后的新 SHA 仍等待独立定向复审。真实上游、实机和更广目录能力门禁仍未完成。报告：`[2026-12-03-m2-review.md](reviews/2026-12-03-m2-review.md)`。
 
 ## 2. M1 / M1.1 审核和 CI 历史
 
@@ -125,7 +126,8 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 结论：**CHANGES REQUIRED**。
 - 核心阻塞项：`M2-P1-01`，`transport.go:103-124` 的普通 `Client.Do` redirect 策略按常见方法黑名单而不是 GET/HEAD 安全白名单；某些自定义有副作用的方法仍可能自动跟随同源重定向。
 - 另外记录 `M2-P2-01` 至 `M2-P2-04`：DoSigned 原始请求 Body 生命周期、MaxInt64 响应上限整数溢出、零值 DeviceDescriptor 延迟失败、1 MiB 签名请求体限制与可配置性文档不一致。
-- Developer 下一步应先修复 P1，并尽量一并解决 P2；在修复 commit 上重跑完整 Go 1.26.x / 1.27.x CI，再请求针对新 SHA 的独立复审。
+- M2-P1-01 与 M2-P2-01..04 已在修复源码 SHA `17810e6ef0a7acc57790593123e4db8ba5ee5999` 中处理；完整双版本 CI run #38 成功。
+- 源码实现整改已完成，但没有把初审报告的历史结论改写成 PASS；需要独立审核者对新 SHA 做定向复审，并在审核报告的 Re-review 区域登记结果。
 - 这次只审核 M2 第一版切片。真实注册加密 envelope、线上请求字段和签名算法/向量、真实服务联调、实际设备联调、低端 Android 性能数据以及其他目录接口仍未完成；这些不得因 M2 fixture CI 通过而标记完成。
 - 是否完成完整 M2，仍须按 `docs/ROADMAP.md` 中的真实上游/设备门禁验收，或由维护者明确记录阶段范围调整。未经用户明确要求，不开始 M3，不做 Playback/DRM。
 
@@ -143,4 +145,28 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 修复者按报告逐项改动；审核者对修复后的新 SHA 定向复核。
 - AGENTS.md、HANDOFF、ROADMAP 与 review archive 是跨会话交接依据，不要求某个单一对话一直持续。
 
-最后更新日期：2026-12-03（M2 第一版 CI 双版本通过；独立审核 CHANGES REQUIRED，完整 M2 门禁未完成）。
+
+## 9. M2 审核整改进展（2026-12-03）
+
+### 修复源码与 CI
+- 修复目标 SHA：17810e6ef0a7acc57790593123e4db8ba5ee5999。
+- 正式 CI：[Go CI run #38](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47039337557)，head SHA 与上述修复源码一致，Go 1.26.x / Go 1.27.x 两个 job 的 go mod verify、gofmt、vet、test、race、build 全部 success。
+- run #38 相较于之前 run #37 还增加 MaxInt64 / MaxInt64-1 响应体上限测试，以及证明配置为 2 MiB 后可签名/发送超过默认 1 MiB 请求体的测试。
+- 期间格式检查曾真实失败数次；最后以 run #38 全套门禁结果为准，不隐藏中间失败。
+
+### Findings 对照
+- **M2-P1-01 Resolved in code; re-review pending：** transport.go 只允许 GET/HEAD 在 same-origin 下自动重定向；OPTIONS、TRACE、PROPFIND、LOCK、PURGE、未知自定义方法及写操作方法均被拒绝。测试对 10 种方法 × 301/302/303/307/308 验证目标不收到第二跳，错误码为 CodeRedirectRejected。
+- **M2-P2-01 Resolved in code; re-review pending：** DoSigned 接管输入 Body 所有权并在每个返回路径关闭一次；SearchCatalog 同样清理 adapter 构造的 Body。计数型 Body 覆盖成功、Signer 失败和超限路径。
+- **M2-P2-02 Resolved in code; re-review pending：** 通过比较 remaining 与当前读取缓冲区长度后再裁切，避免 remaining+1 溢出；MaxInt64 和 MaxInt64-1 皆有回归用例。
+- **M2-P2-03 Resolved in code; re-review pending：** 若配置 DeviceProtocol 或 CatalogProtocol，NewClient 即刻验证 DeviceDescriptor；零值在构造阶段返回 CodeInvalidArgument，不构造虚假默认型号。
+- **M2-P2-04 Resolved in code; re-review pending：** 新增 Options.MaxRequestBodyBytes；0 对应默认 1 MiB，正值最高 8 MiB，负值或超过硬上限立即拒绝。GoDoc、M2 协议文档、测试与 ADR 已同步。
+- 初审报告 docs/reviews/2026-12-03-m2-review.md 保留原始 SHA 的 **CHANGES REQUIRED** 历史结论；开发者没有替代独立审核者填写 Re-review 结果。
+
+### 仍未解除的 M2 门禁与观察项
+- **M2-Q1 Open：** 激活 HTTP 2xx Response Body 是否包含业务失败码，必须在真实脱敏上游响应中确认；目前不做猜测性解析。
+- **设备轮换 Deferred：** 在获得真实的失效/设备拒绝触发条件与协议契约前，不自动轮换身份；避免破坏已注册设备状态。
+- 真实注册加密 envelope、线上目录 adapter/签名向量/响应 schema、真实设备联网注册/激活/搜索、老 Android 性能测量以及详情/分集/发现/分类/榜单接口仍未完成。
+- 没有修改 openhongguo；没有实现 Playback/DRM、gomobile、AAR/XCFramework 或 Android UI。
+- 下一步：由独立审核者按 docs/REVIEW_PROCESS.md 对修复 SHA 做定向复审；不在本开发回合宣称 M2 全阶段验收完成。
+
+最后更新日期：2026-12-03（M2-P1/P2 代码整改已提交，Go 1.26.x / 1.27.x run #38 全绿；等待独立定向复审；完整 M2 门禁未完成）。
