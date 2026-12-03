@@ -189,7 +189,6 @@ func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile Device
 	return response, err
 }
 
-
 // closeRequestBody releases a request body whose ownership has transferred to
 // a Core entry point. It deliberately mirrors net/http's best-effort cleanup.
 func closeRequestBody(req *http.Request) {
