@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第一版设备/Transport/签名/目录 fixture 垂直切片已提交，Go 1.26.x / 1.27.x CI 全部通过，等待 M2 独立审核。真实上游 adapter 与实机联调尚未完成。**  
+**当前状态：M1.1 独立审核通过；M2 第一版 fixture-backed 垂直切片已实现，但 2026-12-03 独立审核结论为 CHANGES REQUIRED。真实上游 adapter、实机联调和完整 M2 门禁仍未完成。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -9,7 +9,7 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 未开始 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 第一版切片已实现；审核要求修复；完整门禁未完成 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
@@ -103,7 +103,7 @@
 ## M2 — 设备、请求与目录能力
 
 ### M2 开工前继承的 M1.1 审核事项
-- [ ] 在 Transport GoDoc 说明自定义 Transport 的重定向责任；默认防护不会自动包住自定义 `http.Client`。
+- [x] 在 Transport GoDoc 说明自定义 Transport 的重定向责任；默认防护不会自动包住自定义 `http.Client`。
 - [x] 将 ProfileStore.Load 独立快照要求提升为 MUST；Client 防御性复制，并有别名 Store 回归测试。
 - [x] 签名请求与注册/激活请求禁用自动 redirect；覆盖 301/302/303/307/308，未签名安全 GET 只允许 same-origin。
 - [x] Response Body 读取硬上限 8 MiB，超限返回稳定 CodeResponseTooLarge。
@@ -126,7 +126,7 @@
 
 ## M2 — 第一版实现与验证记录（2026-12-03）
 
-### 已实现（当前源码 commit 的正式 CI 已通过；等待独立审核）
+### 已实现（第一版垂直切片；Go CI 通过，但审核要求修改）
 - 设备档案 schema v1：CSPRNG 本地身份字段、设备描述校验、版本化 JSON 持久化、64 KiB 上限。
 - 注册/激活生命周期：纯 DeviceProtocol adapter、注册 ID 成对校验、按 Client 串行化、幂等注册、每 Client 激活状态；注册和激活均禁止重定向。
 - Transport 边界：保留历史高层 Transport 入口，明确自定义实现的 redirect 责任；推荐 RoundTripper，由 Core 管理 http.Client 和跳转策略。
@@ -143,7 +143,19 @@
 - 详情、分集、发现、分类、榜单等其它目录接口。
 - Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
 
-当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为可审核的 M2 第一版实现；Go 1.26.x / 1.27.x CI run #22 已通过。M2 是否验收通过由独立审核及后续真实协议证据决定。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现；Go 1.26.x / 1.27.x CI run #22 已通过，但独立审核发现重定向策略 P1 缺陷和四项 P2。它不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+
+## M2 — 独立审核记录（2026-12-03）
+
+- 审核报告：[M2 独立审核](reviews/2026-12-03-m2-review.md)。
+- 审核目标 SHA：`7502017c4b103eb500b24418faaec54cb5ea046c`；最后一次源码 SHA：`233201d5ea2e19e1fed7187740bca55822997ce5`。
+- CI 证据：[run #22](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47023785952)，Go 1.26.x 与 1.27.x 的 go mod verify、gofmt、vet、test、race、build 均成功；该 run 验证的是最后源码提交，不是实机或真实上游。
+- 结论：**CHANGES REQUIRED**。
+- P1：`M2-P1-01`，普通 Do 的重定向检查采用不完整方法黑名单，未安全地限制为 GET/HEAD。
+- P2：`M2-P2-01` 至 `M2-P2-04`，涉及 DoSigned Body 生命周期、最大响应上限整数溢出、DeviceDescriptor 延迟校验和签名请求体上限的文档/API 不一致。
+- 修复 P1 后必须对新源码 SHA 执行完整双版本 CI，并进行 targeted re-review。
+- 完整 M2 门禁仍未通过：真实注册/激活与目录协议 adapter、脱敏线上证据、至少一轮真实设备联调、老设备性能测量和更广目录接口仍待完成。设备轮换也在工作项中提及，但当前实现明确尚无自动轮换策略；实施或推迟都必须有明确记录。
+- 本次不将 M3 Playback/DRM、M4 gomobile 绑定或 M5 Android 应用列为当前缺陷；它们仍按后续里程碑处理。
 
 ## M3 — Playback 与 DRM
 
