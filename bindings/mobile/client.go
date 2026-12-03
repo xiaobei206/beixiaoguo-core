@@ -144,6 +144,15 @@ func (c *Client) SearchCues() (string, error) {
 	})
 }
 
+// ShortRank loads one short-drama ranking page. Cursor is an opaque Core token.
+func (c *Client) ShortRank(content string, board string, cursor string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.ShortRank(ctx, core.CatalogShortRankOptions{
+			Content: content, Board: board, Cursor: cursor,
+		})
+	})
+}
+
 // HotSearch loads the public search landing page with its data/profile JSON envelope.
 func (c *Client) HotSearch() (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {

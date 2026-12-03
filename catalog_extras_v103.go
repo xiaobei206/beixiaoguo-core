@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -13,6 +14,8 @@ const (
 	v103SearchSuggestPath = "/reading/bookapi/search/suggest/v1/"
 	v103SearchCuePath     = "/reading/bookapi/search/cue/v1/"
 	v103SearchPlanPath    = "/reading/bookapi/plan/v1/"
+	v103RankCellsPath     = "/reading/bookapi/bookmall/cell/change/v1/"
+	v103ShortRankCell     = "7470092475068071998"
 )
 
 var _ CatalogExtrasProtocol = V103CatalogProtocol{}
@@ -183,4 +186,67 @@ func v103IsDecimal(value string) bool {
 		}
 	}
 	return true
+}
+
+
+// BuildShortRankRequest builds the v1.0.3 anonymous short-drama ranking query.
+// Paging state is passed as decoded bounded values; Core owns cursor encoding.
+func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, content, board string, offset int, seen []string, session string, now time.Time) (*http.Request, error) {
+	if !validShortRankSelector(content) || (board != "" && !validShortRankSelector(board)) {
+		return nil, errors.New("short-rank content or board selector is invalid")
+	}
+	if offset < 0 || offset > maxShortRankOffset || len(seen) > maxShortRankSeenIDs ||
+		len(session) > maxShortRankSessionBytes || hasControlChars(session) {
+		return nil, errors.New("short-rank paging state exceeds its bounds")
+	}
+	if offset > 0 && session == "" {
+		return nil, errors.New("short-rank continuation requires a session ID")
+	}
+	for _, id := range seen {
+		if !shortRankDigits(id) {
+			return nil, errors.New("short-rank seen ID is invalid")
+		}
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	pairs = append(pairs,
+		[2]string{"cell_id", v103ShortRankCell},
+		[2]string{"tab_type", "26"},
+		[2]string{"selected_items", content},
+	)
+	if board != "" {
+		pairs = append(pairs, [2]string{"sub_selected_items", board})
+	}
+	change := "1"
+	if offset > 0 {
+		change = "2"
+	}
+	pairs = append(pairs,
+		[2]string{"offset", strconv.Itoa(offset)},
+		[2]string{"limit", "0"},
+		[2]string{"client_req_type", "2"},
+		[2]string{"client_template", "2"},
+		[2]string{"unlimited_selector_change_type", change},
+	)
+	if len(seen) > 0 && content != ShortRankActors {
+		pairs = append(pairs, [2]string{"filter_ids", strings.Join(seen, ",")})
+	}
+	if session != "" {
+		pairs = append(pairs, [2]string{"session_id", session})
+	}
+	pairs = append(pairs, [2]string{"user_is_login", "0"})
+	requestURL, err := p.buildURL(v103RankCellsPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+		return nil, err
+	}
+	return request, nil
 }
