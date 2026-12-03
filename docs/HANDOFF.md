@@ -1,94 +1,94 @@
 # 会话交接档案（Handoff）
 
-> 新对话开始时先读本文件与根目录 `AGENTS.md`。本文件是当前进度快照；如与 GitHub 实际状态冲突，以最新仓库状态为准，并在核实后更新本文件。
+> 新对话请先阅读本文件及根目录 AGENTS.md。以下状态以 2026-12-03 本次 M1 提交和 GitHub Actions 实际结果为准；继续工作前仍须重新核查 main HEAD 与 CI。
 
-## 1. 项目身份
+## 1. 项目身份与当前状态
 
 - 项目：Beixiaoguo Core
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
-- Android 消费端：https://github.com/xiaobei206/beixiaoguo-android
-- 稳定参考 SDK：https://github.com/xiaobei206/openhongguo
-- 规划 Go Module：`github.com/xiaobei206/beixiaoguo-core`
-- 主分支：`main`
-- 项目定位：轻量跨平台媒体协议与播放核心；第一消费端为新 Android 应用。
+- 主分支：main
+- Go Module：github.com/xiaobei206/beixiaoguo-core
+- 首个消费者：xiaobei206/beixiaoguo-android
+- 稳定行为参考：xiaobei206/openhongguo Release v1.0.3
+- **状态：M1 最小 Go Core 工程骨架与 CI 已实现并通过；低端 Android 实机性能基线仍未完成。当前暂停开发，等待独立架构审核，不要开始 M2。**
 
-## 2. 本次初始化确认的事实
+## 2. 本次 M1 Git 与 CI 证据
 
-- `beixiaoguo-core` 已创建，初始化前为空仓库；`beixiaoguo-android` 也已创建且初始化前为空仓库。
-- 旧 `openhongguo` 的 v1.0.3 已于 2026-12-03 发布。
-- 初始化检查时旧仓库 main HEAD：`c38e6e063173845b3f65f8f294981a38d41321ba`。
-- 维护者明确反馈 v1.0.3 Android 与 iOS 实机播放正常。
-- 旧 v1.0.3 release 包含 Android AAR、iOS XCFramework、CLI 和 natives 等资产。
-- 本项目应独立开发，不影响旧稳定产品线。
-- 维护者要求重点考虑老设备性能，并长期参考 `lvguo-core` 的协议兼容修复；但不能照抄它的架构。
+- M1 代码实现提交：[4aa2ba2bf34651ff763eeec2b975bf2276fa8d61](https://github.com/xiaobei206/beixiaoguo-core/commit/4aa2ba2bf34651ff763eeec2b975bf2276fa8d61)。
+- CI 配置修正提交：[0e40d7343e5bd94e28c00d54bd50754c8736bd8d](https://github.com/xiaobei206/beixiaoguo-core/commit/0e40d7343e5bd94e28c00d54bd50754c8736bd8d)。此提交修正了最初工作流中的 jobs 键拼写与 permissions 缩进问题；后续审核以当前分支中的修正版为准。
+- GitHub Actions：[Go CI run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)，head SHA 为 0e40d7343e5bd94e28c00d54bd50754c8736bd8d，最终状态 completed / success。
+- Go 1.26.x job：go mod verify、格式、vet、普通测试、race、build 全部成功。
+- Go 1.27.x job：go mod verify、格式、vet、普通测试、race、build 全部成功。
+- 工作流只覆盖平台无关 Go Core，不包含 Android AAR、iOS XCFramework 或移动端实机播放构建。
+- 本次随后对 HANDOFF/README/ROADMAP 的 Markdown-only 更新被工作流 paths-ignore 有意忽略；没有改动上述 CI 已验证的 Go 源码或工作流。继续时可用 main 最新 SHA 核验这类文档提交。
 
-## 3. 本次完成内容
+## 3. 已实现的 M1 范围
 
-- 建立根 README。
-- 建立 AI/人工开发规则 `AGENTS.md`。
-- 建立项目章程、架构蓝图、路线规划、兼容修复工作流、性能策略、稳定基线、测试策略和 ADR。
-- 建立兼容修复记录模板。
-- 建立本交接文档，明确下一阶段任务。
-- 当前档案状态是 M0 初始化；文档不是代码实现或构建成功证明。
+### 工程与公开 API
 
-## 4. 当前技术状态
+- go.mod：模块路径正确，最低 Go 版本 1.26.0。
+- 根包公开 Client、Options、Transport、ProfileStore、Profile 与稳定错误模型。
+- Client.Do：请求 clone、context deadline、调用方取消、错误分类、response body 生命周期管理。
+- Client.Close：释放默认 Transport 的 idle connections。
+- LoadProfile / SaveProfile / DeleteProfile：调用注入的 ProfileStore。
+- 默认 HTTP Transport 仅使用标准库 net/http；请求默认超时 15 秒，拨号与 TLS 握手 timeout 各 5 秒；连接池设置有界。
+- CoreError 的错误字符串不直接输出底层 cause，底层原因仍可通过 Unwrap 用 errors.Is/As 检查。
+- Profile 目前只是带 schema 版本及不透明载荷的最小边界；实际匿名设备字段、敏感数据白名单和持久化适配器留到 M2 设计。
 
-- Go 源码：尚未建立。
-- Go Module：尚未建立。
-- CI：尚未建立或执行。
-- Android AAR：尚未构建。
-- iOS XCFramework：尚未构建。
-- 协议 fixture：尚未迁入。
-- 真实设备验证：新 Core 尚未开始。
-- License：待维护者确认；在确认前不得批量移植外部项目源码或发布带有未确认授权声明的版本。
+### 测试与 CI
 
-## 5. 已确定的长期方向
+- 本地 fixture：testdata/transport/ok.json。
+- client_test.go 覆盖本地 httptest server、fake Transport、ProfileStore fake CRUD、请求超时/取消、Transport 同时返回 response+error 时的 body 清理、输入校验及错误消息脱敏。
+- Benchmark：Client 初始化与 fake Transport 请求。
+- Makefile：test、test-go、test-race、lint、fmt-check、vet、build、bench、install-gomobile。
+- 运行时没有第三方依赖；gomobile 仅固定为单独构建工具，不进入 Go Module 依赖。
 
-1. 独立新仓库，不修改旧 `openhongguo`。
-2. Go 作为 Core 首选实现语言。
-3. 轻量模块化单体，明确模块边界，但不引入微服务、重型 DI、消息总线或动态插件系统。
-4. 先保护 v1.0.3 的已验证协议行为，再重构内部实现。
-5. 播放路线基线：single V5 → multi V5 → video_tab → legacy。
-6. DRM 必须保证 stream 与 KeyMaterial 一致，不能不安全合并。
-7. 老设备资源有界；先测量，再设明确预算。
-8. 对 `lvguo-core` 的修复做证据化研究，在自己的架构内独立实现，逐项增加测试。
-9. Android 为第一消费端；iOS 在 Core 架构与绑定设计中保留兼容能力。
+## 4. 工具链与性能记录
 
-## 6. 下一次 GPT 的第一项具体工作
+- Go Module 最低版本：1.26.0。
+- CI 矩阵：Go 1.26.x、1.27.x，ubuntu-latest。
+- gomobile 工具固定版本：v0.0.0-20261202152028-1141fba19917；M1 没有生成移动绑定。
+- 本地开发容器只有 Go 1.23.2。为执行本地 smoke test，临时将 go.mod 改为 1.23.0，测试后立即恢复为提交值 1.26.0；所以本地结果不能冒充 Go 1.26/1.27 测试。目标工具链测试已由前述真实 Actions run 成功证明。
+- 本地实际通过：make lint、make test、make test-race、make build、make bench、go mod verify。
+- 开发机 benchmark 数据：BenchmarkClientInitialization 963.0 ns/op、1,960 B/op、15 allocs/op；BenchmarkClientDoFakeTransport 801.8 ns/op、985 B/op、11 allocs/op。环境、限制见 [benchmark 记录](benchmarks/2026-12-03-m1.md)。
+- 没有采集 RAM，也没有进行 Android ART/gomobile/AAR 或老设备实测；桌面数据不代表 Android 性能。
 
-**开始 M1：搭建可测试的 Go Core 骨架，不要重新讨论整个项目方向。**
+## 5. 本次文件变化
 
-建议执行顺序：
+新增：
+- .gitignore、.github/workflows/go.yml、Makefile、go.mod。
+- client.go、client_test.go、errors.go、profile_store.go、transport.go。
+- testdata/transport/ok.json。
+- docs/TOOLCHAIN.md、docs/benchmarks/README.md、docs/benchmarks/2026-12-03-m1.md。
 
-1. 重新读取本文件、`AGENTS.md`、`README.md`、`docs/ARCHITECTURE.md`、`docs/BASELINE.md` 和 `docs/ROADMAP.md`。
-2. 在线核查两个新仓库当前的默认分支、最新 commit、现有文件及 Actions 状态；不要假设初始化 commit SHA 仍是最新。
-3. 确认新仓库 LICENSE（候选 Apache-2.0，需维护者明确决定）。
-4. 创建 `go.mod`，Module 必须是 `github.com/xiaobei206/beixiaoguo-core`，并确定当时可维护且兼容 gomobile 的 Go 工具链。
-5. 实现最小 Client、Options、错误、Transport 和 ProfileStore 边界；先用本地 fake transport/server 做一个端到端样例。
-6. 设定最小 Makefile 与 CI：格式、vet、test、race（适用）、生成检查；不要立即迁移全部旧功能。
-7. 只迁移一个垂直切片验证架构：建议先选匿名设备/请求基础能力，或一个最小 catalog 查询，具体以测试可控性决定。
-8. 收集至少一台维护者可用旧 Android 设备的数据；没有设备数据就标记待测，不得编造性能指标。
-9. 完成后更新 ROADMAP、HANDOFF 和实际 CI/commit 证据。
+更新：
+- README.md、docs/ARCHITECTURE.md、docs/DECISIONS.md、docs/PERFORMANCE.md、docs/ROADMAP.md、docs/TESTING.md。
+- 本文件 docs/HANDOFF.md。
 
-## 7. 不要做的事
+没有批量复制旧 SDK，没有更改 openhongguo、稳定开心果或新 Android 消费端仓库。
 
-- 不要把整个旧 `openhongguo` 目录一次性复制过来并改包名。
-- 不要在 M1 就实现全部协议、全部平台绑定或 Android UI。
-- 不要为了与 `lvguo-core` 的架构一致而重写本项目架构。
-- 不要引入 Rust、数据库、微服务、媒体代理或重型框架，除非后续有可验证的需求并通过 ADR。
-- 不要声称 CI 绿、Android/iOS 构建成功或老设备性能良好，除非实际执行并核验。
-- 不要修改稳定 `openhongguo` 或稳定开心果仓库。
-- 不要重新问用户已经记录在本档案中的项目名称、目标仓库、稳定基线或参考原则。
+## 6. 未完成事项与风险
 
-## 8. 会话结束时必须更新
+1. **低端 Android 性能基线未采集。** 尚无真实设备型号/API/SoC/RAM、启动/内存/CPU/请求资源数据；不得据此声称低端设备达标。
+2. **License 仍待维护者确认。** 在确认前不批量迁移外部源码、不发布正式 Core SDK。
+3. M1 没有设备档案具体 schema 和存储实现；这是有意留给 M2，需先设计密钥/隐私字段白名单。
+4. 尚未实现真实上游 API、匿名设备注册/激活、签名、目录、播放路线、DRM 或诊断链路。
+5. 没有 Android AAR、iOS XCFramework；没有 Android UI。
+6. 需要独立架构审核确认公开 API、错误语义、Transport 生命周期、超时/取消行为、ProfileStore 契约、资源默认值和测试覆盖。
 
-每个实质开发会话结束前更新：
-- 已完成的里程碑/子任务；
-- 当前 main HEAD commit；
-- 具体文件和行为变化；
-- 实际测试命令及真实结果；
-- 尚未完成项与已知风险；
-- 下一项明确可执行任务；
-- 需要用户决定的事项（只列真正阻塞项）。
+## 7. 下一项工作：等待独立架构审核
 
-最后更新日期：2026-12-03（M0 初始化会话）。
+**当前不要进入 M2，也不要扩展业务功能。**
+
+请独立审核者以当前 main 的实际代码为准，重点审查：
+- M1 的模块边界是否足够小，是否有不必要抽象；
+- Client API 是否适合将来 gomobile 映射，同时保持 Go 使用体验；
+- Transport 的 context、redirect、response-body、timeout 与 Close 语义；
+- ProfileStore 并发、原子写入、快照和敏感字段契约；
+- 错误 code 稳定性与诊断信息脱敏；
+- 老 Android 的默认连接池/超时设定是否需要设备实测后调整；
+- CI 是否覆盖 M1 真正需要的最低门禁。
+
+审核通过前只处理审核明确指出的 M1 缺陷。审核之后先补低端 Android 设备基线并关闭 M1 验收门禁，再由维护者明确授权开始 M2。
+
+最后更新日期：2026-12-03（M1 实施、双版本 CI 通过；等待独立架构审核与老设备基线）。

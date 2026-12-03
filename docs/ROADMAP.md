@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1 最小 Go Core 已实现；GitHub Actions 和低端 Android 实机基线仍待实际验收。**  
+**当前状态：M1 最小 Go Core 已实现，Go 1.26/1.27 Actions 已通过；低端 Android 实机基线与独立架构审核待完成。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -8,7 +8,7 @@
 | 阶段 | 目标 | 状态 |
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
-| M1 | Go Core 骨架、工具链、测试框架、CI | 实现已提交；Actions 与实机性能验收待完成 |
+| M1 | Go Core 骨架、工具链、测试框架、CI | 代码与双版本 CI 通过；老 Android 实机性能门禁待完成 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 未开始 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
@@ -51,6 +51,17 @@
 - 无真实上游网络依赖的单元/协议测试可以运行。
 - 没有无必要的大型依赖。
 - 记录一次基准设备和开发机的内存/启动/请求数据；开发机数据不能替代实机数据。
+
+## M1 — 实施与验证记录（2026-12-03）
+
+- 代码实现提交：[4aa2ba2](https://github.com/xiaobei206/beixiaoguo-core/commit/4aa2ba2bf34651ff763eeec2b975bf2276fa8d61)。
+- CI 工作流修正提交：[0e40d73](https://github.com/xiaobei206/beixiaoguo-core/commit/0e40d7343e5bd94e28c00d54bd50754c8736bd8d)。
+- GitHub Actions [run #2](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015)：**success**。Go 1.26.x 与 Go 1.27.x 两个 job 均通过依赖校验、gofmt、vet、go test、race 和 build。
+- 本地开发机 smoke test：make lint、make test、make test-race、make build、make bench 均通过；本地环境 Go 1.23.2，测试时临时把 go.mod 版本降至 1.23.0，结束后恢复提交值 1.26.0。目标版本的正式通过证据以 GitHub Actions 为准。
+- 开发机 benchmark 见 [记录](benchmarks/2026-12-03-m1.md)，不代表 Android 实机性能。
+- **仍未完成的验收门禁：** 低端 Android 真实设备启动/内存/CPU/请求资源基线；设备型号、系统 API、SoC/RAM 及运行数据尚未采集。仓库 License 仍待维护者确认。
+- 代码范围严格限于最小 Go 工程、注入边界、测试与 CI；未实现上游协议、设备注册、签名、目录、播放/DRM、gomobile 绑定或 Android UI。
+- 当前暂停后续大规模开发，等待独立架构审核；审核和设备实测完成前不启动 M2。
 
 ## M2 — 设备、请求与目录能力
 

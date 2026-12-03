@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M1 — Go Core scaffold implemented; GitHub Actions and device validation pending  
+**Status:** M1 scaffold implemented; GitHub Actions Go 1.26/1.27 passed; older Android device baseline pending  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -25,7 +25,7 @@ The new project exists to:
 
 M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前只交付工程边界，不代表已经实现匿名设备注册、真实上游协议、目录 API、播放解析或 DRM。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M1 的 Go 1.26/1.27 GitHub Actions 结果和低端 Android 实机性能基线需以实际记录为准。
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。GitHub Actions 已在 Go 1.26.x 与 1.27.x 上全部通过；低端 Android 实机性能基线仍待实测。详见 [M1 CI run](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47017239015) 与 [交接档案](docs/HANDOFF.md)。
 
 ## Quick start
 
