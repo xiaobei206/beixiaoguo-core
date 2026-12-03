@@ -257,7 +257,7 @@ func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing
 			name: "entry fallback survives empty video list",
 			response: map[string]any{"code": 0, "data": map[string]any{
 				"fallback_api": fallbackURL,
-				"video_model": string(marshalJSON(map[string]any{"video_id": "video-1", "video_list": []any{}})),
+				"video_model":  string(marshalJSON(map[string]any{"video_id": "video-1", "video_list": []any{}})),
 			}},
 		},
 		{
@@ -266,7 +266,7 @@ func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing
 				"video_model": string(marshalJSON(map[string]any{
 					"video_id": "video-2", "url_expire": "not-a-timestamp", "fallback_api": fallbackURL,
 					"video_list": []any{map[string]any{
-						"main_url": "https://media.invalid/video.mp4",
+						"main_url":   "https://media.invalid/video.mp4",
 						"video_meta": map[string]any{"definition": "720p"},
 					}},
 				})),
