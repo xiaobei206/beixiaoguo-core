@@ -17,10 +17,10 @@ import (
 )
 
 type playbackMemoryStore struct {
-	mu       sync.Mutex
-	profile  Profile
-	loadErr  error
-	saveErr  error
+	mu      sync.Mutex
+	profile Profile
+	loadErr error
+	saveErr error
 }
 
 func (s *playbackMemoryStore) Load(ctx context.Context) (Profile, error) {
@@ -67,16 +67,16 @@ type playbackFixtureResponse struct {
 }
 
 type playbackFixtureProtocol struct {
-	mu                  sync.Mutex
-	candidates          map[PlaybackRoute]PlaybackCandidate
-	parseErrors         map[PlaybackRoute]error
-	unavailable         map[PlaybackRoute]bool
-	fallbackUnavailable map[int]bool
-	fallbackCandidate   PlaybackCandidate
-	fallbackParseError  error
-	fallbackVariants    []string
-	routeAttempts       map[PlaybackRoute]int
-	hostOverride        map[PlaybackRoute]string
+	mu                   sync.Mutex
+	candidates           map[PlaybackRoute]PlaybackCandidate
+	parseErrors          map[PlaybackRoute]error
+	unavailable          map[PlaybackRoute]bool
+	fallbackUnavailable  map[int]bool
+	fallbackCandidate    PlaybackCandidate
+	fallbackParseError   error
+	fallbackVariants     []string
+	routeAttempts        map[PlaybackRoute]int
+	hostOverride         map[PlaybackRoute]string
 	fallbackHostOverride string
 }
 
@@ -1191,7 +1191,6 @@ func TestPlaybackDevicePreflightHTTPFailureIsTerminal(t *testing.T) {
 	}
 }
 
-
 type playbackFaultDeviceProtocol struct {
 	DeviceProtocol
 	registrationBuildErr error
@@ -1232,11 +1231,11 @@ func newRegisteredPlaybackProfile(t *testing.T) Profile {
 func TestPlaybackPreSignedLegacyHostOverrideRejectedBeforeTransport(t *testing.T) {
 	episodeID := "episode-legacy-host-override"
 	protocol := &playbackFixtureProtocol{
-		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
-		parseErrors: make(map[PlaybackRoute]error),
-		unavailable: map[PlaybackRoute]bool{PlaybackRouteVideoTab: true},
+		candidates:    make(map[PlaybackRoute]PlaybackCandidate),
+		parseErrors:   make(map[PlaybackRoute]error),
+		unavailable:   map[PlaybackRoute]bool{PlaybackRouteVideoTab: true},
 		routeAttempts: map[PlaybackRoute]int{PlaybackRouteVideoTab: 1},
-		hostOverride: map[PlaybackRoute]string{PlaybackRouteLegacy: "override.invalid"},
+		hostOverride:  map[PlaybackRoute]string{PlaybackRouteLegacy: "override.invalid"},
 	}
 	server := newPlaybackFixtureServer()
 	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: ""}
@@ -1263,11 +1262,11 @@ func TestPlaybackPreSignedFallbackHostOverrideRejectedBeforeTransport(t *testing
 	primary := playbackCandidate(episodeID, playbackClearStream("720p", "bytevc2", "primary"))
 	primary.FallbackAPI = "https://play.fqnovel.com/api?signature=private"
 	protocol := &playbackFixtureProtocol{
-		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
-		parseErrors: make(map[PlaybackRoute]error),
-		unavailable: make(map[PlaybackRoute]bool),
+		candidates:           map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
+		parseErrors:          make(map[PlaybackRoute]error),
+		unavailable:          make(map[PlaybackRoute]bool),
 		fallbackHostOverride: "override.invalid",
-		fallbackCandidate: playbackCandidate(episodeID, playbackClearStream("720p", "h264", "fallback")),
+		fallbackCandidate:    playbackCandidate(episodeID, playbackClearStream("720p", "h264", "fallback")),
 	}
 	server := newPlaybackFixtureServer()
 	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "valid"}
@@ -1291,49 +1290,49 @@ func TestPlaybackPreSignedFallbackHostOverrideRejectedBeforeTransport(t *testing
 func TestPlaybackPreflightPreservesStableCoreErrorCodes(t *testing.T) {
 	baseDeviceProtocol := &fixtureDeviceProtocol{origin: "https://fixture.invalid"}
 	tests := []struct {
-		name string
-		store ProfileStore
+		name           string
+		store          ProfileStore
 		deviceProtocol DeviceProtocol
-		want ErrorCode
+		want           ErrorCode
 	}{
 		{
-			name: "registration request build",
+			name:  "registration request build",
 			store: &playbackMemoryStore{},
 			deviceProtocol: playbackFaultDeviceProtocol{
-				DeviceProtocol: baseDeviceProtocol,
+				DeviceProtocol:       baseDeviceProtocol,
 				registrationBuildErr: errors.New("registration builder failed"),
 			},
 			want: CodeDeviceRegistration,
 		},
 		{
-			name: "profile store load",
-			store: &playbackMemoryStore{loadErr: errors.New("profile store load failed")},
+			name:           "profile store load",
+			store:          &playbackMemoryStore{loadErr: errors.New("profile store load failed")},
 			deviceProtocol: baseDeviceProtocol,
-			want: CodeProfileStore,
+			want:           CodeProfileStore,
 		},
 		{
-			name: "profile store save",
-			store: &playbackMemoryStore{saveErr: errors.New("profile store save failed")},
+			name:           "profile store save",
+			store:          &playbackMemoryStore{saveErr: errors.New("profile store save failed")},
 			deviceProtocol: baseDeviceProtocol,
-			want: CodeProfileStore,
+			want:           CodeProfileStore,
 		},
 		{
-			name: "profile store unavailable",
-			store: nil,
+			name:           "profile store unavailable",
+			store:          nil,
 			deviceProtocol: baseDeviceProtocol,
-			want: CodeProfileStoreUnavailable,
+			want:           CodeProfileStoreUnavailable,
 		},
 		{
-			name: "profile decode invalid",
-			store: &playbackMemoryStore{profile: Profile{SchemaVersion: deviceProfileSchemaVersion, Data: []byte("{broken")}},
+			name:           "profile decode invalid",
+			store:          &playbackMemoryStore{profile: Profile{SchemaVersion: deviceProfileSchemaVersion, Data: []byte("{broken")}},
 			deviceProtocol: baseDeviceProtocol,
-			want: CodeProfileInvalid,
+			want:           CodeProfileInvalid,
 		},
 		{
-			name: "activation request build",
+			name:  "activation request build",
 			store: &playbackMemoryStore{profile: newRegisteredPlaybackProfile(t)},
 			deviceProtocol: playbackFaultDeviceProtocol{
-				DeviceProtocol: baseDeviceProtocol,
+				DeviceProtocol:     baseDeviceProtocol,
 				activationBuildErr: errors.New("activation builder failed"),
 			},
 			want: CodeDeviceActivation,
@@ -1342,7 +1341,7 @@ func TestPlaybackPreflightPreservesStableCoreErrorCodes(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			protocol := &playbackFixtureProtocol{
-				candidates: make(map[PlaybackRoute]PlaybackCandidate),
+				candidates:  make(map[PlaybackRoute]PlaybackCandidate),
 				parseErrors: make(map[PlaybackRoute]error),
 				unavailable: make(map[PlaybackRoute]bool),
 			}
@@ -1372,7 +1371,7 @@ func TestPlaybackMissingProfileTriggersRegistrationInsteadOfPublicProfileNotFoun
 	server := newPlaybackFixtureServer()
 	server.responses["/register"] = playbackFixtureResponse{
 		status: http.StatusOK,
-		body: `{"device_id_str":"new-device-id","install_id_str":"new-install-id"}`,
+		body:   `{"device_id_str":"new-device-id","install_id_str":"new-install-id"}`,
 	}
 	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "valid"}
 	store := &playbackMemoryStore{}
