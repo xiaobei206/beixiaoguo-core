@@ -1129,7 +1129,7 @@ func TestPlaybackResourceFailuresKeepSpecificErrorCodes(t *testing.T) {
 	}
 }
 
-func TestPlaybackDevicePreflightFailureIsClassifiedAndStopsRoutes(t *testing.T) {
+func TestPlaybackDevicePreflightHTTPFailureIsTerminal(t *testing.T) {
 	protocol := &playbackFixtureProtocol{
 		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
 		parseErrors: make(map[PlaybackRoute]error),
@@ -1143,9 +1143,12 @@ func TestPlaybackDevicePreflightFailureIsClassifiedAndStopsRoutes(t *testing.T) 
 	if err == nil || ErrorCodeOf(err) != CodeHTTPStatus {
 		t.Fatalf("device preflight error = %v (%q)", err, ErrorCodeOf(err))
 	}
+	// M2 exposes a typed HTTP-status error here but does not preserve the numeric
+	// status or activation business code. Keep the diagnostic conservative
+	// rather than calling a generic activation failure an auth rejection.
 	if len(resolution.Diagnostics.Attempts) != 1 ||
 		resolution.Diagnostics.Attempts[0].Stage != "device" ||
-		resolution.Diagnostics.Attempts[0].Failure != PlaybackFailureAuthentication {
+		resolution.Diagnostics.Attempts[0].Failure != PlaybackFailureHTTPStatus {
 		t.Fatalf("device preflight diagnostics = %+v", resolution.Diagnostics)
 	}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate"}) {
