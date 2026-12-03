@@ -1,0 +1,132 @@
+package core
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+)
+
+// CatalogEpisode is player-independent metadata for one episode.
+// PlayabilityKnown is false when upstream omitted disable_play; unknown is
+// never treated as a confirmed playable episode.
+type CatalogEpisode struct {
+	ID               string `json:"id"`
+	SeriesID         string `json:"series_id"`
+	Number           int    `json:"number"`
+	Title            string `json:"title,omitempty"`
+	DurationSeconds  int64  `json:"duration_seconds,omitempty"`
+	Playable         bool   `json:"playable"`
+	PlayabilityKnown bool   `json:"playability_known"`
+	Vertical         bool   `json:"vertical,omitempty"`
+	IsNew            bool   `json:"is_new,omitempty"`
+	CoverURL         string `json:"cover_url,omitempty"`
+	ContentType      int    `json:"content_type,omitempty"`
+}
+
+// CatalogSeriesDetail contains public metadata and ordered episodes. It
+// intentionally excludes playback URLs, credentials and key material.
+type CatalogSeriesDetail struct {
+	CatalogItem
+	Status        int              `json:"status,omitempty"`
+	PayType       int              `json:"pay_type,omitempty"`
+	ContentType   int              `json:"content_type,omitempty"`
+	CreatedAtUnix int64            `json:"created_at_unix,omitempty"`
+	Episodes      []CatalogEpisode `json:"episodes"`
+}
+
+// SeriesProtocol builds and parses a single series-detail request.
+// Build methods do not perform network I/O. Returned requests transfer to
+// Client ownership even when a non-nil request is returned with an error.
+type SeriesProtocol interface {
+	BuildSeriesDetailRequest(profile DeviceProfile, seriesID string, now time.Time) (*http.Request, error)
+	ParseSeriesDetailResponse(statusCode int, body []byte) (CatalogSeriesDetail, error)
+}
+
+// GetSeriesDetail loads public series metadata and episodes through an injected
+// adapter. Device lifecycle, signing, bounded I/O and cleanup remain in Client.
+func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogSeriesDetail, error) {
+	if c == nil || ctx == nil {
+		return CatalogSeriesDetail{}, newCoreError(CodeInvalidArgument, "catalog.series", errors.New("client and context are required"))
+	}
+	if seriesID == "" || strings.TrimSpace(seriesID) != seriesID || len(seriesID) > 64 || hasControlChars(seriesID) {
+		return CatalogSeriesDetail{}, newCoreError(CodeInvalidArgument, "catalog.series", errors.New("series ID is empty or invalid"))
+	}
+	if c.seriesProtocol == nil {
+		return CatalogSeriesDetail{}, newCoreError(CodeProtocolUnavailable, "catalog.series", nil)
+	}
+	if c.signer == nil {
+		return CatalogSeriesDetail{}, newCoreError(CodeSignerUnavailable, "catalog.series", nil)
+	}
+
+	var detail CatalogSeriesDetail
+	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+		profile, err := c.ensureActiveDevice(budgeted)
+		if err != nil {
+			return err
+		}
+		request, buildErr := c.seriesProtocol.BuildSeriesDetailRequest(profile, seriesID, c.clock())
+		guardRequestBodyClose(request)
+		defer closeRequestBody(request)
+		if buildErr != nil {
+			return newCoreError(CodeProtocol, "catalog.series.build", buildErr)
+		}
+		if err := validateBuiltRequest(request, http.MethodPost); err != nil {
+			return newCoreError(CodeProtocol, "catalog.series.build", err)
+		}
+		signed, err := c.signRequest(budgeted, request, profile)
+		if err != nil {
+			return err
+		}
+		response, err := c.doWithPolicy(budgeted, signed, requestPolicy{signed: true})
+		if err != nil {
+			return err
+		}
+		body, err := readAndCloseResponse(response)
+		if err != nil {
+			return err
+		}
+		if response.StatusCode < 200 || response.StatusCode >= 300 {
+			return newCoreError(CodeHTTPStatus, "catalog.series", fmt.Errorf("series detail returned HTTP %d", response.StatusCode))
+		}
+		detail, err = c.seriesProtocol.ParseSeriesDetailResponse(response.StatusCode, body)
+		if err != nil {
+			return newCoreError(CodeProtocol, "catalog.series.parse", err)
+		}
+		if err := validateCatalogSeriesDetail(seriesID, &detail); err != nil {
+			return newCoreError(CodeProtocol, "catalog.series.parse", err)
+		}
+		return nil
+	})
+	return detail, err
+}
+
+func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail) error {
+	if detail == nil || detail.ID == "" || detail.ID != requestedID || strings.TrimSpace(detail.Title) == "" {
+		return errors.New("series detail is missing a matching ID or title")
+	}
+	if detail.Episodes == nil {
+		detail.Episodes = []CatalogEpisode{}
+	}
+	for index := range detail.Episodes {
+		episode := &detail.Episodes[index]
+		if episode.ID == "" || hasControlChars(episode.ID) {
+			return fmt.Errorf("episode %d is missing a valid ID", index+1)
+		}
+		if episode.Number < 0 {
+			return fmt.Errorf("episode %d has an invalid number", index+1)
+		}
+		if episode.Number == 0 {
+			episode.Number = index + 1
+		}
+		if episode.SeriesID == "" {
+			episode.SeriesID = requestedID
+		}
+		if episode.SeriesID != requestedID {
+			return fmt.Errorf("episode %d belongs to a different series", index+1)
+		}
+	}
+	return nil
+}

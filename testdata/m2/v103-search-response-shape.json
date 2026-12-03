@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "message": "SUCCESS",
+  "search_tabs": [{
+    "tab_type": 11,
+    "has_more": true,
+    "next_offset": 2,
+    "data": [{
+      "video_data": [{
+        "series_id": 7100000000000101,
+        "title": "Lantern Court",
+        "video_detail": {
+          "series_title": "Lantern Court",
+          "series_intro": "Synthetic fixture synopsis",
+          "series_cover": "https://media.invalid/lantern-cover.jpg",
+          "episode_cnt": 2
+        }
+      }]
+    }]
+  }]
+}
