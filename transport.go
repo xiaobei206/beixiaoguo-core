@@ -45,6 +45,7 @@ const (
 	defaultMaxResponseBodyBytes = int64(8 << 20)
 	defaultMaxProfileBytes      = int64(64 << 10)
 	defaultMaxRequestBodyBytes  = int64(1 << 20)
+	maxConfigurableRequestBodyBytes = int64(8 << 20)
 	defaultMaxConcurrent        = 4
 	defaultRequestBudget        = 4
 	maxRedirects                = 10
