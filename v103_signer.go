@@ -18,7 +18,7 @@ import (
 // series-detail POST. The request origin and escaped path are always retained;
 // the reference's reading.snssdk.com host is used only inside Medusa's hash.
 type V103Signer struct {
-	v5Mu sync.Mutex
+	v5Mu     sync.Mutex
 	v5Signer *v103sign.PlaybackV5Signer
 }
 
@@ -139,8 +139,8 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 }
 
 const (
-	v103PlaybackSinglePath = "/novel/player/video_model/v1/"
-	v103PlaybackMultiPath = "/novel/player/multi_video_model/v1/"
+	v103PlaybackSinglePath   = "/novel/player/video_model/v1/"
+	v103PlaybackMultiPath    = "/novel/player/multi_video_model/v1/"
 	v103PlaybackVideoTabPath = "/reading/bookapi/video_tab/video_model/v1/"
 )
 
