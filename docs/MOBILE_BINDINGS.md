@@ -112,3 +112,9 @@ FOUNDATION_EXPORT MobileClient * _Nullable MobileNewClient(
 - **绑定构建：** 当前 SHA `b4b9d49` 的 Android AAR 与 iOS XCFramework 生成、结构检查、构建来源与 SHA-256 校验均通过。
 - **Go Core：** [Go CI run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325) 对相同 SHA 的 Go 1.26.x/1.27.x 测试、race、vet、build 均通过。
 - **仍开放：** 独立 M4 targeted review、真实 Android/iOS app integration、实机生命周期、低端设备资源测量和最终授权播放验证。CI 构建成功不应把这些项目一起标为完成。
+## 最新绑定状态（2026-12-04）
+
+- SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 [Mobile bindings run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669)：Android AAR 成功生成并上传；下载后 `BUILD-INFO.txt`、`GO-SUMS.txt`、`SHA256SUMS` 全部复验通过，build info 对应同一 Core SHA/run。
+- iOS attempt 1 被取消，已单独重跑，当前 job `144492824528` queued。只有该 job 成功、产物下载后校验通过，才可把最新 SHA 的 iOS 绑定标记为通过。
+- 上文 run #17 的双平台 API 签名 inspection 与 hash 校验仍是此前 SHA `b4b9d49` 的有效证据，不自动覆盖 `d0aa794`；本次源代码增量集中在播放 parser 与其 Go tests，没有修改移动 façade API。
+

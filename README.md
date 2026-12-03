@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M2/M3 protocol and playback code is implemented as source-informed, fixture-tested slices, but real-service/device gates remain open. M4's first Android AAR and iOS XCFramework were both generated and structurally validated in [Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) on source SHA `72a826a`; subsequent commits now make the tool dependency graph reproducible and add API-boundary regression tests, so check [HANDOFF](docs/HANDOFF.md) for current CI against the latest SHA before using artifacts. No stable release or real-device verification is claimed.  
+**Status:** 当前 `main` 为 `d0aa79490a940cd95f6b29212a90bc33c7250a6c`。Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 在 Go 1.26.x / 1.27.x 全绿；Mobile bindings [run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669) 的 Android AAR 成功并通过下载后 SHA-256 校验，iOS job 首次被取消、已对同一 SHA 发起 attempt 2 重跑，目前待执行。此前 SHA `b4b9d49` 的 Go 与 Android/iOS 绑定产物门禁均通过。M2/M3 真实服务与实机播放、独立审核和最终应用集成仍开放；不声称 stable 或实机验收通过。详见 [HANDOFF](docs/HANDOFF.md)。  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -25,7 +25,7 @@ The new project exists to:
 
 M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现已进入主线，包含 v1.0.3 搜索与作品详情、请求签名、匿名设备注册/激活、guest state 持久化与 heartbeat。相关自动化测试已有双 Go 版本 CI 记录；但没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
 
-M3 已有通用播放协调器、v1.0.3 route adapter、parser、codec fallback 与逐 Stream 的受保护状态模型。single/multi host、`rom_version`、`fallback_api` 恢复以及 ByteVC2/VVC 过滤有合成 fixture 和双版本 Go CI 证据。首轮 M3 审核整改曾对旧 SHA 获得 targeted review PASS WITH CARRY-FORWARD；该结论不自动覆盖当前 `main` 后续源码。线上签名接受、真实响应结构、媒体授权/DRM 播放链路及 Android/iOS 实机仍未验证。移动 façade 不向普通应用 JSON 导出 `KeyMaterial` 或派生内容密钥。
+M3 已有通用播放协调器、v1.0.3 route adapter、parser、codec fallback 与逐 Stream 的受保护状态模型；新增动态 DASH 视频/独立音轨解析、动态表示数量上限和 `buildPlayback` 音轨元数据保留回归。single/multi host、`rom_version`、`fallback_api` 恢复以及 ByteVC2/VVC 过滤有合成 fixture 和双版本 Go CI 证据。首轮 M3 审核整改曾对旧 SHA 获得 targeted review PASS WITH CARRY-FORWARD；该结论不自动覆盖当前 `main` 后续源码。线上签名接受、真实响应结构、媒体授权/DRM 播放链路及 Android/iOS 实机仍未验证。移动 façade 不向普通应用 JSON 导出 `KeyMaterial` 或派生内容密钥。
 
 当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 

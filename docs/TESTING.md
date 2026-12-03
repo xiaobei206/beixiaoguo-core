@@ -272,3 +272,9 @@ CI 产物结构和 hash 验证不替代 Java/Objective-C 实际 API inspection�
 - Android API 用 `javap -public` 读取 `classes.jar`；iOS API 从 `Mobile.objc.h` 读取。两个 ABI 均未暴露派生内容密钥或 KeyMaterial 方法。完整签名见 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
 - 两个 artifact 下载后使用 `sha256sum -c SHA256SUMS` 复验成功，且 manifest 的 `core_commit`、`workflow_run_id` 完全一致。Android 包内含 ARMv7/ARM64；iOS 包含 device ARM64 与 simulator ARM64/x86_64。
 - 绑定产物和 CI 仍不能代表真实 app、服务端授权响应、硬件解码/播放或低端设备资源已通过。
+## 16. 动态 DASH 视频与音轨解析
+
+- `TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio` 覆盖 `dynamic_video.dynamic_video_list` 的 DASH 视频表示和独立 `dynamic_audio_list` 音轨解析；同时将 candidate 交给 `buildPlayback`，确认最终 `Playback` 保留 `AudioURL` 和 DASH stream，防止解析层成功但模型构建阶段丢失音轨。
+- `TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations` 与 `TestV103PlaybackAdapterRejectsTooManyDynamicAudioTracks` 分别验证视频表示与动态音轨超过 32 条时明确拒绝，避免异常响应放大内存/处理成本。
+- 精确 SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 在 Go 1.26.x / 1.27.x 两个矩阵均成功。Mobile run #23 的 Android binding 已成功；iOS job attempt 2 仍待完成，不能把 Go CI 结果代替 iOS 构建结果。
+

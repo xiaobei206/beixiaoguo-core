@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 全部后续代码。M4 `bindings/mobile` 已有可绑定 façade、完整 profile 校验、固定 gomobile 工具链和被提交锁定的 `go.sum`。精确 SHA `b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` 的 Go CI run #133 与 Mobile bindings run #17 均通过；Android AAR 与 iOS XCFramework 的生成 API、SHA-256 manifest、GO-SUMS 和同一 Core SHA 已经下载后复验。M4 独立 targeted review、真实 App/设备集成仍开放；M2/M3 真实服务与媒体播放验收仍未通过。M5 属于另一个消费端仓库，本轮仅推进 Core，M6 Release 继续受许可证与验收门禁约束。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 实现仍以 source-informed 代码与合成 fixture 为主，真实服务、设备、老设备性能和持续播放门禁开放。M3 新增动态 DASH 视频/音轨解析、视频/音轨表示数量限制及最终 Playback 模型音轨保留测试；最新 main SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 Go CI run #139 双版本全绿。M4 已在 SHA `b4b9d49` 完成完整双平台绑定、API 检查与 artifact 校验；最新 SHA 的 Mobile bindings run #23 中 Android 成功、iOS 首次 job 被取消，attempt 2 已排队重跑，不能标记本次 iOS 通过。M4 独立 targeted review、真实 App/设备集成仍开放；M5 Android UI 集成未开始；M6 Release 受许可证和验收门禁约束。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,8 +10,8 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | fixture-backed 四路线与 v1.0.3 parser 在 main；P1/P2 修复集曾获 targeted re-review PASS WITH CARRY-FORWARD，但后续代码仍需复核；真实服务/设备播放与完整 DRM/播放器验收仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | **CI/产物门禁通过**：SHA `b4b9d49` 的 Go run #133、Mobile run #17 双端全绿；AAR/XCFramework API、GO-SUMS、SHA-256 已下载复验。独立 M4 review 与真实 App/设备集成仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线与 v1.0.3 parser 在 main；新增动态 DASH video/audio、表示数量上限、最终 Playback 保留音轨回归；Go run #139 双版本通过。历史 P1/P2 targeted review 仅覆盖旧修复集；真实服务/设备播放与完整 DRM 验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `b4b9d49` 的完整双平台绑定/API/产物门禁通过；最新 SHA `d0aa794` 的 Android run #23 成功并复验 checksum，iOS attempt 2 重跑排队。独立 M4 review 与真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
 
@@ -214,6 +214,15 @@
 - [x] 下载两端 artifact，复验 `BUILD-INFO.txt`、`GO-SUMS.txt` 与 `SHA256SUMS`；两个平台 manifest 指向同一 Core SHA/run，GO-SUMS 与仓库 `go.sum` 逐字节一致。
 - [ ] 由另一审核者完成独立 M4 targeted review；开发者不自行签署 PASS。
 - [ ] 真实 Android/iOS 应用集成、实机生命周期、低端设备资源与长时间播放属于 M5/最终人工验收，不能由绑定 CI 自动代替。
+
+
+### 最新 main 构建快照（2026-12-04）
+
+- 当前 main SHA：`d0aa79490a940cd95f6b29212a90bc33c7250a6c`。
+- [Go CI run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725)：Go 1.26.x 与 Go 1.27.x 均 success。
+- [Mobile bindings run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669)：Android AAR job success；iOS job 的 attempt 1 被取消，已重新运行该 iOS job。当前 attempt 2 的 iOS job `144492824528` 为 queued，不能算通过。
+- Android artifact [#15752066238](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15752066238/zip) 已下载复验：`BUILD-INFO.txt` 精确记录当前 SHA/run #23，`SHA256SUMS` 全部 OK，`GO-SUMS.txt` 已包含。
+- 最新 iOS attempt 2 完成后再补充 manifest、checksum 和产物验收记录；此前 SHA `b4b9d49` 的 run #17 双平台验收记录继续有效，但不替代 `d0aa794` 的最新 iOS 验证。
 
 ### 当前验证记录（2026-12-04）
 

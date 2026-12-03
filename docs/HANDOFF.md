@@ -7,7 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 最新 main HEAD（本次 HANDOFF 文档提交前）：`4c2f38f10d0e07464fcd19815f1dbd4b01f12132`。最新源代码/测试 SHA：`b4b9d4907ff60a671a2a4f39120f232b61ffb6f0`。精确 SHA 的 Go CI [run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325) 与 Mobile bindings [run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356) 均成功；Android AAR 与 iOS XCFramework 已下载后复验 SHA-256，两个 `BUILD-INFO.txt` 指向同一 Core commit 与 workflow run `47153810356`，artifact 中 `GO-SUMS.txt` 与 main 的 `go.sum` 完全一致。`docs/MOBILE_BINDINGS.md` 记录了实测 Java/Objective-C 公开 API。M4 的 CI/产物门禁通过，但独立 M4 review、真实 App/设备集成仍开放。本次 HANDOFF 更新只改文档。
+- 最新 main HEAD（本次 HANDOFF 文档更新前）：`d0aa79490a940cd95f6b29212a90bc33c7250a6c`，最新提交 `test: preserve dynamic audio in playback model`。Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 对精确 SHA 的 Go 1.26.x/1.27.x 均成功。Mobile bindings [run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669) 的 Android job 成功，artifact #15752066238 已下载，`BUILD-INFO.txt` 对应同一 SHA/run，`SHA256SUMS` 全部通过；iOS attempt 1 被取消，attempt 2 job `144492824528` 已重跑排队，尚未通过。本次 HANDOFF 更新仅改文档。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 主线已包含设备档案、V103 匿名注册/激活/heartbeat、guest state、V103Signer、搜索及单作品详情/分集解析；这些为 source-informed、fixture/httptest 验证的实现，不等同真实服务验收。
@@ -395,8 +395,8 @@ Core 之前只在主模型字段、时长、过期时间和 streams 全部解析
 
 ### 下一步执行顺序
 
-1. M4 CI 与产物门禁已在 SHA `b4b9d49` 上通过；不再重跑旧 run #14。若修改 Go 源码、go.mod/go.sum、Makefile 或移动 workflow，必须按新 SHA 再跑 Go 和双平台构建。
-2. 继续补强可执行回归：移动 options 字段语义校验、动态 DASH/audio parser fixture、profile lifecycle/timeout；每次提交后确认 Go 双版本与必要的绑定构建都通过。
+1. 先确认 Mobile run #23 attempt 2 的 iOS job `144492824528` 完成；若成功，下载 XCFramework 并核验 `BUILD-INFO.txt`、`GO-SUMS.txt`、`SHA256SUMS` 与当前 SHA `d0aa794`。若失败，按日志最小修复并重跑。
+2. 最新 Go CI #139 已通过；动态 DASH/audio fixture、新增 32 条音轨限制和最终 Playback 音轨保留测试已在 `d0aa794` 通过 Go 双版本。继续增加能证明真实边界的 parser/options/profile lifecycle 回归，避免为测试而堆用例。
 3. 准备独立 M4 targeted review 材料（精确 SHA、API 导出、构建记录、未验收事项），不得由主开发者自行签署 reviewer PASS。
 4. M2/M3 的真实上游授权/响应 schema、Protocol-Verified / Device-Verified、低端 Android 性能和持续播放仍是最终人工验收门禁。用户计划最后统一人工测试；开发阶段不向用户反复要求中间验收。
 5. M5 Android UI 位于另一个仓库，本轮不要擅自修改消费端。M6 不发布正式版本，直到许可证确认、独立审核与必要的验收门禁关闭。
@@ -429,4 +429,12 @@ Core 之前只在主模型字段、时长、过期时间和 streams 全部解析
 1. 只把 run #133 和 run #17 的结论应用于精确 SHA `b4b9d49`。后续任何源代码/Makefile/workflow 修改都需要对应新的 CI 证据。
 2. 同步更新 `docs/ROADMAP.md`、`docs/TESTING.md`、`docs/MOBILE_BINDINGS.md` 与本 HANDOFF；历史失败如实保留，不把 pending/cancelled 的 runs 写成成功或失败的产品测试。
 3. 当前可继续 Core 层的单测和 fixture 增量。最终实机测试交给用户，但这不授权把未验证功能描述为已通过。
+## 2026-12-04 最新 M3/M4 增量进度
+
+- 源码提交 `84f6d9f` 增加 `v103PlaybackMaxRepresentations`，统一约束视频表示最多 32 条，并将 `dynamic_audio_list` 最多 32 条校验加入 parser；超过上限以明确错误 fail closed。其后 `fd5e7e3` 修正 gofmt。
+- 测试提交 `d0aa794` 强化 `TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio`：不仅检查 adapter 解析出的 `AudioURL` 和 DASH stream，还调用 `buildPlayback`，确认最终 `Playback.AudioURL` 与 stream 元数据没有丢失。
+- 精确 SHA `d0aa79490a940cd95f6b29212a90bc33c7250a6c` 的 Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 两个版本全部通过。
+- Mobile bindings [run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669)：Android success，artifact #15752066238 下载后 checksum 全通过；iOS attempt 1 cancelled，重跑 attempt 2 的 job ID `144492824528` 处于 queued。该取消不是源代码编译错误，但当前 SHA 的 iOS 构建还不能记为通过。
+- Android AAR provenance：`core_commit=d0aa79490a940cd95f6b29212a90bc33c7250a6c`、`workflow_run_id=47156742669`、Go 1.27.4、gomobile 固定版本、ARMv7/ARM64、API 21；`SHA256SUMS` 三项全 OK。
+- 下一步：完成 attempt 2 iOS 构建并下载复验；然后继续 Core 层 fixture/解析边界与独立 M4 review 准备。真实上游、DRM 解密和物理设备持续播放仍未验证。
 
