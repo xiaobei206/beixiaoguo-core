@@ -16,8 +16,10 @@ import (
 // Device must be valid whenever DeviceProtocol or CatalogProtocol is configured.
 type Options struct {
 	// Transport is the legacy high-level HTTP boundary. A custom implementation
-	// that is not *http.Client owns and MUST enforce its own redirect policy.
-	// Prefer RoundTripper: Client wraps it and centrally enforces redirect rules.
+	// that is not *http.Client owns and MUST enforce its own redirect policy:
+	// reject signed-request redirects, cross-origin redirects, and every redirect
+	// except same-origin GET/HEAD. It must consume/close request bodies within
+	// Do and not retain them afterward. Prefer RoundTripper for central enforcement.
 	Transport Transport
 	// RoundTripper is the preferred injection point. Redirects are handled by
 	// Client, not by the RoundTripper.
@@ -194,6 +196,32 @@ func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile Device
 func closeRequestBody(req *http.Request) {
 	if req != nil && req.Body != nil && req.Body != http.NoBody {
 		_ = req.Body.Close()
+	}
+}
+
+// closeOnceReadCloser allows the Core and an HTTP transport to both perform
+// best-effort cleanup without closing an adapter-owned underlying body twice.
+type closeOnceReadCloser struct {
+	io.ReadCloser
+	once sync.Once
+	err  error
+}
+
+func (b *closeOnceReadCloser) Close() error {
+	b.once.Do(func() {
+		b.err = b.ReadCloser.Close()
+	})
+	return b.err
+}
+
+// guardRequestBodyClose makes a protocol-adapter request body safe for cleanup
+// both by the downstream HTTP client/transport and by the owning Core operation.
+func guardRequestBodyClose(req *http.Request) {
+	if req == nil || req.Body == nil || req.Body == http.NoBody {
+		return
+	}
+	if _, ok := req.Body.(*closeOnceReadCloser); !ok {
+		req.Body = &closeOnceReadCloser{ReadCloser: req.Body}
 	}
 }
 

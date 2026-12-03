@@ -97,6 +97,9 @@ type RegistrationResult struct {
 // DeviceProtocol adapts the device registration and activation wire format.
 // The adapter owns endpoint-specific fields and parsing; Client owns state,
 // bounded I/O, redirect policy and request budgets. Methods must not do I/O.
+// A request and its Body transfer to Client as soon as a Build method returns,
+// including when it returns both a non-nil request and an error. Client closes
+// that Body before the operation returns; adapters must not reuse it afterward.
 type DeviceProtocol interface {
 	BuildRegistrationRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
 	ParseRegistrationResponse(statusCode int, body []byte) (RegistrationResult, error)
@@ -295,6 +298,8 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 		return profile, nil
 	}
 	request, err := c.deviceProtocol.BuildActivationRequest(profile, c.clock())
+	guardRequestBodyClose(request)
+	defer closeRequestBody(request)
 	if err != nil {
 		return DeviceProfile{}, newCoreError(CodeDeviceActivation, "device.activate", err)
 	}
@@ -335,6 +340,8 @@ func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error
 		return profile, nil
 	}
 	request, err := c.deviceProtocol.BuildRegistrationRequest(profile, c.clock())
+	guardRequestBodyClose(request)
+	defer closeRequestBody(request)
 	if err != nil {
 		return DeviceProfile{}, newCoreError(CodeDeviceRegistration, "device.register", err)
 	}

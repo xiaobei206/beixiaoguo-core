@@ -456,6 +456,191 @@ func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
 	}
 }
 
+type m2TestRoundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (f m2TestRoundTripperFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+type bodyTrackingDeviceProtocol struct {
+	body                 *closeCountingRequestBody
+	registrationBuildErr error
+	activationBuildErr   error
+	invalidRegistration  bool
+	invalidActivation    bool
+	cancelAfterBuild     context.CancelFunc
+}
+
+func (p *bodyTrackingDeviceProtocol) BuildRegistrationRequest(_ DeviceProfile, _ time.Time) (*http.Request, error) {
+	req, err := http.NewRequest(http.MethodPost, "https://fixture.invalid/register", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Body = p.body
+	if p.body != nil {
+		req.ContentLength = p.body.Size()
+	}
+	if p.invalidRegistration {
+		req.Method = http.MethodGet
+	}
+	if p.cancelAfterBuild != nil {
+		p.cancelAfterBuild()
+	}
+	return req, p.registrationBuildErr
+}
+
+func (p *bodyTrackingDeviceProtocol) ParseRegistrationResponse(statusCode int, _ []byte) (RegistrationResult, error) {
+	if statusCode != http.StatusOK {
+		return RegistrationResult{}, errors.New("unexpected registration status")
+	}
+	return RegistrationResult{DeviceID: "device-close-test", InstallID: "install-close-test"}, nil
+}
+
+func (p *bodyTrackingDeviceProtocol) BuildActivationRequest(_ DeviceProfile, _ time.Time) (*http.Request, error) {
+	req, err := http.NewRequest(http.MethodGet, "https://fixture.invalid/activate", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Body = p.body
+	if p.body != nil {
+		req.ContentLength = p.body.Size()
+	}
+	if p.invalidActivation {
+		req.Method = http.MethodPost
+	}
+	if p.cancelAfterBuild != nil {
+		p.cancelAfterBuild()
+	}
+	return req, p.activationBuildErr
+}
+
+func TestM2DeviceProtocolRequestBodyClosedExactlyOnce(t *testing.T) {
+	type testCase struct {
+		name          string
+		transportKind string
+		transportFail bool
+		wantDispatch  bool
+		wantError     bool
+	}
+	cases := []testCase{
+		{name: "builder returns request and error", wantError: true},
+		{name: "request validation fails", wantError: true},
+		{name: "context cancelled after build", wantError: true},
+		{name: "request slot rejected", wantError: true},
+		{name: "request budget exhausted", wantError: true},
+		{name: "RoundTripper success", transportKind: "round-tripper", wantDispatch: true},
+		{name: "RoundTripper failure", transportKind: "round-tripper", transportFail: true, wantDispatch: true, wantError: true},
+		{name: "legacy Transport success", transportKind: "legacy", wantDispatch: true},
+		{name: "legacy Transport failure", transportKind: "legacy", transportFail: true, wantDispatch: true, wantError: true},
+	}
+
+	for _, operation := range []string{"registration", "activation"} {
+		for _, tc := range cases {
+			t.Run(operation+"/"+tc.name, func(t *testing.T) {
+				now := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+				profile, err := NewAnonymousDeviceProfile(testDevice(), bytes.NewReader(make([]byte, 72)), func() time.Time { return now })
+				if err != nil {
+					t.Fatal(err)
+				}
+				if operation == "activation" {
+					profile.DeviceID = "device-already-registered"
+					profile.InstallID = "install-already-registered"
+					profile.RegisteredAt = now
+				}
+				stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+				if err != nil {
+					t.Fatal(err)
+				}
+				store := &memoryProfileStore{p: stored, ok: true}
+				body := &closeCountingRequestBody{Reader: strings.NewReader("adapter request body")}
+				protocol := &bodyTrackingDeviceProtocol{body: body}
+
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				switch tc.name {
+				case "builder returns request and error":
+					if operation == "registration" {
+						protocol.registrationBuildErr = errors.New("fixture registration builder error")
+					} else {
+						protocol.activationBuildErr = errors.New("fixture activation builder error")
+					}
+				case "request validation fails":
+					if operation == "registration" {
+						protocol.invalidRegistration = true
+					} else {
+						protocol.invalidActivation = true
+					}
+				case "context cancelled after build":
+					protocol.cancelAfterBuild = cancel
+				}
+				if tc.name == "request budget exhausted" {
+					ctx = context.WithValue(ctx, requestBudgetKey{}, &requestBudget{limit: 0})
+				}
+
+				var dispatches atomic.Int32
+				dispatch := func(req *http.Request) (*http.Response, error) {
+					dispatches.Add(1)
+					if req.Body != nil {
+						_ = req.Body.Close()
+					}
+					if tc.transportFail {
+						return nil, errors.New("fixture transport failure")
+					}
+					if operation == "registration" {
+						return &http.Response{
+							StatusCode: http.StatusOK, Header: make(http.Header),
+							Body: io.NopCloser(strings.NewReader("{\"device_id_str\":\"device-close-test\",\"install_id_str\":\"install-close-test\"}")),
+							Request: req,
+						}, nil
+					}
+					return &http.Response{
+						StatusCode: http.StatusNoContent, Header: make(http.Header),
+						Body: http.NoBody, Request: req,
+					}, nil
+				}
+
+				options := Options{
+					Device: testDevice(), DeviceProtocol: protocol, ProfileStore: store,
+					MaxConcurrentRequests: 1, RequestBudget: 4,
+				}
+				if tc.transportKind == "round-tripper" {
+					options.RoundTripper = m2TestRoundTripperFunc(dispatch)
+				} else {
+					options.Transport = testTransport(dispatch)
+				}
+				client, err := NewClient(options)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer client.Close()
+
+				if tc.name == "request slot rejected" {
+					client.requestSlots <- struct{}{}
+				}
+				var callErr error
+				if operation == "registration" {
+					_, callErr = client.registerDevice(ctx)
+				} else {
+					_, callErr = client.ensureActiveDevice(ctx)
+				}
+				if tc.name == "request slot rejected" {
+					<-client.requestSlots
+				}
+
+				if (callErr != nil) != tc.wantError {
+					t.Fatalf("operation error = %v, wantError=%v", callErr, tc.wantError)
+				}
+				if got := dispatches.Load(); (got != 0) != tc.wantDispatch {
+					t.Fatalf("dispatch count = %d, wantDispatch=%v", got, tc.wantDispatch)
+				}
+				if got := body.closeCalls.Load(); got != 1 {
+					t.Fatalf("adapter Body Close calls = %d, want exactly 1", got)
+				}
+			})
+		}
+	}
+}
+
 func TestM2ResponseBodyExtremeLimitsDoNotPanic(t *testing.T) {
 	const maxInt64 = int64(1<<63 - 1)
 	for _, limit := range []int64{maxInt64, maxInt64 - 1} {
@@ -565,38 +750,53 @@ func TestM2CustomMethodsNeverFollowRedirects(t *testing.T) {
 }
 
 func TestM2SafeGetAndHeadCanFollowSameOriginRedirect(t *testing.T) {
-	var targets atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/start" {
-			http.Redirect(w, r, "/target", http.StatusFound)
-			return
+	methods := []string{http.MethodGet, http.MethodHead}
+	statuses := []int{301, 302, 303, 307, 308}
+	for _, method := range methods {
+		for _, status := range statuses {
+			t.Run(method+"/"+strconv.Itoa(status), func(t *testing.T) {
+				var targetHits atomic.Int32
+				var targetMethod atomic.Value
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					if r.URL.Path == "/start" {
+						http.Redirect(w, r, "/target", status)
+						return
+					}
+					if r.URL.Path == "/target" {
+						targetHits.Add(1)
+						targetMethod.Store(r.Method)
+						w.WriteHeader(http.StatusOK)
+						return
+					}
+					http.NotFound(w, r)
+				}))
+				defer server.Close()
+				client, err := NewClient(Options{RoundTripper: server.Client().Transport})
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer client.Close()
+
+				req, err := http.NewRequest(method, server.URL+"/start", nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				resp, err := client.Do(context.Background(), req)
+				if err != nil {
+					t.Fatalf("%s redirect status %d failed: %v", method, status, err)
+				}
+				_ = resp.Body.Close()
+				if resp.StatusCode != http.StatusOK {
+					t.Fatalf("final status = %d, want %d", resp.StatusCode, http.StatusOK)
+				}
+				if got := targetHits.Load(); got != 1 {
+					t.Fatalf("redirect target hit count = %d, want 1", got)
+				}
+				if got := targetMethod.Load(); got != method {
+					t.Fatalf("redirect changed method to %v, want %s", got, method)
+				}
+			})
 		}
-		if r.URL.Path == "/target" {
-			targets.Add(1)
-			w.WriteHeader(http.StatusOK)
-			return
-		}
-		http.NotFound(w, r)
-	}))
-	defer server.Close()
-	client, err := NewClient(Options{RoundTripper: server.Client().Transport})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer client.Close()
-	for _, method := range []string{http.MethodGet, http.MethodHead} {
-		req, err := http.NewRequest(method, server.URL+"/start", nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		resp, err := client.Do(context.Background(), req)
-		if err != nil {
-			t.Fatalf("%s redirect failed: %v", method, err)
-		}
-		_ = resp.Body.Close()
-	}
-	if got := targets.Load(); got != 2 {
-		t.Fatalf("redirect target hits = %d, want 2", got)
 	}
 }
 

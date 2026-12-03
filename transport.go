@@ -12,10 +12,13 @@ import (
 // Transport is the legacy high-level transport boundary. Implementations must
 // honor request contexts and support concurrent use. A custom implementation
 // owns its redirect policy: Client cannot inspect redirects hidden inside an
-// arbitrary Do implementation. In particular, it MUST reject every redirect
-// for signed requests and state-changing POST requests, and MUST reject
-// cross-origin redirects. Prefer Options.RoundTripper so Client can enforce
-// these rules itself.
+// arbitrary Do implementation. It MUST reject redirects for signed requests,
+// and MUST reject cross-origin redirects and redirects for every method other
+// than GET or HEAD. Unsigned GET/HEAD requests may follow only same-origin
+// redirects. Implementations must consume/close request bodies synchronously
+// and must not retain a request or its Body after Do returns. Adapter-created
+// request bodies are also closed by Core using an idempotent close guard.
+// Prefer Options.RoundTripper so Client can enforce redirect rules centrally.
 type Transport interface {
 	Do(req *http.Request) (*http.Response, error)
 }
