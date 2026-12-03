@@ -229,7 +229,7 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 	if c.signer == nil {
 		return nil, newCoreError(CodeSignerUnavailable, "signer.sign", nil)
 	}
-	if req.Host != "" {
+	if req.Host != "" && req.Host != req.URL.Host {
 		return nil, newCoreError(CodeSignatureInvalid, "signer.sign", errors.New("signed requests cannot override the URL host"))
 	}
 	method := req.Method

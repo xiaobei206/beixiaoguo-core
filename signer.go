@@ -17,7 +17,7 @@ type SigningInput struct {
 
 // Signature carries a final query-bearing URL and signature headers. Origin
 // and path must remain unchanged; credentials and framing headers are blocked.
-// Signed input requests with a non-empty Request.Host override are rejected.
+// Signed input requests with a Request.Host that differs from URL.Host are rejected.
 type Signature struct {
 	URL     string
 	Headers http.Header
