@@ -223,14 +223,12 @@ func (c *Client) ResetProfile() (string, error) {
 		timeout = defaultOperationTimeout
 	}
 	c.operations.Add(1)
-	c.activeOperations.Add(1)
 	c.mu.Unlock()
 
 	defer func() {
 		c.mu.Lock()
 		c.resetting = false
 		c.mu.Unlock()
-		c.activeOperations.Done()
 		c.operations.Done()
 	}()
 
@@ -390,6 +388,7 @@ func (c *Client) beginOperation() (context.Context, func(), error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	c.active[id] = cancel
 	c.operations.Add(1)
+	c.activeOperations.Add(1)
 	c.mu.Unlock()
 
 	finish := func() {
@@ -397,6 +396,7 @@ func (c *Client) beginOperation() (context.Context, func(), error) {
 		c.mu.Lock()
 		delete(c.active, id)
 		c.mu.Unlock()
+		c.activeOperations.Done()
 		c.operations.Done()
 	}
 	return ctx, finish, nil
