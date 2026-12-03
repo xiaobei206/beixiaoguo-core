@@ -28,7 +28,7 @@ M1.1 源码：
 - Actions [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47019082402)：Go 1.26.x、1.27.x 的 go mod verify、gofmt、vet、test、race、build 均通过。
 - 独立审核报告：[2026-12-03-m1.1-review.md](reviews/2026-12-03-m1.1-review.md)，结论 PASS WITH CARRY-FORWARD。
 
-## 3. M2 源码提交和正式 CI 证据
+## 3. M2 第一版源码提交和初版 CI 历史证据
 
 M2 实现按小步直接提交到 main。主要源码提交：
 - transport 重定向与 RoundTripper boundary：45b66b7119ea61f308518a1533721e53b826c0a6。
@@ -43,7 +43,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - catalog query 校验修正：b7fb7e66ed227119e6c9f238662406b0d059feed。
 - 错误码 gofmt 修正：5d3517467c59835e9fc9d6a98fa27ab968ff72af。
 - Response Body timeout cleanup race 修复：61f252f9f5c2043ff1562b2f35bf9188bd1eb7d2。
-- **最终通过 CI 的源码 commit：233201d5ea2e19e1fed7187740bca55822997ce5。**
+- **第一版垂直切片的源码 commit（run #22 验证）：233201d5ea2e19e1fed7187740bca55822997ce5。**
 
 正式 GitHub Actions：
 - [Go CI run #22](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47023785952)
