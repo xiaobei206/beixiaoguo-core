@@ -17,8 +17,10 @@ import (
 )
 
 type playbackMemoryStore struct {
-	mu      sync.Mutex
-	profile Profile
+	mu       sync.Mutex
+	profile  Profile
+	loadErr  error
+	saveErr  error
 }
 
 func (s *playbackMemoryStore) Load(ctx context.Context) (Profile, error) {
@@ -27,6 +29,9 @@ func (s *playbackMemoryStore) Load(ctx context.Context) (Profile, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.loadErr != nil {
+		return Profile{}, s.loadErr
+	}
 	if s.profile.Data == nil {
 		return Profile{}, ErrProfileNotFound
 	}
@@ -39,6 +44,9 @@ func (s *playbackMemoryStore) Save(ctx context.Context, profile Profile) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.saveErr != nil {
+		return s.saveErr
+	}
 	s.profile = cloneProfile(profile)
 	return nil
 }
@@ -67,9 +75,15 @@ type playbackFixtureProtocol struct {
 	fallbackCandidate   PlaybackCandidate
 	fallbackParseError  error
 	fallbackVariants    []string
+	routeAttempts       map[PlaybackRoute]int
+	hostOverride        map[PlaybackRoute]string
+	fallbackHostOverride string
 }
 
 func (p *playbackFixtureProtocol) MaxRouteAttempts(route PlaybackRoute) int {
+	if configured := p.routeAttempts[route]; configured > 0 {
+		return configured
+	}
 	if route == PlaybackRouteLegacy {
 		return 1
 	}
@@ -95,6 +109,9 @@ func (p *playbackFixtureProtocol) BuildPlaybackRequest(route PlaybackRoute, _ st
 		playbackRequest.SigningBody = []byte{}
 		playbackRequest.OverrideSigningBody = true
 	}
+	if host := p.hostOverride[route]; host != "" {
+		request.Host = host
+	}
 	return playbackRequest, nil
 }
 
@@ -117,6 +134,9 @@ func (p *playbackFixtureProtocol) BuildFallbackRequest(_ PlaybackRoute, fallback
 	p.mu.Lock()
 	p.fallbackVariants = append(p.fallbackVariants, request.URL.RawQuery)
 	p.mu.Unlock()
+	if p.fallbackHostOverride != "" {
+		request.Host = p.fallbackHostOverride
+	}
 	return PlaybackRequest{Request: request, Signing: PlaybackSigningPreSigned}, nil
 }
 
@@ -223,21 +243,36 @@ func newPlaybackFixtureClient(
 	}
 	store := &playbackMemoryStore{profile: stored}
 	deviceProtocol := &fixtureDeviceProtocol{origin: "https://fixture.invalid"}
-	options := Options{
+	signer := Signer(&fixtureSigner{})
+	if len(signers) > 0 && signers[0] != nil {
+		signer = signers[0]
+	}
+	return newPlaybackFixtureClientWithDependencies(t, protocol, server, budget, timeout, store, deviceProtocol, signer)
+}
+
+func newPlaybackFixtureClientWithDependencies(
+	t *testing.T,
+	protocol *playbackFixtureProtocol,
+	server *playbackFixtureServer,
+	budget int,
+	timeout time.Duration,
+	store ProfileStore,
+	deviceProtocol DeviceProtocol,
+	signer Signer,
+) *Client {
+	t.Helper()
+	now := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	client, err := NewClient(Options{
 		RoundTripper:          m2TestRoundTripperFunc(server.roundTrip),
 		ProfileStore:          store,
 		Device:                testDevice(),
 		DeviceProtocol:        deviceProtocol,
 		PlaybackProtocol:      protocol,
-		Signer:                &fixtureSigner{},
+		Signer:                signer,
 		PlaybackRequestBudget: budget,
 		RequestTimeout:        timeout,
 		Clock:                 func() time.Time { return now },
-	}
-	if len(signers) > 0 && signers[0] != nil {
-		options.Signer = signers[0]
-	}
-	client, err := NewClient(options)
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1153,5 +1188,206 @@ func TestPlaybackDevicePreflightHTTPFailureIsTerminal(t *testing.T) {
 	}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate"}) {
 		t.Fatalf("device preflight failure continued playback routes: %v", got)
+	}
+}
+
+
+type playbackFaultDeviceProtocol struct {
+	DeviceProtocol
+	registrationBuildErr error
+	activationBuildErr   error
+}
+
+func (p playbackFaultDeviceProtocol) BuildRegistrationRequest(profile DeviceProfile, now time.Time) (*http.Request, error) {
+	if p.registrationBuildErr != nil {
+		return nil, p.registrationBuildErr
+	}
+	return p.DeviceProtocol.BuildRegistrationRequest(profile, now)
+}
+
+func (p playbackFaultDeviceProtocol) BuildActivationRequest(profile DeviceProfile, now time.Time) (*http.Request, error) {
+	if p.activationBuildErr != nil {
+		return nil, p.activationBuildErr
+	}
+	return p.DeviceProtocol.BuildActivationRequest(profile, now)
+}
+
+func newRegisteredPlaybackProfile(t *testing.T) Profile {
+	t.Helper()
+	now := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	profile, err := NewAnonymousDeviceProfile(testDevice(), nil, func() time.Time { return now })
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.DeviceID = "fixture-device-id"
+	profile.InstallID = "fixture-install-id"
+	profile.RegisteredAt = now
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return stored
+}
+
+func TestPlaybackPreSignedLegacyHostOverrideRejectedBeforeTransport(t *testing.T) {
+	episodeID := "episode-legacy-host-override"
+	protocol := &playbackFixtureProtocol{
+		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: map[PlaybackRoute]bool{PlaybackRouteVideoTab: true},
+		routeAttempts: map[PlaybackRoute]int{PlaybackRouteVideoTab: 1},
+		hostOverride: map[PlaybackRoute]string{PlaybackRouteLegacy: "override.invalid"},
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: ""}
+	server.responses["/multi_v5"] = playbackFixtureResponse{status: http.StatusOK, body: ""}
+	server.responses["/video_tab"] = playbackFixtureResponse{status: http.StatusNotFound, body: "unavailable"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, 2*time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if ErrorCodeOf(err) != CodeSignatureInvalid {
+		t.Fatalf("Legacy Host override error = %v (%q), want signature_invalid", err, ErrorCodeOf(err))
+	}
+	wantCalls := []string{"/activate", "/single_v5", "/single_v5", "/multi_v5", "/multi_v5", "/video_tab"}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
+		t.Fatalf("Host-override request reached transport or unexpected route was sent: got %v, want %v", got, wantCalls)
+	}
+	last := resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1]
+	if last.Route != PlaybackRouteLegacy || last.Failure != PlaybackFailureSignature {
+		t.Fatalf("Host override was not diagnosed as terminal signature failure: %+v", last)
+	}
+}
+
+func TestPlaybackPreSignedFallbackHostOverrideRejectedBeforeTransport(t *testing.T) {
+	episodeID := "episode-fallback-host-override"
+	primary := playbackCandidate(episodeID, playbackClearStream("720p", "bytevc2", "primary"))
+	primary.FallbackAPI = "https://play.fqnovel.com/api?signature=private"
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: make(map[PlaybackRoute]bool),
+		fallbackHostOverride: "override.invalid",
+		fallbackCandidate: playbackCandidate(episodeID, playbackClearStream("720p", "h264", "fallback")),
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "valid"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{
+		Capabilities: PlaybackCapabilities{SupportedCodecs: []string{"h264"}},
+	})
+	if ErrorCodeOf(err) != CodeSignatureInvalid {
+		t.Fatalf("fallback Host override error = %v (%q), want signature_invalid", err, ErrorCodeOf(err))
+	}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5"}) {
+		t.Fatalf("fallback Host-override request reached transport or later route ran: %v", got)
+	}
+	last := resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1]
+	if !last.Fallback || last.Failure != PlaybackFailureSignature {
+		t.Fatalf("fallback Host override was not diagnosed as terminal signature failure: %+v", last)
+	}
+}
+
+func TestPlaybackPreflightPreservesStableCoreErrorCodes(t *testing.T) {
+	baseDeviceProtocol := &fixtureDeviceProtocol{origin: "https://fixture.invalid"}
+	tests := []struct {
+		name string
+		store ProfileStore
+		deviceProtocol DeviceProtocol
+		want ErrorCode
+	}{
+		{
+			name: "registration request build",
+			store: &playbackMemoryStore{},
+			deviceProtocol: playbackFaultDeviceProtocol{
+				DeviceProtocol: baseDeviceProtocol,
+				registrationBuildErr: errors.New("registration builder failed"),
+			},
+			want: CodeDeviceRegistration,
+		},
+		{
+			name: "profile store load",
+			store: &playbackMemoryStore{loadErr: errors.New("profile store load failed")},
+			deviceProtocol: baseDeviceProtocol,
+			want: CodeProfileStore,
+		},
+		{
+			name: "profile store save",
+			store: &playbackMemoryStore{saveErr: errors.New("profile store save failed")},
+			deviceProtocol: baseDeviceProtocol,
+			want: CodeProfileStore,
+		},
+		{
+			name: "profile store unavailable",
+			store: nil,
+			deviceProtocol: baseDeviceProtocol,
+			want: CodeProfileStoreUnavailable,
+		},
+		{
+			name: "profile decode invalid",
+			store: &playbackMemoryStore{profile: Profile{SchemaVersion: deviceProfileSchemaVersion, Data: []byte("{broken")}},
+			deviceProtocol: baseDeviceProtocol,
+			want: CodeProfileInvalid,
+		},
+		{
+			name: "activation request build",
+			store: &playbackMemoryStore{profile: newRegisteredPlaybackProfile(t)},
+			deviceProtocol: playbackFaultDeviceProtocol{
+				DeviceProtocol: baseDeviceProtocol,
+				activationBuildErr: errors.New("activation builder failed"),
+			},
+			want: CodeDeviceActivation,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			protocol := &playbackFixtureProtocol{
+				candidates: make(map[PlaybackRoute]PlaybackCandidate),
+				parseErrors: make(map[PlaybackRoute]error),
+				unavailable: make(map[PlaybackRoute]bool),
+			}
+			server := newPlaybackFixtureServer()
+			client := newPlaybackFixtureClientWithDependencies(t, protocol, server, 0, time.Second, test.store, test.deviceProtocol, &fixtureSigner{})
+
+			_, err := client.ResolvePlayback(context.Background(), "episode-preflight-error", PlaybackOptions{})
+			if got := ErrorCodeOf(err); got != test.want {
+				t.Fatalf("preflight ErrorCode = %q, want %q (err=%v)", got, test.want, err)
+			}
+			if calls := server.callSnapshot(); len(calls) != 0 {
+				t.Fatalf("preflight error sent network requests: %v", calls)
+			}
+		})
+	}
+}
+
+func TestPlaybackMissingProfileTriggersRegistrationInsteadOfPublicProfileNotFound(t *testing.T) {
+	episodeID := "episode-register-from-missing-profile"
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteSingleV5: playbackCandidate(episodeID, playbackClearStream("720p", "h264", "registered")),
+		},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: make(map[PlaybackRoute]bool),
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/register"] = playbackFixtureResponse{
+		status: http.StatusOK,
+		body: `{"device_id_str":"new-device-id","install_id_str":"new-install-id"}`,
+	}
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "valid"}
+	store := &playbackMemoryStore{}
+	client := newPlaybackFixtureClientWithDependencies(t, protocol, server, 0, time.Second, store,
+		&fixtureDeviceProtocol{origin: "https://fixture.invalid"}, &fixtureSigner{})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 {
+		t.Fatalf("selected route = %q, want single V5", resolution.Diagnostics.SelectedRoute)
+	}
+	want := []string{"/register", "/activate", "/single_v5"}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("missing profile did not follow registration lifecycle: got %v want %v", got, want)
 	}
 }

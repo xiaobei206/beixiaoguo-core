@@ -505,6 +505,12 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 	if err := ctx.Err(); err != nil {
 		return nil, contextError(err, "client.do")
 	}
+	// Signed requests must use the URL authority that the signer validated.
+	// A non-empty Request.Host overrides the HTTP Host header independently
+	// of URL.Host; reject it before spending budget or reaching Transport.
+	if policy.signed && req.Host != "" && req.Host != req.URL.Host {
+		return nil, newCoreError(CodeSignatureInvalid, "client.do", errors.New("signed requests cannot override the URL host"))
+	}
 	budget, ok := ctx.Value(requestBudgetKey{}).(*requestBudget)
 	if !ok || budget == nil {
 		budget = &requestBudget{limit: int64(c.requestBudgetLimit)}

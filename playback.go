@@ -419,7 +419,7 @@ func (c *Client) ResolvePlayback(ctx context.Context, episodeID string, options 
 		resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
 			Route: PlaybackRouteSingleV5, Stage: "device", Failure: kind,
 		})
-		return resolution, playbackPublicError(kind, "playback.device", err)
+		return resolution, playbackPreflightPublicError(kind, "playback.device", err)
 	}
 
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
@@ -1087,7 +1087,8 @@ func classifyPlaybackFailure(
 	case CodeDeviceRejected:
 		return PlaybackFailureDeviceRejected
 	case CodeDeviceRegistration, CodeDeviceActivation, CodeProfileStore,
-		CodeProfileStoreUnavailable, CodeProfileInvalid, CodeProfileNotFound:
+		CodeProfileStoreUnavailable, CodeProfileInvalid, CodeProfileNotFound,
+		CodeProfileTooLarge, CodeProtocolUnavailable:
 		return PlaybackFailureDevicePrecondition
 	case CodeHTTPStatus:
 		return PlaybackFailureHTTPStatus
@@ -1118,6 +1119,16 @@ func playbackMayAdvance(kind PlaybackFailureKind) bool {
 	default:
 		return false
 	}
+}
+
+// playbackPreflightPublicError preserves the stable Core error code returned
+// by device registration, activation, or ProfileStore. PlaybackFailureKind is
+// diagnostic policy; it must not erase the caller-facing error contract.
+func playbackPreflightPublicError(kind PlaybackFailureKind, op string, cause error) error {
+	if code := ErrorCodeOf(cause); code != CodeUnknown {
+		return newCoreError(code, op, cause)
+	}
+	return playbackPublicError(kind, op, cause)
 }
 
 func playbackPublicError(kind PlaybackFailureKind, op string, cause error) error {
