@@ -83,7 +83,8 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		ent.NowSecs = int64(khronos)
 	}
 
-	// Medusa hashes the exact absolute request URL, not a synthetic origin.
+	// Medusa consumes this exact URL but hashes its query and body fields only;
+	// the origin/path are not part of the Medusa digest in the current profile.
 	rawURL := base.String() + "?" + query
 	argusAid := playbackAID(query)
 	ladonAid := queryValue(query, "aid")

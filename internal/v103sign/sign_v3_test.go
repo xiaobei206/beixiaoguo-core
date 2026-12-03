@@ -99,8 +99,8 @@ func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if hA["x-medusa"] == hOther["x-medusa"] {
-		t.Fatal("changing the absolute origin must change x-medusa")
+	if hA["x-medusa"] != hOther["x-medusa"] {
+		t.Fatal("current Medusa profile must hash query/body, not the URL origin")
 	}
 }
 

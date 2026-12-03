@@ -11,8 +11,9 @@ func SignRequest(path string, pairs [][2]string, nowMillis int64, deviceID, vers
 }
 
 // SignRequestV3 signs an ordered query and optional body for an absolute HTTPS
-// request URL without query or fragment. It emits full Argus/Ladon envelopes,
-// uses branch-0 ticket selection, and includes the exact origin in Medusa.
+// request URL without query or fragment. It emits full Argus/Ladon envelopes
+// and uses branch-0 ticket selection. The Medusa wire format hashes query/body
+// data; it intentionally does not include the URL origin.
 func SignRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
 	return signRequestV3(baseURL, pairs, nowMillis, deviceID, versionName, body, entropy)
 }
