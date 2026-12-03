@@ -543,7 +543,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		EpisodeID: episodeID, VideoID: strings.TrimSpace(video.VideoID),
 		MediaType:       strings.TrimSpace(video.MediaType),
 		DurationSeconds: int(video.VideoDuration + 0.5), ExpiresAt: expires,
-		FallbackAPI: firstNonEmpty(v103PlaybackFallbackValue(entry["fallback_api"]), v103PlaybackFallbackValue(video.FallbackAPI)),
+		FallbackAPI: firstV103NonEmpty(v103PlaybackFallbackValue(entry["fallback_api"]), v103PlaybackFallbackValue(video.FallbackAPI)),
 	}
 	items, err := v103PlaybackItems(video.VideoList)
 	if err != nil {
@@ -569,7 +569,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		dynamicAudio = dynamic.AudioList
 		for i := range items {
 			items[i].VType = "dash"
-			items[i].Meta.VType = firstNonEmpty(items[i].Meta.VType, "dash")
+			items[i].Meta.VType = firstV103NonEmpty(items[i].Meta.VType, "dash")
 		}
 	}
 	if len(items) == 0 || len(items) > 32 {
@@ -770,16 +770,16 @@ type v103PlaybackWireItem struct {
 
 func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandidate, error) {
 	stream := PlaybackStreamCandidate{
-		Definition: firstNonEmpty(item.Meta.Definition, item.Definition),
-		Quality:    firstNonEmpty(item.Meta.Quality, item.Quality, item.QualityDesc),
-		Codec:      firstNonEmpty(item.Meta.Codec, item.Codec),
+		Definition: firstV103NonEmpty(item.Meta.Definition, item.Definition),
+		Quality:    firstV103NonEmpty(item.Meta.Quality, item.Quality, item.QualityDesc),
+		Codec:      firstV103NonEmpty(item.Meta.Codec, item.Codec),
 		Width:      firstNonZero(item.Meta.Width, item.Width),
 		Height:     firstNonZero(item.Meta.Height, item.Height),
 		Bitrate:    firstNonZeroInt64(item.Meta.Bitrate, item.Bitrate),
 		Size:       firstNonZeroInt64(item.Meta.Size, item.Size),
 		HLS: v103PlaybackTruthy(item.HLS) || strings.TrimSpace(item.M3U8) != "" ||
 			strings.EqualFold(item.VType, "m3u8"),
-		DASH: strings.EqualFold(firstNonEmpty(item.Meta.VType, item.VType), "dash"),
+		DASH: strings.EqualFold(firstV103NonEmpty(item.Meta.VType, item.VType), "dash"),
 	}
 	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2} {
 		decoded, err := decodeV103PlaybackMediaURL(rawURL, seed)
@@ -808,12 +808,12 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 	stream.Protected = info.Encrypt || item.GearDESKey != "" || item.SpadeA != "" ||
 		item.KID != "" || item.Encryption != "" || v103PlaybackTruthy(item.Encrypt) ||
 		v103PlaybackTruthy(item.CheckInfo)
-	stream.Encryption = firstNonEmpty(item.Encryption, info.EncryptionMethod)
+	stream.Encryption = firstV103NonEmpty(item.Encryption, info.EncryptionMethod)
 	if stream.Protected {
 		if stream.Encryption == "" {
 			return PlaybackStreamCandidate{}, errors.New("protected playback stream is missing encryption_method")
 		}
-		wrapped := firstNonEmpty(info.SpadeA, item.SpadeA)
+		wrapped := firstV103NonEmpty(info.SpadeA, item.SpadeA)
 		if wrapped == "" {
 			return PlaybackStreamCandidate{}, errors.New("protected playback stream is missing spade_a")
 		}
@@ -914,6 +914,15 @@ func firstV103PlaybackExpiry(values ...json.RawMessage) (int64, error) {
 		}
 	}
 	return 0, nil
+}
+
+func firstV103NonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
 }
 
 func firstNonZero(left, right int) int {
