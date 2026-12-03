@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 网络与移动 API 边界加固已在 Go 1.26.x / 1.27.x CI 通过；等待第二次独立审核。M2 尚未开始。**  
+**当前状态：M1.1 已完成独立审核并通过（附 M2 carry-forward 项）；M2 获准开始。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -8,7 +8,7 @@
 | 阶段 | 目标 | 状态 |
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
-| M1 | Go Core 骨架、工具链、测试框架、CI | M1 工程骨架及 M1.1 双版本 CI 通过；等待二次审核 |
+| M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 未开始 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
@@ -90,9 +90,24 @@
 - 测试新增跨 Origin 重定向拦截和同 Origin 跳转兼容、DNS/拨号超时分类、Response Body 读取超时和 Profile.Data 深拷贝回归。
 - 新增 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)，明确 root Go API 是原生接口，未来只对独立 bindings/mobile façade 做 gomobile bind；本阶段未生成绑定。
 - 性能测量阶段调整为 M1 方法/设备清单、M2 Core 请求、M4 AAR/XCFramework、M5 完整应用。
-- 当前暂停 M2，等待第二次独立架构审核。
+- 独立审核已通过，审核归档见 [M1.1 Review](reviews/2026-12-03-m1.1-review.md)。M2 可以开始，但须落实审核报告中的 carry-forward 项。
+
+## M1.1 — 独立架构审核（2026-12-03）
+
+- 审核报告：[M1.1 独立审核](reviews/2026-12-03-m1.1-review.md)。
+- 结论：**PASS WITH CARRY-FORWARD**；未发现阻止 M1.1 通过的 P0/P1 缺陷。
+- 审核范围：M1.1 代码 commit `8265ae2`，以及审核时 main 文档 HEAD `9f53e09`。
+- CI：Actions run #3 对 Go 1.26.x / 1.27.x 的测试、race、vet、build 均成功。
+- M2 必须继承的事项：自定义 Transport 重定向边界、签名请求 redirect policy、ProfileStore.Load 快照契约、响应体上限、HTTP/2 并发预算。
 
 ## M2 — 设备、请求与目录能力
+
+### M2 开工前继承的 M1.1 审核事项
+- [ ] 在 Transport GoDoc 说明自定义 Transport 的重定向责任；默认防护不会自动包住自定义 `http.Client`。
+- [ ] 将 ProfileStore.Load 独立快照要求提升为 MUST，并由 Store 实现和测试证明。
+- [ ] 在发送签名请求前明确同 Origin redirect 语义；签名 POST 不得在未重新签名时盲目跟随 301/302/303/307/308。
+- [ ] 为响应体读取设计有界大小限制和超限错误。
+- [ ] 若业务并发请求，建立 Core 级有界并发/总请求预算；HTTP/2 的 MaxConnsPerHost 不是 stream 并发限制。
 
 ### 工作项
 - 迁移并重新组织匿名设备注册、激活、档案持久化和轮换。
