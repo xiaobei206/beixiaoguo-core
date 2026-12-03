@@ -371,3 +371,228 @@ func mustRequest(t *testing.T, raw string) *http.Request {
 	}
 	return r
 }
+
+
+type closeCountingRequestBody struct {
+	*strings.Reader
+	closeCalls atomic.Int32
+}
+
+func (b *closeCountingRequestBody) Close() error {
+	b.closeCalls.Add(1)
+	return nil
+}
+
+func requestWithTrackedBody(t *testing.T, payload string) (*http.Request, *closeCountingRequestBody) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, "https://fixture.invalid/signed", strings.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tracked := &closeCountingRequestBody{Reader: strings.NewReader(payload)}
+	req.Body = tracked
+	req.ContentLength = int64(len(payload))
+	return req, tracked
+}
+
+func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
+	tests := []struct {
+		name        string
+		maxBody     int64
+		signer      Signer
+		wantErrCode ErrorCode
+	}{
+		{
+			name:    "success",
+			maxBody: 8,
+			signer:  &fixtureSigner{},
+		},
+		{
+			name:    "signer failure",
+			maxBody: 8,
+			signer: signerFunc(func(SigningInput) (Signature, error) {
+				return Signature{}, errors.New("fixture signer failed")
+			}),
+			wantErrCode: CodeSignerUnavailable,
+		},
+		{
+			name:    "body exceeds configured limit",
+			maxBody: 3,
+			signer:  &fixtureSigner{},
+			wantErrCode: CodeInvalidArgument,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, err := NewClient(Options{
+				Transport: testTransport(func(*http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+				}),
+				Signer: test.signer, MaxRequestBodyBytes: test.maxBody,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req, originalBody := requestWithTrackedBody(t, "payload")
+			resp, callErr := client.DoSigned(context.Background(), req, DeviceProfile{})
+			if test.wantErrCode != "" {
+				if got := ErrorCodeOf(callErr); got != test.wantErrCode {
+					t.Fatalf("error code = %q, want %q (err=%v)", got, test.wantErrCode, callErr)
+				}
+				if resp != nil {
+					_ = resp.Body.Close()
+					t.Fatal("unexpected response on failure")
+				}
+			} else {
+				if callErr != nil {
+					t.Fatal(callErr)
+				}
+				_, _ = io.Copy(io.Discard, resp.Body)
+				_ = resp.Body.Close()
+			}
+			if got := originalBody.closeCalls.Load(); got != 1 {
+				t.Fatalf("original request Body Close calls = %d, want exactly 1", got)
+			}
+		})
+	}
+}
+
+func TestM2ResponseBodyMaxInt64LimitDoesNotPanic(t *testing.T) {
+	const maxInt64 = int64(1<<63 - 1)
+	client, err := NewClient(Options{
+		Transport: testTransport(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("safe"))}, nil
+		}),
+		MaxResponseBodyBytes: maxInt64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest(http.MethodGet, "https://fixture.invalid/large-limit", nil)
+	resp, err := client.Do(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil {
+		t.Fatalf("read with MaxInt64 limit failed: %v", err)
+	}
+	if string(body) != "safe" {
+		t.Fatalf("body = %q, want %q", body, "safe")
+	}
+}
+
+func TestM2CustomMethodsNeverFollowRedirects(t *testing.T) {
+	var targetHits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/target/") {
+			targetHits.Add(1)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		statusPart := strings.TrimPrefix(r.URL.Path, "/start/")
+		status, err := strconv.Atoi(statusPart)
+		if err != nil {
+			http.Error(w, "invalid fixture path", http.StatusBadRequest)
+			return
+		}
+		http.Redirect(w, r, "/target/"+statusPart, status)
+	}))
+	defer server.Close()
+	client, err := NewClient(Options{RoundTripper: server.Client().Transport})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	methods := []string{
+		http.MethodOptions, http.MethodTrace, "PROPFIND", "LOCK", "PURGE", "CUSTOM-WRITE",
+		http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete,
+	}
+	statuses := []int{301, 302, 303, 307, 308}
+	for _, method := range methods {
+		for _, status := range statuses {
+			t.Run(method+"/"+strconv.Itoa(status), func(t *testing.T) {
+				req, err := http.NewRequest(method, server.URL+"/start/"+strconv.Itoa(status), strings.NewReader("payload"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				resp, callErr := client.Do(context.Background(), req)
+				if resp != nil {
+					_ = resp.Body.Close()
+				}
+				if got := ErrorCodeOf(callErr); got != CodeRedirectRejected {
+					t.Fatalf("error code = %q, want %q (err=%v)", got, CodeRedirectRejected, callErr)
+				}
+				if got := targetHits.Load(); got != 0 {
+					t.Fatalf("redirect target hit count = %d; method %s followed status %d", got, method, status)
+				}
+			})
+		}
+	}
+}
+
+func TestM2SafeGetAndHeadCanFollowSameOriginRedirect(t *testing.T) {
+	var targets atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/start" {
+			http.Redirect(w, r, "/target", http.StatusFound)
+			return
+		}
+		if r.URL.Path == "/target" {
+			targets.Add(1)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+	client, err := NewClient(Options{RoundTripper: server.Client().Transport})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		req, err := http.NewRequest(method, server.URL+"/start", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, err := client.Do(context.Background(), req)
+		if err != nil {
+			t.Fatalf("%s redirect failed: %v", method, err)
+		}
+		_ = resp.Body.Close()
+	}
+	if got := targets.Load(); got != 2 {
+		t.Fatalf("redirect target hits = %d, want 2", got)
+	}
+}
+
+func TestM2DeviceDescriptorIsValidatedDuringClientConstruction(t *testing.T) {
+	if _, err := NewClient(Options{DeviceProtocol: &fixtureDeviceProtocol{origin: "https://fixture.invalid"}}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("zero Device with DeviceProtocol error code=%q err=%v", ErrorCodeOf(err), err)
+	}
+	if _, err := NewClient(Options{CatalogProtocol: fixtureCatalogProtocol{origin: "https://fixture.invalid"}}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("zero Device with CatalogProtocol error code=%q err=%v", ErrorCodeOf(err), err)
+	}
+	client, err := NewClient(Options{Device: testDevice(), DeviceProtocol: &fixtureDeviceProtocol{origin: "https://fixture.invalid"}})
+	if err != nil {
+		t.Fatalf("valid DeviceDescriptor rejected: %v", err)
+	}
+	_ = client.Close()
+}
+
+func TestM2RequestBodyLimitConfigurationIsBounded(t *testing.T) {
+	if _, err := NewClient(Options{MaxRequestBodyBytes: -1}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("negative request body limit error code=%q err=%v", ErrorCodeOf(err), err)
+	}
+	if _, err := NewClient(Options{MaxRequestBodyBytes: maxConfigurableRequestBodyBytes + 1}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("over-cap request body limit error code=%q err=%v", ErrorCodeOf(err), err)
+	}
+	client, err := NewClient(Options{MaxRequestBodyBytes: 2 << 20})
+	if err != nil {
+		t.Fatalf("valid request body limit override rejected: %v", err)
+	}
+	_ = client.Close()
+}
