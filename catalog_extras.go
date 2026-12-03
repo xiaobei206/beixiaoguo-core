@@ -118,36 +118,35 @@ func (c *Client) SearchSuggestions(ctx context.Context, prefix string) ([]Catalo
 	return result, nil
 }
 
-
-	// HotSearch loads the public search landing page with guesses and ranking boards.
-	func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
-		if c == nil || ctx == nil {
-			return CatalogHotSearch{}, newCoreError(CodeInvalidArgument, "catalog.hot_search", errors.New("client and context are required"))
-		}
-		if c.catalogExtrasProtocol == nil {
-			return CatalogHotSearch{}, newCoreError(CodeProtocolUnavailable, "catalog.hot_search", nil)
-		}
-		body, err := c.fetchCatalogExtrasGET(ctx, "catalog.hot_search", func(profile DeviceProfile, now time.Time) (*http.Request, error) {
-			return c.catalogExtrasProtocol.BuildHotSearchRequest(profile, now)
-		})
-		if err != nil {
-			return CatalogHotSearch{}, err
-		}
-		result, err := c.catalogExtrasProtocol.ParseHotSearchResponse(http.StatusOK, body)
-		if err != nil {
-			return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.parse", err)
-		}
-		if err := validateCatalogHotSearch(result); err != nil {
-			return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.validate", err)
-		}
-		if result.Guesses == nil {
-			result.Guesses = []CatalogHotItem{}
-		}
-		if result.Boards == nil {
-			result.Boards = []CatalogHotBoard{}
-		}
-		return result, nil
+// HotSearch loads the public search landing page with guesses and ranking boards.
+func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
+	if c == nil || ctx == nil {
+		return CatalogHotSearch{}, newCoreError(CodeInvalidArgument, "catalog.hot_search", errors.New("client and context are required"))
 	}
+	if c.catalogExtrasProtocol == nil {
+		return CatalogHotSearch{}, newCoreError(CodeProtocolUnavailable, "catalog.hot_search", nil)
+	}
+	body, err := c.fetchCatalogExtrasGET(ctx, "catalog.hot_search", func(profile DeviceProfile, now time.Time) (*http.Request, error) {
+		return c.catalogExtrasProtocol.BuildHotSearchRequest(profile, now)
+	})
+	if err != nil {
+		return CatalogHotSearch{}, err
+	}
+	result, err := c.catalogExtrasProtocol.ParseHotSearchResponse(http.StatusOK, body)
+	if err != nil {
+		return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.parse", err)
+	}
+	if err := validateCatalogHotSearch(result); err != nil {
+		return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.validate", err)
+	}
+	if result.Guesses == nil {
+		result.Guesses = []CatalogHotItem{}
+	}
+	if result.Boards == nil {
+		result.Boards = []CatalogHotBoard{}
+	}
+	return result, nil
+}
 
 // SearchCues returns rotating prompt labels displayed in the search box.
 // These are prompts such as "书名" or "主角", not a hot-search ranking.

@@ -1,15 +1,3 @@
-package core
-
-import (
-	"context"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
-	"strings"
-	"testing"
-	"time"
-)
-
 func TestV103BuildSearchAuxiliaryRequestsPreserveContract(t *testing.T) {
 	profile := v103TestProfile(t)
 	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
@@ -241,10 +229,10 @@ func TestV103BuildAndParseHotSearchContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"user_is_login":"0", "bookstore_tab":"16", "bookstore_tab_type":"16",
-		"scene":"10", "limit":"0", "tab_name":"feed", "from":"search_input_page",
-		"query_history_removed":"false", "offset":"0", "search_middle_page_version":"4",
-		"search_source":"1", "new_search_middle_page":"true", "hot_word_exchange":"false",
+		"user_is_login": "0", "bookstore_tab": "16", "bookstore_tab_type": "16",
+		"scene": "10", "limit": "0", "tab_name": "feed", "from": "search_input_page",
+		"query_history_removed": "false", "offset": "0", "search_middle_page_version": "4",
+		"search_source": "1", "new_search_middle_page": "true", "hot_word_exchange": "false",
 	}
 	for key, value := range want {
 		if query.Get(key) != value {

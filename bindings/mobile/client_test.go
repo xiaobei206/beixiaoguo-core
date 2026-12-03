@@ -378,7 +378,7 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 				t.Errorf("unexpected hot-search request: %s", request.URL)
 			}
 			lynx := `[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work"}]}]}]`
-			payload, _ := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":lynx}}})
+			payload, _ := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": lynx}}})
 			_, _ = writer.Write(payload)
 		default:
 			http.NotFound(writer, request)
@@ -441,8 +441,8 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var hotEnvelope struct {
-		Data core.CatalogHotSearch `json:"data"`
-		ProfileJSON string `json:"profile_json"`
+		Data        core.CatalogHotSearch `json:"data"`
+		ProfileJSON string                `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(hotJSON), &hotEnvelope); err != nil {
 		t.Fatal(err)
