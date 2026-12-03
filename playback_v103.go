@@ -20,7 +20,8 @@ import (
 const (
 	v103PlaybackVersionCode = "74332"
 	v103PlaybackVersionName = "7.4.3.32"
-	v103PlaybackLegacyPath  = "/novel/player/video_model/v1/"
+	v103PlaybackLegacyPath        = "/novel/player/video_model/v1/"
+	v103PlaybackMaxRepresentations = 32
 )
 
 // V103PlaybackProtocol implements the v1.0.3 single, multi, video_tab and
@@ -572,6 +573,9 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		if err := json.Unmarshal(dynamicRaw, &dynamic); err != nil {
 			return candidate, fmt.Errorf("decode dynamic playback model: %w", err)
 		}
+		if len(dynamic.AudioList) > v103PlaybackMaxRepresentations {
+			return candidate, errors.New("playback response exceeds the 32-audio-representation limit")
+		}
 		items, err = v103PlaybackRawItems(dynamic.VideoList, "")
 		if err != nil {
 			return candidate, err
@@ -582,7 +586,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 			items[i].Meta.VType = firstV103NonEmpty(items[i].Meta.VType, "dash")
 		}
 	}
-	if len(items) == 0 || len(items) > 32 {
+	if len(items) == 0 || len(items) > v103PlaybackMaxRepresentations {
 		return candidate, errors.New("playback model has no usable video representations")
 	}
 	candidate.Streams = make([]PlaybackStreamCandidate, 0, len(items))
@@ -761,7 +765,7 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 	} else {
 		return nil, errors.New("playback video list is neither array nor object")
 	}
-	if len(list) > 32 {
+	if len(list) > v103PlaybackMaxRepresentations {
 		return nil, errors.New("playback response exceeds the 32-representation limit")
 	}
 	items := make([]v103PlaybackWireItem, 0, len(list))

@@ -515,6 +515,41 @@ func TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations(t *testing.T) {
 	}
 }
 
+func TestV103PlaybackAdapterRejectsTooManyDynamicAudioTracks(t *testing.T) {
+	audioItems := make([]any, 33)
+	for i := range audioItems {
+		audioItems[i] = map[string]any{"main_url": "https://media.invalid/audio.m4a"}
+	}
+	videoJSON, err := json.Marshal(map[string]any{
+		"video_id": "dynamic-audio-limit",
+		"dynamic_video": map[string]any{
+			"dynamic_video_list": []any{
+				map[string]any{
+					"main_url": "https://media.invalid/video.mpd",
+					"video_meta": map[string]any{"codec_type": "h264", "vtype": "dash"},
+				},
+			},
+			"dynamic_audio_list": audioItems,
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteSingleV5, http.StatusOK, raw, "episode-dynamic-audio-limit",
+	)
+	if err == nil || !strings.Contains(err.Error(), "32-audio-representation limit") {
+		t.Fatalf("dynamic audio representation limit error = %v", err)
+	}
+}
+
 func TestV103PlaybackAdapterParsesVideoTabKeyedListAndFallbackEnvelope(t *testing.T) {
 	video := map[string]any{
 		"video_id": "video-tab", "video_duration": 30,
