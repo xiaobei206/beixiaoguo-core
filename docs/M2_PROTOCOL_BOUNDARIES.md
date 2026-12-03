@@ -1,0 +1,119 @@
+# M2 协议与请求边界
+
+**状态：** M2 实现说明；线上协议适配仍待证据和真实设备验证。  
+**范围：** 设备档案、匿名注册/激活生命周期、Transport、签名门面、目录搜索最小垂直切片。  
+**明确不包含：** Playback、DRM、播放器、gomobile、Android UI。
+
+## 1. 分层规则
+
+根包采用轻量模块化单体。Core 管理状态和 I/O；协议 adapter 只构造和解析数据，不得隐藏网络请求。
+
+- DeviceProtocol：构造匿名注册 POST、解析注册响应、构造激活 GET。
+- CatalogProtocol：构造目录搜索 GET、解析分页响应。
+- Signer：输入不可变的请求快照，返回签名后的 query URL 和 signature headers。
+- Transport：历史兼容的高层 Do 接口；自定义实现必须自行遵守重定向规则。
+- RoundTripper：首选注入面；Core 包装为 http.Client，可统一执行重定向和请求策略。
+- ProfileStore：应用侧存储；必须返回独立快照，Save 必须原子化。
+
+Adapter 的 Build*/Parse* 方法不得执行网络 I/O、读写 Store、写日志或修改传入 profile。所有网络交换必须经过 Client 的 timeout、body limit、concurrency 与 request budget。
+
+## 2. 设备档案
+
+当前 schema v1 只包含：
+- 本地生成的 CDID、OpenUDID、ClientUDID、OAID、ReqID；
+- 创建档案时固定的 DeviceDescriptor；
+- 注册服务返回的 DeviceID、InstallID；
+- 创建/注册时间戳。
+
+当前刻意不持久化 access token、device token、Cookie、播放 attestation 等字段；这些字段的真实生命周期、保护方式和必要性尚未完成审查。
+
+每个身份字段由 crypto/rand 生成；测试可注入确定性 entropy。设备注册成功后必须同时获得非空、非零 DeviceID 与 InstallID，随后才持久化成功档案。注册失败不轮换身份。当前实现没有自动轮换策略。
+
+ProfileStore.Load 的 MUST 契约：
+1. 返回给调用方的 Profile.Data 必须是 Store 内部数据的独立副本；
+2. 调用方修改返回切片不得修改 Store 内部状态；
+3. Load/Save/Delete 均支持 context 并发安全；
+4. Save 必须原子保存完整 profile，不允许半写入；
+5. 不存在档案使用 ErrProfileNotFound 表示。
+
+Client 再做一次防御性复制，但这不豁免 Store 实现契约。档案序列化上限默认 64 KiB。
+
+## 3. 注册与激活状态
+
+单个 Client 的设备生命周期串行化，避免两个并发目录调用同时创建身份。注册和激活可独立调用，也由 SearchCatalog 作为前置条件自动执行。
+
+- 首次调用：本地生成档案并先保存 Pending Identity；
+- 发送注册 POST，解析 DeviceID/InstallID；
+- 两个 ID 都有效后再保存 Registered Profile；
+- 目录调用前激活一次；激活结果只在当前 Client 内存记忆，重启后可再次激活；
+- 取消、超时、注册失败与激活失败均返回稳定错误，不自动清空或轮换已有身份。
+
+注册与激活请求都禁止自动重定向。协议需要跟随重定向时，adapter 必须返回 3xx 给上层流程，再由其验证目标 origin、重建请求；签名请求必须重新签名。当前最小切片选择不跟随且返回可识别错误。
+
+## 4. 签名边界
+
+Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。当前边界要求：
+- 不得改变 HTTP method、origin、path 或 body；
+- 允许调整 query（签名常见输入的一部分）及附加合法签名头；
+- 拒绝 Cookie、Authorization、Host、Content-Length、Transfer-Encoding、Connection 等凭据/消息 framing header；
+- 拒绝 CR/LF、空签名材料和非法 header 名；
+- 不得在 Signer 内执行隐藏网络 I/O；远程 signer 如未来需要，必须有单独的明确 Transport、超时、预算和信任配置；
+- Signer 缺失或失败必须返回明确错误，不能静默回退到未经验证的签名器。
+
+签名请求一律禁用 HTTP 自动重定向：301、302、303、307、308 均不得透明跟随，哪怕 same-origin。这样避免 query/path/method/body 与签名不一致，特别避免 POST 被改写或重放。若协议证据要求 redirect，必须重新构造并重新签名。
+
+## 5. Transport 与资源限制
+
+优先使用 Options.RoundTripper。Core 将其包装为 http.Client，集中执行：
+- 未签名 GET/HEAD 只允许 same-origin redirect；
+- signed、register、activate 与其它有副作用的请求禁用自动 redirect；
+- 自定义高层 Transport.Do 若内部自行创建 http.Client 并跟随 redirect，Core 无法观察隐藏的每一跳，因此实现者必须自行满足上述策略。GoDoc 已明确此责任；新代码应优先传入 RoundTripper。
+
+默认值（均可由 Options 覆盖，非实测性能承诺）：
+
+| 限制 | 默认值 | 说明 |
+|---|---:|---|
+| 单请求/响应体 deadline | 15 秒 | 包括 Response Body 读取阶段 |
+| 最大 Response Body | 8 MiB | 在 Client 读取时硬限制，超限 CodeResponseTooLarge |
+| 最大 Device Profile | 64 KiB | JSON 序列化/反序列化前后限制 |
+| 最大签名请求 body | 1 MiB | 通过 GetBody 读取快照 |
+| 同时 in-flight 请求 | 4 | 按 Client 计数，持有到 Body EOF/Close |
+| 单次 operation 请求预算 | 4 次 | 初始请求与每次自动 redirect 都计数 |
+
+MaxConnsPerHost 只是连接池约束，不能代表 HTTP/2 stream 并发上限。Core 另外用有界 semaphore 控制请求数。当前策略为达到并发上限立即返回 CodeConcurrencyLimit，不会无限排队。
+
+请求预算通过 context 在单次调用内共享。目录搜索的注册、激活和搜索请求共享同一预算；超限返回 CodeRequestBudgetExceeded。请求的重试/fallback 尚未实现，不允许在 adapter 内自行重试。
+
+## 6. 目录搜索最小垂直切片
+
+Client.SearchCatalog 的调用顺序：
+
+1. 校验 query/cursor/page size；
+2. 加载或创建设备档案；
+3. 注册匿名设备（仅在无服务端 ID 时）；
+4. 激活已注册设备（当前 Client 未激活时）；
+5. 由 CatalogProtocol 构造 GET；
+6. 由 Signer 生成签名 query/headers；
+7. Core 发送 signed request（禁止 redirect）；
+8. bounded response body 读取并释放并发槽位；
+9. CatalogProtocol 解析 CatalogPage；
+10. 校验分页 cursor、item 数与 ID/title 必填字段。
+
+默认 page size 20，允许 1..50；query 最长 256 字节；cursor 最长 1024 字节。HasMore=true 必须返回非空 Cursor。
+
+当前仓库内的 fixture adapter 只用于本地完整回放，不代表真实上游的 endpoint、签名参数、注册加密 envelope 或 JSON schema 已被验证。
+
+## 7. 真实上游接入前置门禁
+
+在实现真实适配器前，必须：
+- 确认仓库 License 及可迁移代码/参考数据的许可边界；
+- 为每个 endpoint 保留脱敏的 method、path、query 字段、headers allowlist、body schema 和响应样本；
+- 签名输入/输出与请求内容必须能由测试复现；禁止提交签名密钥、Cookie、Token、设备标识或未经脱敏的抓包；
+- 记录样本采集时间、应用版本、设备类型、协议路径和来源；
+- 至少完成一轮真实设备联调；本地 fixture 通过不能代替线上通过。
+
+在此之前，项目只宣称具备 adapter contract 和 fixture-backed vertical slice，不宣称真实红果匿名注册、激活、搜索已经打通。
+
+## 8. 阶段边界
+
+M2 不实现播放地址解析、播放路线 fallback、DRM/key material、弹幕、播放器能力选择、gomobile bindings 或 Android UI。上述能力仍属于后续阶段，不能通过增加“预留接口”提前混入当前提交。
