@@ -70,9 +70,9 @@ func digitsOnly(value string) bool {
 	return true
 }
 
-// DeviceProfile is the versioned, minimal anonymous installation identity.
-// Server-issued access tokens and response cookies are excluded until their
-// storage and refresh contracts are proven.
+// DeviceProfile is the versioned anonymous installation identity. It stores
+// only the allowlisted guest state needed by the v1.0.3 request lifecycle; it
+// never stores account credentials or device_token.
 type DeviceProfile struct {
 	SchemaVersion uint16           `json:"schema_version"`
 	Device        DeviceDescriptor `json:"device"`

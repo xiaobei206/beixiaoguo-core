@@ -125,8 +125,8 @@ func (p V103DeviceProtocol) ParseRegistrationResponse(statusCode int, body []byt
 	return RegistrationResult{DeviceID: deviceID, InstallID: installID, KlinkEGDI: egdi}, nil
 }
 
-// BuildActivationRequest constructs the anonymous app-alert activation GET
-// observed in openhongguo v1.0.3 sdk/client.go. The Core owns its bounded I/O.
+// BuildActivationRequest constructs the app-alert activation GET observed in
+// openhongguo v1.0.3 sdk/client.go. Core owns bounded I/O and redirect policy.
 func (p V103DeviceProtocol) BuildActivationRequest(profile DeviceProfile, now time.Time) (*http.Request, error) {
 	if err := validateDeviceProfile(profile); err != nil {
 		return nil, fmt.Errorf("invalid device profile for activation: %w", err)
