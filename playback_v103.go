@@ -18,12 +18,12 @@ import (
 )
 
 const (
-	v103PlaybackVersionCode  = "74332"
-	v103PlaybackVersionName  = "7.4.3.32"
-	v103PlaybackSinglePath   = "/novel/player/video_model/v1/"
-	v103PlaybackMultiPath    = "/novel/player/multi_video_model/v1/"
-	v103PlaybackVideoPath    = "/reading/bookapi/video_tab/video_model/v1/"
-	v103PlaybackLegacyPath   = "/novel/player/video_model/v1/"
+	v103PlaybackVersionCode = "74332"
+	v103PlaybackVersionName = "7.4.3.32"
+	v103PlaybackSinglePath  = "/novel/player/video_model/v1/"
+	v103PlaybackMultiPath   = "/novel/player/multi_video_model/v1/"
+	v103PlaybackVideoPath   = "/reading/bookapi/video_tab/video_model/v1/"
+	v103PlaybackLegacyPath  = "/novel/player/video_model/v1/"
 )
 
 // V103PlaybackProtocol implements the v1.0.3 single, multi, video_tab and
@@ -762,7 +762,7 @@ type v103PlaybackWireItem struct {
 	Bitrate     int64           `json:"bitrate"`
 	Size        int64           `json:"size"`
 	VType       string          `json:"vtype"`
-	Meta           struct {
+	Meta        struct {
 		Definition string `json:"definition"`
 		Quality    string `json:"quality"`
 		Codec      string `json:"codec_type"`
@@ -802,7 +802,7 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		Encrypt          bool   `json:"encrypt"`
 		EncryptionMethod string `json:"encryption_method"`
 		KID              string `json:"kid"`
-		SpadeA            string `json:"spade_a"`
+		SpadeA           string `json:"spade_a"`
 	}{}
 	if len(bytes.TrimSpace(item.EncryptInfo)) > 0 && bytes.TrimSpace(item.EncryptInfo)[0] == '{' {
 		if err := json.Unmarshal(item.EncryptInfo, &info); err != nil {
