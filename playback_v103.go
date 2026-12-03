@@ -167,9 +167,6 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	}
 	request.GetBody = nil
 	p.applyV5Headers(request, profile, now, true)
-	if signingBody != nil {
-		return PlaybackRequest{}, errors.New("unexpected signing body override")
-	}
 	return PlaybackRequest{Request: request, Signing: PlaybackSigningV5}, nil
 }
 
