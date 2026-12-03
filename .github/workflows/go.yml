@@ -40,6 +40,8 @@ jobs:
         with:
           go-version: ${{ matrix.go }}
           cache: false
+      - name: Download module dependencies
+        run: go mod download
       - name: Verify module dependencies
         run: go mod verify
       - name: Check formatting

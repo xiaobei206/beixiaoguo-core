@@ -1,7 +1,7 @@
 GO ?= go
 GOMOBILE_VERSION := v0.0.0-20261202152028-1141fba19917
 
-.PHONY: test test-go test-race lint fmt-check vet build bench install-gomobile
+.PHONY: test test-go test-race lint fmt-check vet build bench install-gomobile mobile-bind-android mobile-bind-ios
 
 test: test-go
 
@@ -27,3 +27,12 @@ bench:
 
 install-gomobile:
 	$(GO) install golang.org/x/mobile/cmd/gomobile@$(GOMOBILE_VERSION)
+	$(GO) install golang.org/x/mobile/cmd/gobind@$(GOMOBILE_VERSION)
+
+mobile-bind-android:
+	mkdir -p build
+	gomobile bind -target=android/arm,android/arm64 -androidapi 21 -javapkg com.xiaobei206.beixiaoguo -o build/beixiaoguo-core.aar ./bindings/mobile
+
+mobile-bind-ios:
+	mkdir -p build
+	gomobile bind -target=ios -iosversion 13.0 -o build/BeixiaoguoCore.xcframework ./bindings/mobile

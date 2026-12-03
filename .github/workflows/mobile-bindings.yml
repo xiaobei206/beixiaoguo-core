@@ -1,0 +1,106 @@
+name: Mobile bindings CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.go"
+      - "go.mod"
+      - "go.sum"
+      - "Makefile"
+      - "bindings/mobile/**"
+      - ".github/workflows/mobile-bindings.yml"
+  pull_request:
+    paths:
+      - "**/*.go"
+      - "go.mod"
+      - "go.sum"
+      - "Makefile"
+      - "bindings/mobile/**"
+      - ".github/workflows/mobile-bindings.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-bindings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-aar:
+    name: Android AAR (armv7 + arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK platform and NDK
+        run: sdkmanager "platforms;android-35" "ndk;27.2.12479018"
+      - name: Set Android NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Download and verify Go modules
+        run: |
+          go mod download
+          go mod verify
+      - name: Install pinned gomobile tools
+        run: |
+          make install-gomobile
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Bind Android AAR
+        run: make mobile-bind-android
+      - name: Verify AAR archive
+        run: |
+          test -s build/beixiaoguo-core.aar
+          unzip -t build/beixiaoguo-core.aar
+      - name: Upload Android AAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: beixiaoguo-core-android-aar
+          path: build/beixiaoguo-core.aar
+          if-no-files-found: error
+
+  ios-xcframework:
+    name: iOS XCFramework (device + simulator)
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: Download and verify Go modules
+        run: |
+          go mod download
+          go mod verify
+      - name: Install pinned gomobile tools
+        run: |
+          make install-gomobile
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Bind iOS XCFramework
+        run: make mobile-bind-ios
+      - name: Verify XCFramework
+        run: |
+          test -d build/BeixiaoguoCore.xcframework
+          test -f build/BeixiaoguoCore.xcframework/Info.plist
+      - name: Upload iOS XCFramework
+        uses: actions/upload-artifact@v4
+        with:
+          name: beixiaoguo-core-ios-xcframework
+          path: build/BeixiaoguoCore.xcframework
+          if-no-files-found: error
