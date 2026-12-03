@@ -128,3 +128,11 @@ Source SHA: `dfec7ff11d29202cdba32b60d6fdd8166a2f5563`
 - The mobile methods preserve the existing JSON result plus updated `profile_json` envelope.
 
 The workflow checks that Android AAR and iOS XCFramework artifacts can be generated and archived. It does not replace linking these artifacts into the consumer applications, runtime testing on Android/iOS devices, or validating real upstream responses. Do not mark app integration or manual device testing complete based on this CI alone.
+
+
+## Current source SHA sign_v3 checkpoint (2026-12-04)
+
+- Source/test SHA: `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`.
+- Go CI [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962): Go 1.26.x / 1.27.x success.
+- Mobile bindings run [#47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491): Android AAR job success; artifact #15768442236. iOS job #144556562364 was queued at the time this was written.
+- The generic signer implementation is internal Go code and does not change the mobile façade's exported method signatures. The prior SHA's dual-platform success does not automatically cover this source SHA.
