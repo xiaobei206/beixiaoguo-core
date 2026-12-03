@@ -176,7 +176,7 @@ func TestV103PlaybackAdapterBuildsBodylessVideoTabWithHostFailover(t *testing.T)
 		"video_id": "episode-123", "video_id_type": "0", "device_level": "1",
 		"need_all_video_definition": "true", "video_platform": "1024",
 		"from_video_id": "",
-		"rom_version": profile.Device.PlaybackROMVersion(),
+		"rom_version":   profile.Device.PlaybackROMVersion(),
 	} {
 		if query.Get(key) != want {
 			t.Errorf("video_tab query %s=%q, want %q", key, query.Get(key), want)

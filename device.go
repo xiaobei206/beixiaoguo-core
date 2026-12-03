@@ -18,11 +18,11 @@ const deviceProfileSchemaVersion uint16 = 1
 // DeviceDescriptor describes the configured device used by registration and
 // subsequent catalog requests. It is not a real hardware identifier.
 type DeviceDescriptor struct {
-	Brand      string `json:"brand"`
-	Model      string `json:"model"`
-	OSVersion  string `json:"os_version"`
-	OSAPI      int    `json:"os_api"`
-	Build      string `json:"build"`
+	Brand     string `json:"brand"`
+	Model     string `json:"model"`
+	OSVersion string `json:"os_version"`
+	OSAPI     int    `json:"os_api"`
+	Build     string `json:"build"`
 	// ROMVersion optionally overrides the release ROM value derived from Build.
 	ROMVersion string `json:"rom_version,omitempty"`
 	Resolution string `json:"resolution"`
