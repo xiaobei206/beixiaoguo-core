@@ -657,7 +657,7 @@ func TestPlaybackRequestBudgetConfigurationIsBounded(t *testing.T) {
 func TestPlaybackFallbackVariantsHaveOneGlobalFiveRequestCap(t *testing.T) {
 	episodeID := "episode-fallback-global-cap"
 	protocol := &playbackFixtureProtocol{
-		candidates: make(map[PlaybackRoute]PlaybackCandidate),
+		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 	}
@@ -975,7 +975,7 @@ func TestPlaybackKeyMaterialRedactsFormattingAndTrimsLegacyPaddingWhitespace(t *
 func TestPlaybackUnconfirmedVideoTabNotFoundDoesNotRetryHost(t *testing.T) {
 	episodeID := "episode-videotab-unconfirmed-404"
 	protocol := &playbackFixtureProtocol{
-		candidates: make(map[PlaybackRoute]PlaybackCandidate),
+		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 	}
@@ -1029,9 +1029,9 @@ func TestPlaybackFallback404RequiresFallbackSpecificEvidence(t *testing.T) {
 	primary := playbackCandidate(episodeID, playbackClearStream("720p", "bytevc2", "primary"))
 	primary.FallbackAPI = "https://play.fqnovel.com/api?signature=private"
 	protocol := &playbackFixtureProtocol{
-		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
-		parseErrors: make(map[PlaybackRoute]error),
-		unavailable: make(map[PlaybackRoute]bool),
+		candidates:          map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
+		parseErrors:         make(map[PlaybackRoute]error),
+		unavailable:         make(map[PlaybackRoute]bool),
 		fallbackUnavailable: make(map[int]bool),
 	}
 	server := newPlaybackFixtureServer()
@@ -1131,7 +1131,7 @@ func TestPlaybackResourceFailuresKeepSpecificErrorCodes(t *testing.T) {
 
 func TestPlaybackDevicePreflightFailureIsClassifiedAndStopsRoutes(t *testing.T) {
 	protocol := &playbackFixtureProtocol{
-		candidates: make(map[PlaybackRoute]PlaybackCandidate),
+		candidates:  make(map[PlaybackRoute]PlaybackCandidate),
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 	}
