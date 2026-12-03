@@ -52,7 +52,7 @@ Client 再做一次防御性复制，但这不豁免 Store 实现契约。档案
 
 ## 4. 签名边界
 
-Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。DoSigned 将输入请求的 Body 所有权交给 Core，并在所有返回路径关闭原始 Body 恰好一次；调用方不得在调用后复用或另行关闭它。SearchCatalog 也会在所有返回路径关闭 CatalogProtocol 构造的原始请求 Body。GetBody 提供给签名器的读取快照会被独立关闭。
+DeviceProtocol 的 BuildRegistrationRequest / BuildActivationRequest 和 CatalogProtocol 的 BuildSearchRequest 返回非空 request 后（即使同时返回 error），该 request 的原始 Body 所有权即转交 Client/Core。注册、激活、目录方法均会在校验失败、取消、预算/并发拒绝和网络调用返回等路径清理适配器构造的 Body；设备请求通过 close-once guard 保证 HTTP 层与 Core 收尾都调用 Close 时，底层资源仍只关闭一次。适配器不得在返回后复用 request 或 Body。DoSigned 同样接管调用方输入请求的 Body，并在所有返回路径关闭原始 Body 恰好一次；调用方不得在调用后复用或另行关闭它。SearchCatalog 也会在所有返回路径关闭 CatalogProtocol 构造的原始请求 Body。GetBody 提供给签名器的读取快照会被独立关闭。
 
 当前边界要求：
 - 不得改变 HTTP method、origin、path 或 body；
@@ -69,7 +69,7 @@ Signer.Sign 收到 method、原始 URL、复制后的 body 与 profile 快照。
 优先使用 Options.RoundTripper。Core 将其包装为 http.Client，集中执行：
 - 未签名请求只有 GET/HEAD 允许 same-origin redirect；所有其他方法（包括 OPTIONS、TRACE、PROPFIND、LOCK 和未知自定义方法）默认拒绝自动重定向，并映射为 CodeRedirectRejected；
 - signed、register、activate 与其它有副作用的请求禁用自动 redirect；
-- 自定义高层 Transport.Do 若内部自行创建 http.Client 并跟随 redirect，Core 无法观察隐藏的每一跳，因此实现者必须自行满足上述策略。GoDoc 已明确此责任；新代码应优先传入 RoundTripper。
+- 自定义高层 Transport.Do 若内部自行创建 http.Client 并跟随 redirect，Core 无法观察隐藏的每一跳，因此实现者必须自行满足重定向合同：signed 请求拒绝全部跳转；跨 Origin 和所有非 GET/HEAD 方法拒绝跳转；仅未签名 GET/HEAD 可跟随同源跳转。实现者还必须遵循同步请求体生命周期，不得在 Do 返回后保留或继续使用 request/Body。GoDoc 已明确此责任；新代码应优先传入 RoundTripper。
 
 以下是默认值和硬上限，不代表实机性能承诺。Options 可覆盖对应默认值；签名请求体另有 8 MiB 的最大可配置硬上限：
 
