@@ -154,3 +154,19 @@ M1 只实现根包的可运行最小切片，没有预先创建尚未使用的�
 M4 的唯一 gomobile 目标计划为独立的 `bindings/mobile` façade。该包只暴露经过 gobind 类型约束验证的基础类型和本包 DTO；根包依赖保持单向，移动 façade 内部适配 `core.Client`。具体映射、取消句柄和 DTO 形状须在 M4 通过真实绑定构建及测试后确定。
 
 详见 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
+
+
+## 13. M2 实现快照
+
+M2 第一版仍保持根包的轻量模块化单体，没有按蓝图提前铺设空目录或服务层：
+
+- device.go：DeviceDescriptor、schema v1 DeviceProfile、随机本地身份、Profile 编解码、注册/激活生命周期与串行化。
+- transport.go：RoundTripper 管理路径、默认连接池、重定向策略和请求上下文标记；历史高层 Transport 保留并明确责任。
+- signer.go：Signer 输入/输出 DTO，不允许签名器改变 method/origin/path/body。
+- catalog.go：SearchCatalog 用例编排和最小分页模型。
+- client.go：统一超时、响应体上限、并发槽位、operation request budget、ProfileStore 所有权和错误映射。
+- m2_test.go 与 testdata/m2/：本地注册/激活/目录 fixture 端到端测试和安全边界回归。
+
+设备与目录协议由纯 adapter 构造/解析，不能在 adapter 中隐藏 I/O。当前 fixture adapter 是合成数据，只证明 Core lifecycle + signer + bounded I/O 的端到端执行。真实上游请求参数、注册加密 envelope、签名算法和线上 schema 仍未接入；不得把此 fixture 切片标记为真实上游兼容。详细约束见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)。
+
+当前 M2 不包含 Playback、DRM、gomobile bindings 或 Android UI，也不修改稳定 openhongguo。
