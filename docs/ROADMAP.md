@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 的全部后续代码。M4 `bindings/mobile` façade 已进入主线；[Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 曾在 SHA `72a826a` 成功生成并上传 AAR/XCFramework。随后针对干净 checkout 缺少 gomobile 校验和记录的问题，将固定工具依赖图准备、下载、校验和 `go list` 前置检查收敛到 `make install-gomobile`，并将需要的间接依赖写入 `go.mod`；最新配置 SHA `8e145f7` 的 Go CI run #128 与 Mobile bindings run #12 正在验证，未通过前不将最新配置的 M4 构建标记完成。M5 Android UI 集成与 M6 正式发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
+**当前状态（2026-12-04）：M1.1 独立审核已通过；M2/M3 的实现切片仍以合成 fixture 为主，真实服务、设备、老设备性能和完整播放门禁开放。M3 P1/P2 修复集对旧 SHA `f609fec` 的定向复审为 PASS WITH CARRY-FORWARD，不覆盖当前 `main` 的全部后续代码。M4 `bindings/mobile` façade 已进入主线；Mobile bindings run #6 曾在 SHA `72a826a` 生成并上传 Android AAR/iOS XCFramework。后续修复了干净 checkout 缺少 `go.sum` 导致的 `go list` 失败，并在 `make install-gomobile` 统一准备依赖图；新增 profile 完整校验和双平台构建 provenance/SHA-256 manifest。当前源代码 SHA `271e49f` 的 Go CI run #129 已双版本通过；最新 workflow SHA `ba3a3cd` 的 Mobile bindings run #14 正在排队，需等待两端产物和 checksums 实际通过后才能关闭 M4。M5 Android UI 集成与 M6 正式发布尚未开始。详细证据见 [HANDOFF](HANDOFF.md)。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -11,7 +11,7 @@
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索、单作品详情/分集、V103 signer、匿名注册/激活/heartbeat 已进入 main；PR #4 独立复审 PASS WITH CARRY-FORWARD；真实服务验收、设备联调、旧设备性能和发现/分类/榜单接口仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | fixture-backed 四路线与 v1.0.3 parser 在 main；P1/P2 修复集曾获 targeted re-review PASS WITH CARRY-FORWARD，但后续代码仍需复核；真实服务/设备播放与完整 DRM/播放器验收仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | façade 与两端 CI 已进入 main；模块图修复后构建正在验证，AAR/XCFramework 产物验收未关闭 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | façade、profile 校验、可复现构建前置和 provenance/SHA-256 workflow 已进入 main；当前新双平台 run #14 待验证，独立 M4 review 与应用集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
 | M6 | 首个稳定 Release 和后续维护机制 | 未开始 |
 
@@ -211,14 +211,14 @@
 
 - Android AAR 与 iOS XCFramework 必须在修复后的最新代码 SHA 上都实际生成、结构校验通过并上传 Actions artifact。工具安装与 Go CI 成功不等于绑定构建成功。
 - 检查 gobind 输出中实际的 Java/Objective-C API，确认导出签名、空值、错误和线程取消语义与文档一致。
-- 为生成的 AAR/XCFramework 记录 Core SHA、Actions run、产物哈希；确认产物可追溯，不将不同源码版本的两端包混用。
+- 最新 workflow 已增加 `BUILD-INFO.txt` 与 `SHA256SUMS`：新 run 通过后需验证 manifest 包含 core commit 和 workflow run id、哈希检查通过，并确认两个平台产物都来自同一个 SHA。
 - 真实 Android/iOS 应用集成、实机生命周期和资源开销属于 M5/最终人工验收，不由绑定 CI 自动代替。
 
 ### 当前验证记录（2026-12-04）
 
 - 首次 Mobile bindings CI [run #3](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47139912699) 在 Android/iOS 两端均因 `golang.org/x/mobile/bind` 不在当前模块依赖图而失败；这不是已证实的源代码编译失败。
 - 修复后的首个成功基线是精确 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d`：Go CI [run #122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274268) 与 Mobile bindings [run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 均成功；run #6 确认 Android AAR 和 iOS XCFramework 两个 job 成功，并上传了 [AAR artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15746319771/zip) 和 [XCFramework artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15748529978/zip)。这些产物对应 SHA `72a826a`，不应与后续源代码混用。
-- 后续为了不依赖 workflow 临时执行 `go get`，把间接依赖显式加入 `go.mod` 并调整构建前置目标。但 SHA `bfbd62e` 的 Go CI run #126 成功、Mobile run #10 失败：`go list` 提示 `golang.org/x/mobile/bind` 缺 `go.sum` 项，因为 `go.sum` 尚未被存入仓库。现已把固定版本 `go get -tool`、模块下载/校验及 `go list` 统一收敛到 `make install-gomobile`，workflow 不再在其前单独调用 `go list`。新配置 SHA `8e145f7ded8d31dc575846817986ab55abf8c366` 的 Go CI run #128 与 Mobile bindings run #12 在更新记录时仍在排队/运行；最终通过状态必须以两个 workflow run 的实际 job 结果与 artifact 为准。
+- 核心源码 SHA `271e49fce32b0ece1a65cf17811616addce55f93` 的 Go CI [run #129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47151729052) 已通过 Go 1.26.x / Go 1.27.x 的完整门禁。后续 commit `ba3a3cd8bc33889446e8704c07bd4cb43005ad70` 更新了移动构建 provenance/SHA-256 workflow；它的 Go CI run #130 与 [Mobile bindings run #14](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47152013279) 在本记录编辑时仍排队，必须查最新 job 状态和产物再判断。run #11 有一个长期 in-progress Android job，run #14 不能把 pending 算成功；检查它是否已结束，必要时重触发最新 workflow。
 
 ## M5 — 新 Android 应用集成
 
