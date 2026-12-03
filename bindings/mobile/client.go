@@ -376,6 +376,9 @@ func decodePlaybackOptions(raw string) (core.PlaybackOptions, error) {
 	if len(input.Quality) > 32 || len(input.SupportedCodecs) > 32 || len(input.PreferredCodecs) > 32 {
 		return core.PlaybackOptions{}, errors.New("playback options exceed limits")
 	}
+	if strings.TrimSpace(input.Quality) != input.Quality || hasControlChars(input.Quality) {
+		return core.PlaybackOptions{}, errors.New("invalid quality")
+	}
 	for _, codecs := range [][]string{input.SupportedCodecs, input.PreferredCodecs} {
 		for _, codec := range codecs {
 			if codec == "" || len(codec) > 64 || hasControlChars(codec) {

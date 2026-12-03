@@ -206,6 +206,10 @@ func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 		`{"unknown":true}`,
 		`{"supported_codecs":[""]}`,
 		`{"supported_codecs":["` + strings.Repeat("x", 65) + `"]}`,
+		`{"quality":" 1080p"}`,
+		`{"quality":"1080p\t"}`,
+		`{"quality":"bad\u0001value"}`,
+		`{"quality":"` + strings.Repeat("x", 33) + `"}`,
 		strings.Repeat(" ", maxOptionsJSONBytes+1),
 	} {
 		if _, err := decodePlaybackOptions(invalid); err == nil {
