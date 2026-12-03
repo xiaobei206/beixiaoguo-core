@@ -45,10 +45,10 @@ func TestV103BuildRegistrationRequestAndDecryptEnvelope(t *testing.T) {
 	var payload struct {
 		MagicTag string `json:"magic_tag"`
 		Header   struct {
-			CDID        string `json:"cdid"`
-			DeviceID    string `json:"device_id"`
-			InstallID   string `json:"install_id"`
-			OAID        struct {
+			CDID      string `json:"cdid"`
+			DeviceID  string `json:"device_id"`
+			InstallID string `json:"install_id"`
+			OAID      struct {
 				ID string `json:"id"`
 			} `json:"oaid"`
 			DeviceModel string `json:"device_model"`
@@ -255,7 +255,7 @@ func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
 	client, err := NewClient(Options{
 		RoundTripper: server.Client().Transport,
 		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
+		Device:       testDevice(),
 		DeviceProtocol: V103DeviceProtocol{
 			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
 		},

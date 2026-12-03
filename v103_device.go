@@ -22,8 +22,8 @@ import (
 const (
 	defaultV103RegisterOrigin = "https://log5-applog-lq.fqnovel.com"
 	v103RegisterPath          = "/service/2/device_register/"
-	v103ActivationOrigin     = "https://log5-applog-lf.fqnovel.com"
-	v103ActivationPath       = "/service/2/app_alert_check/"
+	v103ActivationOrigin      = "https://log5-applog-lf.fqnovel.com"
+	v103ActivationPath        = "/service/2/app_alert_check/"
 )
 
 // V103DeviceProtocol builds and parses the v1.0.3 anonymous registration

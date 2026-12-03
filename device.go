@@ -81,8 +81,8 @@ type DeviceProfile struct {
 	ClientUDID    string           `json:"clientudid"`
 	OAID          string           `json:"oaid"`
 	RequestID     string           `json:"req_id"`
-	DeviceID      string `json:"device_id_str,omitempty"`
-	InstallID     string `json:"install_id_str,omitempty"`
+	DeviceID      string           `json:"device_id_str,omitempty"`
+	InstallID     string           `json:"install_id_str,omitempty"`
 	// Anonymous guest state returned by the service. Values are never logged.
 	KlinkEGDI      string    `json:"klink_egdi,omitempty"`
 	TTReq          string    `json:"ttreq,omitempty"`
