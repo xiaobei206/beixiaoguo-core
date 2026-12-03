@@ -26,11 +26,11 @@ const (
 	CodeRequestBudgetExceeded   ErrorCode = "request_budget_exceeded"
 	CodeConcurrencyLimit        ErrorCode = "concurrency_limit"
 	CodeSignerUnavailable       ErrorCode = "signer_unavailable"
-	CodeSignatureInvalid       ErrorCode = "signature_invalid"
-	CodeProtocolUnavailable    ErrorCode = "protocol_unavailable"
+	CodeSignatureInvalid        ErrorCode = "signature_invalid"
+	CodeProtocolUnavailable     ErrorCode = "protocol_unavailable"
 	CodeProtocol                ErrorCode = "protocol"
-	CodeDeviceRegistration     ErrorCode = "device_registration"
-	CodeDeviceActivation       ErrorCode = "device_activation"
+	CodeDeviceRegistration      ErrorCode = "device_registration"
+	CodeDeviceActivation        ErrorCode = "device_activation"
 	CodeHTTPStatus              ErrorCode = "http_status"
 )
 
