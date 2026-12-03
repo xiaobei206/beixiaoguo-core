@@ -456,30 +456,62 @@ func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
 	}
 }
 
-func TestM2ResponseBodyMaxInt64LimitDoesNotPanic(t *testing.T) {
+func TestM2ResponseBodyExtremeLimitsDoNotPanic(t *testing.T) {
 	const maxInt64 = int64(1<<63 - 1)
+	for _, limit := range []int64{maxInt64, maxInt64 - 1} {
+		t.Run(strconv.FormatInt(limit, 10), func(t *testing.T) {
+			client, err := NewClient(Options{
+				Transport: testTransport(func(*http.Request) (*http.Response, error) {
+					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("safe"))}, nil
+				}),
+				MaxResponseBodyBytes: limit,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req, _ := http.NewRequest(http.MethodGet, "https://fixture.invalid/large-limit", nil)
+			resp, err := client.Do(context.Background(), req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, err := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			if err != nil {
+				t.Fatalf("read with limit %d failed: %v", limit, err)
+			}
+			if string(body) != "safe" {
+				t.Fatalf("body = %q, want %q", body, "safe")
+			}
+		})
+	}
+}
+
+func TestM2RequestBodyLimitCanBeRaisedAboveDefault(t *testing.T) {
+	payload := strings.Repeat("x", int(defaultMaxRequestBodyBytes)+1)
 	client, err := NewClient(Options{
-		Transport: testTransport(func(*http.Request) (*http.Response, error) {
-			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("safe"))}, nil
+		MaxRequestBodyBytes: 2 << 20,
+		Signer: signerFunc(func(input SigningInput) (Signature, error) {
+			if len(input.Body) != len(payload) {
+				return Signature{}, errors.New("signer received an unexpected body size")
+			}
+			return Signature{Headers: http.Header{"X-M2-Test-Signature": []string{"ok"}}}, nil
 		}),
-		MaxResponseBodyBytes: maxInt64,
+		Transport: testTransport(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("ok"))}, nil
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	req, _ := http.NewRequest(http.MethodGet, "https://fixture.invalid/large-limit", nil)
-	resp, err := client.Do(context.Background(), req)
+	req, err := http.NewRequest(http.MethodPost, "https://fixture.invalid/signed-large", strings.NewReader(payload))
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, err := io.ReadAll(resp.Body)
-	_ = resp.Body.Close()
+	resp, err := client.DoSigned(context.Background(), req, DeviceProfile{})
 	if err != nil {
-		t.Fatalf("read with MaxInt64 limit failed: %v", err)
+		t.Fatalf("configured 2 MiB request body limit rejected a body over the 1 MiB default: %v", err)
 	}
-	if string(body) != "safe" {
-		t.Fatalf("body = %q, want %q", body, "safe")
-	}
+	_ = resp.Body.Close()
 }
 
 func TestM2CustomMethodsNeverFollowRedirects(t *testing.T) {
