@@ -67,11 +67,29 @@ jobs:
         run: |
           test -s build/beixiaoguo-core.aar
           unzip -t build/beixiaoguo-core.aar
+      - name: Write AAR build provenance and checksums
+        run: |
+          {
+            printf 'core_commit=%s\n' "$GITHUB_SHA"
+            printf 'workflow_run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'go_version=%s\n' "$(go version)"
+            printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'target=android/arm,android/arm64\n'
+            printf 'android_api=21\n'
+          } > build/BUILD-INFO.txt
+          (
+            cd build
+            sha256sum beixiaoguo-core.aar BUILD-INFO.txt > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
       - name: Upload Android AAR
         uses: actions/upload-artifact@v4
         with:
           name: beixiaoguo-core-android-aar
-          path: build/beixiaoguo-core.aar
+          path: |
+            build/beixiaoguo-core.aar
+            build/BUILD-INFO.txt
+            build/SHA256SUMS
           if-no-files-found: error
 
   ios-xcframework:
@@ -100,9 +118,30 @@ jobs:
         run: |
           test -d build/BeixiaoguoCore.xcframework
           test -f build/BeixiaoguoCore.xcframework/Info.plist
+      - name: Write XCFramework build provenance and checksums
+        run: |
+          {
+            printf 'core_commit=%s\n' "$GITHUB_SHA"
+            printf 'workflow_run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'go_version=%s\n' "$(go version)"
+            printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'target=ios-device-and-simulator\n'
+            printf 'ios_min_version=13.0\n'
+          } > build/BUILD-INFO.txt
+          (
+            cd build
+            find BeixiaoguoCore.xcframework -type f -print | LC_ALL=C sort | while IFS= read -r file; do
+              shasum -a 256 "$file"
+            done > SHA256SUMS
+            shasum -a 256 BUILD-INFO.txt >> SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+          )
       - name: Upload iOS XCFramework
         uses: actions/upload-artifact@v4
         with:
           name: beixiaoguo-core-ios-xcframework
-          path: build/BeixiaoguoCore.xcframework
+          path: |
+            build/BeixiaoguoCore.xcframework
+            build/BUILD-INFO.txt
+            build/SHA256SUMS
           if-no-files-found: error
