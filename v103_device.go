@@ -22,17 +22,16 @@ import (
 const (
 	defaultV103RegisterOrigin = "https://log5-applog-lq.fqnovel.com"
 	v103RegisterPath          = "/service/2/device_register/"
+	v103ActivationOrigin     = "https://log5-applog-lf.fqnovel.com"
+	v103ActivationPath       = "/service/2/app_alert_check/"
 )
 
 // V103DeviceProtocol builds and parses the v1.0.3 anonymous registration
 // contract. Activation is injected because the inspected reference does not
 // establish a separate activation endpoint/call sequence.
 type V103DeviceProtocol struct {
-	RegisterOrigin string
-
-	// ActivationBuilder must come from separately verified protocol evidence.
-	// When nil, registration works but activation fails closed.
-	ActivationBuilder func(DeviceProfile, time.Time) (*http.Request, error)
+	RegisterOrigin   string
+	ActivationOrigin string
 }
 
 var _ DeviceProtocol = V103DeviceProtocol{}
@@ -126,13 +125,44 @@ func (p V103DeviceProtocol) ParseRegistrationResponse(statusCode int, body []byt
 	return RegistrationResult{DeviceID: deviceID, InstallID: installID, KlinkEGDI: egdi}, nil
 }
 
-// BuildActivationRequest fails closed until a verified activation builder is
-// supplied. The inspected v1.0.3 source does not establish a separate endpoint.
+// BuildActivationRequest constructs the anonymous app-alert activation GET
+// observed in openhongguo v1.0.3 sdk/client.go. The Core owns its bounded I/O.
 func (p V103DeviceProtocol) BuildActivationRequest(profile DeviceProfile, now time.Time) (*http.Request, error) {
-	if p.ActivationBuilder == nil {
-		return nil, errors.New("v1.0.3 activation endpoint is not verified")
+	if err := validateDeviceProfile(profile); err != nil {
+		return nil, fmt.Errorf("invalid device profile for activation: %w", err)
 	}
-	return p.ActivationBuilder(profile, now)
+	if !validV103SeriesID(profile.DeviceID) || !validV103SeriesID(profile.InstallID) {
+		return nil, errors.New("activation requires the existing registered identity pair")
+	}
+	if now.IsZero() {
+		return nil, errors.New("activation timestamp is required")
+	}
+	origin, err := v103RegistrationOrigin(p.ActivationOrigin)
+	if err != nil {
+		return nil, err
+	}
+	query := url.Values{
+		"aid":             {v103AID},
+		"app_name":        {v103AppName},
+		"channel":         {profile.Device.Channel},
+		"device_id":       {profile.DeviceID},
+		"iid":             {profile.InstallID},
+		"device_platform": {"android"},
+		"os":              {"android"},
+		"version_code":    {v103VersionCode},
+		"version_name":    {v103VersionName},
+		"_rticket":        {strconv.FormatInt(now.UnixMilli(), 10)},
+	}
+	origin.Path = v103ActivationPath
+	origin.RawPath = ""
+	origin.RawQuery = query.Encode()
+	request, err := http.NewRequest(http.MethodGet, origin.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("User-Agent", v103UserAgent(profile.Device))
+	request.Header.Set("Accept", "application/json")
+	return request, nil
 }
 
 func v103RegistrationOrigin(configured string) (*url.URL, error) {

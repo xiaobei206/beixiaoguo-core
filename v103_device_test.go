@@ -120,21 +120,21 @@ func decryptV103RegistrationEnvelope(t *testing.T, body []byte) []byte {
 
 func TestV103ParseRegistrationResponseNumericAndStringIDs(t *testing.T) {
 	protocol := V103DeviceProtocol{}
-	got, err := protocol.ParseRegistrationResponse(http.StatusOK, []byte("{"device_id_str":7100000000000011,"install_id_str":"7200000000000022","klink_egdi":"server-egdi","device_token":"ignored"}"))
+	got, err := protocol.ParseRegistrationResponse(http.StatusOK, []byte(`{"device_id_str":7100000000000011,"install_id_str":"7200000000000022","klink_egdi":"server-egdi","device_token":"ignored"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got.DeviceID != "7100000000000011" || got.InstallID != "7200000000000022" || got.KlinkEGDI != "server-egdi" {
 		t.Fatalf("unexpected registration result: %#v", got)
 	}
-	alias, err := protocol.ParseRegistrationResponse(http.StatusOK, []byte("{"device_id_str":"7100000000000011","install_id_str":7200000000000022,"egdi":"alias"}"))
+	alias, err := protocol.ParseRegistrationResponse(http.StatusOK, []byte(`{"device_id_str":"7100000000000011","install_id_str":7200000000000022,"egdi":"alias"}`))
 	if err != nil || alias.KlinkEGDI != "alias" {
 		t.Fatalf("alias=%#v err=%v", alias, err)
 	}
 	for _, invalid := range []string{
-		"{"device_id_str":"0","install_id_str":"7200000000000022"}",
-		"{"device_id_str":"7100000000000011","install_id_str":""}",
-		"{"code":10001,"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}",
+		`{"device_id_str":"0","install_id_str":"7200000000000022"}`,
+		`{"device_id_str":"7100000000000011","install_id_str":""}`,
+		`{"code":10001,"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`,
 	} {
 		if _, err := protocol.ParseRegistrationResponse(http.StatusOK, []byte(invalid)); err == nil {
 			t.Fatalf("accepted invalid registration response: %s", invalid)
@@ -196,11 +196,83 @@ func TestV103RegisterDevicePersistsGuestCookieState(t *testing.T) {
 	}
 }
 
-func TestV103ActivationFailsClosedWithoutVerifiedBuilder(t *testing.T) {
+func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 	profile := v103TestProfile(t)
-	profile.DeviceID, profile.InstallID = "7100000000000011", "7200000000000022"
-	if _, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, time.Now()); err == nil ||
-		!strings.Contains(err.Error(), "not verified") {
-		t.Fatalf("activation without evidence did not fail closed: %v", err)
+	profile.DeviceID = "7100000000000011"
+	profile.InstallID = "7200000000000022"
+	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
+	request, err := (V103DeviceProtocol{ActivationOrigin: "https://activation.example.invalid"}).BuildActivationRequest(profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Method != http.MethodGet || request.URL.Host != "activation.example.invalid" ||
+		request.URL.Path != v103ActivationPath {
+		t.Fatalf("unexpected activation request: %s %s", request.Method, request.URL.String())
+	}
+	query := request.URL.Query()
+	want := map[string]string{
+		"aid": "8662", "app_name": "novelread", "channel": profile.Device.Channel,
+		"device_id": profile.DeviceID, "iid": profile.InstallID,
+		"device_platform": "android", "os": "android", "version_code": "73932",
+		"version_name": "7.3.9.32", "_rticket": "1796292672345",
+	}
+	for key, value := range want {
+		if query.Get(key) != value {
+			t.Errorf("activation query %s=%q, want %q", key, query.Get(key), value)
+		}
+	}
+	if request.Header.Get("Accept") != "application/json" ||
+		!strings.Contains(request.Header.Get("User-Agent"), "Redmi K80 Pro") {
+		t.Fatalf("activation headers incomplete: %#v", request.Header)
+	}
+	if _, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, now); err != nil {
+		t.Fatalf("default activation origin should be configured: %v", err)
+	}
+}
+
+func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case v103RegisterPath:
+			if r.Method != http.MethodPost || r.URL.Query().Get("tt_data") != "a" {
+				t.Errorf("unexpected registration request: %s %s", r.Method, r.URL.String())
+			}
+			_, _ = w.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\"}"))
+		case v103ActivationPath:
+			query := r.URL.Query()
+			if r.Method != http.MethodGet || query.Get("device_id") != "7100000000000011" ||
+				query.Get("iid") != "7200000000000022" || query.Get("aid") != "8662" {
+				t.Errorf("unexpected activation request: %s %s", r.Method, r.URL.String())
+			}
+			w.WriteHeader(http.StatusOK)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: &memoryProfileStore{},
+		Device: testDevice(),
+		DeviceProtocol: V103DeviceProtocol{
+			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
+		},
+		RequestBudget: 2,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	profile, err := client.ActivateDevice(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.DeviceID != "7100000000000011" || profile.InstallID != "7200000000000022" {
+		t.Fatalf("activation returned unexpected profile: %#v", profile)
+	}
+	if got := strings.Join(requests, ","); got != "POST "+v103RegisterPath+",GET "+v103ActivationPath {
+		t.Fatalf("request sequence = %s", got)
 	}
 }
