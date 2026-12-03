@@ -20,9 +20,6 @@ import (
 const (
 	v103PlaybackVersionCode = "74332"
 	v103PlaybackVersionName = "7.4.3.32"
-	v103PlaybackSinglePath  = "/novel/player/video_model/v1/"
-	v103PlaybackMultiPath   = "/novel/player/multi_video_model/v1/"
-	v103PlaybackVideoPath   = "/reading/bookapi/video_tab/video_model/v1/"
 	v103PlaybackLegacyPath  = "/novel/player/video_model/v1/"
 )
 
@@ -116,7 +113,7 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 		path = v103PlaybackMultiPath
 		body, err = p.multiBody(episodeID)
 	case PlaybackRouteVideoTab:
-		path = v103PlaybackVideoPath
+		path = v103PlaybackVideoTabPath
 		pairs, pairErr := v103PlaybackQueryPairs(profile, p.DeviceType, now)
 		if pairErr != nil {
 			return PlaybackRequest{}, pairErr
