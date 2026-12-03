@@ -524,8 +524,9 @@ func (b *boundedResponseBody) Read(p []byte) (int, error) {
 		b.finish()
 		return 0, newCoreError(CodeResponseTooLarge, b.op, errResponseTooLarge)
 	}
-	if int64(len(p)) > remaining+1 {
-		p = p[:remaining+1]
+	if remaining < int64(len(p)) {
+		// remaining < len(p) proves remaining+1 is representable as int.
+		p = p[:int(remaining)+1]
 	}
 	n, err := b.ReadCloser.Read(p)
 	if int64(n) > remaining {
