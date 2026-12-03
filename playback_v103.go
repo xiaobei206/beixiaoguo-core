@@ -609,7 +609,42 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	if len(candidate.Streams) == 0 {
 		return candidate, errors.New("playback response contains no valid stream URL")
 	}
+
+	// Match the v1.0.3 compatibility policy for Android TV decoders: discard
+	// ByteVC2/VVC representations when a conventional rendition is available.
+	// A model containing only these codecs is a route-level incompatibility,
+	// so the resolver may try fallback_api or the next playback route.
+	hasCompatibleCodec := false
+	for _, stream := range candidate.Streams {
+		if !isV103ByteVC2Codec(stream.Codec) {
+			hasCompatibleCodec = true
+			break
+		}
+	}
+	if !hasCompatibleCodec {
+		candidate.Streams = nil
+		return candidate, NewPlaybackProtocolError(
+			PlaybackFailureNoCompatibleStream,
+			errors.New("playback model contains only ByteVC2/VVC streams"),
+		)
+	}
+	filtered := candidate.Streams[:0]
+	for _, stream := range candidate.Streams {
+		if !isV103ByteVC2Codec(stream.Codec) {
+			filtered = append(filtered, stream)
+		}
+	}
+	candidate.Streams = filtered
 	return candidate, nil
+}
+
+func isV103ByteVC2Codec(codec string) bool {
+	switch canonicalPlaybackCodec(codec) {
+	case "bytevc2", "vvc":
+		return true
+	default:
+		return false
+	}
 }
 
 type v103PlaybackVideoModel struct {

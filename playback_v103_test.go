@@ -287,6 +287,88 @@ func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing
 	}
 }
 
+func v103PlaybackResponseForCodecs(t *testing.T, codecs ...string) []byte {
+	t.Helper()
+	rows := make([]map[string]any, 0, len(codecs))
+	for index, codec := range codecs {
+		rows = append(rows, map[string]any{
+			"main_url": "https://media.invalid/" + strings.ToLower(codec) + ".mp4",
+			"video_meta": map[string]any{
+				"definition": []string{"2160p", "1080p", "720p", "540p"}[index%4],
+				"codec_type": codec,
+				"vwidth":     3840 / (index + 1),
+				"vheight":    2160 / (index + 1),
+				"bitrate":    int64(8_000_000 - index*1_000_000),
+			},
+		})
+	}
+	video, err := json.Marshal(map[string]any{
+		"video_id": "video-codec-fixture", "video_duration": 42, "video_list": rows,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"fallback_api": "https://play.fqnovel.com/fallback?sig=codec-fixture",
+			"video_model":  string(video),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestV103PlaybackAdapterFiltersByteVC2WhenCompatibleStreamsExist(t *testing.T) {
+	raw := v103PlaybackResponseForCodecs(t, "bytevc2", "hevc", "h264", "bytevc1")
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteSingleV5, http.StatusOK, raw, "episode-codec",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidate.Streams) != 3 {
+		t.Fatalf("filtered streams = %+v, want HEVC/H264/ByteVC1", candidate.Streams)
+	}
+	got := make(map[string]bool, len(candidate.Streams))
+	for _, stream := range candidate.Streams {
+		got[canonicalPlaybackCodec(stream.Codec)] = true
+		if isV103ByteVC2Codec(stream.Codec) {
+			t.Fatalf("incompatible ByteVC2/VVC stream was retained: %+v", stream)
+		}
+	}
+	for _, codec := range []string{"hevc", "h264", "bytevc1"} {
+		if !got[codec] {
+			t.Errorf("compatible codec %q was removed: %+v", codec, candidate.Streams)
+		}
+	}
+}
+
+func TestV103PlaybackAdapterRejectsOnlyByteVC2AndVVCStreams(t *testing.T) {
+	for _, codec := range []string{"bytevc2", "bvc2", "vvc", "h266"} {
+		t.Run(codec, func(t *testing.T) {
+			candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+				PlaybackRouteSingleV5, http.StatusOK, v103PlaybackResponseForCodecs(t, codec), "episode-codec",
+			)
+			protocolErr, ok := err.(*PlaybackProtocolError)
+			if !ok || protocolErr.kind != PlaybackFailureNoCompatibleStream {
+				t.Fatalf("error = %v, want no-compatible-stream protocol error", err)
+			}
+			if len(candidate.Streams) != 0 {
+				t.Fatalf("unsupported streams leaked from rejected candidate: %+v", candidate.Streams)
+			}
+			if candidate.FallbackAPI != "https://play.fqnovel.com/fallback?sig=codec-fixture" {
+				t.Fatalf("fallback_api lost with incompatible-only model: %+v", candidate)
+			}
+			if !playbackMayAdvance(protocolErr.kind) {
+				t.Fatalf("no-compatible-stream was not eligible for bounded route fallback")
+			}
+		})
+	}
+}
+
 func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
 	video := map[string]any{
 		"status": 10, "video_id": "video-123", "media_type": "video", "video_duration": 42.5,
