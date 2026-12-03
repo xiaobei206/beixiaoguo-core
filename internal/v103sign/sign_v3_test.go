@@ -74,6 +74,12 @@ func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
 		t.Fatalf("x-ss-stub = %q, want %q", got, want)
 	}
 	if hA["Content-Type"] == "" || hA["x-medusa"] == "" { t.Fatal("POST headers missing") }
+	otherOrigin := strings.Replace(base, "sinfonlineb", "sinfonlinea", 1)
+	_, hOther, err := SignRequestV3(otherOrigin, pairs, now, "7100000000000011", "7.4.3.32", bodyA, testV3Entropy())
+	if err != nil { t.Fatal(err) }
+	if hA["x-medusa"] == hOther["x-medusa"] {
+		t.Fatal("changing the absolute origin must change x-medusa")
+	}
 }
 
 func TestSignRequestV3RejectsInvalidBaseAndTimestamp(t *testing.T) {

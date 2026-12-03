@@ -5,7 +5,6 @@ package v103sign
 
 import (
 	"crypto/rand"
-	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
@@ -110,7 +109,7 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		"x-argus":                   argusHeader(query, argusBodyMD5, khronos, argusNonce, argusAid, queryValue(query, "device_id"), queryValue(query, "iid")),
 		"x-gorgon":                  xGorgonWithFlags(query, body, hasBody, khronos, ent.GorgonRandom, [2]byte{}, gorgonSDKVersion),
 		"x-helios":                  assembleHelios(khronos, ent.HeliosRandom),
-		"x-medusa":                  assembleMedusa(rawURL, body, hasBody, khronos, queryValue(query, "device_id"), versionName, ent),
+		"x-medusa":                  assembleMedusa(rawURL, body, hasBody, khronos, deviceID, versionName, ent),
 		"x-tt-dt":                   "",
 	}
 	if hasBody {
