@@ -105,3 +105,11 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 本地执行环境只有 Go 1.23.2；为执行源码 smoke test，测试期间临时将 go.mod 版本改为 1.23.0，测试完成后恢复提交值 1.26.0。因此这不是 Go 1.26/1.27 工具链通过证明。最终 CI 必须查对应 push commit 的 GitHub Actions 实际 run。
 
 本阶段 CI 只覆盖平台无关 Go Core，不覆盖 gomobile、Android AAR 或 iOS XCFramework。
+
+## 8. M1.1 网络安全与所有权回归
+
+- 默认 Transport 跨 Origin 重定向必须被拒绝，并验证目的服务器没有收到自定义签名 Header；同 Origin 重定向保留兼容测试。
+- 使用确定性的网络错误 stub，对 `net.DNSError` DNS 超时、`net.OpError` 拨号超时及 `net.Error.Timeout()` 验证 `CodeTimeout`；此测试不发起真实 DNS 请求。
+- 本地服务器先 flush 响应头，再延迟响应体；验证 Body.Read 返回的超时被稳定分类为 `CodeTimeout`。
+- 使用保留输入切片的 ProfileStore fake，验证调用方在 `SaveProfile` 后修改原始 `[]byte` 不会改变 Store 接收到的数据。
+- 以上均为本地 fake/httptest，不访问真实 DNS、第三方 API 或用户设备。

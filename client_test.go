@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -49,11 +50,6 @@ func (s *memoryProfileStore) Delete(ctx context.Context) error {
 	s.p, s.ok = Profile{}, false
 	return nil
 }
-func cloneProfile(p Profile) Profile {
-	p.Data = append([]byte(nil), p.Data...)
-	return p
-}
-
 type testTransport func(*http.Request) (*http.Response, error)
 
 func (f testTransport) Do(r *http.Request) (*http.Response, error) { return f(r) }
@@ -228,5 +224,175 @@ func BenchmarkClientDoFakeTransport(b *testing.B) {
 		}
 		_, _ = io.Copy(io.Discard, r.Body)
 		_ = r.Body.Close()
+	}
+}
+
+
+type retainingProfileStore struct {
+	profile Profile
+}
+
+func (s *retainingProfileStore) Load(context.Context) (Profile, error) {
+	return Profile{}, ErrProfileNotFound
+}
+func (s *retainingProfileStore) Save(_ context.Context, profile Profile) error {
+	s.profile = profile
+	return nil
+}
+func (s *retainingProfileStore) Delete(context.Context) error { return nil }
+
+func TestSaveProfileCopiesCallerData(t *testing.T) {
+	store := &retainingProfileStore{}
+	client, err := NewClient(Options{ProfileStore: store})
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := []byte("anonymous-profile")
+	if err := client.SaveProfile(context.Background(), Profile{SchemaVersion: 1, Data: input}); err != nil {
+		t.Fatal(err)
+	}
+	input[0] = 'X'
+	if got := string(store.profile.Data); got != "anonymous-profile" {
+		t.Fatalf("store data changed through caller alias: %q", got)
+	}
+	if &store.profile.Data[0] == &input[0] {
+		t.Fatal("store retained the caller's backing array")
+	}
+}
+
+type timeoutNetError struct{ message string }
+
+func (e timeoutNetError) Error() string   { return e.message }
+func (e timeoutNetError) Timeout() bool   { return true }
+func (e timeoutNetError) Temporary() bool { return true }
+
+func TestClientClassifiesDNSAndDialTimeouts(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+	}{
+		{
+			name: "DNS resolver timeout",
+			err:  &net.DNSError{Err: "i/o timeout", Name: "api.invalid", IsTimeout: true},
+		},
+		{
+			name: "socket dial timeout",
+			err:  &net.OpError{Op: "dial", Net: "tcp", Err: timeoutNetError{message: "i/o timeout"}},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, err := NewClient(Options{
+				Transport: testTransport(func(*http.Request) (*http.Response, error) {
+					return nil, test.err
+				}),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			request, _ := http.NewRequest(http.MethodGet, "https://api.invalid/", nil)
+			_, err = client.Do(context.Background(), request)
+			if got := ErrorCodeOf(err); got != CodeTimeout {
+				t.Fatalf("error code = %q, want %q (err=%v)", got, CodeTimeout, err)
+			}
+		})
+	}
+}
+
+func TestClientClassifiesResponseBodyTimeout(t *testing.T) {
+	bodyStarted := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		close(bodyStarted)
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		Transport:      server.Client(),
+		RequestTimeout: 120 * time.Millisecond,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, _ := http.NewRequest(http.MethodGet, server.URL, nil)
+	response, err := client.Do(context.Background(), request)
+	if err != nil {
+		t.Fatalf("Do before body deadline: %v", err)
+	}
+	defer response.Body.Close()
+	select {
+	case <-bodyStarted:
+	case <-time.After(time.Second):
+		t.Fatal("server did not flush response headers")
+	}
+	_, readErr := io.ReadAll(response.Body)
+	if got := ErrorCodeOf(readErr); got != CodeTimeout {
+		t.Fatalf("body read error code = %q, want %q (err=%v)", got, CodeTimeout, readErr)
+	}
+}
+
+func TestDefaultTransportBlocksCrossOriginRedirect(t *testing.T) {
+	destinationHit := make(chan struct{}, 1)
+	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		destinationHit <- struct{}{}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer destination.Close()
+
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Gorgon") != "signed-request-material" {
+			t.Errorf("source did not receive signed header")
+		}
+		http.Redirect(w, r, destination.URL+"/capture", http.StatusFound)
+	}))
+	defer source.Close()
+
+	client, err := NewClient(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	request, _ := http.NewRequest(http.MethodGet, source.URL+"/start", nil)
+	request.Header.Set("X-Gorgon", "signed-request-material")
+	_, err = client.Do(context.Background(), request)
+	if got := ErrorCodeOf(err); got != CodeRedirectRejected {
+		t.Fatalf("redirect error code = %q, want %q (err=%v)", got, CodeRedirectRejected, err)
+	}
+	select {
+	case <-destinationHit:
+		t.Fatal("cross-origin redirect target received the request")
+	default:
+	}
+}
+
+func TestDefaultTransportAllowsSameOriginRedirect(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/start" {
+			http.Redirect(w, r, "/final", http.StatusFound)
+			return
+		}
+		if r.URL.Path != "/final" || r.Header.Get("X-Gorgon") != "same-origin-signature" {
+			t.Errorf("unexpected redirected request: path=%q header=%q", r.URL.Path, r.Header.Get("X-Gorgon"))
+		}
+		_, _ = io.WriteString(w, "ok")
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	request, _ := http.NewRequest(http.MethodGet, server.URL+"/start", nil)
+	request.Header.Set("X-Gorgon", "same-origin-signature")
+	response, err := client.Do(context.Background(), request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want %d", response.StatusCode, http.StatusOK)
 	}
 }

@@ -79,13 +79,7 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 		if ctxErr != nil {
 			return nil, contextError(ctxErr, "client.do")
 		}
-		if errors.Is(err, context.DeadlineExceeded) {
-			return nil, newCoreError(CodeTimeout, "client.do", err)
-		}
-		if errors.Is(err, context.Canceled) {
-			return nil, newCoreError(CodeCanceled, "client.do", err)
-		}
-		return nil, newCoreError(CodeTransport, "client.do", err)
+		return nil, classifyTransportError(err, "client.do")
 	}
 	if ctxErr := requestCtx.Err(); ctxErr != nil {
 		if response != nil && response.Body != nil {
@@ -103,7 +97,12 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 		response.Body = http.NoBody
 		return response, nil
 	}
-	response.Body = &cancelOnCloseBody{ReadCloser: response.Body, cancel: cancel}
+	response.Body = &cancelOnCloseBody{
+		ReadCloser: response.Body,
+		cancel:     cancel,
+		ctx:        requestCtx,
+		op:         "client.do",
+	}
 	return response, nil
 }
 
@@ -137,12 +136,14 @@ func (c *Client) LoadProfile(ctx context.Context) (Profile, error) {
 	return profile, nil
 }
 
-// SaveProfile atomically stores the active profile through ProfileStore.
+// SaveProfile atomically stores the active profile through ProfileStore. It
+// passes the store a defensive copy so later caller mutations cannot alter the
+// stored snapshot through a shared byte-slice backing array.
 func (c *Client) SaveProfile(ctx context.Context, profile Profile) error {
 	if err := c.checkProfileStore(ctx, "client.profile.save"); err != nil {
 		return err
 	}
-	if err := c.profileStore.Save(ctx, profile); err != nil {
+	if err := c.profileStore.Save(ctx, cloneProfile(profile)); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return contextError(ctxErr, "client.profile.save")
 		}
@@ -185,6 +186,21 @@ func (c *Client) checkProfileStore(ctx context.Context, op string) error {
 type cancelOnCloseBody struct {
 	io.ReadCloser
 	cancel context.CancelFunc
+	ctx    context.Context
+	op     string
+}
+
+func (b *cancelOnCloseBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if err == nil || errors.Is(err, io.EOF) {
+		return n, err
+	}
+	if b.ctx != nil {
+		if ctxErr := b.ctx.Err(); ctxErr != nil {
+			return n, contextError(ctxErr, b.op)
+		}
+	}
+	return n, classifyTransportError(err, b.op)
 }
 
 func (b *cancelOnCloseBody) Close() error {

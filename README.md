@@ -4,7 +4,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** M1 scaffold implemented; GitHub Actions Go 1.26/1.27 passed; older Android device baseline pending  
+**Status:** M1.1 hardening implemented; dual-version CI pending; M2 not started  
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -38,7 +38,7 @@ make build
 make bench
 ```
 
-默认 HTTP Transport 使用 Go 标准库，连接池和请求超时有明确上限。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。ProfileStore 只定义持久化端口；真实设备档案字段和安全持久化策略留到 M2。
+默认 HTTP Transport 使用 Go 标准库，连接池和请求超时有明确上限，并拒绝跨 Origin 自动重定向。Client 构造时不执行网络/存储 I/O，不启动后台 goroutine。Go 原生 API 与未来 gomobile 绑定 API 分离；边界见 [移动绑定设计](docs/MOBILE_BINDINGS.md)。ProfileStore 只定义持久化端口；真实设备档案字段和安全持久化策略留到 M2。
 ## Engineering principles
 
 1. **Compatibility before cleverness.** Preserve verified wire behavior unless evidence justifies changing it.
@@ -62,6 +62,7 @@ make bench
 | [v1.0.3 baseline](docs/BASELINE.md) | Verified behavior that must not be accidentally lost |
 | [Test strategy](docs/TESTING.md) | Unit, fixture, binding, CI and real-device validation |
 | [Go toolchain](docs/TOOLCHAIN.md) | Minimum Go version, CI matrix and pinned gomobile tool |
+| [Mobile binding boundary](docs/MOBILE_BINDINGS.md) | Separate Go-native API from future gomobile façade |
 | [Benchmark records](docs/benchmarks/) | Development and physical-device measurement records |
 | [Decision log](docs/DECISIONS.md) | Architectural decisions and why they were made |
 | [Handoff](docs/HANDOFF.md) | Current state and the exact next task for a new conversation |

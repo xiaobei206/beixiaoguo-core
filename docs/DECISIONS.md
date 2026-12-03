@@ -58,3 +58,27 @@
 - **原因：** `golang.org/x/mobile` 上游当前 go.mod 的 Go 下限为 1.26.0；保持与未来移动绑定工具链一致，同时让 Core 运行时仅依赖 Go 标准库。
 - **网络默认值：** 每请求默认超时 15 秒；默认连接池限制为全局空闲 8、每主机空闲 2、每主机总连接 4；拨号/TLS 握手超时各 5 秒，空闲连接 30 秒后回收。
 - **影响：** 这些是 M1 保守初始值，不代表实机性能预算或实测达标。后续按低端 Android 实测调整；协议重试策略、缓存和设备档案内容不属于 M1。
+
+## ADR-0008：默认拒绝跨 Origin HTTP 重定向
+
+- **状态：** Accepted
+- **日期：** 2026-12-03
+- **决策：** 默认 HTTP Client 只允许同 Origin 重定向；scheme、host 或有效端口变化时拒绝自动跟随，并返回稳定的 `redirect_rejected` 错误码。
+- **原因：** 自定义签名 Header（如 X-Gorgon 等）不是 Go HTTP Client 默认识别的敏感 Header；自动转发到其他 Origin 可能泄漏签名材料，也可能使签名与实际请求 URL 不一致。
+- **影响：** 未来确有跨 Origin 协议跳转时，必须由具体协议适配显式接管并重新构造/签名请求；不能全局放开默认策略。注入的自定义 Transport 自行负责其内部重定向策略。
+
+## ADR-0009：Go 原生 API 与移动绑定 façade 分离
+
+- **状态：** Accepted
+- **日期：** 2026-12-03
+- **决策：** 根包保留 Go 原生 API；M4 单独建立 `bindings/mobile` 作为 gomobile 目标，不直接绑定仓库根包。
+- **原因：** gobind 只支持受限的 Go 类型子集，且被绑定包的导出符号都必须符合限制；`context.Context`、HTTP Request/Response 和 Core 注入接口不应泄漏到 Kotlin/Swift。
+- **影响：** M1.1 只记录边界和约束；具体 façade 方法/DTO、取消和存储映射由 M4 在实际生成与平台测试中确认。
+
+## ADR-0010：Profile 保存时转移数据快照
+
+- **状态：** Accepted
+- **日期：** 2026-12-03
+- **决策：** `Client.SaveProfile` 在调用注入 Store 前复制 Profile.Data，避免 Store 保存的内容与调用方继续持有的底层数组别名。
+- **原因：** Profile 未来可能包含设备身份或敏感材料；接口应具有明确的数据所有权，避免调用方后续修改造成隐式数据变化。
+- **影响：** SaveProfile 增加一次与 Profile.Data 长度成正比的复制；Profile 当前载荷很小且不做频繁缓存。后续真实 schema 需明确上限及生命周期。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 )
 
 // ErrorCode is a stable, machine-readable category for Core errors.
@@ -13,6 +14,7 @@ const (
 	CodeUnknown                 ErrorCode = "unknown"
 	CodeInvalidArgument         ErrorCode = "invalid_argument"
 	CodeTransport               ErrorCode = "transport"
+	CodeRedirectRejected        ErrorCode = "redirect_rejected"
 	CodeTimeout                 ErrorCode = "timeout"
 	CodeCanceled                ErrorCode = "canceled"
 	CodeProfileStoreUnavailable ErrorCode = "profile_store_unavailable"
@@ -87,4 +89,24 @@ func contextError(ctxErr error, op string) error {
 	default:
 		return nil
 	}
+}
+
+
+// classifyTransportError maps low-level network failures to stable Core codes.
+// net.Error is checked in addition to context errors because DNS and socket
+// timeouts may be reported before or independently of the request deadline.
+func classifyTransportError(err error, op string) error {
+	switch {
+	case errors.Is(err, errCrossOriginRedirect):
+		return newCoreError(CodeRedirectRejected, op, err)
+	case errors.Is(err, context.DeadlineExceeded):
+		return newCoreError(CodeTimeout, op, err)
+	case errors.Is(err, context.Canceled):
+		return newCoreError(CodeCanceled, op, err)
+	}
+	var networkErr net.Error
+	if errors.As(err, &networkErr) && networkErr.Timeout() {
+		return newCoreError(CodeTimeout, op, err)
+	}
+	return newCoreError(CodeTransport, op, err)
 }

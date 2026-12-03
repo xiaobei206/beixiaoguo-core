@@ -146,3 +146,11 @@ M1 只实现根包的可运行最小切片，没有预先创建尚未使用的�
 - `client_test.go` 与 `testdata/transport/`：fake Transport、本地 `httptest`、ProfileStore fake、超时/取消、错误清理和基准。
 
 依赖方向仍然是 `Client → Transport/ProfileStore`；适配器由消费端注入。默认 Transport 使用 `net/http`，不引入第三方运行时依赖。没有实现上游协议、设备注册、签名、播放或 UI。
+
+## 12. Go 原生 API 与移动绑定 API 分离
+
+根包当前 `Client.Do(context.Context, *http.Request)`、`Transport`、`ProfileStore` 是 Go 原生接口，不是 Kotlin/Swift API，也不得为了迎合绑定生成器而削弱 Go 接口。
+
+M4 的唯一 gomobile 目标计划为独立的 `bindings/mobile` façade。该包只暴露经过 gobind 类型约束验证的基础类型和本包 DTO；根包依赖保持单向，移动 façade 内部适配 `core.Client`。具体映射、取消句柄和 DTO 形状须在 M4 通过真实绑定构建及测试后确定。
+
+详见 [MOBILE_BINDINGS.md](MOBILE_BINDINGS.md)。
