@@ -346,7 +346,6 @@ func TestCatalogExtrasProtocolRequiresValidatedDevice(t *testing.T) {
 	}
 }
 
-
 func TestV103HotSearchAcceptsInlineLynxJSON(t *testing.T) {
 	lynx := []byte(`[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":7100000000000811,"title":"Inline Work"}]}]}]`)
 	body, err := json.Marshal(map[string]any{
