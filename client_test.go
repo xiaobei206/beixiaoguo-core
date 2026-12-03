@@ -50,6 +50,7 @@ func (s *memoryProfileStore) Delete(ctx context.Context) error {
 	s.p, s.ok = Profile{}, false
 	return nil
 }
+
 type testTransport func(*http.Request) (*http.Response, error)
 
 func (f testTransport) Do(r *http.Request) (*http.Response, error) { return f(r) }
