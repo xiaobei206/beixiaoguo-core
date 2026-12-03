@@ -217,7 +217,7 @@
 ### 当前验证记录（2026-12-04）
 
 - 首次 Mobile bindings run #3 在 Android 与 iOS 两端失败，实际报错均为 gomobile 检查当前模块时无法解析 `golang.org/x/mobile/bind`；不是已证实的 Go 编译失败。
-- 已加入工具依赖图显式准备步骤。代码/格式修复的 Go CI run [#120?] 尚需以 GitHub 当前返回的真实编号为准；最近已查询到精确 SHA `72a826a` 的 Go CI run #119 全绿。Mobile bindings run [#4?] 正在运行；以 GitHub 实际 run 编号、两个 job 与产物为准，不能预先标记通过。
+- 已加入工具依赖图显式准备步骤。精确 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d` 的 [Go CI run #122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274268) 已通过。精确同一 SHA 的 [Mobile bindings CI run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359) 在更新本记录时仍为 in_progress；未拿到两个 job 的最终结论与 AAR/XCFramework artifact 之前，不标记 M4 构建通过。
 
 ## M5 — 新 Android 应用集成
 
