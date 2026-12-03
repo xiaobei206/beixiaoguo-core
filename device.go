@@ -83,6 +83,11 @@ type DeviceProfile struct {
 	RequestID     string           `json:"req_id"`
 	DeviceID      string           `json:"device_id_str,omitempty"`
 	InstallID     string           `json:"install_id_str,omitempty"`
+	// Anonymous guest state returned by the service. Values are never logged.
+	KlinkEGDI      string           `json:"klink_egdi,omitempty"`
+	TTReq          string           `json:"ttreq,omitempty"`
+	StoreRegion    string           `json:"store_region,omitempty"`
+	StoreRegionSrc string           `json:"store_region_src,omitempty"`
 	CreatedAt     time.Time        `json:"created_at"`
 	RegisteredAt  time.Time        `json:"registered_at,omitempty"`
 }
@@ -92,6 +97,7 @@ type DeviceProfile struct {
 type RegistrationResult struct {
 	DeviceID  string
 	InstallID string
+	KlinkEGDI string
 }
 
 // DeviceProtocol adapts the device registration and activation wire format.
@@ -177,6 +183,16 @@ func validateDeviceProfile(profile DeviceProfile) error {
 	for name, value := range map[string]string{"device_id": profile.DeviceID, "install_id": profile.InstallID} {
 		if value != "" && (strings.TrimSpace(value) != value || value == "0" || len(value) > 128 || hasControlChars(value) || strings.Contains(value, ";")) {
 			return fmt.Errorf("invalid registered identity field %s", name)
+		}
+	}
+	for name, value := range map[string]string{
+		"klink_egdi": profile.KlinkEGDI,
+		"ttreq": profile.TTReq,
+		"store_region": profile.StoreRegion,
+		"store_region_src": profile.StoreRegionSrc,
+	} {
+		if len(value) > 4096 || hasControlChars(value) || strings.Contains(value, ";") {
+			return fmt.Errorf("invalid anonymous guest field %s", name)
 		}
 	}
 	return nil
@@ -322,6 +338,29 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	return profile, nil
 }
 
+
+ // captureAnonymousGuestCookies stores only the three anonymous cookie fields
+ // used by the v1.0.3 guest request chain. Account/session cookies are ignored.
+func captureAnonymousGuestCookies(profile *DeviceProfile, cookies []*http.Cookie) {
+	if profile == nil {
+		return
+	}
+	for _, cookie := range cookies {
+		if cookie == nil || cookie.Value == "" || len(cookie.Value) > 4096 ||
+			hasControlChars(cookie.Value) || strings.Contains(cookie.Value, ";") {
+			continue
+		}
+		switch strings.ToLower(cookie.Name) {
+		case "ttreq":
+			profile.TTReq = cookie.Value
+		case "store-region":
+			profile.StoreRegion = cookie.Value
+		case "store-region-src":
+			profile.StoreRegionSrc = cookie.Value
+		}
+	}
+}
+
 func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error) {
 	profile, err := c.loadDeviceProfile(ctx)
 	if err != nil {
@@ -365,6 +404,10 @@ func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error
 	}
 	profile.DeviceID = strings.TrimSpace(registered.DeviceID)
 	profile.InstallID = strings.TrimSpace(registered.InstallID)
+	if registered.KlinkEGDI != "" {
+		profile.KlinkEGDI = registered.KlinkEGDI
+	}
+	captureAnonymousGuestCookies(&profile, response.Cookies())
 	profile.RegisteredAt = c.clock().UTC()
 	if err := validateDeviceProfile(profile); err != nil || profile.DeviceID == "" || profile.InstallID == "" {
 		return DeviceProfile{}, newCoreError(CodeDeviceRegistration, "device.register", fmt.Errorf("registration response did not contain a valid identity pair"))

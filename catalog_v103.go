@@ -470,6 +470,9 @@ func (p V103CatalogProtocol) applyHeaders(request *http.Request, profile DeviceP
 		sum := md5.Sum(body)
 		request.Header.Set("x-ss-stub", strings.ToUpper(hex.EncodeToString(sum[:])))
 	}
+	if profile.TTReq != "" {
+		request.Header.Set("Cookie", v103GuestCookie(profile))
+	}
 	return nil
 }
 
@@ -561,4 +564,9 @@ func validV103SeriesID(value string) bool {
 		return false
 	}
 	return digitsOnly(value)
+}
+
+func v103GuestCookie(profile DeviceProfile) string {
+	return "passport_csrf_token=; passport_csrf_token_default=; store-region=" + profile.StoreRegion +
+		"; store-region-src=" + profile.StoreRegionSrc + "; install_id=" + profile.InstallID + "; ttreq=" + profile.TTReq
 }
