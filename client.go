@@ -52,6 +52,8 @@ type Options struct {
 	CatalogExtrasProtocol CatalogExtrasProtocol
 	// CatalogDiscoveryProtocol builds and parses channel-based bookmall discovery feeds.
 	CatalogDiscoveryProtocol CatalogDiscoveryProtocol
+	// CatalogRankingProtocol builds and parses the classic book ranking surfaces.
+	CatalogRankingProtocol CatalogRankingProtocol
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
@@ -84,6 +86,7 @@ type Client struct {
 	catalogProtocol          CatalogProtocol
 	catalogExtrasProtocol    CatalogExtrasProtocol
 	catalogDiscoveryProtocol CatalogDiscoveryProtocol
+	catalogRankingProtocol   CatalogRankingProtocol
 	seriesProtocol           SeriesProtocol
 	playbackProtocol         PlaybackProtocol
 	playbackRequestBudget    int
@@ -106,7 +109,7 @@ func NewClient(options Options) (*Client, error) {
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
 	}
-	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.CatalogExtrasProtocol != nil || options.CatalogDiscoveryProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.CatalogExtrasProtocol != nil || options.CatalogDiscoveryProtocol != nil || options.CatalogRankingProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
 		if err := options.Device.Validate(); err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
 		}
@@ -161,6 +164,7 @@ func NewClient(options Options) (*Client, error) {
 		catalogProtocol:          options.CatalogProtocol,
 		catalogExtrasProtocol:    options.CatalogExtrasProtocol,
 		catalogDiscoveryProtocol: options.CatalogDiscoveryProtocol,
+		catalogRankingProtocol:   options.CatalogRankingProtocol,
 		seriesProtocol:           options.SeriesProtocol,
 		playbackProtocol:         options.PlaybackProtocol,
 		playbackRequestBudget:    playbackBudget,
