@@ -295,8 +295,8 @@ func buildV103RegistrationBody(profile DeviceProfile, generatedAt time.Time) ([]
 		InstallID:      "0",
 	}
 	plain, err := json.Marshal(v103RegistrationEnvelope{
-		MagicTag: "ss_app_log",
-		Header:   header,
+		MagicTag:  "ss_app_log",
+		Header:    header,
 		Generated: generatedAt.UnixMilli(),
 	})
 	if err != nil {

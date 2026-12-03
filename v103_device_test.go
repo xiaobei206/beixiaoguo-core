@@ -157,7 +157,7 @@ func TestV103RegisterDevicePersistsGuestCookieState(t *testing.T) {
 		w.Header().Add("Set-Cookie", "ttreq=guest-ticket-1; Path=/; HttpOnly")
 		w.Header().Add("Set-Cookie", "store-region=cn; Path=/")
 		w.Header().Add("Set-Cookie", "store-region-src=cn; Path=/")
-		_, _ = w.Write([]byte("{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"attestation"}"))
+		_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"attestation"}`))
 	}))
 	defer server.Close()
 
