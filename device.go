@@ -84,9 +84,9 @@ type DeviceProfile struct {
 	DeviceID      string           `json:"device_id_str,omitempty"`
 	InstallID     string           `json:"install_id_str,omitempty"`
 	// Anonymous guest state returned by the service. Values are never logged.
-	KlinkEGDI      string    `json:"klink_egdi,omitempty"`
-	TTReq          string    `json:"ttreq,omitempty"`
-	StoreRegion    string    `json:"store_region,omitempty"`
+	KlinkEGDI                    string    `json:"klink_egdi,omitempty"`
+	TTReq                        string    `json:"ttreq,omitempty"`
+	StoreRegion                  string    `json:"store_region,omitempty"`
 	StoreRegionSrc               string    `json:"store_region_src,omitempty"`
 	LastDeviceHeartbeatAt        int64     `json:"last_device_heartbeat_at,omitempty"`
 	LastDeviceHeartbeatAttemptAt int64     `json:"last_device_heartbeat_attempt_at,omitempty"`
@@ -351,8 +351,8 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 }
 
 // ensureDeviceHeartbeat best-effort refreshes anonymous guest state.
- // A response with a different identity pair is rejected without mutating the
- // existing identity, EGDI or Cookie state.
+// A response with a different identity pair is rejected without mutating the
+// existing identity, EGDI or Cookie state.
 func (c *Client) ensureDeviceHeartbeat(ctx context.Context, profile DeviceProfile) DeviceProfile {
 	heartbeatProtocol, ok := c.deviceProtocol.(DeviceHeartbeatProtocol)
 	if !ok || ctx == nil || ctx.Err() != nil {
