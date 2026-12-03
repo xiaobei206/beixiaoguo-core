@@ -402,14 +402,14 @@ func TestM2DoSignedClosesOriginalRequestBodyExactlyOnce(t *testing.T) {
 		wantErrCode ErrorCode
 	}{
 		{
-			name:        "success",
-			maxBody:     8,
-			signer:      &fixtureSigner{},
+			name:    "success",
+			maxBody: 8,
+			signer:  &fixtureSigner{},
 		},
 		{
-			name:        "signer failure",
-			maxBody:     8,
-			signer:      signerFunc(func(SigningInput) (Signature, error) {
+			name:    "signer failure",
+			maxBody: 8,
+			signer: signerFunc(func(SigningInput) (Signature, error) {
 				return Signature{}, errors.New("fixture signer failed")
 			}),
 			wantErrCode: CodeSignerUnavailable,
