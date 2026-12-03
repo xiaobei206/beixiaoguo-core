@@ -431,6 +431,90 @@ func TestV103PlaybackAdapterParsesMixedStreamsAndFallbackAPI(t *testing.T) {
 	}
 }
 
+func TestV103PlaybackAdapterParsesDynamicDASHVideoAndAudio(t *testing.T) {
+	video := map[string]any{
+		"video_id": "dynamic-video",
+		"video_duration": 31,
+		"dynamic_video": map[string]any{
+			"dynamic_video_list": []any{
+				map[string]any{
+					"main_url": "https://media.invalid/dynamic.mpd",
+					"video_meta": map[string]any{
+						"definition": "1080p", "quality": "high", "codec_type": "h264",
+						"vwidth": 1080, "vheight": 1920,
+					},
+				},
+			},
+			"dynamic_audio_list": []any{
+				map[string]any{
+					"main_url": "https://media.invalid/audio.m4a",
+					"backup_url": "https://media.invalid/audio-backup.m4a",
+				},
+			},
+		},
+	}
+	videoJSON, err := json.Marshal(video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteSingleV5, http.StatusOK, raw, "episode-dynamic",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.VideoID != "dynamic-video" || candidate.DurationSeconds != 31 {
+		t.Fatalf("dynamic metadata = %+v", candidate)
+	}
+	if len(candidate.Streams) != 1 {
+		t.Fatalf("dynamic streams = %+v, want one DASH representation", candidate.Streams)
+	}
+	stream := candidate.Streams[0]
+	if stream.URL != "https://media.invalid/dynamic.mpd" || !stream.DASH || stream.HLS || stream.Codec != "h264" {
+		t.Fatalf("dynamic DASH stream = %+v", stream)
+	}
+	if candidate.AudioURL != "https://media.invalid/audio.m4a" {
+		t.Fatalf("dynamic audio URL = %q", candidate.AudioURL)
+	}
+}
+
+func TestV103PlaybackAdapterRejectsTooManyDynamicRepresentations(t *testing.T) {
+	items := make([]any, 33)
+	for i := range items {
+		items[i] = map[string]any{
+			"main_url": "https://media.invalid/video.mpd",
+			"video_meta": map[string]any{"codec_type": "h264", "vtype": "dash"},
+		}
+	}
+	videoJSON, err := json.Marshal(map[string]any{
+		"video_id": "dynamic-limit",
+		"dynamic_video": map[string]any{"dynamic_video_list": items},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteSingleV5, http.StatusOK, raw, "episode-dynamic-limit",
+	)
+	if err == nil || !strings.Contains(err.Error(), "32-representation limit") {
+		t.Fatalf("dynamic representation limit error = %v", err)
+	}
+}
+
 func TestV103PlaybackAdapterParsesVideoTabKeyedListAndFallbackEnvelope(t *testing.T) {
 	video := map[string]any{
 		"video_id": "video-tab", "video_duration": 30,
