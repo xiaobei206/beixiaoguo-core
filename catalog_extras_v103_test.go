@@ -213,19 +213,6 @@ func TestSearchAuxiliaryRejectsInvalidPrefixBeforeNetwork(t *testing.T) {
 	}
 }
 
-package core
-
-import (
-	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
-	"strings"
-	"testing"
-	"time"
-)
-
 func TestV103BuildAndParseHotSearchContract(t *testing.T) {
 	profile := v103TestProfile(t)
 	now := time.Date(2026, 12, 4, 2, 30, 0, 123000000, time.UTC)
