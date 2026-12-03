@@ -7,7 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 最新 main HEAD（本次 HANDOFF 文档更新前）：`d0aa79490a940cd95f6b29212a90bc33c7250a6c`，最新提交 `test: preserve dynamic audio in playback model`。Go CI [run #139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742725) 对精确 SHA 的 Go 1.26.x/1.27.x 均成功。Mobile bindings [run #23](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47156742669) 的 Android job 成功，artifact #15752066238 已下载，`BUILD-INFO.txt` 对应同一 SHA/run，`SHA256SUMS` 全部通过；iOS attempt 1 被取消，attempt 2 job `144492824528` 已重跑排队，尚未通过。本次 HANDOFF 更新仅改文档。
+- 最新代码/测试基线：`7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`，提交 `fix: share sign_v3 Gorgon and Helios nonce`。Go CI [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962) 对该精确 SHA 的 Go 1.26.x/1.27.x 均通过 verify、gofmt、vet、test、race、build。Mobile bindings [run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491)：Android AAR job success，artifact #15768442236；iOS XCFramework job ID `144556562364` 仍 queued。该 Mobile run 不能记作双平台完成；Android artifact 下载后的 hash 复验尚未执行。本次文档提交不改变上述源码验证基线。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 主线已包含设备档案、V103 匿名注册/激活/heartbeat、guest state、V103Signer、搜索及单作品详情/分集解析；这些为 source-informed、fixture/httptest 验证的实现，不等同真实服务验收。
@@ -466,3 +466,46 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - Keep M5 consumer UI/application integration separate; do not modify a consumer repository as part of this Core task.
 - Keep the outstanding API-origin ordering review and the V5 `rom_version` source-value question visible until resolved with concrete source evidence.
 - User's final manual validation remains outstanding by design.
+
+
+## 2026-12-04 handoff — sign_v3 generic catalog/detail migration
+
+### Exact source checkpoint
+
+- Branch: `main`
+- Source/test SHA: `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`
+- Commit: `fix: share sign_v3 Gorgon and Helios nonce`
+- Go CI [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962): **success** on both Go 1.26.x and Go 1.27.x; go mod verify, gofmt, vet, unit tests, race tests and package builds passed.
+- Mobile bindings CI [run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491): Android AAR job **success**, artifact #15768442236. iOS XCFramework job #144556562364 was still **queued** at this handoff; do not mark the exact SHA's two-platform workflow complete until iOS succeeds and its artifact is verified.
+
+### Code changes in this slice
+
+- Added `internal/v103sign.SignRequestV3`, which accepts the actual absolute HTTPS request origin/path and returns an error rather than silently hiding signing failures.
+- Changed generic v1.0.3 catalog GET and series-detail POST requests in `V103Signer` to use this sign_v3 profile. The independent playback V5 signing path remains separate.
+- Holds `ts` fixed while testing up to 128 millisecond `_rticket` candidates; accepts only branch 0.
+- Emits full locally generated Argus/Ladon envelopes with odd nonces; Gorgon flags are zero. Gorgon and Helios share the same random field, covered by a decoded-envelope test.
+- The actual request URL keeps the original HTTPS host/path. The upstream Medusa implementation accepts the absolute URL but hashes only its query and body; origin/path are not part of that Medusa digest. A previous test assumption that host changes must change Medusa was incorrect and was corrected after inspecting upstream source.
+- Added deterministic sign_v3 tests for branch/ticket selection, full Argus/Ladon envelope structure, exact POST body, query/body-only Medusa behaviour, invalid URL/timestamp rejection and Gorgon/Helios random sharing. Core integration tests assert full Argus/Ladon envelopes for catalog GET and detail POST.
+
+### Upstream evidence and licensing boundary
+
+- Reference release: [lvguo-core core-v1.1.10](https://github.com/Amor5207/lvguo-core/releases/tag/core-v1.1.10), published 2026-12-03.
+- Relevant source commit: [870e8f7bd479dec711bc9fe689fc00b3e03398af](https://github.com/Amor5207/lvguo-core/commit/870e8f7bd479dec711bc9fe689fc00b3e03398af).
+- Focused analysis: [sign_v3 compatibility report](compatibility/2026-12-04-sign-v3-true-headers.md).
+- Upstream is GPL-3.0. This slice used it for behavioural research only; no GPL source was copied or added as a dependency. The local implementation reuses the pre-existing Core v1.0.3 / locally implemented signing primitives.
+- This is source-informed compatibility, not proof of live upstream acceptance. Protocol-Verified / Device-Verified remain Open.
+
+### Intermediate CI results (preserve these failures)
+
+- Run #47190296951 on `2f82c28`: Go CI failed `gofmt` on the new sign_v3 test file; test, race and build stages were not reached.
+- Run #47190415965 on `47576c8`: the same formatting issue remained; fixed by `16da3f7`.
+- Run #47190512007 on `16da3f7` and #47190661120 on `9a86c32`: formatting/vet passed, but the Medusa origin-change test failed. Upstream source inspection confirmed Medusa hashes query/body only, not origin; the assertion/comments were corrected in `484923a`.
+- Latest `7d214ff` is the first SHA in this sequence with a successful full Go CI matrix. Earlier failures remain historical evidence and are not reclassified as successful.
+
+### Immediate next work
+
+1. Verify the iOS XCFramework job/artifact for run #47191051491.
+2. Complete a fresh code review of generic sign_v3 implementation against the upstream algorithm and local Core signing contracts; this developer session is not an independent review.
+3. Continue only evidence-backed M2 catalog parity work; preserve fake/local fixtures and do not call live upstream services.
+4. Keep M3/M4 independent reviews, M5 consumer app integration and final physical-device tests open.
+5. Continue M6 preparation, but do not create a stable tag until root LICENSE, dependency licensing, API freeze, independent reviews, consumer app and manual device gates are closed.
