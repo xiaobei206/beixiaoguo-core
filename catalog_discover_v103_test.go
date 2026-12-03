@@ -221,8 +221,8 @@ func TestCatalogDiscoverUsesCoreLifecycleBudgetAndChannelBoundCursor(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(second.Items) != 1 || second.Items[0].ID != "7100000000000704" ||
-		second.HasMore || second.Cursor != "" {
+	if len(second.Items) != 2 || second.Items[0].ID != "7100000000000705" ||
+		second.Items[1].ID != "7100000000000704" || second.HasMore || second.Cursor != "" {
 		t.Fatalf("second discover page = %#v", second)
 	}
 	if strings.Join(offsets, ",") != "0,20" {
