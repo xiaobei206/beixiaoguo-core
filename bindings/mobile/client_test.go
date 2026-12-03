@@ -514,6 +514,49 @@ func TestResetProfileCancelsActiveOperationAndCreatesNewAnonymousIdentity(t *tes
 	}
 }
 
+func TestOperationTimeoutStopsAnInFlightMobileOperation(t *testing.T) {
+	entered := make(chan struct{})
+	var once sync.Once
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			writer.WriteHeader(http.StatusOK)
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/search":
+			once.Do(func() { close(entered) })
+			<-request.Context().Done()
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	client := newTestMobileClient(t, server, &memoryProfileStore{})
+	defer client.Close()
+	if err := client.SetOperationTimeoutMillis(minOperationTimeoutMillis); err != nil {
+		t.Fatalf("set operation timeout: %v", err)
+	}
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.SearchCatalog("timeout me", "", 20)
+		result <- err
+	}()
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("search did not reach the test server")
+	}
+	select {
+	case err := <-result:
+		if err == nil || err.Error() != string(core.CodeTimeout) {
+			t.Fatalf("timed-out search error = %v, want %q", err, core.CodeTimeout)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("mobile operation did not stop after its configured deadline")
+	}
+}
+
 func TestCancelStopsAnInFlightMobileOperation(t *testing.T) {
 	entered := make(chan struct{})
 	release := make(chan struct{})
