@@ -270,7 +270,7 @@ func (c *Client) Cancel() {
 }
 
 // Close cancels in-flight work, waits for operation cleanup, closes idle HTTP
-// connections, and drops the in-memory profile and selected key material.
+// connections, and drops the in-memory profile state.
 // Call ProfileJSON first when the application needs to persist the latest state.
 func (c *Client) Close() {
 	if c == nil {
