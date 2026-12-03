@@ -223,13 +223,13 @@ func (p V103CatalogProtocol) BuildSeriesDetailRequest(profile DeviceProfile, ser
 	body, err := json.Marshal(map[string]any{
 		"series_id": seriesID,
 		"biz_param": map[string]any{
-			"caller_scene": "single_col",
-			"detail_page_version": 0,
-			"from_video_id": "",
+			"caller_scene":              "single_col",
+			"detail_page_version":       0,
+			"from_video_id":             "",
 			"need_all_video_definition": false,
-			"need_mp4_align": false,
-			"source": 4,
-			"video_id_type": 1,
+			"need_mp4_align":            false,
+			"source":                    4,
+			"video_id_type":             1,
 		},
 	})
 	if err != nil {

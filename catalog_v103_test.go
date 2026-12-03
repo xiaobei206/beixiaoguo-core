@@ -44,7 +44,7 @@ func v103Fixture(t *testing.T, name string) []byte {
 
 func v103Protocol() V103CatalogProtocol {
 	return V103CatalogProtocol{
-		APIOrigin: "https://api.example.invalid",
+		APIOrigin:   "https://api.example.invalid",
 		RandomInt31: func() (int32, error) { return 7, nil },
 	}
 }
@@ -110,13 +110,13 @@ func TestV103BuildSeriesDetailRequestBodyAndHeaders(t *testing.T) {
 	var decoded struct {
 		SeriesID string `json:"series_id"`
 		BizParam struct {
-			CallerScene string `json:"caller_scene"`
-			DetailPageVersion int `json:"detail_page_version"`
-			FromVideoID string `json:"from_video_id"`
-			NeedAllVideoDefinition bool `json:"need_all_video_definition"`
-			NeedMP4Align bool `json:"need_mp4_align"`
-			Source int `json:"source"`
-			VideoIDType int `json:"video_id_type"`
+			CallerScene            string `json:"caller_scene"`
+			DetailPageVersion      int    `json:"detail_page_version"`
+			FromVideoID            string `json:"from_video_id"`
+			NeedAllVideoDefinition bool   `json:"need_all_video_definition"`
+			NeedMP4Align           bool   `json:"need_mp4_align"`
+			Source                 int    `json:"source"`
+			VideoIDType            int    `json:"video_id_type"`
 		} `json:"biz_param"`
 	}
 	if err := json.Unmarshal(raw, &decoded); err != nil {
@@ -242,7 +242,7 @@ func TestGetSeriesDetailUsesCoreLifecycleAndBoundedSignedTransport(t *testing.T)
 	}))
 	defer server.Close()
 	protocol := V103CatalogProtocol{
-		APIOrigin: server.URL,
+		APIOrigin:   server.URL,
 		RandomInt31: func() (int32, error) { return 9, nil },
 	}
 	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
