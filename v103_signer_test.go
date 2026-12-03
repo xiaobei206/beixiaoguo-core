@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -115,9 +116,5 @@ func TestV103SignerRejectsMalformedTimestampAndCanceledContext(t *testing.T) {
 
 func readRequestBodyForV103Test(request *http.Request) ([]byte, error) {
 	defer request.Body.Close()
-	var body strings.Builder
-	if _, err := body.ReadFrom(request.Body); err != nil {
-		return nil, err
-	}
-	return []byte(body.String()), nil
+	return io.ReadAll(request.Body)
 }
