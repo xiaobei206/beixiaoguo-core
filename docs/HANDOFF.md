@@ -7,7 +7,7 @@
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
 - 主分支：main
 - Go Module：github.com/xiaobei206/beixiaoguo-core，go.mod 最低 Go 1.26.0。
-- 最新 main HEAD（本次 HANDOFF 更新前）：`ba3a3cd8bc33889446e8704c07bd4cb43005ad70`；包含最后一个源代码提交 `271e49fce32b0ece1a65cf17811616addce55f93` 和后续的移动构建校验和/来源信息 workflow 提交。源代码 SHA `271e49f` 的 Go CI [run #129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47151729052) 已在 Go 1.26.x / Go 1.27.x 全部通过；workflow SHA `ba3a3cd` 的 Go CI run #130 与 Mobile bindings run #14 在本次状态核查时仍在排队，具体结果请刷新 GitHub Actions。本次 HANDOFF 更新只改文档，不改变上述代码/workflow。
+- 最新 main HEAD（本次 HANDOFF 文档提交前）：`4c2f38f10d0e07464fcd19815f1dbd4b01f12132`。最新源代码/测试 SHA：`b4b9d4907ff60a671a2a4f39120f232b61ffb6f0`。精确 SHA 的 Go CI [run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325) 与 Mobile bindings [run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356) 均成功；Android AAR 与 iOS XCFramework 已下载后复验 SHA-256，两个 `BUILD-INFO.txt` 指向同一 Core commit 与 workflow run `47153810356`，artifact 中 `GO-SUMS.txt` 与 main 的 `go.sum` 完全一致。`docs/MOBILE_BINDINGS.md` 记录了实测 Java/Objective-C 公开 API。M4 的 CI/产物门禁通过，但独立 M4 review、真实 App/设备集成仍开放。本次 HANDOFF 更新只改文档。
 - 稳定行为参考：xiaobei206/openhongguo v1.0.3；M2 没有修改该仓库。
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 主线已包含设备档案、V103 匿名注册/激活/heartbeat、guest state、V103Signer、搜索及单作品详情/分集解析；这些为 source-informed、fixture/httptest 验证的实现，不等同真实服务验收。
@@ -390,13 +390,43 @@ Core 之前只在主模型字段、时长、过期时间和 streams 全部解析
 - Go Core [run #129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47151729052) 对精确源代码 SHA `271e49fce32b0ece1a65cf17811616addce55f93` 的 Go 1.26.x / Go 1.27.x 全部通过。
 - 首次移动绑定成功基线是 SHA `72a826a027c3973ae08a19835fc05acb0ebfbd1d` 的 [Mobile bindings run #6](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47150274359)：Android AAR 和 iOS XCFramework 两个 job 均成功。Artifacts 为 [Android AAR](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15746319771/zip) 与 [iOS XCFramework](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15748529978/zip)，但这些旧产物不包含后续 source/profile validation 和新 provenance manifest，不能用于替代最新 SHA 的构建。
 - SHA `bfbd62e` 的 Mobile bindings run #10 明确失败，因为干净 checkout 中 `go list golang.org/x/mobile/bind` 缺少 `go.sum` 校验项。已将必要前置收敛进 Makefile，不再只依赖 workflow 里临时执行的步骤；这是失败后的修复方向，不应在更新 CI 结论前提前标记通过。
-- SHA `ba3a3cd8bc33889446e8704c07bd4cb43005ad70` 的 [Mobile bindings run #14](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47152013279) 在本记录核查时仍为 pending，Go CI run #130 也排队中。之前的 Mobile run #11 有一个 Android job 长时间处于 in-progress，最新 run #14 必须以 GitHub 最终返回的状态为准；若仍被排队，优先查明该 job/run 是否结束，再判断是否需要重新触发，不要把 pending 算作成功。
+- **历史状态，现已被 run #17 覆盖：** SHA `ba3a3cd` 的 Mobile bindings run #14 当时等待 iOS job，随后因持续提交被取消；不要把此早期 pending/cancelled 状态当作当前门禁结果。最终成功证据见本文新增的“最新 M4 完成记录”。
 - 近期 Go CI 的 Run #121/#120 等格式失败发生在更早的中间 SHA；最新已通过的完整 Go 源代码证据为 Run #129。历史失败记录应保留，不与最新通过结果混淆。
 
 ### 下一步执行顺序
 
-1. 刷新 run #14 和 Go run #130；对最新 workflow 逐 job 核验 `make install-gomobile`、Android bind、AAR checksum、iOS bind、XCFramework checksum、上传产物结果。
-2. 下载最新两个 artifact，确认内部包含绑定库、`BUILD-INFO.txt`、`SHA256SUMS`；核对 manifest 的 `core_commit` 对应同一 SHA，并按 manifest 再做一次 checksum 验证。若 workflow 本身失败，按对应 job 日志最小修复、原子提交、重跑。
-3. M4 需在最终代码 SHA 上同时具备 Go 双版本 CI、Android AAR 与 iOS XCFramework 成功构建和产物可校验；独立 M4 targeted review 仍需另一审核者完成，不能由开发者自行签署 PASS。
-4. 继续更新移动接口契约与交接文档，检查 gomobile 导出的实际接口，不让不支持的 Go 类型、原始内容密钥或 KeyMaterial 变成普通移动 API。
-5. M2/M3 的 Protocol-Verified / Device-Verified、真实上游授权/响应 schema、低端 Android 性能和持续播放仍是最终人工验收门禁；M5 Android UI 位于另一个仓库，不要为了完成本仓库而擅自修改该消费端仓库。
+1. M4 CI 与产物门禁已在 SHA `b4b9d49` 上通过；不再重跑旧 run #14。若修改 Go 源码、go.mod/go.sum、Makefile 或移动 workflow，必须按新 SHA 再跑 Go 和双平台构建。
+2. 继续补强可执行回归：移动 options 字段语义校验、动态 DASH/audio parser fixture、profile lifecycle/timeout；每次提交后确认 Go 双版本与必要的绑定构建都通过。
+3. 准备独立 M4 targeted review 材料（精确 SHA、API 导出、构建记录、未验收事项），不得由主开发者自行签署 reviewer PASS。
+4. M2/M3 的真实上游授权/响应 schema、Protocol-Verified / Device-Verified、低端 Android 性能和持续播放仍是最终人工验收门禁。用户计划最后统一人工测试；开发阶段不向用户反复要求中间验收。
+5. M5 Android UI 位于另一个仓库，本轮不要擅自修改消费端。M6 不发布正式版本，直到许可证确认、独立审核与必要的验收门禁关闭。
+
+## 最新 M4 完成记录（2026-12-04）
+
+### 当前验证基线
+
+- 当前源码/测试 SHA：`b4b9d4907ff60a671a2a4f39120f232b61ffb6f0`。
+- Go CI [run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325)：Go 1.26.x / 1.27.x 两个矩阵全绿，包含 `go mod verify`、gofmt、vet、tests、race 与 build。
+- Mobile bindings CI [run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356)：Android AAR 和 iOS XCFramework 两个 job 全部 success。
+- Artifacts：[Android AAR #15750226710](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15750226710/zip)，[iOS XCFramework #15749369850](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15749369850/zip)。
+- 两个平台的构建清单都指向 `core_commit=b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` 与 `workflow_run_id=47153810356`。下载后复验 SHA-256 全通过，`GO-SUMS.txt` 与已提交 `go.sum` 字节一致。
+- Android `classes.jar` 的 `javap -public` 和 iOS `Mobile.objc.h` 均已检查。只发现契约内的 JSON/string/basic numeric facade 与生命周期方法；无 `DeriveSelectedContentKey`、`DeriveContentKey`、`SelectedContentKey` 或 `KeyMaterial` 公共导出。
+- 新增 `TestOperationTimeoutStopsAnInFlightMobileOperation`，在本地 HTTP server 一直等待请求取消的情况下验证移动客户端超时返回 `timeout` 而非 `canceled`；它包含在上述 run #133 中。
+
+### M4 实际状态
+
+- **CI build/package gate：PASS（SHA b4b9d49）**
+- **构建产物可追溯/校验：PASS（SHA b4b9d49 / run #17）**
+- **实际 App integration：Not verified**
+- **Android/iOS 实机生命周期、网络和播放器：Not verified**
+- **独立 M4 targeted review：Open**
+- **M2/M3 真实服务、媒体解码/授权 DRM、低端 Android 资源与持续播放：Open / Not verified**
+
+之前依赖临时 `go get -tool` 的方案已去除；当前 `go.mod` 固定工具与间接依赖、`go.sum` 纳入主线，`make install-gomobile` 从干净 checkout 执行下载/校验/包图检查后安装固定工具。run #17 成功说明这条配置在两类 runner 上可用。
+
+### 后续接手必须遵守
+
+1. 只把 run #133 和 run #17 的结论应用于精确 SHA `b4b9d49`。后续任何源代码/Makefile/workflow 修改都需要对应新的 CI 证据。
+2. 同步更新 `docs/ROADMAP.md`、`docs/TESTING.md`、`docs/MOBILE_BINDINGS.md` 与本 HANDOFF；历史失败如实保留，不把 pending/cancelled 的 runs 写成成功或失败的产品测试。
+3. 当前可继续 Core 层的单测和 fixture 增量。最终实机测试交给用户，但这不授权把未验证功能描述为已通过。
+
