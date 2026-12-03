@@ -57,12 +57,10 @@ jobs:
         run: |
           go mod download
           go mod verify
-      - name: Resolve gomobile bind package graph
+      - name: Verify gomobile bind package graph
         run: |
-          go get -tool golang.org/x/mobile/cmd/gobind@v0.0.0-20261202152028-1141fba19917
-          go get -tool golang.org/x/mobile/cmd/gomobile@v0.0.0-20261202152028-1141fba19917
           go mod download
-          git diff -- go.mod go.sum
+          go mod verify
           go list golang.org/x/mobile/bind
       - name: Install pinned gomobile tools
         run: |
@@ -97,12 +95,10 @@ jobs:
         run: |
           go mod download
           go mod verify
-      - name: Resolve gomobile bind package graph
+      - name: Verify gomobile bind package graph
         run: |
-          go get -tool golang.org/x/mobile/cmd/gobind@v0.0.0-20261202152028-1141fba19917
-          go get -tool golang.org/x/mobile/cmd/gomobile@v0.0.0-20261202152028-1141fba19917
           go mod download
-          git diff -- go.mod go.sum
+          go mod verify
           go list golang.org/x/mobile/bind
       - name: Install pinned gomobile tools
         run: |
