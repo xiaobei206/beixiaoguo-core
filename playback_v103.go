@@ -556,7 +556,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 			return PlaybackCandidate{}, dynamicErr
 		}
 		var dynamic struct {
-			VideoList []json.RawMessage `json:"dynamic_video_list"`
+			VideoList json.RawMessage `json:"dynamic_video_list"`
 			AudioList []json.RawMessage `json:"dynamic_audio_list"`
 		}
 		if err := json.Unmarshal(dynamicRaw, &dynamic); err != nil {
