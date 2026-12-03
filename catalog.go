@@ -74,6 +74,9 @@ func (c *Client) SearchCatalog(ctx context.Context, options CatalogSearchOptions
 			return err
 		}
 		request, err := c.catalogProtocol.BuildSearchRequest(profile, options, c.clock())
+		// Ownership transfers to this operation once the adapter returns a request.
+		// Close its original body on every path, including validation/signing errors.
+		defer closeRequestBody(request)
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.search.build", err)
 		}
