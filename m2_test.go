@@ -589,7 +589,7 @@ func TestM2DeviceProtocolRequestBodyClosedExactlyOnce(t *testing.T) {
 					if operation == "registration" {
 						return &http.Response{
 							StatusCode: http.StatusOK, Header: make(http.Header),
-							Body: io.NopCloser(strings.NewReader("{\"device_id_str\":\"device-close-test\",\"install_id_str\":\"install-close-test\"}")),
+							Body:    io.NopCloser(strings.NewReader("{\"device_id_str\":\"device-close-test\",\"install_id_str\":\"install-close-test\"}")),
 							Request: req,
 						}, nil
 					}
