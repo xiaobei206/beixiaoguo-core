@@ -5,8 +5,8 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/http"
 	"net"
+	"net/http"
 	"net/url"
 	"sort"
 	"strings"
@@ -126,20 +126,20 @@ func (PlaybackKeyMaterial) GoString() string { return "PlaybackKeyMaterial([REDA
 // PlaybackStreamCandidate is one representation parsed from a single coherent
 // protocol response. KeyMaterial belongs only to this stream.
 type PlaybackStreamCandidate struct {
-	Definition  string               `json:"definition,omitempty"`
-	Quality     string               `json:"quality,omitempty"`
-	Codec       string               `json:"codec,omitempty"`
-	Width       int                  `json:"width,omitempty"`
-	Height      int                  `json:"height,omitempty"`
-	Bitrate     int64                `json:"bitrate,omitempty"`
-	Size        int64                `json:"size,omitempty"`
-	URL         string               `json:"url,omitempty"`
-	BackupURL   string               `json:"backup_url,omitempty"`
-	HLS         bool                 `json:"hls,omitempty"`
-	DASH        bool                 `json:"dash,omitempty"`
-	Protected   bool                 `json:"protected"`
-	Encryption  string               `json:"encryption,omitempty"`
-	KeyMaterial PlaybackKeyMaterial  `json:"-"`
+	Definition  string              `json:"definition,omitempty"`
+	Quality     string              `json:"quality,omitempty"`
+	Codec       string              `json:"codec,omitempty"`
+	Width       int                 `json:"width,omitempty"`
+	Height      int                 `json:"height,omitempty"`
+	Bitrate     int64               `json:"bitrate,omitempty"`
+	Size        int64               `json:"size,omitempty"`
+	URL         string              `json:"url,omitempty"`
+	BackupURL   string              `json:"backup_url,omitempty"`
+	HLS         bool                `json:"hls,omitempty"`
+	DASH        bool                `json:"dash,omitempty"`
+	Protected   bool                `json:"protected"`
+	Encryption  string              `json:"encryption,omitempty"`
+	KeyMaterial PlaybackKeyMaterial `json:"-"`
 }
 
 // String omits media URLs and wrapped keys to make accidental formatting safe.
@@ -265,23 +265,23 @@ func (s PlaybackSelection) KeyMaterial() (PlaybackKeyMaterial, bool) {
 type PlaybackFailureKind string
 
 const (
-	PlaybackFailureNone                PlaybackFailureKind = ""
-	PlaybackFailureCanceled            PlaybackFailureKind = "canceled"
-	PlaybackFailureTimeout             PlaybackFailureKind = "timeout"
-	PlaybackFailureAuthentication      PlaybackFailureKind = "authentication"
-	PlaybackFailureSignature           PlaybackFailureKind = "signature"
-	PlaybackFailureRateLimited         PlaybackFailureKind = "rate_limited"
-	PlaybackFailureServer              PlaybackFailureKind = "server"
-	PlaybackFailureRouteUnavailable    PlaybackFailureKind = "route_unavailable"
-	PlaybackFailureEmptyResponse       PlaybackFailureKind = "empty_response"
-	PlaybackFailureInvalidResponse     PlaybackFailureKind = "invalid_response"
-	PlaybackFailureNoCompatibleStream  PlaybackFailureKind = "no_compatible_stream"
-	PlaybackFailureDeviceRejected      PlaybackFailureKind = "device_rejected"
-	PlaybackFailureDevicePrecondition  PlaybackFailureKind = "device_precondition"
-	PlaybackFailureRequestBudget       PlaybackFailureKind = "request_budget"
-	PlaybackFailureTransport           PlaybackFailureKind = "transport"
-	PlaybackFailureHTTPStatus          PlaybackFailureKind = "http_status"
-	PlaybackFailureProtocol            PlaybackFailureKind = "protocol"
+	PlaybackFailureNone               PlaybackFailureKind = ""
+	PlaybackFailureCanceled           PlaybackFailureKind = "canceled"
+	PlaybackFailureTimeout            PlaybackFailureKind = "timeout"
+	PlaybackFailureAuthentication     PlaybackFailureKind = "authentication"
+	PlaybackFailureSignature          PlaybackFailureKind = "signature"
+	PlaybackFailureRateLimited        PlaybackFailureKind = "rate_limited"
+	PlaybackFailureServer             PlaybackFailureKind = "server"
+	PlaybackFailureRouteUnavailable   PlaybackFailureKind = "route_unavailable"
+	PlaybackFailureEmptyResponse      PlaybackFailureKind = "empty_response"
+	PlaybackFailureInvalidResponse    PlaybackFailureKind = "invalid_response"
+	PlaybackFailureNoCompatibleStream PlaybackFailureKind = "no_compatible_stream"
+	PlaybackFailureDeviceRejected     PlaybackFailureKind = "device_rejected"
+	PlaybackFailureDevicePrecondition PlaybackFailureKind = "device_precondition"
+	PlaybackFailureRequestBudget      PlaybackFailureKind = "request_budget"
+	PlaybackFailureTransport          PlaybackFailureKind = "transport"
+	PlaybackFailureHTTPStatus         PlaybackFailureKind = "http_status"
+	PlaybackFailureProtocol           PlaybackFailureKind = "protocol"
 )
 
 // PlaybackProtocolError allows a protocol parser to classify a documented
@@ -332,14 +332,14 @@ type PlaybackAttempt struct {
 // PlaybackDiagnostics summarizes this resolution without URLs, signatures,
 // device identifiers, credentials or KeyMaterial.
 type PlaybackDiagnostics struct {
-	Attempts             []PlaybackAttempt
-	Requests             int
-	RequestBudget        int
-	FallbackUsed         bool
-	SelectedRoute        PlaybackRoute
-	SelectedDefinition   string
-	SelectedCodec        string
-	CapabilitiesKnown    bool
+	Attempts           []PlaybackAttempt
+	Requests           int
+	RequestBudget      int
+	FallbackUsed       bool
+	SelectedRoute      PlaybackRoute
+	SelectedDefinition string
+	SelectedCodec      string
+	CapabilitiesKnown  bool
 }
 
 // PlaybackResolution retains diagnostics on both success and failure.

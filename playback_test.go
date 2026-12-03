@@ -59,14 +59,14 @@ type playbackFixtureResponse struct {
 }
 
 type playbackFixtureProtocol struct {
-	mu                 sync.Mutex
-	candidates         map[PlaybackRoute]PlaybackCandidate
-	parseErrors        map[PlaybackRoute]error
-	unavailable        map[PlaybackRoute]bool
+	mu                  sync.Mutex
+	candidates          map[PlaybackRoute]PlaybackCandidate
+	parseErrors         map[PlaybackRoute]error
+	unavailable         map[PlaybackRoute]bool
 	fallbackUnavailable map[int]bool
-	fallbackCandidate  PlaybackCandidate
-	fallbackParseError error
-	fallbackVariants   []string
+	fallbackCandidate   PlaybackCandidate
+	fallbackParseError  error
+	fallbackVariants    []string
 }
 
 func (p *playbackFixtureProtocol) MaxRouteAttempts(route PlaybackRoute) int {
@@ -141,8 +141,8 @@ type playbackFixtureServer struct {
 	responses  map[string]playbackFixtureResponse
 	activation playbackFixtureResponse
 	fallback   playbackFixtureResponse
-	block     map[string]bool
-	cancel    map[string]context.CancelFunc
+	block      map[string]bool
+	cancel     map[string]context.CancelFunc
 }
 
 func (s *playbackFixtureServer) roundTrip(request *http.Request) (*http.Response, error) {
@@ -224,15 +224,15 @@ func newPlaybackFixtureClient(
 	store := &playbackMemoryStore{profile: stored}
 	deviceProtocol := &fixtureDeviceProtocol{origin: "https://fixture.invalid"}
 	options := Options{
-		RoundTripper: m2TestRoundTripperFunc(server.roundTrip),
-		ProfileStore: store,
-		Device:       testDevice(),
-		DeviceProtocol: deviceProtocol,
-		PlaybackProtocol: protocol,
-		Signer:          &fixtureSigner{},
+		RoundTripper:          m2TestRoundTripperFunc(server.roundTrip),
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        deviceProtocol,
+		PlaybackProtocol:      protocol,
+		Signer:                &fixtureSigner{},
 		PlaybackRequestBudget: budget,
-		RequestTimeout: timeout,
-		Clock: func() time.Time { return now },
+		RequestTimeout:        timeout,
+		Clock:                 func() time.Time { return now },
 	}
 	if len(signers) > 0 && signers[0] != nil {
 		options.Signer = signers[0]
@@ -336,7 +336,7 @@ func TestPlaybackValidPrimaryDoesNotCallFallbackAPI(t *testing.T) {
 	candidate := playbackCandidate(episodeID, playbackClearStream("720p", "h264", "primary"))
 	candidate.FallbackAPI = "https://play.fqnovel.com/api?token=must-not-be-requested"
 	protocol := &playbackFixtureProtocol{
-		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: candidate},
+		candidates:  map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: candidate},
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 	}
@@ -878,9 +878,9 @@ func TestPlaybackParseFailureCanStillUseFallbackAPI(t *testing.T) {
 	primary.FallbackAPI = "https://play.fqnovel.com/api?token=sensitive"
 	alternate := playbackCandidate(episodeID, playbackClearStream("720p", "h264", "fallback-after-parse-error"))
 	protocol := &playbackFixtureProtocol{
-		candidates: map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
-		parseErrors: map[PlaybackRoute]error{PlaybackRouteSingleV5: NewPlaybackProtocolError(PlaybackFailureInvalidResponse, errors.New("bad model"))},
-		unavailable: make(map[PlaybackRoute]bool),
+		candidates:        map[PlaybackRoute]PlaybackCandidate{PlaybackRouteSingleV5: primary},
+		parseErrors:       map[PlaybackRoute]error{PlaybackRouteSingleV5: NewPlaybackProtocolError(PlaybackFailureInvalidResponse, errors.New("bad model"))},
+		unavailable:       make(map[PlaybackRoute]bool),
 		fallbackCandidate: alternate,
 	}
 	server := newPlaybackFixtureServer()
@@ -1063,7 +1063,7 @@ func TestPlaybackNormalizedCandidateFixtureBuildsSharedModel(t *testing.T) {
 		t.Fatal(err)
 	}
 	selection, err := playback.Select(PlaybackOptions{
-		Quality: "720p",
+		Quality:      "720p",
 		Capabilities: PlaybackCapabilities{SupportedCodecs: []string{"h264"}},
 	})
 	if err != nil {
