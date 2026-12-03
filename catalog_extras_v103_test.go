@@ -136,7 +136,7 @@ func TestV103SignerAllowsOnlyExplicitCatalogGETPaths(t *testing.T) {
 
 func TestSearchAuxiliaryUsesCoreLifecycleSignerAndBoundedTransport(t *testing.T) {
 	var requests []string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		requests = append(requests, r.Method+" "+r.URL.Path)
 		switch r.URL.Path {
 		case "/register":

@@ -364,12 +364,12 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 		case "/activate":
 			writer.WriteHeader(http.StatusNoContent)
 		case "/reading/bookapi/search/suggest/v1/":
-			if request.URL.Query().Get("q") != "lantern" || request.Header.Get("X-Fixture-Signature") == "" {
+			if request.URL.Query().Get("q") != "lantern" || request.Header.Get("X-Test-Signature") == "" {
 				t.Errorf("unexpected suggestions request: %s", request.URL)
 			}
 			_, _ = writer.Write([]byte(`{"code":0,"data":{"query_result_v2":[{"name":"Lantern Court","keyword":"7100000000000101","word_type":2}]}}`))
 		case "/reading/bookapi/search/cue/v1/":
-			if request.URL.Query().Get("cue_type") != "1" || request.Header.Get("X-Fixture-Signature") == "" {
+			if request.URL.Query().Get("cue_type") != "1" || request.Header.Get("X-Test-Signature") == "" {
 				t.Errorf("unexpected cues request: %s", request.URL)
 			}
 			_, _ = writer.Write([]byte(`{"code":0,"data_v1":[{"text":"书名"},{"text":"主角"}]}`))
