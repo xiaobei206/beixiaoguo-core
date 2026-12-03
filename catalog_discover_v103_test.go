@@ -149,6 +149,11 @@ func TestV103ParseDiscoverTabAndCellChangeFixtures(t *testing.T) {
 	if _, err := protocol.ParseDiscoverCellChangeResponse(http.StatusOK, []byte(`{"code":0,"data":{"has_more":true,"next_offset":-1}}`)); err == nil {
 		t.Fatal("negative next_offset accepted")
 	}
+	if _, err := finishCatalogDiscoverPage([]CatalogItem{{ID: "7100000000000799", Title: "item"}}, CatalogDiscoverContinuation{Offset: 20}, CatalogDiscoverChange{
+		Items: []CatalogItem{{ID: "7100000000000799", Title: "item"}}, HasMore: true, NextOffset: 20,
+	}, "推荐"); err == nil {
+		t.Fatal("non-advancing discovery offset accepted")
+	}
 	if _, err := protocol.ParseDiscoverCellChangeResponse(http.StatusBadGateway, []byte(`{}`)); err == nil {
 		t.Fatal("non-2xx cell-change response accepted")
 	}

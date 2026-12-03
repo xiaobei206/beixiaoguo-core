@@ -179,7 +179,11 @@ func (c *Client) DiscoverCatalog(ctx context.Context, options CatalogDiscoverOpt
 			return newCoreError(CodeProtocol, operation+".tab.parse", errors.New("discover tab exceeds its item limit"))
 		}
 		if tab.Continuation == nil {
-			result = CatalogPage{Items: mergeCatalogDiscoverItems(nil, tab.Items)}
+			items := mergeCatalogDiscoverItems(nil, tab.Items)
+			if len(items) == 0 {
+				return newCoreError(CodeContentUnavailable, operation, errors.New("discover tab has no usable catalog items or continuation"))
+			}
+			result = CatalogPage{Items: items}
 			return nil
 		}
 		next := *tab.Continuation
@@ -211,11 +215,14 @@ func (c *Client) DiscoverCatalog(ctx context.Context, options CatalogDiscoverOpt
 
 func finishCatalogDiscoverPage(items []CatalogItem, current CatalogDiscoverContinuation, change CatalogDiscoverChange, channel string) (CatalogPage, error) {
 	page := CatalogPage{Items: mergeCatalogDiscoverItems(nil, items)}
-	if !change.HasMore || change.NextOffset <= current.Offset || len(change.Items) == 0 {
+	if !change.HasMore {
 		return page, nil
 	}
-	if change.NextOffset > maxCatalogDiscoverOffset {
-		return CatalogPage{}, errors.New("discover next offset exceeds its limit")
+	if len(change.Items) == 0 {
+		return CatalogPage{}, errors.New("discover response claims more pages without items")
+	}
+	if change.NextOffset <= current.Offset || change.NextOffset > maxCatalogDiscoverOffset {
+		return CatalogPage{}, errors.New("discover next offset is not advancing or exceeds its limit")
 	}
 	next := current
 	next.Offset = change.NextOffset

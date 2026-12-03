@@ -22,7 +22,7 @@ The mobile façade returns a JSON operation envelope rather than exposing custom
 
 - An initial page may internally issue a signed bookmall tab request followed by a signed cell/change request.
 - Both requests share one Core operation budget and one active device profile.
-- The cursor is versioned, size-limited, channel-bound and validated before it can reach the protocol adapter.
+- The cursor is versioned, size-limited, channel-bound and validated before it can reach the protocol adapter. It is Base64URL-encoded JSON, not encrypted or tamper-proof; clients must treat it as opaque, avoid logging it, and never use it as an authorization credential.
 - A cursor from one channel must not be reused for another channel.
 - Client code must not parse, construct or edit the cursor payload.
 
