@@ -143,3 +143,16 @@ The current PR #7 branch now includes a source-derived signer for the implemente
 - Signer source provenance and the upstream Apache 2.0 license are recorded under `internal/v103sign/`.
 
 Local tests and CI do not establish live acceptance. Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` passed Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) on Go 1.26.11 and 1.27.4, including vet, tests, race and build. The live service's acceptance, returned guest state, current response shape, and actual device operation remain **Protocol-Verified = Open / Device-Verified = Not verified**. Synthetic fixture files remain synthetic.
+
+
+## 11. Heartbeat implementation (exact SHA 86593b11eae29c4f72ce04bdd721ba9e14cf7c6b)
+
+The latest Core code has a real heartbeat implementation, not only a protocol sketch:
+- Initial registration builds `device_id=0` and `install_id=0`.
+- Heartbeat uses the same `/service/2/device_register/` TTEncrypt envelope but writes the already stored `device_id` and `install_id`.
+- `Client.ensureActiveDevice` invokes the optional `DeviceHeartbeatProtocol` extension before activation when EGDI is absent, no successful heartbeat has been recorded, or six hours have elapsed. Failed attempts cool down for 30 minutes.
+- A heartbeat response only refreshes EGDI and allowlisted guest cookies if both identity values exactly match the stored profile. Mismatches do not rotate identity or replace guest state.
+- The attempt/success timestamps are serialized in the versioned device profile.
+- Tests cover request sequence, decrypted heartbeat body IDs, returned state persistence, mismatch rejection and retry cooldown.
+
+This is source-informed and locally tested; the service has not yet been contacted with this production protocol implementation. Exact SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` passed [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) on Go 1.26.11/1.27.4. Protocol-Verified and Device-Verified remain Open / Not verified.

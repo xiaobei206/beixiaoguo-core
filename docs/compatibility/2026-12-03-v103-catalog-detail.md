@@ -46,3 +46,10 @@ The Core PR #7 now includes the v1.0.3 signer, encrypted anonymous registration,
 - The signer source was adapted from `openhongguo` v1.0.3 and retains the upstream test vectors and Apache 2.0 license copy under `internal/v103sign/`.
 
 These are implemented and locally tested request contracts, not proof of live service acceptance. No real captured response set or physical-device result has yet established Protocol-Verified or Device-Verified. The earlier follow-up items above describe the state before these later commits; use this update and current HANDOFF section as the latest status.
+
+
+## Heartbeat implementation correction
+
+Heartbeat is now actually implemented in Core at code/test SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` and CI-verified by [run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) on Go 1.26.11 and 1.27.4. It calls the same `device_register` endpoint using the existing identity pair in the encrypted body, uses a 6-hour due interval / 30-minute retry cooldown, and accepts response EGDI/Cookies only when the returned identity pair exactly matches the existing profile. Local tests cover both matched and mismatched responses.
+
+Earlier text in this note that listed heartbeat as a follow-up predates this code commit. Real service acceptance and physical-device operation remain unverified.

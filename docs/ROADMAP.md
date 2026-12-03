@@ -264,3 +264,10 @@ PR [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7) 当前开发分支
 当前最新精确代码/测试 SHA：`304c5e5302cff955c5d6a64cdee2f3e9da6726cb`。Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) 在 Go 1.26.11 与 Go 1.27.4 的依赖校验、格式、vet、单元测试、race 和 build 均通过。
 
 状态：Implemented / Unit-Tested / CI-Verified。真实服务的 Protocol-Verified 与手机/电视 Device-Verified 仍为 Open / Not verified；不能把 httptest 通过称为真实红果注册或线上播放成功。M2 仍需真实响应对照和设备验收，之后继续 M3 真实播放/DRM。
+
+
+## 2026-12-03 — heartbeat 实现的最终校验结果
+
+Heartbeat 的可选协议扩展和 Core 生命周期调用现在已真正进入代码（修正于提交 `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`），不再只是测试或文档占位。它使用已有身份对构造 TTEncrypt body，执行 6 小时到期策略和 30 分钟失败冷却，并在身份对不匹配时拒绝更新 guest state。注册→heartbeat→激活及 heartbeat 身份不匹配两个回归场景已覆盖。
+
+[Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) 对精确 SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b` 的 Go 1.26.11 / 1.27.4 依赖校验、gofmt、vet、test、race、build 均通过。真实服务和设备验证仍未完成。

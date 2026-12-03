@@ -185,3 +185,12 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - `catalog_v103_test.go` checks persisted guest Cookie is included on search only when `ttreq` is present.
 - Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb`: Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) passed Go 1.26.11 and 1.27.4 on go mod verify, gofmt, vet, standard tests, race tests and build.
 - `Protocol-Verified` and `Device-Verified` remain Open / Not verified until sanitized live traffic and actual handset/TV operation validate the chain.
+
+
+## 12. Heartbeat success / rejection / cooldown
+
+- `TestV103ActivateDeviceRunsRegisterThenHeartbeatAndActivation` verifies first registration uses the unregistered profile, heartbeat is a second POST to the same registration endpoint, its decrypted tt-data plaintext contains the exact existing device/install IDs, and activation follows it. It also verifies returned EGDI and allowlisted cookies persist.
+- `TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState` returns a different identity pair and malicious replacement EGDI/cookies; Core must retain the original IDs and guest state, still complete activation with the original IDs, record the attempt time, and suppress another heartbeat inside the 30-minute cooldown.
+- The implementation stores both heartbeat timestamps in `DeviceProfile`; the initial register body sends zero IDs, whereas heartbeat serializes the existing registered IDs.
+- Exact code/test SHA `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`: [Actions run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) passed Go 1.26.11 and 1.27.4 including gofmt, vet, tests, race and build.
+- Local test-server success still does not prove production service acceptance or handset/TV behaviour.

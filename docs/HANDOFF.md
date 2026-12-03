@@ -277,3 +277,19 @@ M2 实现按小步直接提交到 main。主要源码提交：
 真实线上注册、激活、搜索、详情、heartbeat 的请求/响应对照；真实 Cookie 及 EGDI 生命周期；异常业务码和真实服务端拒绝原因的验证；实际设备验收。M2 的代码切片显著推进，但在这些事实验证完成前，不把 M2 标为完整通过。
 
 早期 HANDOFF 中“Core 尚无内置 signer / 注册 / 激活”的文字，是 SHA `616364f19cc2cb8d2ad07068b322334a891d31e7` 时点的历史状态；后续提交已实现这些能力，请以本节最新 SHA 为准。
+
+
+## M2 最新修正：heartbeat 实现已进入源码并通过 CI（2026-12-03）
+
+**当前精确代码/测试 SHA：** `86593b11eae29c4f72ce04bdd721ba9e14cf7c6b`  
+**GitHub Actions：** [run #76](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47099641668) — Go 1.26.11 与 Go 1.27.4 两套 job 均成功，包含 go mod verify、gofmt、vet、test、race、build。  
+**开发 PR：** [#7](https://github.com/xiaobei206/beixiaoguo-core/pull/7)，仍是未合并分支，main 未更改。
+
+前一轮 heartbeat mismatch 回归先于实现被提交；因此此前某一段交接文字把 heartbeat 描述为已实现是不准确的。**本节 SHA 才是包含完整 heartbeat 实现的版本**：
+- `DeviceProfile` 持久化 `LastDeviceHeartbeatAt` 与 `LastDeviceHeartbeatAttemptAt`。
+- 新增可选 `DeviceHeartbeatProtocol` 扩展；`V103DeviceProtocol.BuildHeartbeatRequest` 复用设备注册 endpoint 与 TTEncrypt envelope，但在 body 中放入已注册的原始 `device_id/install_id`。
+- `Client.ensureActiveDevice` 在需要激活时调用 best-effort heartbeat：EGDI 缺失、从未成功 heartbeat 或距成功超过 6 小时则尝试；失败后 30 分钟冷却。请求失败不阻断后续激活。
+- 只有 heartbeat 响应的 device/install ID 与原档案完全一致时才采纳新的 EGDI/Cookie 并更新成功时间。身份不匹配时保留原 ID 和所有原 guest state，只保存 attempt 时间。
+- 回归测试覆盖成功路径的 register → heartbeat → activation 顺序及加密 body 中的原 ID；另覆盖 mismatch 不轮换身份、不采纳 EGDI/Cookie、30 分钟内不重复 heartbeat。
+
+状态：Implemented / Unit-Tested / CI-Verified（精确 SHA 如上）。真实服务是否接受当前 heartbeat 与它返回的 cookie/EGDI 仍为 Protocol-Verified = Open；真实手机/电视操作仍为 Device-Verified = Not verified。
