@@ -25,7 +25,7 @@ The new project exists to:
 
 M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前 M2 第一版已实现设备档案与注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed 目录搜索垂直切片。真实上游注册加密、签名家族及目录 endpoint adapter 仍待脱敏证据与真实设备联调；不能将本地 fixture 通过宣称为线上协议已打通。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 审核报告中的 P1 与四项 P2 已修复并增加回归测试；修复源码 `17810e6e` 的 [GitHub Actions run #38](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47039337557) 在 Go 1.26.x 与 1.27.x 上完整通过。当前等待独立定向复审；这不代表真实上游协议或实机联调通过。真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md) 与 [M2 审核报告](docs/reviews/2026-12-03-m2-review.md)。
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 初审的 P1 与四项 P2 已修复；复审新增的三项 P2 也已提交整改（请求 Body 早退清理、GET/HEAD 五状态重定向回归、legacy Transport 安全方法 GoDoc），等待独立审核者对新 SHA 复核。最新 Go CI [run #40](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47053874581) 精确覆盖源码/测试 SHA `e8779831cb666ca942cf5bac2788bc57b2989d61`，Go 1.26.x 与 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。此结果不代表真实上游协议或实机联调通过；真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md)、[M2 初审报告](docs/reviews/2026-12-03-m2-review.md) 与 [复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
 
 ## Quick start
 

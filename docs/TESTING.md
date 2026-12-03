@@ -124,7 +124,9 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 已签名 GET/POST 对 301、302、303、307、308 的自动重定向全部拒绝，目的服务器没有收到第二跳请求。
 - 签名器不得改变 origin/path，不得注入 Cookie 等凭据/framing headers；缺少 Signer/DeviceProtocol 时必须明确失败。
 - 普通 Do 仅允许未签名 GET/HEAD 同源跳转；OPTIONS、TRACE、PROPFIND、LOCK、PURGE、未知自定义方法和 POST/PUT/PATCH/DELETE 对 301/302/303/307/308 均拒绝第二跳，返回 CodeRedirectRejected。
+- 普通未签名 GET/HEAD 同源重定向对 301、302、303、307、308 分别做正向回归，断言目标只收到一次请求且方法保持 GET/HEAD。
 - DoSigned 的原始请求 Body 在成功、签名器失败和请求体超限路径均关闭恰好一次；目录 adapter 构造的请求 Body 也由 SearchCatalog 在所有返回路径关闭。
+- DeviceProtocol 的注册/激活请求 Body 在 Build 返回“非空 request + error”、请求校验失败、构造后取消、并发槽位拒绝、请求预算拒绝、RoundTripper/legacy Transport 成功和发送失败时均由 Core 清理；底层 Body 关闭计数始终恰好为 1。
 - Response Body 超过配置上限时返回 CodeResponseTooLarge；MaxInt64 与 MaxInt64-1 上限读取测试不会 panic。
 - MaxRequestBodyBytes 默认 1 MiB；测试确认配置为 2 MiB 后可实际签名并发送超过默认 1 MiB 的请求体，负数或超过 8 MiB 直接被 NewClient 拒绝。
 - 若配置 DeviceProtocol 或 CatalogProtocol，缺失/零值 DeviceDescriptor 在 NewClient 阶段返回 CodeInvalidArgument，不推迟到首次注册/搜索。 
@@ -132,4 +134,4 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 达到 Client 并发槽位上限时快速返回 CodeConcurrencyLimit，响应体关闭后释放槽位。
 - 响应体 deadline/cancel 在 Body.Read 阶段仍能分类；race detector 检查 timeout cleanup 的并发安全。
 
-上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。双版本正式 CI 的通过结果必须对应最终 M2 代码 commit；本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
+上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。源码/测试 SHA `e8779831cb666ca942cf5bac2788bc57b2989d61` 的 [Go CI run #40](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47053874581) 在 Go 1.26.x 与 Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过；run #39 曾在格式检查失败，随后提交格式修正并由 run #40 完整验证。本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
