@@ -124,7 +124,7 @@ M2 实现按小步直接提交到 main。主要源码提交：
 2026-12-03 对 M2 第一版 fixture-backed vertical slice 的独立审核已完成：
 - 报告：[2026-12-03-m2-review.md](reviews/2026-12-03-m2-review.md)。
 - 结论：**CHANGES REQUIRED**。
-- 核心阻塞项：`M2-P1-01`，`transport.go:103-124` 的普通 `Client.Do` redirect 策略按常见方法黑名单而不是 GET/HEAD 安全白名单；某些自定义有副作用的方法仍可能自动跟随同源重定向。
+- 原始初审的核心阻塞项为 `M2-P1-01`（`transport.go` 的非完整方法黑名单）；该项已在 `17810e6` 修复为 GET/HEAD 安全方法白名单，等待独立定向复审确认。
 - 另外记录 `M2-P2-01` 至 `M2-P2-04`：DoSigned 原始请求 Body 生命周期、MaxInt64 响应上限整数溢出、零值 DeviceDescriptor 延迟失败、1 MiB 签名请求体限制与可配置性文档不一致。
 - M2-P1-01 与 M2-P2-01..04 已在修复源码 SHA `17810e6ef0a7acc57790593123e4db8ba5ee5999` 中处理；完整双版本 CI run #38 成功。
 - 源码实现整改已完成，但没有把初审报告的历史结论改写成 PASS；需要独立审核者对新 SHA 做定向复审，并在审核报告的 Re-review 区域登记结果。
