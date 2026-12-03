@@ -356,3 +356,127 @@ func TestPlaybackSelectionDerivesOnlyItsOwnSpadeKeyAndRedactsIt(t *testing.T) {
 		t.Fatal("clear stream unexpectedly produced a content key")
 	}
 }
+
+func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	model, err := json.Marshal(map[string]any{
+		"video_id": "video-end-to-end",
+		"media_type": "video",
+		"video_duration": 42,
+		"video_list": []any{
+			map[string]any{
+				"main_url": "https://media.invalid/e2e.mp4",
+				"video_meta": map[string]any{
+					"definition": "720p", "quality": "normal", "codec_type": "h264",
+					"vwidth": 720, "vheight": 1280, "bitrate": 900000,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	responseBody, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(model)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := make([]string, 0, 2)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusOK
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("activation method = %s", request.Method)
+			}
+			status = http.StatusNoContent
+		case v103PlaybackSinglePath:
+			if request.Method != http.MethodPost || request.URL.Scheme != "https" {
+				t.Errorf("playback request target = %s %s", request.Method, request.URL)
+			}
+			if request.URL.Query().Get("device_id") != profile.DeviceID {
+				t.Errorf("playback device_id = %q", request.URL.Query().Get("device_id"))
+			}
+			for _, name := range []string{"x-khronos", "x-gorgon", "x-helios", "x-medusa", "x-argus", "x-ladon"} {
+				if request.Header.Get(name) == "" {
+					t.Errorf("Core did not attach %s", name)
+				}
+			}
+			if request.Header.Get("Content-Encoding") != "gzip" || request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
+				t.Errorf("playback content headers = %v", request.Header)
+			}
+			compressed, readErr := io.ReadAll(request.Body)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			reader, gzipErr := gzip.NewReader(bytes.NewReader(compressed))
+			if gzipErr != nil {
+				t.Fatalf("Core sent a non-gzip body: %v", gzipErr)
+			}
+			plain, readErr := io.ReadAll(reader)
+			_ = reader.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			var payload map[string]json.RawMessage
+			if err := json.Unmarshal(plain, &payload); err != nil {
+				t.Fatalf("signed playback body is invalid: %v", err)
+			}
+			if string(payload["video_id"]) != `"episode-e2e"` {
+				t.Fatalf("signed playback body = %s", plain)
+			}
+			body = responseBody
+		default:
+			t.Errorf("unexpected network request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header: http.Header{"Content-Type": []string{"application/json"}},
+			Body: io.NopCloser(bytes.NewReader(body)),
+			Request: request,
+		}, nil
+	})
+	client, err := NewClient(Options{
+		RoundTripper: roundTrip,
+		ProfileStore: &playbackMemoryStore{profile: stored},
+		Device: testDevice(),
+		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: NewV103PlaybackProtocol(),
+		Signer: NewV103Signer(),
+		RequestTimeout: 2 * time.Second,
+		Clock: func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-e2e", PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 {
+		t.Fatalf("selected route = %s", resolution.Diagnostics.SelectedRoute)
+	}
+	if resolution.Selection.Stream.URL != "https://media.invalid/e2e.mp4" ||
+		resolution.Selection.Stream.Codec != "h264" ||
+		resolution.Selection.Stream.Definition != "720p" {
+		t.Fatalf("selected stream = %+v", resolution.Selection.Stream)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{http.MethodGet + " /activate", http.MethodPost + " " + v103PlaybackSinglePath}); got != want {
+		t.Fatalf("Core request sequence = %s, want %s", got, want)
+	}
+	if resolution.Diagnostics.Requests != 2 {
+		t.Fatalf("Core counted %d requests, want activation + playback = 2", resolution.Diagnostics.Requests)
+	}
+}

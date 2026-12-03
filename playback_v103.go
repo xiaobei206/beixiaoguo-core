@@ -165,7 +165,6 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	request.GetBody = nil
 	p.applyV5Headers(request, profile, now, true)
 	return PlaybackRequest{Request: request, Signing: PlaybackSigningV5}, nil
 }
