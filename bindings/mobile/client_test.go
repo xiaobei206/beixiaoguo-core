@@ -209,6 +209,20 @@ func TestMobileFacadeExportedSignaturesUseOnlySupportedTypes(t *testing.T) {
 	}
 }
 
+func TestMobileFacadeDoesNotExportProtectedContentKeys(t *testing.T) {
+	clientType := reflect.TypeOf((*Client)(nil))
+	for _, name := range []string{
+		"DeriveSelectedContentKey",
+		"SelectedContentKey",
+		"DeriveContentKey",
+		"KeyMaterial",
+	} {
+		if _, exists := clientType.MethodByName(name); exists {
+			t.Errorf("mobile API must not export protected content key method %q", name)
+		}
+	}
+}
+
 type fakeDeviceProtocol struct {
 	origin string
 }
