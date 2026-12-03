@@ -13,9 +13,9 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103sign"
 )
 
-// V103Signer applies the v1.0.3 request-signature family to the currently
-// implemented catalog endpoints. It accepts only the search GET and single
-// series-detail POST. The request origin and escaped path are always retained;
+// V103Signer applies the v1.0.3 request-signature family to allowlisted catalog
+// GETs, the series-detail POST and the explicit V5 playback routes. The request
+// origin and escaped path are always retained;
 // the reference's reading.snssdk.com host is used only inside Medusa's hash.
 type V103Signer struct {
 	v5Mu     sync.Mutex
@@ -236,7 +236,7 @@ func splitV103SigningQuery(raw string) ([][2]string, int64, error) {
 // because it belongs to the same host or shares the same query shape.
 func isV103CatalogGETPath(path string) bool {
 	switch path {
-	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath:
+	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath, v103SearchPlanPath:
 		return true
 	default:
 		return false

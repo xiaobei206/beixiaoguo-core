@@ -17,6 +17,40 @@ type CatalogSuggestion struct {
 	Kind    int    `json:"kind,omitempty"`
 }
 
+// CatalogHotSearch is the public search landing page before a query is entered.
+type CatalogHotSearch struct {
+	Guesses []CatalogHotItem  `json:"guesses"`
+	Boards  []CatalogHotBoard `json:"boards"`
+}
+
+// CatalogHotBoard separates work rows from hot-topic rows.
+type CatalogHotBoard struct {
+	Name   string            `json:"name"`
+	Items  []CatalogHotItem  `json:"items"`
+	Topics []CatalogHotTopic `json:"topics"`
+}
+
+// CatalogHotItem is one ranked public work row.
+type CatalogHotItem struct {
+	Position     int    `json:"position"`
+	SeriesID     string `json:"series_id"`
+	Title        string `json:"title"`
+	CoverURL     string `json:"cover_url,omitempty"`
+	EpisodeCount int    `json:"episode_count,omitempty"`
+	ContentType  int    `json:"content_type,omitempty"`
+	SearchScore  string `json:"search_score,omitempty"`
+	Heat         string `json:"heat,omitempty"`
+	Tag          string `json:"tag,omitempty"`
+}
+
+// CatalogHotTopic is one topic row in a hot-topic board.
+type CatalogHotTopic struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Query string `json:"query,omitempty"`
+	Heat  string `json:"heat,omitempty"`
+}
+
 // CatalogExtrasProtocol supplies auxiliary search surfaces. Its methods only
 // build requests or parse bounded bodies; lifecycle, signing, transport and
 // resource policy stay in Client.
@@ -25,6 +59,8 @@ type CatalogExtrasProtocol interface {
 	ParseSearchSuggestionsResponse(statusCode int, body []byte) ([]CatalogSuggestion, error)
 	BuildSearchCuesRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
 	ParseSearchCuesResponse(statusCode int, body []byte) ([]string, error)
+	BuildHotSearchRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
+	ParseHotSearchResponse(statusCode int, body []byte) (CatalogHotSearch, error)
 }
 
 // SearchSuggestions returns the structured suggestions shown while typing.
@@ -81,6 +117,37 @@ func (c *Client) SearchSuggestions(ctx context.Context, prefix string) ([]Catalo
 	}
 	return result, nil
 }
+
+
+	// HotSearch loads the public search landing page with guesses and ranking boards.
+	func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
+		if c == nil || ctx == nil {
+			return CatalogHotSearch{}, newCoreError(CodeInvalidArgument, "catalog.hot_search", errors.New("client and context are required"))
+		}
+		if c.catalogExtrasProtocol == nil {
+			return CatalogHotSearch{}, newCoreError(CodeProtocolUnavailable, "catalog.hot_search", nil)
+		}
+		body, err := c.fetchCatalogExtrasGET(ctx, "catalog.hot_search", func(profile DeviceProfile, now time.Time) (*http.Request, error) {
+			return c.catalogExtrasProtocol.BuildHotSearchRequest(profile, now)
+		})
+		if err != nil {
+			return CatalogHotSearch{}, err
+		}
+		result, err := c.catalogExtrasProtocol.ParseHotSearchResponse(http.StatusOK, body)
+		if err != nil {
+			return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.parse", err)
+		}
+		if err := validateCatalogHotSearch(result); err != nil {
+			return CatalogHotSearch{}, newCoreError(CodeProtocol, "catalog.hot_search.validate", err)
+		}
+		if result.Guesses == nil {
+			result.Guesses = []CatalogHotItem{}
+		}
+		if result.Boards == nil {
+			result.Boards = []CatalogHotBoard{}
+		}
+		return result, nil
+	}
 
 // SearchCues returns rotating prompt labels displayed in the search box.
 // These are prompts such as "书名" or "主角", not a hot-search ranking.

@@ -144,6 +144,13 @@ func (c *Client) SearchCues() (string, error) {
 	})
 }
 
+// HotSearch loads the public search landing page with its data/profile JSON envelope.
+func (c *Client) HotSearch() (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.HotSearch(ctx)
+	})
+}
+
 // GetSeriesDetail loads a single series and its ordered episode metadata.
 func (c *Client) GetSeriesDetail(seriesID string) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {

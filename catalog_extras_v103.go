@@ -12,6 +12,7 @@ import (
 const (
 	v103SearchSuggestPath = "/reading/bookapi/search/suggest/v1/"
 	v103SearchCuePath     = "/reading/bookapi/search/cue/v1/"
+	v103SearchPlanPath    = "/reading/bookapi/plan/v1/"
 )
 
 var _ CatalogExtrasProtocol = V103CatalogProtocol{}

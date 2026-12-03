@@ -212,6 +212,140 @@ func TestSearchAuxiliaryRejectsInvalidPrefixBeforeNetwork(t *testing.T) {
 	}
 }
 
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestV103BuildAndParseHotSearchContract(t *testing.T) {
+	profile := v103TestProfile(t)
+	now := time.Date(2026, 12, 4, 2, 30, 0, 123000000, time.UTC)
+	protocol := v103Protocol()
+	request, err := protocol.BuildHotSearchRequest(profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Method != http.MethodGet || request.URL.Path != v103SearchPlanPath {
+		t.Fatalf("request = %s %s", request.Method, request.URL)
+	}
+	query, err := url.ParseQuery(request.URL.RawQuery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"user_is_login":"0", "bookstore_tab":"16", "bookstore_tab_type":"16",
+		"scene":"10", "limit":"0", "tab_name":"feed", "from":"search_input_page",
+		"query_history_removed":"false", "offset":"0", "search_middle_page_version":"4",
+		"search_source":"1", "new_search_middle_page":"true", "hot_word_exchange":"false",
+	}
+	for key, value := range want {
+		if query.Get(key) != value {
+			t.Errorf("%s = %q, want %q", key, query.Get(key), value)
+		}
+	}
+
+	lynx := `[{"cell_name":"guess","video_data":[{"series_id":7100000000000801,"title":"Guess Work","cover":"https://media.example/guess.jpg","episode_cnt":24,"content_type":1}]},{"cell_name":"boards","cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work","cover":"https://media.example/hot.jpg","episode_cnt":"80","content_type":"1","card_tips":"389万热搜值","rec_text":"4011万热度","tag_info":{"text":"新剧"}}]},{"cell_name":"热点话题榜","video_topic":[{"topic_id":7100000000001015,"title":"Fixture topic","url":"dragon8662://search?directQueryWord=Fixture%20topic","secondary_info_list":[{"content":"热度 123"}]}]}]}]`
+	body, err := json.Marshal(map[string]any{"code":"0", "data":[]any{map[string]any{"lynx_data":lynx}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := protocol.ParseHotSearchResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Guesses) != 1 || result.Guesses[0].SeriesID != "7100000000000801" {
+		t.Fatalf("guesses = %#v", result.Guesses)
+	}
+	if len(result.Boards) != 2 || result.Boards[0].Name != "短剧热搜榜" || len(result.Boards[0].Items) != 1 {
+		t.Fatalf("boards = %#v", result.Boards)
+	}
+	item := result.Boards[0].Items[0]
+	if item.Position != 1 || item.SeriesID != "7100000000000811" || item.SearchScore != "389万热搜值" ||
+		item.Heat != "4011万热度" || item.ContentType != 1 || item.EpisodeCount != 80 || item.Tag != "新剧" {
+		t.Fatalf("hot item = %#v", item)
+	}
+	topic := result.Boards[1].Topics[0]
+	if topic.ID != "7100000000001015" || topic.Query != "Fixture topic" || topic.Heat != "热度 123" {
+		t.Fatalf("topic = %#v", topic)
+	}
+}
+
+func TestV103HotSearchRejectsMalformedAndOversizedRows(t *testing.T) {
+	protocol := v103Protocol()
+	for _, body := range []string{
+		`{"code":123,"data":[]}`,
+		`{"code":0,"data":[{"lynx_data":"not-json"}]}`,
+	} {
+		if _, err := protocol.ParseHotSearchResponse(http.StatusOK, []byte(body)); err == nil {
+			t.Errorf("accepted invalid body %q", body)
+		}
+	}
+	rows := make([]map[string]any, maxCatalogHotRows+1)
+	for i := range rows {
+		rows[i] = map[string]any{"series_id":i+1,"title":"work"}
+	}
+	lynx, err := json.Marshal([]any{map[string]any{"cell_data":[]any{map[string]any{"cell_name":"board","video_data":rows}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":string(lynx)}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := protocol.ParseHotSearchResponse(http.StatusOK, body); err == nil {
+		t.Fatal("accepted too many hot rows")
+	}
+}
+
+func TestHotSearchUsesSharedDeviceLifecycleAndSigner(t *testing.T) {
+	var requests []string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/register":
+			_, _ = w.Write([]byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`))
+		case "/activate":
+			w.WriteHeader(http.StatusNoContent)
+		case v103SearchPlanPath:
+			if r.URL.Query().Get("from") != "search_input_page" || r.URL.Query().Get("search_middle_page_version") != "4" || r.Header.Get("x-medusa") == "" {
+				t.Errorf("unexpected hot-search request: %s", r.URL)
+			}
+			lynx := `[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work"}]}]}]`
+			payload, _ := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":lynx}}})
+			_, _ = w.Write(payload)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	deviceProtocol := &fixtureDeviceProtocol{origin:server.URL}
+	client, err := NewClient(Options{
+		RoundTripper:server.Client().Transport, ProfileStore:&memoryProfileStore{}, Device:testDevice(),
+		DeviceProtocol:deviceProtocol, CatalogExtrasProtocol:V103CatalogProtocol{APIOrigin:server.URL},
+		Signer:NewV103Signer(), RequestBudget:3, MaxConcurrentRequests:1,
+	})
+	if err != nil { t.Fatal(err) }
+	defer client.Close()
+	result, err := client.HotSearch(context.Background())
+	if err != nil { t.Fatal(err) }
+	if len(result.Boards)!=1 || len(result.Boards[0].Items)!=1 || result.Boards[0].Items[0].SeriesID!="7100000000000811" {
+		t.Fatalf("hot search = %#v", result)
+	}
+	want := "POST /register,GET /activate,GET "+v103SearchPlanPath
+	if got:=strings.Join(requests,","); got!=want { t.Fatalf("requests = %s, want %s",got,want) }
+	if deviceProtocol.registrations.Load()!=1 || deviceProtocol.activations.Load()!=1 {
+		t.Fatalf("device calls register=%d activate=%d",deviceProtocol.registrations.Load(),deviceProtocol.activations.Load())
+	}
+}
+
 func TestCatalogExtrasProtocolRequiresValidatedDevice(t *testing.T) {
 	if _, err := NewClient(Options{CatalogExtrasProtocol: v103Protocol()}); ErrorCodeOf(err) != CodeInvalidArgument {
 		t.Fatalf("missing device with CatalogExtrasProtocol error code=%q err=%v", ErrorCodeOf(err), err)

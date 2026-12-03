@@ -373,6 +373,13 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 				t.Errorf("unexpected cues request: %s", request.URL)
 			}
 			_, _ = writer.Write([]byte(`{"code":0,"data_v1":[{"text":"书名"},{"text":"主角"}]}`))
+		case "/reading/bookapi/plan/v1/":
+			if request.URL.Query().Get("from") != "search_input_page" || request.Header.Get("X-Test-Signature") == "" {
+				t.Errorf("unexpected hot-search request: %s", request.URL)
+			}
+			lynx := `[{"cell_data":[{"cell_name":"短剧热搜榜","video_data":[{"series_id":"7100000000000811","title":"Hot Work"}]}]}]`
+			payload, _ := json.Marshal(map[string]any{"code":0,"data":[]any{map[string]any{"lynx_data":lynx}}})
+			_, _ = writer.Write(payload)
 		default:
 			http.NotFound(writer, request)
 		}
@@ -427,6 +434,23 @@ func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {
 	if !reflect.DeepEqual(cueEnvelope.Data, []string{"书名", "主角"}) ||
 		cueEnvelope.ProfileJSON != suggestionEnvelope.ProfileJSON {
 		t.Fatalf("mobile cues envelope = %#v", cueEnvelope)
+	}
+
+	hotJSON, err := client.HotSearch()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var hotEnvelope struct {
+		Data core.CatalogHotSearch `json:"data"`
+		ProfileJSON string `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(hotJSON), &hotEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	if len(hotEnvelope.Data.Boards) != 1 || len(hotEnvelope.Data.Boards[0].Items) != 1 ||
+		hotEnvelope.Data.Boards[0].Items[0].SeriesID != "7100000000000811" ||
+		hotEnvelope.ProfileJSON != suggestionEnvelope.ProfileJSON {
+		t.Fatalf("mobile hot-search = %#v", hotEnvelope)
 	}
 }
 
