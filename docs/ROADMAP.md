@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 已完成独立审核并通过（附 M2 carry-forward 项）；M2 获准开始。**  
+**当前状态：M1.1 独立审核通过；M2 第一版设备/Transport/签名/目录 fixture 垂直切片已提交，双版本 CI 正在验证，等待 M2 独立审核。真实上游 adapter 与实机联调尚未完成。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -104,10 +104,10 @@
 
 ### M2 开工前继承的 M1.1 审核事项
 - [ ] 在 Transport GoDoc 说明自定义 Transport 的重定向责任；默认防护不会自动包住自定义 `http.Client`。
-- [ ] 将 ProfileStore.Load 独立快照要求提升为 MUST，并由 Store 实现和测试证明。
-- [ ] 在发送签名请求前明确同 Origin redirect 语义；签名 POST 不得在未重新签名时盲目跟随 301/302/303/307/308。
-- [ ] 为响应体读取设计有界大小限制和超限错误。
-- [ ] 若业务并发请求，建立 Core 级有界并发/总请求预算；HTTP/2 的 MaxConnsPerHost 不是 stream 并发限制。
+- [x] 将 ProfileStore.Load 独立快照要求提升为 MUST；Client 防御性复制，并有别名 Store 回归测试。
+- [x] 签名请求与注册/激活请求禁用自动 redirect；覆盖 301/302/303/307/308，未签名安全 GET 只允许 same-origin。
+- [x] Response Body 读取硬上限 8 MiB，超限返回稳定 CodeResponseTooLarge。
+- [x] Core 级 in-flight semaphore 默认 4、operation request budget 默认 4；不依赖 MaxConnsPerHost 限制 HTTP/2 streams。
 
 ### 工作项
 - 迁移并重新组织匿名设备注册、激活、档案持久化和轮换。
@@ -123,6 +123,27 @@
 - 签名输入和实际请求可被测试验证，敏感值不泄露。
 - 设备持久化、取消、超时与设备拒绝行为可复现。
 - 至少一轮真实设备联调成功；不能以 fixture 通过宣称线上协议已通过。
+
+## M2 — 第一版实现与验证记录（2026-12-03）
+
+### 已实现（等待当前 commit 的正式 CI 结果与独立审核）
+- 设备档案 schema v1：CSPRNG 本地身份字段、设备描述校验、版本化 JSON 持久化、64 KiB 上限。
+- 注册/激活生命周期：纯 DeviceProtocol adapter、注册 ID 成对校验、按 Client 串行化、幂等注册、每 Client 激活状态；注册和激活均禁止重定向。
+- Transport 边界：保留历史高层 Transport 入口，明确自定义实现的 redirect 责任；推荐 RoundTripper，由 Core 管理 http.Client 和跳转策略。
+- 签名边界：Signer 接收不可变输入快照；限制其不能更改 method/origin/path/body；拒绝凭据和 framing headers；所有已签名请求禁止 301/302/303/307/308 自动跟随。
+- 资源边界：默认 15 秒请求/响应体 deadline、8 MiB 响应体、64 KiB profile、1 MiB signed request body、4 个并发请求、每 operation 4 次网络交换预算；读取响应体期间占用并发槽位。
+- 目录最小垂直切片：SearchCatalog 串起 profile → register → activate → build → sign → fetch → parse，覆盖分页校验和本地 fixture server 端到端回放。
+- 新增 M2 fixture 和测试：设备档案生成/校验、Store Load 快照防御、注册/激活/目录调用顺序、签名 redirect 全状态、响应体上限、并发与请求预算、签名器越权/缺失场景。
+- 架构/协议契约见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)；决策记录 ADR-0011 至 ADR-0013。
+
+### 尚未完成（不能用 fixture 通过替代）
+- 真实上游注册加密报文、endpoint 字段与注册响应协议 adapter。
+- 真实目录搜索请求字段、签名家族/签名输入向量与响应 schema。
+- 脱敏的上游协议样本来源登记、License 决策与真实设备联调。
+- 详情、分集、发现、分类、榜单等其它目录接口。
+- Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
+
+当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为可审核的 M2 第一版实现；M2 是否验收通过由独立审核及后续真实协议证据决定。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
 
 ## M3 — Playback 与 DRM
 
