@@ -1,0 +1,394 @@
+package mobile
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	core "github.com/xiaobei206/beixiaoguo-core"
+)
+
+func testDevice() core.DeviceDescriptor {
+	return core.DeviceDescriptor{
+		Brand: "Test", Model: "Test Phone", OSVersion: "17",
+		OSAPI: 37, Build: "TEST-BUILD", ROMVersion: "test-rom-release",
+		Resolution: "2400*1080", DPI: 440, Channel: "test-channel",
+	}
+}
+
+func TestNewClientRequiresValidDeviceWhenProfileIsAbsent(t *testing.T) {
+	device := testDevice()
+	encoded, err := json.Marshal(device)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := NewClient(string(encoded), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := client.ProfileJSON(); got != "" {
+		t.Fatalf("new profile snapshot = %q, want empty before first operation", got)
+	}
+	if err := client.SetOperationTimeoutMillis(30_000); err != nil {
+		t.Fatalf("valid operation timeout rejected: %v", err)
+	}
+	for _, invalid := range []int64{0, 999, 300_001} {
+		if err := client.SetOperationTimeoutMillis(invalid); err == nil {
+			t.Errorf("invalid timeout %d was accepted", invalid)
+		}
+	}
+	client.Close()
+	if got := client.ProfileJSON(); got != "" {
+		t.Fatalf("closed profile snapshot = %q, want empty", got)
+	}
+	if _, err := client.SearchCatalog("query", "", 20); err == nil || err.Error() != "client_closed" {
+		t.Fatalf("operation after Close error = %v, want client_closed", err)
+	}
+}
+
+func TestNewClientRestoresDeviceFromSavedProfile(t *testing.T) {
+	device := testDevice()
+	profile, err := core.NewAnonymousDeviceProfile(device, nil, func() time.Time {
+		return time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.DeviceID = "7100000000000011"
+	profile.InstallID = "7200000000000022"
+	encoded, err := json.Marshal(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client, err := NewClient("", string(encoded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if got := client.ProfileJSON(); got != string(encoded) {
+		t.Fatal("restored ProfileJSON differs from supplied snapshot")
+	}
+
+	mismatch := device
+	mismatch.ROMVersion = "different-rom"
+	mismatchJSON, err := json.Marshal(mismatch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewClient(string(mismatchJSON), string(encoded)); err == nil || err.Error() != "invalid_argument" {
+		t.Fatalf("mismatched descriptor error = %v, want invalid_argument", err)
+	}
+}
+
+func TestNewClientRejectsInvalidAndOversizedJSON(t *testing.T) {
+	valid, _ := json.Marshal(testDevice())
+	cases := []struct {
+		name string
+		device string
+		profile string
+	}{
+		{name: "missing device", profile: ""},
+		{name: "malformed device", device: "{"},
+		{name: "unknown device field", device: strings.TrimSuffix(string(valid), "}") + `, "unexpected": true}`},
+		{name: "oversized device", device: strings.Repeat(" ", maxDeviceJSONBytes+1)},
+		{name: "malformed profile", device: string(valid), profile: "{"},
+		{name: "unsupported profile schema", profile: `{"schema_version":2}`},
+		{name: "oversized profile", profile: strings.Repeat("x", maxProfileJSONBytes+1)},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := NewClient(test.device, test.profile); err == nil {
+				t.Fatal("invalid JSON was accepted")
+			}
+		})
+	}
+}
+
+func TestMemoryProfileStoreReturnsIndependentSnapshots(t *testing.T) {
+	store := &memoryProfileStore{}
+	initial := []byte(`{"schema_version":1,"profile":"fixture"}`)
+	if err := store.Save(context.Background(), core.Profile{SchemaVersion: 1, Data: initial}); err != nil {
+		t.Fatal(err)
+	}
+	initial[0] = '!'
+	loaded, err := store.Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded.Data[0] = '!'
+	again, err := store.Load(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(again.Data) != `{"schema_version":1,"profile":"fixture"}` {
+		t.Fatalf("store snapshot was aliased: %q", again.Data)
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := store.Load(cancelled); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled Load error = %v", err)
+	}
+	if err := store.Delete(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Load(context.Background()); !errors.Is(err, core.ErrProfileNotFound) {
+		t.Fatalf("Load after Delete error = %v", err)
+	}
+}
+
+func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
+	options, err := decodePlaybackOptions(`{"quality":"1080p","supported_codecs":["h264","hevc"],"preferred_codecs":["hevc"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if options.Quality != "1080p" || len(options.Capabilities.SupportedCodecs) != 2 ||
+		options.Capabilities.PreferredCodecs[0] != "hevc" {
+		t.Fatalf("decoded options = %+v", options)
+	}
+	for _, invalid := range []string{
+		`{"unknown":true}`,
+		`{"supported_codecs":[""]}`,
+		`{"supported_codecs":["` + strings.Repeat("x", 65) + `"]}`,
+		strings.Repeat(" ", maxOptionsJSONBytes+1),
+	} {
+		if _, err := decodePlaybackOptions(invalid); err == nil {
+			t.Errorf("invalid options were accepted: %.80q", invalid)
+		}
+	}
+}
+
+func TestMobileFacadeExportedSignaturesUseOnlySupportedTypes(t *testing.T) {
+	clientType := reflect.TypeOf((*Client)(nil))
+	allowed := func(value reflect.Type) bool {
+		if value == reflect.TypeOf((*error)(nil)).Elem() || value == clientType {
+			return true
+		}
+		switch value.Kind() {
+		case reflect.String, reflect.Bool, reflect.Int32, reflect.Int64:
+			return true
+		default:
+			return false
+		}
+	}
+	for index := 0; index < clientType.NumMethod(); index++ {
+		method := clientType.Method(index)
+		for argument := 0; argument < method.Type.NumIn(); argument++ {
+			if !allowed(method.Type.In(argument)) {
+				t.Errorf("exported method %s argument %d exposes unsupported type %s", method.Name, argument, method.Type.In(argument))
+			}
+		}
+		for result := 0; result < method.Type.NumOut(); result++ {
+			if !allowed(method.Type.Out(result)) {
+				t.Errorf("exported method %s result %d exposes unsupported type %s", method.Name, result, method.Type.Out(result))
+			}
+		}
+	}
+	for index := 0; index < clientType.Elem().NumField(); index++ {
+		field := clientType.Elem().Field(index)
+		if field.PkgPath == "" {
+			t.Errorf("mobile Client unexpectedly exposes field %s", field.Name)
+		}
+	}
+	constructor := reflect.TypeOf(NewClient)
+	for index := 0; index < constructor.NumIn(); index++ {
+		if constructor.In(index).Kind() != reflect.String {
+			t.Errorf("NewClient argument %d has unsupported type %s", index, constructor.In(index))
+		}
+	}
+	if constructor.NumOut() != 2 || constructor.Out(0) != clientType ||
+		constructor.Out(1) != reflect.TypeOf((*error)(nil)).Elem() {
+		t.Fatalf("NewClient signature = %s", constructor)
+	}
+}
+
+type fakeDeviceProtocol struct {
+	origin string
+}
+
+func (p fakeDeviceProtocol) BuildRegistrationRequest(_ core.DeviceProfile, _ time.Time) (*http.Request, error) {
+	return http.NewRequest(http.MethodPost, p.origin+"/register", strings.NewReader("{}"))
+}
+
+func (p fakeDeviceProtocol) ParseRegistrationResponse(status int, _ []byte) (core.RegistrationResult, error) {
+	if status < 200 || status >= 300 {
+		return core.RegistrationResult{}, errors.New("unexpected registration status")
+	}
+	return core.RegistrationResult{DeviceID: "7100000000000011", InstallID: "7200000000000022"}, nil
+}
+
+func (p fakeDeviceProtocol) BuildActivationRequest(_ core.DeviceProfile, _ time.Time) (*http.Request, error) {
+	return http.NewRequest(http.MethodGet, p.origin+"/activate", nil)
+}
+
+type fakeCatalogProtocol struct {
+	origin string
+}
+
+func (p fakeCatalogProtocol) BuildSearchRequest(_ core.DeviceProfile, options core.CatalogSearchOptions, _ time.Time) (*http.Request, error) {
+	request, err := http.NewRequest(http.MethodGet, p.origin+"/search", nil)
+	if err != nil {
+		return nil, err
+	}
+	query := request.URL.Query()
+	query.Set("query", options.Query)
+	query.Set("cursor", options.Cursor)
+	request.URL.RawQuery = query.Encode()
+	return request, nil
+}
+
+func (fakeCatalogProtocol) ParseSearchResponse(status int, body []byte) (core.CatalogPage, error) {
+	if status < 200 || status >= 300 {
+		return core.CatalogPage{}, errors.New("unexpected search status")
+	}
+	var page core.CatalogPage
+	if err := json.Unmarshal(body, &page); err != nil {
+		return core.CatalogPage{}, err
+	}
+	return page, nil
+}
+
+type fakeSigner struct{}
+
+func (fakeSigner) Sign(_ context.Context, input core.SigningInput) (core.Signature, error) {
+	return core.Signature{URL: input.URL, Headers: make(http.Header)}, nil
+}
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (function roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return function(request)
+}
+
+func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryProfileStore) *Client {
+	t.Helper()
+	inner, err := core.NewClient(core.Options{
+		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+			return server.Client().Transport.RoundTrip(request)
+		}),
+		ProfileStore: store,
+		Device: testDevice(),
+		DeviceProtocol: fakeDeviceProtocol{origin: server.URL},
+		CatalogProtocol: fakeCatalogProtocol{origin: server.URL},
+		Signer: fakeSigner{},
+		RequestTimeout: 2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newClient(inner, store)
+}
+
+func TestSearchCatalogReturnsResultAndUpdatedProfileJSON(t *testing.T) {
+	var mu sync.Mutex
+	var calls []string
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		mu.Unlock()
+		switch request.URL.Path {
+		case "/register":
+			writer.WriteHeader(http.StatusOK)
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/search":
+			writer.Header().Set("Content-Type", "application/json")
+			_, _ = writer.Write([]byte(`{"items":[{"id":"series-123","title":"Fixture series"}],"has_more":false}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	client := newTestMobileClient(t, server, store)
+	defer client.Close()
+	encoded, err := client.SearchCatalog("fixture query", "", 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope struct {
+		Data struct {
+			Items []core.CatalogItem `json:"items"`
+			HasMore bool `json:"has_more"`
+		} `json:"data"`
+		ProfileJSON string `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(encoded), &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if len(envelope.Data.Items) != 1 || envelope.Data.Items[0].ID != "series-123" || envelope.Data.HasMore {
+		t.Fatalf("catalog response = %+v", envelope.Data)
+	}
+	var profile core.DeviceProfile
+	if err := json.Unmarshal([]byte(envelope.ProfileJSON), &profile); err != nil {
+		t.Fatal(err)
+	}
+	if profile.DeviceID != "7100000000000011" || profile.InstallID != "7200000000000022" {
+		t.Fatalf("persisted profile IDs = %q/%q", profile.DeviceID, profile.InstallID)
+	}
+	if got := client.ProfileJSON(); got != envelope.ProfileJSON {
+		t.Fatal("ProfileJSON() does not match the operation envelope")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"POST /register", "GET /activate", "GET /search"}
+	if !reflect.DeepEqual(calls, want) {
+		t.Fatalf("request sequence = %#v, want %#v", calls, want)
+	}
+}
+
+func TestCancelStopsAnInFlightMobileOperation(t *testing.T) {
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	var once sync.Once
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			writer.WriteHeader(http.StatusOK)
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/search":
+			once.Do(func() { close(entered) })
+			select {
+			case <-request.Context().Done():
+			case <-release:
+			}
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	client := newTestMobileClient(t, server, &memoryProfileStore{})
+	defer client.Close()
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.SearchCatalog("cancel me", "", 20)
+		result <- err
+	}()
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("search request did not reach the test server")
+	}
+	client.Cancel()
+	select {
+	case err := <-result:
+		if err == nil || err.Error() != string(core.CodeCanceled) {
+			t.Fatalf("cancelled search error = %v, want %q", err, core.CodeCanceled)
+		}
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("mobile operation did not stop after Cancel")
+	}
+	close(release)
+}
