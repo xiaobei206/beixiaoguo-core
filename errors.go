@@ -20,6 +20,18 @@ const (
 	CodeProfileStoreUnavailable ErrorCode = "profile_store_unavailable"
 	CodeProfileNotFound         ErrorCode = "profile_not_found"
 	CodeProfileStore            ErrorCode = "profile_store"
+	CodeProfileInvalid          ErrorCode = "profile_invalid"
+	CodeProfileTooLarge         ErrorCode = "profile_too_large"
+	CodeResponseTooLarge        ErrorCode = "response_too_large"
+	CodeRequestBudgetExceeded   ErrorCode = "request_budget_exceeded"
+	CodeConcurrencyLimit        ErrorCode = "concurrency_limit"
+	CodeSignerUnavailable       ErrorCode = "signer_unavailable"
+	CodeSignatureInvalid       ErrorCode = "signature_invalid"
+	CodeProtocolUnavailable    ErrorCode = "protocol_unavailable"
+	CodeProtocol                ErrorCode = "protocol"
+	CodeDeviceRegistration     ErrorCode = "device_registration"
+	CodeDeviceActivation       ErrorCode = "device_activation"
+	CodeHTTPStatus              ErrorCode = "http_status"
 )
 
 // CoreError carries a stable code and operation name without formatting the
@@ -92,12 +104,13 @@ func contextError(ctxErr error, op string) error {
 }
 
 // classifyTransportError maps low-level network failures to stable Core codes.
-// net.Error is checked in addition to context errors because DNS and socket
-// timeouts may be reported before or independently of the request deadline.
 func classifyTransportError(err error, op string) error {
 	switch {
-	case errors.Is(err, errCrossOriginRedirect):
+	case errors.Is(err, errCrossOriginRedirect), errors.Is(err, errSignedRedirect),
+		errors.Is(err, errUnsafeMethodRedirect), errors.Is(err, errNoRedirect):
 		return newCoreError(CodeRedirectRejected, op, err)
+	case errors.Is(err, errRequestBudgetExceeded):
+		return newCoreError(CodeRequestBudgetExceeded, op, err)
 	case errors.Is(err, context.DeadlineExceeded):
 		return newCoreError(CodeTimeout, op, err)
 	case errors.Is(err, context.Canceled):
