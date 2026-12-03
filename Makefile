@@ -14,11 +14,11 @@ test-race:
 lint: fmt-check vet
 
 fmt-check:
-	@files="$(gofmt -l $(find . -type f -name '*.go'))"; \
-	if [ -n "$files" ]; then \
+	@files="$(gofmt -l $(find . -type f -name '*.go' ) )"; \
+	if [ -n "$$files" ]; then \
 	  echo "Go files need gofmt:"; \
-	  echo "$files"; \
-	  for file in $files; do gofmt -d "$file"; done; \
+	  echo "$$files"; \
+	  for file in $$files; do gofmt -d "$$file"; done; \
 	  exit 1; \
 	fi
 
