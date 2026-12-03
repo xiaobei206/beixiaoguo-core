@@ -124,3 +124,20 @@
 - **决策：** DoSigned 接管调用方原始 Request.Body，并确保每条返回路径关闭一次；SearchCatalog 同样负责关闭协议 adapter 构造的请求 Body。配置 DeviceProtocol 或 CatalogProtocol 时，NewClient 必须即时验证 DeviceDescriptor；没有默认合成设备型号。
 - **原因：** 原始 Body 会被签名快照替代，若不关闭会泄漏调用方持有的文件/管道等资源；延迟到首次业务调用才发现缺失设备配置会使构造阶段的错误契约不清。
 - **影响：** 调用方不能在 DoSigned 返回后复用或自行再次关闭原始 Body。设备 descriptor 错误在 NewClient 以 CodeInvalidArgument 返回；不影响未配置设备协议的通用 HTTP Client。
+
+
+## ADR-0016：规范化签名请求方法并拒绝 Host authority 覆盖
+
+- **状态：** Accepted
+- **日期：** 2026-12-03
+- **决策：** DoSigned 按 net/http 客户端语义把空 Request.Method 规范化为 GET，并确保 SigningInput.Method 与发送副本一致。nil Request.Header 合法；Core 仅初始化签名副本的 Header map。若 Request.Host 非空且与 Request.URL.Host 不同，则在调用 Signer 前以 CodeSignatureInvalid 拒绝。
+- **原因：** 签名输入的 method 必须与线上实际方法一致；nil Header 不应使公开 API panic；不同 Host authority 在没有真实签名向量时不能假定与 URL authority 等价。
+- **影响：** 调用方可省略 Method（按 GET 处理），也可使用 nil Header；但不得通过 Request.Host 覆盖签名请求的 URL authority。未来若真实协议要求 Host override，必须先取得签名输入向量并单独设计显式 authority 字段及回归测试。该安全默认不声称已验证真实上游 Host 签名语义。
+
+## ADR-0017：注册设备身份字段必须是规范成对值
+
+- **状态：** Accepted
+- **日期：** 2026-12-03
+- **决策：** DeviceID 与 InstallID 必须同时为空（Pending）或同时为非空规范值（Registered）；Registered 值不得仅含空白、不得有首尾空白、精确值不得为 `0`，并继续执行长度、控制字符和分号校验。Profile 编码和解码采用相同规则。
+- **原因：** 设备身份状态只应由经过验证、可持久化的 ID pair 表示；损坏档案不应被误判为已注册并跳过注册。
+- **影响：** 不规范的历史档案以 CodeProfileInvalid 明确失败，不做静默 Trim 或身份轮换。真实服务返回值在保存前仍由 adapter 调用链统一 TrimSpace 后再校验。

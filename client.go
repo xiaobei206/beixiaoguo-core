@@ -172,6 +172,9 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 
 // DoSigned applies the injected signer and executes the request with redirects
 // disabled. Signed requests are never automatically replayed, even same-origin.
+// An empty Method is normalized to GET. A Request.Host value that differs from
+// URL.Host is rejected until a protocol defines how that authority is signed.
+// A nil Header is supported; signature headers are added to the request clone.
 // DoSigned takes ownership of req.Body and closes it exactly once on return;
 // callers must not reuse or separately close that original body.
 func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Response, error) {

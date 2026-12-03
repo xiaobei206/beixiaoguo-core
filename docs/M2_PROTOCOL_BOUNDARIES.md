@@ -1,6 +1,6 @@
 # M2 协议与请求边界
 
-**状态：** M2 第一版的审核整改说明；线上协议适配仍待证据和真实设备验证，整改后的源码等待独立定向复审。  
+**状态：** M2 第一版及两轮审核发现项的开发整改说明；当前源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 已由 Go CI run #44 在 Go 1.26.x / 1.27.x 全部验证通过，等待新 SHA 的独立定向复审；线上协议适配仍待证据和真实设备验证。  
 **范围：** 设备档案、匿名注册/激活生命周期、Transport、签名门面、目录搜索最小垂直切片。  
 **明确不包含：** Playback、DRM、播放器、gomobile、Android UI。
 
@@ -27,7 +27,7 @@ Adapter 的 Build*/Parse* 方法不得执行网络 I/O、读写 Store、写日�
 
 当前刻意不持久化 access token、device token、Cookie、播放 attestation 等字段；这些字段的真实生命周期、保护方式和必要性尚未完成审查。
 
-每个身份字段由 crypto/rand 生成；测试可注入确定性 entropy。设备注册成功后必须同时获得非空、非零 DeviceID 与 InstallID，随后才持久化成功档案。注册失败不轮换身份。当前实现没有自动轮换策略。
+每个身份字段由 crypto/rand 生成；测试可注入确定性 entropy。Pending Profile 的 DeviceID/InstallID 必须同时为空；Registered Profile 必须同时为非空规范值，禁止仅空白、首尾空格、精确值 `0`、超长值或控制字符。档案编码/解码均执行此校验，损坏数据返回 CodeProfileInvalid，不会静默修补或误判为已注册。设备注册成功后必须同时获得有效 DeviceID 与 InstallID，随后才持久化成功档案。注册失败不轮换身份。当前实现没有自动轮换策略。
 
 ProfileStore.Load 的 MUST 契约：
 1. 返回给调用方的 Profile.Data 必须是 Store 内部数据的独立副本；
@@ -55,6 +55,9 @@ Client 再做一次防御性复制，但这不豁免 Store 实现契约。档案
 DeviceProtocol 的 BuildRegistrationRequest / BuildActivationRequest 和 CatalogProtocol 的 BuildSearchRequest 返回非空 request 后（即使同时返回 error），该 request 的原始 Body 所有权即转交 Client/Core。注册、激活、目录方法均会在校验失败、取消、预算/并发拒绝和网络调用返回等路径清理适配器构造的 Body；设备请求通过 close-once guard 保证 HTTP 层与 Core 收尾都调用 Close 时，底层资源仍只关闭一次。适配器不得在返回后复用 request 或 Body。DoSigned 同样接管调用方输入请求的 Body，并在所有返回路径关闭原始 Body 恰好一次；调用方不得在调用后复用或另行关闭它。SearchCatalog 也会在所有返回路径关闭 CatalogProtocol 构造的原始请求 Body。GetBody 提供给签名器的读取快照会被独立关闭。
 
 当前边界要求：
+- SigningInput.Method 必须是有效 HTTP 方法；客户端 Request.Method 为空时按 net/http 语义规范化为 GET，签名副本实际发送 GET，原始 Request 不被修改；
+- nil Request.Header 合法；Core 只在签名请求副本的 Header 为 nil 时初始化 map，不修改调用方原始 Request；
+- Request.Host 若非空且与 Request.URL.Host 不同，签名请求在调用 Signer 前以 CodeSignatureInvalid 拒绝；未确认真实签名 authority 契约前不支持 Host override，不能把不同 Host 静默发送而不纳入签名输入；
 - 不得改变 HTTP method、origin、path 或 body；
 - 允许调整 query（签名常见输入的一部分）及附加合法签名头；
 - 拒绝 Cookie、Authorization、Host、Content-Length、Transfer-Encoding、Connection 等凭据/消息 framing header；

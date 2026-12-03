@@ -11,8 +11,8 @@
 - M1/M1.1 已完成；M1.1 独立审核结论为 PASS WITH CARRY-FORWARD。
 - M2 第一版设备档案、注册/激活生命周期、Transport/Signer 安全边界和 fixture-backed SearchCatalog 最小垂直切片已实现。
 - M2 第一版源码 SHA `233201d5ea2e19e1fed7187740bca55822997ce5` 的旧 CI 证据为 run #22。
-- M2 初审的 1 项 P1 与 4 项 P2，以及随后独立复审提出的 3 项 P2，开发者均已提交代码/测试整改；最新源码/测试 SHA `e8779831cb666ca942cf5bac2788bc57b2989d61` 的 GitHub Actions [run #40](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47053874581) 在 Go 1.26.x / 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
-- 2026-12-03 两份 M2 审核记录仍保留独立审核者的原始结论：初审对原 SHA 的结论为 **CHANGES REQUIRED**；复审报告也因三项新增 P2 与完整 M2 门禁未完成而为 **CHANGES REQUIRED**。本轮整改仍等待对新 SHA 做下一次独立定向复审。真实上游、实机和更广目录能力门禁仍未完成。报告见 `[初审](reviews/2026-12-03-m2-review.md)` 与 [复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
+- M2 初审 1 项 P1/4 项 P2、第一轮复审 3 项 P2、第二轮继续复审 3 项 P2 均已提交开发整改。最新源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 的 GitHub Actions [run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 在 Go 1.26.x / 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
+- 2026-12-03 三份 M2 审核记录仍保留独立审核者的原始结论；最新 follow-up 报告对 SHA `1bc587d` 的结论为 **CHANGES REQUIRED**。本轮 3 项新 P2 已修复，Host override 采用安全默认拒绝（只有 Request.Host 与 URL.Host 不同才拒绝），仍需独立审核者对新 SHA 定向复核。真实上游、实机和更广目录能力门禁仍未完成。报告见 [初审](reviews/2026-12-03-m2-review.md) 与 [第二轮继续复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
 
 ## 2. M1 / M1.1 审核和 CI 历史
 
@@ -177,4 +177,13 @@ M2 实现按小步直接提交到 main。主要源码提交：
 - 没有修改 openhongguo；没有实现 Playback/DRM、gomobile、AAR/XCFramework 或 Android UI。
 - 下一步：由独立审核者按 docs/REVIEW_PROCESS.md 对修复 SHA 做定向复审；不在本开发回合宣称 M2 全阶段验收完成。
 
-最后更新日期：2026-12-03（初审 5 项及复审新增 3 项 P2 均已由开发者提交整改；Go 1.26.x / 1.27.x run #40 全绿；等待独立定向复审；完整 M2 门禁未完成）。
+### 第二轮继续复审新增问题整改（2026-12-03）
+
+- **M2-RR2-P2-01：已修复。** `signRequest` 在签名副本 Header 为 nil 时初始化 `make(http.Header)`；不修改调用方原始 Header。测试用 nil Header 请求和真实 httptest server 验证签名头正常发送。
+- **M2-RR2-P2-02：已修复。** 空 Request.Method 在签名前规范化为 GET，并写入 SigningInput 和发送副本；真实 httptest server 断言实际收到 GET，原 Request.Method 不被修改。
+- **M2-RR2-P2-03：已修复。** DeviceID/InstallID 只接受同时为空的 Pending pair 或同时存在的规范 Registered pair；仅空白、首尾空格、单边缺失、`0` 均在 Profile encode/decode 返回 CodeProfileInvalid。损坏存档不会跳过注册。
+- **M2-RR2-Q1：安全默认已落地。** 若 Request.Host 非空且与 Request.URL.Host 不同，DoSigned 在调用 Signer 和 Transport 前返回 CodeSignatureInvalid；不会假设未验证的 Host authority 应被签名器忽略。真实协议若将来需要 Host override，需另有签名向量与显式 authority 契约后重新设计。
+- 修复代码/测试最终 SHA：`1e0bb19c847a6612a37b91c40e22d518a9df6864`；[Go CI run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 精确覆盖该 SHA。Go 1.26.x/1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部成功。
+- 开发者没有修改三份独立审核报告，也没有自行写入 Reviewer 的复审结论；当前等待对新 SHA 的独立定向复核。
+
+最后更新日期：2026-12-03（初审及前两轮复审共 11 项代码 Finding 均已完成开发整改；Go 1.26.x / 1.27.x run #44 全绿；等待独立定向复审；完整 M2 门禁未完成）。
