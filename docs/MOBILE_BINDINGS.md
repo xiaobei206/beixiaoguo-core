@@ -45,11 +45,15 @@ M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 
 - [Go Wiki: Mobile](https://tip.golang.org/wiki/Mobile)
 - [Go module tool dependencies](https://go.dev/doc/modules/managing-dependencies)
 
-## Android 生成 API 检查（run #14）
+## Android/iOS 生成 API 检查（Mobile bindings run #17）
 
-已从 Actions artifact `beixiaoguo-core-android-aar` 解包 `classes.jar` 并用 `javap -public` 检查 Java 层公开签名。此次产物的 `BUILD-INFO.txt` 记录 `core_commit=ba3a3cd8bc33889446e8704c07bd4cb43005ad70`、workflow run `47152013279`、Go `1.27.4`、gomobile `v0.0.0-20261202152028-1141fba19917`，目标为 Android ARMv7/ARM64、API 21。AAR ZIP、`BUILD-INFO.txt` 的 SHA-256 在 runner 与下载后都校验通过。
+Actions [Mobile bindings run #17](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810356) 在精确 SHA `b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` 上成功完成 Android 和 iOS 两个 job。对应 [Android AAR artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15750226710/zip) 与 [iOS XCFramework artifact](https://api.github.com/repos/xiaobei206/beixiaoguo-core/actions/artifacts/15749369850/zip) 均未过期。两份 `BUILD-INFO.txt` 记录同一 core SHA 与 workflow run ID `47153810356`，绑定工具版本均为 `v0.0.0-20261202152028-1141fba19917`。Android runner Go 为 `go1.27.4 linux/amd64`，目标是 ARMv7/ARM64、Android API 21；iOS runner Go 为 `go1.27.4 darwin/arm64`，产物包含 iOS ARM64 device 与 ARM64/x86_64 simulator，iOS minimum version 13.0。
 
-生成的 Java API（省略 gomobile 运行时代理方法）为：
+我下载了两个 Actions artifact，并分别在下载后重新执行 SHA-256 manifest 校验。AAR archive、XCFramework `Info.plist`、framework binary、headers、module map、`BUILD-INFO.txt` 与 `GO-SUMS.txt` 均通过对应 checksum；两端 artifact 的 `GO-SUMS.txt` 与仓库提交的 `go.sum` 内容逐字节一致。Android AAR 的 `classes.jar` 使用 `javap -public` 检查；iOS 使用 `Mobile.objc.h` 的公开头文件检查。
+
+### Android 公开 Java API
+
+省略 gomobile 运行时代理方法后，当前绑定暴露的业务接口为：
 
 ```java
 public abstract class com.xiaobei206.beixiaoguo.mobile.Mobile {
@@ -69,4 +73,42 @@ public final class com.xiaobei206.beixiaoguo.mobile.Client {
 }
 ```
 
-在已核对的 AAR 中，没有 `DeriveSelectedContentKey`、`DeriveContentKey` 或 `KeyMaterial` 导出方法。Java 层将 Go `error` 映射为 `Exception`；应用必须处理异常，不要把 profile JSON 写入普通日志。该检查只针对 Android 当前 artifact；同一 SHA 的 iOS Obj-C 头文件仍需在 iOS job 成功后检查。
+### iOS 公开 Objective-C API
+
+从 `ios-arm64/BeixiaoguoCore.framework/Headers/Mobile.objc.h` 核实到的业务 selectors 为：
+
+```objc
+@interface MobileClient : NSObject
+- (nullable instancetype)init:(NSString * _Nullable)deviceJSON
+                  profileJSON:(NSString * _Nullable)profileJSON;
+- (void)cancel;
+- (void)close;
+- (NSString * _Nonnull)ensureActiveDevice:(NSError * _Nullable * _Nullable)error;
+- (NSString * _Nonnull)getSeriesDetail:(NSString * _Nullable)seriesID
+                                  error:(NSError * _Nullable * _Nullable)error;
+- (NSString * _Nonnull)profileJSON;
+- (NSString * _Nonnull)resetProfile:(NSError * _Nullable * _Nullable)error;
+- (NSString * _Nonnull)resolvePlayback:(NSString * _Nullable)episodeID
+                           optionsJSON:(NSString * _Nullable)optionsJSON
+                                 error:(NSError * _Nullable * _Nullable)error;
+- (NSString * _Nonnull)searchCatalog:(NSString * _Nullable)query
+                              cursor:(NSString * _Nullable)cursor
+                            pageSize:(int32_t)pageSize
+                               error:(NSError * _Nullable * _Nullable)error;
+- (BOOL)setOperationTimeoutMillis:(int64_t)milliseconds
+                            error:(NSError * _Nullable * _Nullable)error;
+@end
+
+FOUNDATION_EXPORT MobileClient * _Nullable MobileNewClient(
+  NSString * _Nullable deviceJSON,
+  NSString * _Nullable profileJSON,
+  NSError * _Nullable * _Nullable error);
+```
+
+两端的公开接口均未出现 `DeriveSelectedContentKey`、`DeriveContentKey`、`SelectedContentKey` 或 `KeyMaterial` 导出方法。Go 的 `error` 在 Java 侧映射为 `Exception`，Objective-C 侧映射为 `NSError **`。这证明移动 ABI 形状和密钥边界符合当前 façade 契约，不证明真实上游服务或播放器能成功播放受保护媒体。
+
+### 当前验收结论
+
+- **绑定构建：** 当前 SHA `b4b9d49` 的 Android AAR 与 iOS XCFramework 生成、结构检查、构建来源与 SHA-256 校验均通过。
+- **Go Core：** [Go CI run #133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47153810325) 对相同 SHA 的 Go 1.26.x/1.27.x 测试、race、vet、build 均通过。
+- **仍开放：** 独立 M4 targeted review、真实 Android/iOS app integration、实机生命周期、低端设备资源测量和最终授权播放验证。CI 构建成功不应把这些项目一起标为完成。
