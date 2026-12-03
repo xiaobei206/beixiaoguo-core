@@ -277,3 +277,81 @@ func TestV103ActivateDeviceRunsRegisterThenActivation(t *testing.T) {
 		t.Fatalf("request sequence = %s", got)
 	}
 }
+
+
+func TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState(t *testing.T) {
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	var requests []string
+	var activationCount int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case v103RegisterPath:
+			switch len(requests) {
+			case 1:
+				_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+			case 2:
+				w.Header().Add("Set-Cookie", "ttreq=must-not-be-applied; Path=/")
+				w.Header().Add("Set-Cookie", "store-region=wrong-region; Path=/")
+				_, _ = w.Write([]byte(`{"device_id_str":"7100000000000099","install_id_str":"7200000000000099","klink_egdi":"must-not-be-applied"}`))
+			default:
+				t.Errorf("unexpected extra device_register request #%d", len(requests))
+				http.Error(w, "unexpected request", http.StatusInternalServerError)
+			}
+		case v103ActivationPath:
+			activationCount++
+			query := r.URL.Query()
+			if query.Get("device_id") != "7100000000000011" ||
+				query.Get("iid") != "7200000000000022" {
+				t.Errorf("activation used a rotated identity: %s", r.URL.String())
+			}
+			w.WriteHeader(http.StatusOK)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: &memoryProfileStore{},
+		Device:       testDevice(),
+		DeviceProtocol: V103DeviceProtocol{
+			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
+		},
+		Clock: func() time.Time { return now },
+		RequestBudget: 3,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	profile, err := client.ActivateDevice(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.DeviceID != "7100000000000011" || profile.InstallID != "7200000000000022" {
+		t.Fatalf("heartbeat mismatch rotated identity: %#v", profile)
+	}
+	if profile.KlinkEGDI != "" || profile.TTReq != "" || profile.StoreRegion != "" ||
+		profile.StoreRegionSrc != "" {
+		t.Fatalf("heartbeat mismatch refreshed guest state: %#v", profile)
+	}
+	if profile.LastDeviceHeartbeatAttemptAt != now.UnixMilli() || profile.LastDeviceHeartbeatAt != 0 {
+		t.Fatalf("heartbeat timestamps after mismatch = attempt:%d success:%d",
+			profile.LastDeviceHeartbeatAttemptAt, profile.LastDeviceHeartbeatAt)
+	}
+
+	// The failed heartbeat is not retried inside its 30-minute cooldown. The
+	// successful activation is memoized for this Client instance.
+	if _, err := client.ActivateDevice(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(requests, ","); got != "POST "+v103RegisterPath+",POST "+v103RegisterPath+",GET "+v103ActivationPath {
+		t.Fatalf("requests after cooldown check = %s", got)
+	}
+	if activationCount != 1 {
+		t.Fatalf("activation count = %d, want 1", activationCount)
+	}
+}
