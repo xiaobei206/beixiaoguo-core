@@ -25,7 +25,7 @@ The new project exists to:
 
 M1 的最小 Go Core 工程骨架已建立：公开 `Client`/`Options`/错误类型、可注入 `Transport` 与 `ProfileStore`、本地 fixture/fake 测试、Makefile、基准入口和 GitHub Actions 工作流。当前 M2 第一版已实现设备档案与注册/激活生命周期编排、Transport/Signer 安全边界和 fixture-backed 目录搜索垂直切片。真实上游注册加密、签名家族及目录 endpoint adapter 仍待脱敏证据与真实设备联调；不能将本地 fixture 通过宣称为线上协议已打通。
 
-本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 初审的 1 项 P1/4 项 P2、第一轮复审的 3 项 P2、第二轮继续复审的 3 项 P2 均已完成开发整改。最新源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 的 Go CI [run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 在 Go 1.26.x 和 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。签名请求现在支持 nil Header、将空 Method 规范化为 GET、拒绝与 URL.Host 不同的 Request.Host 覆盖；设备档案注册 ID 必须是规范的非空成对值。该结果仍不代表真实上游协议或实机联调通过；真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md)、[第二轮复审报告](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m2-rereview-2026-12-03/docs/reviews/2026-12-03-m2-rereview-followup.md) 与 [复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
+本阶段暂不包含 Android UI、AAR/XCFramework 绑定，也不迁移旧 SDK 的整套源码。M2 初审的 1 项 P1/4 项 P2、第一轮复审的 3 项 P2、第二轮继续复审的 3 项 P2 均已完成开发整改。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 Go CI [run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x 和 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。签名请求现在支持 nil Header、将空 Method 规范化为 GET、拒绝与 URL.Host 不同的 Request.Host 覆盖；设备档案注册 ID 必须是规范的非空成对值。该结果仍不代表真实上游协议或实机联调通过；真实服务联调、老设备性能测量、设备轮换策略确认和更广目录接口仍未完成。详见 [交接档案](docs/HANDOFF.md)、[第二轮复审报告](https://github.com/xiaobei206/beixiaoguo-core/blob/review/m2-rereview-2026-12-03/docs/reviews/2026-12-03-m2-rereview-followup.md) 与 [复审 PR #3](https://github.com/xiaobei206/beixiaoguo-core/pull/3)。
 
 ## Quick start
 

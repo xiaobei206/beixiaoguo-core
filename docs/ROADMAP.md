@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态：M1.1 独立审核通过；M2 第一版 fixture-backed 垂直切片已实现。初审 1 项 P1/4 项 P2 与两轮复审共 6 项 P2 的开发整改均已提交；最新源码/测试 SHA `1e0bb19` 的 Go 1.26.x / 1.27.x CI run #44 全部通过，等待新 SHA 的独立定向复审。真实上游 adapter、实机联调和完整 M2 门禁仍未完成。**  
+**当前状态：M1.1 独立审核通过；M2 第一版 fixture-backed 垂直切片已实现。初审 1 项 P1/4 项 P2 与两轮复审共 6 项 P2 的开发整改均已提交；最终提交 SHA `ae5d9b4` 的 Go 1.26.x / 1.27.x CI run #45 全部通过，等待新 SHA 的独立定向复审。真实上游 adapter、实机联调和完整 M2 门禁仍未完成。**  
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -143,7 +143,7 @@
 - 详情、分集、发现、分类、榜单等其它目录接口。
 - Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
 
-当前仍只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现。初审 1 项 P1/4 项 P2、两轮复审共 6 项 P2 已完成开发整改；新增问题覆盖请求 Body 所有权、重定向、签名 Header/Method/Host 输入和注册身份规范化。源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 的 [Go CI run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 已在 Go 1.26.x / 1.27.x 通过，等待独立定向复审。Host override 采用安全默认拒绝，未宣称真实协议签名 authority 已验证。此结果不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+当前仍只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现。初审 1 项 P1/4 项 P2、两轮复审共 6 项 P2 已完成开发整改；新增问题覆盖请求 Body 所有权、重定向、签名 Header/Method/Host 输入和注册身份规范化。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 已在 Go 1.26.x / 1.27.x 通过，等待独立定向复审。Host override 采用安全默认拒绝，未宣称真实协议签名 authority 已验证。此结果不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
 
 ## M2 — 独立审核记录（2026-12-03）
 
@@ -153,7 +153,7 @@
 - 结论：**CHANGES REQUIRED**。
 - P1：`M2-P1-01`，普通 Do 的重定向检查采用不完整方法黑名单，未安全地限制为 GET/HEAD。
 - P2：`M2-P2-01` 至 `M2-P2-04`，涉及 DoSigned Body 生命周期、最大响应上限整数溢出、DeviceDescriptor 延迟校验和签名请求体上限的文档/API 不一致。
-- M2 初审五项（M2-P1-01、M2-P2-01..04）、第一轮复审三项（M2-RR-P2-01..03）和第二轮继续复审三项（M2-RR2-P2-01..03）均已由开发者完成整改；最新源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 由 [Go CI run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 在 Go 1.26.x/1.27.x 双版本完整验证。M2-RR2-Q1 采用安全默认：拒绝 Request.Host 与 URL.Host 不同的签名请求，暂不支持未验证的 Host override。上述均为开发者整改记录，仍须独立审核者对新 SHA 定向复核；不得把代码整改和 CI 通过等同于独立审核通过。
+- M2 初审五项（M2-P1-01、M2-P2-01..04）、第一轮复审三项（M2-RR-P2-01..03）和第二轮继续复审三项（M2-RR2-P2-01..03）均已由开发者完成整改；最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 由 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x/1.27.x 双版本完整验证。M2-RR2-Q1 采用安全默认：拒绝 Request.Host 与 URL.Host 不同的签名请求，暂不支持未验证的 Host override。上述均为开发者整改记录，仍须独立审核者对新 SHA 定向复核；不得把代码整改和 CI 通过等同于独立审核通过。
 - 完整 M2 门禁仍未通过：真实注册/激活与目录协议 adapter、脱敏线上证据、至少一轮真实设备联调、老设备性能测量和更广目录接口仍待完成。自动设备轮换**明确延期**到获得真实协议/失效触发证据后再设计；当前不自动轮换身份，以免未经证实地破坏注册状态。激活响应 2xx Body 是否还需业务码校验（M2-Q1）仍需真实脱敏响应确认。
 - 本次不将 M3 Playback/DRM、M4 gomobile 绑定或 M5 Android 应用列为当前缺陷；它们仍按后续里程碑处理。
 

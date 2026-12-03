@@ -139,4 +139,4 @@ Android AAR 与 iOS XCFramework 的构建命令留到 M4，在具备 Android SDK
 - 达到 Client 并发槽位上限时快速返回 CodeConcurrencyLimit，响应体关闭后释放槽位。
 - 响应体 deadline/cancel 在 Body.Read 阶段仍能分类；race detector 检查 timeout cleanup 的并发安全。
 
-上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。源码/测试 SHA `1e0bb19c847a6612a37b91c40e22d518a9df6864` 的 [Go CI run #44](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059295472) 在 Go 1.26.x 与 Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。此前 run #41/#42 的 vet 失败及 run #43 的测试失败已按实际日志修正，后续由 run #44 完整验证；失败记录不计为通过。本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
+上述 M2 端到端 server 使用的是仓库内合成 fixture，不访问真实服务，不能作为真实上游协议或实机兼容证据。最终提交 SHA `ae5d9b4a46da915f5496afcc488437194a652574` 的 [Go CI run #45](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47059854637) 在 Go 1.26.x 与 Go 1.27.x 的 go mod verify、gofmt、vet、test、race、build 全部通过。此前 run #41/#42 的 vet 失败及 run #43 的测试失败已按实际日志修正，run #44 通过了修复后的源码/测试；run #45 又验证了最终 GoDoc commit。失败记录不计为通过。本地 Go 1.23.2 临时环境只可作补充，不代替 Go 1.26/1.27 Actions。
