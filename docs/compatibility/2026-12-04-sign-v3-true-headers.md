@@ -1,0 +1,74 @@
+# sign_v3 generic catalog/detail compatibility report
+
+**Date:** 2026-12-04  
+**Core source SHA:** `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`  
+**Status:** Implemented / local tests passed / Go CI passed; live protocol and device verification remain open.
+
+## 1. External reference
+
+- Repository: [Amor5207/lvguo-core](https://github.com/Amor5207/lvguo-core)
+- Release checked: [`core-v1.1.10`](https://github.com/Amor5207/lvguo-core/releases/tag/core-v1.1.10), published 2026-12-03.
+- Relevant source commit: [`870e8f7bd479dec711bc9fe689fc00b3e03398af`](https://github.com/Amor5207/lvguo-core/commit/870e8f7bd479dec711bc9fe689fc00b3e03398af).
+- Source inspected: [`core/src/sign/mod.rs`](https://github.com/Amor5207/lvguo-core/blob/870e8f7bd479dec711bc9fe689fc00b3e03398af/core/src/sign/mod.rs) and [`core/src/sign/argus.rs`](https://github.com/Amor5207/lvguo-core/blob/870e8f7bd479dec711bc9fe689fc00b3e03398af/core/src/sign/argus.rs).
+- License boundary: lvguo-core is GPL-3.0. This review used public source as a behavioural reference only. No lvguo-core source was copied, vendored or added as a build/runtime dependency. The Core implementation uses signing primitives that were already present in this repository.
+
+## 2. Observed sign_v3 behaviour
+
+The inspected sign_v3 implementation:
+
+1. Computes `ts` once as whole seconds and keeps it fixed during request-ticket probing.
+2. Probes up to 128 millisecond `_rticket` candidates and accepts the candidate whose branch calculation returns branch 0.
+3. Emits complete Argus and Ladon headers with odd nonces, not short timestamp-only placeholders.
+4. Uses zero Gorgon flags and the same random field for Gorgon and Helios.
+5. Calls Medusa with an absolute request URL, but the Medusa routine extracts only the query portion and combines it with the body MD5. The URL origin/path are not included in that digest.
+6. Keeps request URL origin/path as routing/signing context; those values must not be changed by Core's signer.
+
+The release also contains a fixed app/device compatibility preset. Core does not blindly force that device model or ROM onto every consumer: caller-provided `DeviceDescriptor` remains the source of device identity/profile fields.
+
+## 3. Previous Core gap
+
+Before this change, the generic catalog/detail signing helper used the legacy short Argus/Ladon placeholders. The project already had a separate locally implemented full-signature path for playback, but that did not make generic search/detail requests equivalent to the newer sign_v3 profile.
+
+This finding was source-level evidence about our implementation gap, not proof that a live service had rejected those generic headers.
+
+## 4. Core implementation
+
+- Added `internal/v103sign.SignRequestV3` with strict HTTPS base URL validation and explicit errors.
+- Changed `V103Signer` catalog GET and series-detail POST to use the actual request origin/path and the new sign_v3 profile.
+- Kept playback V5 on its own signer path.
+- Held `ts` constant across the 0..127ms ticket window; accepted only branch 0.
+- Added full local Argus/Ladon envelope construction with odd nonces.
+- Set Gorgon flags to zero and used the same injected random field for Gorgon and Helios.
+- Retained the exact request host/path in Core's final signed URL. Medusa follows the inspected query/body-only digest semantics.
+
+No GPL dependency, source copy or external runtime call was introduced.
+
+## 5. Regression coverage
+
+- Fixed entropy and deterministic output.
+- Constant `ts`, bounded `_rticket` and branch-0 selection.
+- Argus/Ladon Base64 envelope structure.
+- Zero Gorgon flags and shared Gorgon/Helios random.
+- Exact POST body changes Argus and `x-ss-stub`.
+- Medusa digest remains unchanged when only the origin changes, consistent with the inspected implementation.
+- Invalid base URL, userinfo, pre-existing query/fragment and invalid timestamp are rejected.
+- Core signer integration asserts complete Argus/Ladon headers and preserves the original host/path.
+
+## 6. CI evidence and known intermediate failures
+
+For exact source SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`:
+
+- [Go CI run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962): Go 1.26.x and 1.27.x both passed dependency verification, formatting, vet, tests, race tests and builds.
+- [Mobile bindings run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491): Android AAR job passed (artifact #15768442236); iOS job #144556562364 was queued when recorded.
+
+Earlier attempts are retained rather than hidden:
+- `2f82c28` and `47576c8` failed gofmt checks on the new test file.
+- `16da3f7` and `9a86c32` reached tests but failed an incorrect expectation that Medusa must vary with origin.
+- Upstream source inspection corrected the misunderstanding; the test now locks the query/body-only digest contract.
+- `7d214ff` is the first source SHA in this sequence with a successful full Go CI matrix.
+
+## 7. Verification boundary
+
+This report does **not** claim live server acceptance, successful anonymous registration/activation/heartbeat on a real device, current search/detail response compatibility against live traffic, Android/iOS app integration, protected-media decryption or sustained playback.
+
+Protocol-Verified and Device-Verified remain **Open / Not verified**. A fresh independent review must inspect the exact SHA before the corresponding milestone can be closed.
