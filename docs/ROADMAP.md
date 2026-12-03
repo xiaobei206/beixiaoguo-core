@@ -9,7 +9,7 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 第一版切片已实现；审核要求修复；完整门禁未完成 |
+| M2 | 设备、Transport、签名、协议和目录能力 | M2-P1/P2 整改已提交，Go 1.26.x/1.27.x CI run #38 通过；等待独立定向复审；完整门禁未完成 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 未开始 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 未开始 |
 | M5 | 新 Android 应用集成及老设备验收 | 未开始 |
@@ -126,14 +126,14 @@
 
 ## M2 — 第一版实现与验证记录（2026-12-03）
 
-### 已实现（第一版垂直切片；Go CI 通过，但审核要求修改）
+### 已实现（第一版垂直切片；初审后整改已完成代码提交，等待定向复审）
 - 设备档案 schema v1：CSPRNG 本地身份字段、设备描述校验、版本化 JSON 持久化、64 KiB 上限。
 - 注册/激活生命周期：纯 DeviceProtocol adapter、注册 ID 成对校验、按 Client 串行化、幂等注册、每 Client 激活状态；注册和激活均禁止重定向。
 - Transport 边界：保留历史高层 Transport 入口，明确自定义实现的 redirect 责任；推荐 RoundTripper，由 Core 管理 http.Client 和跳转策略。
 - 签名边界：Signer 接收不可变输入快照；限制其不能更改 method/origin/path/body；拒绝凭据和 framing headers；所有已签名请求禁止 301/302/303/307/308 自动跟随。
-- 资源边界：默认 15 秒请求/响应体 deadline、8 MiB 响应体、64 KiB profile、1 MiB signed request body、4 个并发请求、每 operation 4 次网络交换预算；读取响应体期间占用并发槽位。
+- 资源边界：默认 15 秒请求/响应体 deadline、8 MiB 响应体、64 KiB profile、签名请求体默认 1 MiB（MaxRequestBodyBytes 可配置至 8 MiB）、4 个并发请求、每 operation 4 次网络交换预算；读取响应体期间占用并发槽位。
 - 目录最小垂直切片：SearchCatalog 串起 profile → register → activate → build → sign → fetch → parse，覆盖分页校验和本地 fixture server 端到端回放。
-- 新增 M2 fixture 和测试：设备档案生成/校验、Store Load 快照防御、注册/激活/目录调用顺序、签名 redirect 全状态、响应体上限、并发与请求预算、签名器越权/缺失场景。
+- 新增 M2 fixture 和测试：设备档案生成/校验、Store Load 快照防御、注册/激活/目录调用顺序、签名 redirect 全状态、响应体上限/MaxInt64 边界、DoSigned 原始 Body 关闭、可配置请求体限额、并发与请求预算、签名器越权/缺失场景。
 - 架构/协议契约见 [M2_PROTOCOL_BOUNDARIES.md](M2_PROTOCOL_BOUNDARIES.md)；决策记录 ADR-0011 至 ADR-0013。
 
 ### 尚未完成（不能用 fixture 通过替代）
@@ -143,7 +143,7 @@
 - 详情、分集、发现、分类、榜单等其它目录接口。
 - Go Core 在旧 Android 设备的实际 CPU/内存/请求性能测量。
 
-当前只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现；Go 1.26.x / 1.27.x CI run #22 已通过，但独立审核发现重定向策略 P1 缺陷和四项 P2。它不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
+当前仍只将设备生命周期编排和 SearchCatalog fixture-backed vertical slice 视为 M2 第一版实现。M2 初审发现的 P1/P2 已逐项修复并补充回归测试；源码 commit `17810e6ef0a7acc57790593123e4db8ba5ee5999` 的 [Go CI run #38](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47039337557) 已在 Go 1.26.x / 1.27.x 通过，等待独立定向复审。此结果不代表真实上游协议已经打通。没有实现 Playback/DRM、gomobile、Android UI，也没有修改 openhongguo。
 
 ## M2 — 独立审核记录（2026-12-03）
 
@@ -153,8 +153,8 @@
 - 结论：**CHANGES REQUIRED**。
 - P1：`M2-P1-01`，普通 Do 的重定向检查采用不完整方法黑名单，未安全地限制为 GET/HEAD。
 - P2：`M2-P2-01` 至 `M2-P2-04`，涉及 DoSigned Body 生命周期、最大响应上限整数溢出、DeviceDescriptor 延迟校验和签名请求体上限的文档/API 不一致。
-- 修复 P1 后必须对新源码 SHA 执行完整双版本 CI，并进行 targeted re-review。
-- 完整 M2 门禁仍未通过：真实注册/激活与目录协议 adapter、脱敏线上证据、至少一轮真实设备联调、老设备性能测量和更广目录接口仍待完成。设备轮换也在工作项中提及，但当前实现明确尚无自动轮换策略；实施或推迟都必须有明确记录。
+- M2 初审代码发现项整改状态：M2-P1-01 **已修复**（普通 Do 只对白名单 GET/HEAD 开放 same-origin redirect，未知方法拒绝）；M2-P2-01 **已修复**（DoSigned 与 SearchCatalog 的原始请求 Body 所有权与关闭路径明确且有计数测试）；M2-P2-02 **已修复**（响应体上限不再计算易溢出的 `remaining+1`，MaxInt64 与 MaxInt64-1 测试通过）；M2-P2-03 **已修复**（配置 DeviceProtocol/CatalogProtocol 时 NewClient 即时校验 DeviceDescriptor）；M2-P2-04 **已修复**（MaxRequestBodyBytes 默认 1 MiB、可配置到 8 MiB，负值/超硬上限立即拒绝，并测试实际可超过默认上限）。这些是开发者修复记录，仍需独立针对新 SHA 定向复审。
+- 完整 M2 门禁仍未通过：真实注册/激活与目录协议 adapter、脱敏线上证据、至少一轮真实设备联调、老设备性能测量和更广目录接口仍待完成。自动设备轮换**明确延期**到获得真实协议/失效触发证据后再设计；当前不自动轮换身份，以免未经证实地破坏注册状态。激活响应 2xx Body 是否还需业务码校验（M2-Q1）仍需真实脱敏响应确认。
 - 本次不将 M3 Playback/DRM、M4 gomobile 绑定或 M5 Android 应用列为当前缺陷；它们仍按后续里程碑处理。
 
 ## M3 — Playback 与 DRM
