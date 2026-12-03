@@ -229,6 +229,13 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 	if c.signer == nil {
 		return nil, newCoreError(CodeSignerUnavailable, "signer.sign", nil)
 	}
+	if req.Host != "" {
+		return nil, newCoreError(CodeSignatureInvalid, "signer.sign", errors.New("signed requests cannot override the URL host"))
+	}
+	method := req.Method
+	if method == "" {
+		method = http.MethodGet
+	}
 	if req.Body != nil && req.Body != http.NoBody && req.GetBody == nil {
 		return nil, newCoreError(CodeInvalidArgument, "signer.sign", errors.New("signed request body must provide GetBody"))
 	}
@@ -247,7 +254,7 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 			return nil, newCoreError(CodeInvalidArgument, "signer.sign", errors.New("signed request body exceeds limit"))
 		}
 	}
-	input := SigningInput{Method: req.Method, URL: req.URL.String(), Body: append([]byte(nil), body...), Profile: profile}
+	input := SigningInput{Method: method, URL: req.URL.String(), Body: append([]byte(nil), body...), Profile: profile}
 	signature, err := c.signer.Sign(ctx, input)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -271,7 +278,7 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 	if finalURL == req.URL.String() && !hasSignatureHeader {
 		return nil, newCoreError(CodeSignatureInvalid, "signer.sign", errors.New("signer returned no signature material"))
 	}
-	parsed, err := http.NewRequest(req.Method, finalURL, nil)
+	parsed, err := http.NewRequest(method, finalURL, nil)
 	if err != nil {
 		return nil, newCoreError(CodeSignatureInvalid, "signer.sign", err)
 	}
@@ -280,7 +287,11 @@ func (c *Client) signRequest(ctx context.Context, req *http.Request, profile Dev
 		return nil, newCoreError(CodeSignatureInvalid, "signer.sign", errors.New("signer changed request origin or path"))
 	}
 	clone := req.Clone(ctx)
+	clone.Method = method
 	clone.URL = parsed.URL
+	if clone.Header == nil {
+		clone.Header = make(http.Header)
+	}
 	if req.Body != nil && req.Body != http.NoBody {
 		clone.Body = io.NopCloser(bytes.NewReader(body))
 		bodyCopy := append([]byte(nil), body...)

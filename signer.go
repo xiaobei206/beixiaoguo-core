@@ -5,8 +5,9 @@ import (
 	"net/http"
 )
 
-// SigningInput is an immutable request snapshot. Body and Profile are copied;
-// signers must not log complete values because they may contain identifiers.
+// SigningInput is an immutable request snapshot. Method is the effective HTTP
+// method (an empty Request.Method is normalized to GET). Body and Profile are
+// copied; signers must not log complete values because they may contain identifiers.
 type SigningInput struct {
 	Method  string
 	URL     string
@@ -16,6 +17,7 @@ type SigningInput struct {
 
 // Signature carries a final query-bearing URL and signature headers. Origin
 // and path must remain unchanged; credentials and framing headers are blocked.
+// Signed input requests with a non-empty Request.Host override are rejected.
 type Signature struct {
 	URL     string
 	Headers http.Header

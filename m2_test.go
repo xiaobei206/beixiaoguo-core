@@ -350,6 +350,219 @@ func (f signerFunc) Sign(_ context.Context, input SigningInput) (Signature, erro
 	return f(input)
 }
 
+func TestM2DoSignedHandlesNilHeaderWithoutMutatingOriginalRequest(t *testing.T) {
+	var targetHits atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targetHits.Add(1)
+		if r.Method != http.MethodGet {
+			t.Errorf("method = %q, want GET", r.Method)
+		}
+		if got := r.Header.Get("X-M2-Signature"); got != "nil-header-ok" {
+			t.Errorf("signature header = %q, want nil-header-ok", got)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		Signer: signerFunc(func(SigningInput) (Signature, error) {
+			return Signature{Headers: http.Header{"X-M2-Signature": []string{"nil-header-ok"}}}, nil
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/nil-header", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header = nil
+	resp, err := client.DoSigned(context.Background(), req, DeviceProfile{})
+	if err != nil {
+		t.Fatalf("DoSigned panicked or failed for nil Header: %v", err)
+	}
+	_ = resp.Body.Close()
+	if req.Header != nil {
+		t.Fatal("DoSigned mutated the caller's original nil Header")
+	}
+	if got := targetHits.Load(); got != 1 {
+		t.Fatalf("target hits = %d, want 1", got)
+	}
+}
+
+func TestM2DoSignedNormalizesEmptyMethodToGet(t *testing.T) {
+	var signingMethod string
+	var targetMethod string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		targetMethod = r.Method
+		if got := r.Header.Get("X-M2-Signature"); got != "get-method-ok" {
+			t.Errorf("signature header = %q, want get-method-ok", got)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		Signer: signerFunc(func(input SigningInput) (Signature, error) {
+			signingMethod = input.Method
+			return Signature{Headers: http.Header{"X-M2-Signature": []string{"get-method-ok"}}}, nil
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/empty-method", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Method = ""
+	resp, err := client.DoSigned(context.Background(), req, DeviceProfile{})
+	if err != nil {
+		t.Fatalf("DoSigned with empty Method failed: %v", err)
+	}
+	_ = resp.Body.Close()
+	if signingMethod != http.MethodGet {
+		t.Fatalf("SigningInput.Method = %q, want GET", signingMethod)
+	}
+	if targetMethod != http.MethodGet {
+		t.Fatalf("wire HTTP method = %q, want GET", targetMethod)
+	}
+	if req.Method != "" {
+		t.Fatalf("DoSigned mutated the caller's original Method to %q", req.Method)
+	}
+}
+
+func TestM2DoSignedRejectsHostOverrideBeforeSigningOrSending(t *testing.T) {
+	var signerCalls atomic.Int32
+	var transportCalls atomic.Int32
+	client, err := NewClient(Options{
+		Signer: signerFunc(func(SigningInput) (Signature, error) {
+			signerCalls.Add(1)
+			return Signature{Headers: http.Header{"X-M2-Signature": []string{"should-not-sign"}}}, nil
+		}),
+		Transport: testTransport(func(*http.Request) (*http.Response, error) {
+			transportCalls.Add(1)
+			return &http.Response{StatusCode: http.StatusNoContent, Body: http.NoBody}, nil
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	req := mustRequest(t, "https://fixture.invalid/catalog")
+	req.Host = "alternate.fixture.invalid"
+	if _, err := client.DoSigned(context.Background(), req, DeviceProfile{}); ErrorCodeOf(err) != CodeSignatureInvalid {
+		t.Fatalf("Host override error code = %q, want %q (err=%v)", ErrorCodeOf(err), CodeSignatureInvalid, err)
+	}
+	if got := signerCalls.Load(); got != 0 {
+		t.Fatalf("signer calls = %d, want 0", got)
+	}
+	if got := transportCalls.Load(); got != 0 {
+		t.Fatalf("transport calls = %d, want 0", got)
+	}
+}
+
+func TestM2RegisteredIdentityIDsMustBeCanonical(t *testing.T) {
+	now := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	base, err := NewAnonymousDeviceProfile(testDevice(), bytes.NewReader(make([]byte, 72)), func() time.Time { return now })
+	if err != nil {
+		t.Fatal(err)
+	}
+	base.DeviceID = "device-1"
+	base.InstallID = "install-1"
+	base.RegisteredAt = now
+
+	tests := []struct {
+		name      string
+		deviceID  string
+		installID string
+		wantValid bool
+	}{
+		{name: "valid", deviceID: "device-1", installID: "install-1", wantValid: true},
+		{name: "both empty pending identity", deviceID: "", installID: "", wantValid: true},
+		{name: "device id whitespace only", deviceID: " 	 ", installID: "install-1"},
+		{name: "install id whitespace only", deviceID: "device-1", installID: " "},
+		{name: "device id leading space", deviceID: " device-1", installID: "install-1"},
+		{name: "device id trailing space", deviceID: "device-1 ", installID: "install-1"},
+		{name: "install id leading space", deviceID: "device-1", installID: " install-1"},
+		{name: "install id trailing space", deviceID: "device-1", installID: "install-1 "},
+		{name: "device id zero", deviceID: "0", installID: "install-1"},
+		{name: "install id zero", deviceID: "device-1", installID: "0"},
+		{name: "device id missing pair", deviceID: "", installID: "install-1"},
+		{name: "install id missing pair", deviceID: "device-1", installID: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			profile := base
+			profile.DeviceID = tc.deviceID
+			profile.InstallID = tc.installID
+
+			stored, encodeErr := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if tc.wantValid {
+				if encodeErr != nil {
+					t.Fatalf("valid profile encode failed: %v", encodeErr)
+				}
+			} else if ErrorCodeOf(encodeErr) != CodeProfileInvalid {
+				t.Fatalf("encode error code = %q, want %q (err=%v)", ErrorCodeOf(encodeErr), CodeProfileInvalid, encodeErr)
+			}
+
+			raw, err := json.Marshal(profile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr := decodeDeviceProfile(Profile{SchemaVersion: deviceProfileSchemaVersion, Data: raw}, defaultMaxProfileBytes)
+			if tc.wantValid {
+				if decodeErr != nil {
+					t.Fatalf("valid profile decode failed: %v", decodeErr)
+				}
+			} else if ErrorCodeOf(decodeErr) != CodeProfileInvalid {
+				t.Fatalf("decode error code = %q, want %q (err=%v)", ErrorCodeOf(decodeErr), CodeProfileInvalid, decodeErr)
+			}
+		})
+	}
+}
+
+func TestM2CorruptRegisteredProfileDoesNotSkipRegistration(t *testing.T) {
+	now := time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)
+	profile, err := NewAnonymousDeviceProfile(testDevice(), bytes.NewReader(make([]byte, 72)), func() time.Time { return now })
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile.DeviceID = " "
+	profile.InstallID = " "
+	profile.RegisteredAt = now
+	data, err := json.Marshal(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &memoryProfileStore{
+		p:  Profile{SchemaVersion: deviceProfileSchemaVersion, Data: data},
+		ok: true,
+	}
+	protocol := &fixtureDeviceProtocol{origin: "https://fixture.invalid"}
+	client, err := NewClient(Options{
+		Device: testDevice(), DeviceProtocol: protocol, ProfileStore: store,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	if _, err := client.RegisterDevice(context.Background()); ErrorCodeOf(err) != CodeProfileInvalid {
+		t.Fatalf("corrupt registered profile error code = %q, want %q (err=%v)", ErrorCodeOf(err), CodeProfileInvalid, err)
+	}
+	if got := protocol.registrations.Load(); got != 0 {
+		t.Fatalf("registration adapter calls = %d, want 0 for corrupt profile", got)
+	}
+}
+
 func TestM2NoDeviceOrSignerFallback(t *testing.T) {
 	client, err := NewClient(Options{ProfileStore: &memoryProfileStore{}, Device: testDevice()})
 	if err != nil {

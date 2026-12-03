@@ -175,7 +175,7 @@ func validateDeviceProfile(profile DeviceProfile) error {
 		return fmt.Errorf("device_id and install_id must be present together")
 	}
 	for name, value := range map[string]string{"device_id": profile.DeviceID, "install_id": profile.InstallID} {
-		if value != "" && (value == "0" || len(value) > 128 || hasControlChars(value) || strings.Contains(value, ";")) {
+		if value != "" && (strings.TrimSpace(value) != value || value == "0" || len(value) > 128 || hasControlChars(value) || strings.Contains(value, ";")) {
 			return fmt.Errorf("invalid registered identity field %s", name)
 		}
 	}
