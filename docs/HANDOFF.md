@@ -41,6 +41,9 @@
 3. 可补 Multi/no-scene route 上“刷新后仍返回 `110001` 不得第三次注册”的专项测试。目前 repeated rejection 的明确回归位于 VideoTab，resolver 的限制是 operation 级通用逻辑。
 4. 继续当前 SHA 独立 M2/M3/M4 review、Passport/no-scene 真实服务 acceptance、合法授权媒体/DRM 与持续播放证据、M5 消费端集成和 Android/iOS/TV 实机验收；自动化开发不因实机等待而暂停。
 5. Root LICENSE、依赖再分发/法律审批与 owner sign-off 仍 PENDING。没有维护者确认前不自行选择许可证，不创建 stable tag/Release。
+
+---
+
 # 当前交接（2026-12-04，Passport MiniReel identity 实现、V103 路由刷新与 Go/Mobile 双端验证）
 
 ## 接手与基线
