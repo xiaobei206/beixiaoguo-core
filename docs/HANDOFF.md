@@ -44,9 +44,7 @@
 
 # 会话交接档案（Handoff）
 
----
-
-# 会话交接档案（Handoff）
+> 以下内容为历史交接快照，用于保留当时的提交、CI 和决策记录。历史段落中的“下一步 / Next automatable task”只描述当时状态；如与本文件顶部“最近交接”冲突，以顶部最新交接为准。不要按旧快照重复执行已完成的 Person/PersonWorks 或 ShortFilter 迁移。
 
 ## 2026-12-04 M2/M4 update — mobile novel-category façade test and exact-SHA pipeline checkpoint
 
