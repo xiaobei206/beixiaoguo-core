@@ -17,7 +17,8 @@ import (
 )
 
 const (
-	defaultV103APIOrigin = "https://api5-normal-sinfonlinea.fqnovel.com"
+	defaultV103APIOrigin          = "https://api5-normal-sinfonlinea.fqnovel.com"
+	defaultV103DistributionOrigin = defaultV103APIOrigin
 	v103Package          = "com.phoenix.read"
 	v103AppName          = "novelread"
 	v103AID              = "8662"
@@ -31,9 +32,12 @@ const (
 // their response schema as observed in openhongguo v1.0.3. It does not implement
 // device registration, signature families or guest-cookie state.
 type V103CatalogProtocol struct {
-	APIOrigin   string
-	RandomInt31 func() (int32, error)
-	DeviceType  string // phone (default) or pad
+	APIOrigin string
+	// DistributionOrigin separately configures /reading/distribution/ routes.
+	// Its v1.0.3 default currently matches the API host, independently of APIOrigin.
+	DistributionOrigin string
+	RandomInt31        func() (int32, error)
+	DeviceType         string // phone (default) or pad
 }
 
 var _ CatalogProtocol = V103CatalogProtocol{}
@@ -375,15 +379,25 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 }
 
 func (p V103CatalogProtocol) buildURL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {
-	originText := strings.TrimRight(strings.TrimSpace(p.APIOrigin), "/")
+	return buildV103OriginURL(p.APIOrigin, defaultV103APIOrigin, "APIOrigin", path, pairs, now)
+}
+
+func (p V103CatalogProtocol) buildDistributionURL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {
+	return buildV103OriginURL(
+		p.DistributionOrigin, defaultV103DistributionOrigin, "DistributionOrigin", path, pairs, now,
+	)
+}
+
+func buildV103OriginURL(originText, defaultOrigin, originName, path string, pairs [][2]string, now time.Time) (*url.URL, error) {
+	originText = strings.TrimRight(strings.TrimSpace(originText), "/")
 	if originText == "" {
-		originText = defaultV103APIOrigin
+		originText = defaultOrigin
 	}
 	origin, err := url.Parse(originText)
 	if err != nil || origin.Host == "" || (origin.Scheme != "https" && origin.Scheme != "http") ||
 		origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" ||
 		(origin.Path != "" && origin.Path != "/") {
-		return nil, errors.New("APIOrigin must be an HTTP(S) origin without path, query, userinfo or fragment")
+		return nil, fmt.Errorf("%s must be an HTTP(S) origin without path, query, userinfo or fragment", originName)
 	}
 	if !strings.HasPrefix(path, "/") {
 		return nil, errors.New("protocol path must be absolute")

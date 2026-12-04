@@ -91,6 +91,33 @@ func TestV103ShortFilterRequestsSignerAndParser(t *testing.T) {
 	}
 }
 
+func TestV103ShortFilterUsesIndependentDistributionOrigin(t *testing.T) {
+	profile := v103TestProfile(t)
+	now := time.Date(2026, 12, 4, 4, 5, 6, 123000000, time.UTC)
+	protocol := V103CatalogProtocol{
+		APIOrigin:         "https://regional-api.example.test",
+		DistributionOrigin: "https://distribution.example.test",
+	}
+	request, err := protocol.BuildShortFilterPanelRequest(profile, "default", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.URL.Host != "distribution.example.test" {
+		t.Fatalf("distribution request used API origin: %s", request.URL)
+	}
+
+	// The pinned v1.0.3 defaults share APIHost, but explicit API routing must
+	// not silently change the independently configured distribution route.
+	protocol.DistributionOrigin = ""
+	request, err = protocol.BuildShortFilterPanelRequest(profile, "default", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+		t.Fatalf("default distribution host = %s", request.URL.Host)
+	}
+}
+
 func TestCatalogShortFilterCursorAndInvalidSelectionBounds(t *testing.T) {
 	selections := map[string][]string{"genre": {"ai_series"}, "sort": {"hot"}}
 	cursor := catalogShortFilterCursor{
@@ -190,7 +217,7 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 		ProfileStore:        &memoryProfileStore{},
 		Device:              testDevice(),
 		DeviceProtocol:      &fixtureDeviceProtocol{origin: server.URL},
-		ShortFilterProtocol: V103CatalogProtocol{APIOrigin: server.URL},
+		ShortFilterProtocol: V103CatalogProtocol{APIOrigin: server.URL, DistributionOrigin: server.URL},
 		Signer:              signer,
 	})
 	if err != nil {

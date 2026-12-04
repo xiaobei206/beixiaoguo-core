@@ -79,7 +79,7 @@ func (p V103CatalogProtocol) BuildShortFilterRequest(profile DeviceProfile, sele
 }
 
 func (p V103CatalogProtocol) buildShortFilterPOST(profile DeviceProfile, pairs [][2]string, body []byte, now time.Time) (*http.Request, error) {
-	requestURL, err := p.buildURL(v103ShortFilterPath, pairs, now)
+	requestURL, err := p.buildDistributionURL(v103ShortFilterPath, pairs, now)
 	if err != nil {
 		return nil, err
 	}

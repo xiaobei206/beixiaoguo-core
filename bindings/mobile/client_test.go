@@ -399,7 +399,7 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
 		CatalogRankingProtocol:   core.V103CatalogProtocol{APIOrigin: server.URL},
 		PersonProtocol:           core.V103CatalogProtocol{APIOrigin: server.URL},
-		ShortFilterProtocol:      core.V103CatalogProtocol{APIOrigin: server.URL},
+		ShortFilterProtocol:      core.V103CatalogProtocol{APIOrigin: server.URL, DistributionOrigin: server.URL},
 		Signer:                   fakeSigner{},
 		RequestTimeout:           2 * time.Second,
 	})
