@@ -1,3 +1,25 @@
+# 当前交接（2026-12-04 18:40 +0800，复核 Close 竞态测试精确 CI）
+
+## 本轮接手复核与结果
+
+- 已先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并复核 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile`，以及 MiniReel identity audit、Dynamic playback migration 与 OpenHongguo/lvguo absorption status。只操作本仓库 `main`；OpenHongguo 与 lvguo 均未修改。
+- 本轮开始时 main HEAD：`8ee4313bd7872fc67b8693cadbbdcd630f28dfc2`（本次之前最新 docs-only 提交，父提交为代码测试 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8`）。当前 main ref 已从 GitHub `refs/heads/main` 实际读取。
+- 复核 `playback_identity.go` 与 `playback_identity_test.go`：私有 cache 独立于 catalog `DeviceProfile/ProfileStore`；已有测试覆盖 TTL、强制刷新/generation、single-flight、等待者取消、失败回滚、Close 取消与关闭后拒绝复用。本轮最新代码增量 `playback_identity_close_race_test.go` 补足了 provider 忽略取消、在 Close 后迟到成功时不得回填缓存的竞态。
+- 精确代码 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI run [#47317694004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694004) 已 completed/success；Go 1.26.x 与 Go 1.27.x 两个 job 的脚本门禁、依赖/API 检查、module verify、gofmt、vet、tests、race tests、build 均成功。
+- 同一 SHA 的 Mobile bindings CI run [#47317694046](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694046)：Android AAR (armv7 + arm64) job `144988823142` completed/success；iOS XCFramework job `144988822932` 查询时仍 queued；上传后跨平台产物复验尚未执行。因此 **Mobile bindings 尚未整体通过**，不得描述为 Android+iOS 全部成功。
+- 本执行环境仅有 GitHub 远程 connector，没有仓库本地 checkout/toolchain；本轮未执行本地 `go test`、`go test -race`、`go vet`、`gofmt` 或 gomobile bind。以上 Go 结果是精确 SHA 的 GitHub Actions 证据，不是本地测试。没有进行真实服务、授权媒体、DRM 或设备验收。
+- 当前 cache 仍是未接入 Client/Playback routes 的私有生命周期组件；没有 Passport registration/signing wire adapter，也没有可审计的 MiniReel Passport 确定性协议向量。不得将 identity cache 单元测试表述为 MiniReel 播放链路已完成。
+
+## 本轮交付、提交与下一步
+
+- 本轮完成最新 main/代码差异与精确 SHA Actions 的复核；没有证据支持擅自构造 Passport wire format，因此未做不安全的协议接入或运行时改动。
+- 本交接文档本次原子提交 SHA：待 GitHub Contents API 返回后由提交记录确认；该 docs-only 提交不会改变代码验证 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 下一最高优先级是把 identity provider 生命周期从孤立 cache 推进到 Client playback operation 的可证明边界：先审计 `withOperationBudget`、`requestSlots`、`ResolvePlayback` 的真实调用链，定义 provider 如何接收已预算的 operation context/受控 exchange callback，避免嵌套预算或绕过并发槽位；以 fake provider/transport 验证预算耗尽、取消、Close、ProfileStore 字节隔离和失败回滚。没有协议向量前仍不实现 Passport 网络协议或触发空响应/110001 身份轮换。
+- 随后补齐 route-local empty-200 / `110001` 的证据矩阵、Dynamic route 的 terminal/error/DRM-KeyMaterial 集成测试，并继续 M2 Mobile JSON parity 审计。不得重复实现已存在的 Series/Novel/secondary metadata。
+- 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实服务/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 18:36 +0800，补充 identity cache Close 竞态回归）
 
 ## 本轮接手核验
