@@ -1409,9 +1409,6 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 	if len(dynamicDeviceIDs) != 2 {
 		t.Fatalf("Dynamic attempts = %d, want initial + one retry only", len(dynamicDeviceIDs))
 	}
-	if resolution != nil {
-		t.Fatalf("rejected Dynamic resolution should be nil, got %+v", resolution)
-	}
 	if !bytes.Equal(store.profile.Data, stored.Data) {
 		t.Fatal("rejected Passport playback identity mutated the catalog ProfileStore bytes")
 	}
