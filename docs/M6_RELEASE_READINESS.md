@@ -24,7 +24,12 @@
 | Final maintainer physical-device acceptance | OPEN | Owner plans to perform this once development is finished; do not substitute fixture tests or CI for it. |
 | Version tag, release assets, checksums and notes | NOT STARTED | Do not create a stable tag until every blocking gate is closed. |
 
-## 3. Preconditions for a stable tag
+## 3. Dependency inventory and automated coverage
+
+- Preliminary module/source/toolchain inventory: [DEPENDENCY_LICENSES.md](release/DEPENDENCY_LICENSES.md). It identifies the four current Go modules and local Apache-licensed adapted packages, but explicitly leaves final toolchain/notice review open.
+- The inventory does not close the gate by itself. Next steps are a CI check for dependency graph drift and actual build provenance for Java/SDK/NDK/Xcode versions.
+
+## 4. Preconditions for a stable tag
 
 1. The maintainer commits a root `LICENSE` and confirms that its terms cover the intended repository contents. Recheck the existing Apache license notices under `internal/v103sign` and `internal/v103media`; do not assume those package notices define the root project license.
 2. Generate and review a dependency/toolchain license inventory, including gomobile/gobind and transitive Go modules.
@@ -35,7 +40,7 @@
 7. Freeze and document public Go and mobile APIs. Prepare a release note that lists known limitations rather than claiming blanket compatibility.
 8. Only then create a semantic version tag and publish a release with the matching Go module tag, AAR, XCFramework, checksums, source commit, CI run links and changelog.
 
-## 4. Rollback and release policy
+## 5. Rollback and release policy
 
 - Do not force-move or overwrite a published version tag.
 - If a candidate fails before publication, fix on `main`, rerun all required CI and review gates, and issue a new candidate from the new SHA.

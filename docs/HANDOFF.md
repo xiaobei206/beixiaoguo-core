@@ -2,6 +2,23 @@
 
 > 新会话请先读本文件、根目录 AGENTS.md、ROADMAP、REVIEW_PROCESS 和相关审核报告。开始新工作前核对 main HEAD；下面的 CI 证据明确绑定到已验证的源码 commit。
 
+
+
+## 2026-12-04 M6 接力更新（Go CI 已通过，移动构建核验中）
+
+- 本轮直接提交到 `main`，没有建立长期开发分支。最新已验证源码快照为 `bc32ff583c1fb84d42238578668f96117cc8aba3`（`test: cover invalid ranking score shapes`）。该 SHA 的 Go CI [run #47236271940](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271940) 已实跑成功：Go 1.26.x 和 1.27.x 均通过 go mod verify、gofmt、vet、test、race、build，并执行了发布预检 shell 回归测试。
+- 同一源码 SHA 的 Mobile bindings CI [run #47236271974](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271974) 当时 Android AAR 与 iOS XCFramework 任务仍在执行；未将它们标记为通过。随后如有纯文档提交，源码内容保持不变，但 artifact provenance 仍精确记录实际构建 SHA。
+- 本轮源码原子提交：
+  - `f12c780` — 修复榜单测试的 Go 格式。
+  - `cb58321` — 新增发布预检隔离回归测试、Makefile target 和 Go CI 门禁。
+  - `10b5831` — 修复临时验收清单目录创建问题。
+  - `0ddd7e1` — 增加 `content_unavailable` 稳定错误码、修复导入/空白榜单 cell ID 校验并补测试。
+  - `10a9bc1` — 验收清单要求每个 gate 恰好出现一次，重复/缺失项 fail-closed。
+  - `57978c1` — 解析榜单 `rank_score` 时兼容数字/字符串标量；修正请求序列断言（5 次请求）。
+  - `bc32ff5` — 增加非标量 `rank_score` 的失败回归测试，并修整重复 gate 测试夹具。
+- 许可证初步清单现记于 [DEPENDENCY_LICENSES.md](release/DEPENDENCY_LICENSES.md)。它列出 `go.mod/go.sum` 当前四个模块、固定源码 revisions、已检查的上游 license 文件，以及 v1.0.3 适配包的 Apache 2.0 归属。这个文件不是法律签署：根 `LICENSE` 仍缺失，CI 工具链与 AAR/XCFramework 实际带入的 license notice 仍需审核，`DEPENDENCY_LICENSES=PENDING`。
+- M6 仍未完成；不创建版本 tag 或 GitHub Release。未关闭的门禁包括根 license、完整第三方和工具链许可证复核、Go/mobile API freeze、当前 SHA 的独立 M2/M3/M4 审查、真实上游/设备验收、M5 消费端集成和维护者 sign-off。维护者计划最后人工测试，自动化 fixture/CI 不能替代实机结果。
+
 ## 1. 项目与当前状态
 
 - 仓库：https://github.com/xiaobei206/beixiaoguo-core
