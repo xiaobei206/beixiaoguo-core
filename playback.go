@@ -489,7 +489,14 @@ func (c *Client) resolvePlaybackBudgeted(
 	}
 
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
+	multiEndpointUnavailable := false
 	for _, route := range playbackRouteOrder {
+		// MultiV5 and no-scene MultiV5 share an endpoint. Once the adapter has
+		// positively classified that endpoint as absent, do not send a second
+		// body variant to the same unavailable path.
+		if route == playbackRouteNoSceneMultiV5 && multiEndpointUnavailable {
+			continue
+		}
 		// Some protocol routes are specific to a content family. An adapter
 		// returns zero attempts to skip a route that does not apply.
 		if c.playbackProtocol.MaxRouteAttempts(route) == 0 {
@@ -499,6 +506,9 @@ func (c *Client) resolvePlaybackBudgeted(
 		resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, routeAttempts...)
 		if routeErr != nil {
 			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
+			if route == PlaybackRouteMultiV5 && kind == PlaybackFailureRouteUnavailable {
+				multiEndpointUnavailable = true
+			}
 			if candidate.FallbackAPI != "" && fallbackVariantsRemaining > 0 && playbackMayAdvance(kind) {
 				resolution.Diagnostics.FallbackUsed = true
 				fallbackPlayback, fallbackSelection, attempts, fallbackErr := c.resolvePlaybackFallback(

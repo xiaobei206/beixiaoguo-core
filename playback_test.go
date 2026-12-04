@@ -436,6 +436,40 @@ func TestPlaybackResolverSkipsInapplicableNoSceneMultiRoute(t *testing.T) {
 	}
 }
 
+func TestPlaybackNoSceneMultiSkippedWhenSharedEndpointIsUnavailable(t *testing.T) {
+	episodeID := "episode-no-scene-endpoint-absent"
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteLegacy: playbackCandidate(episodeID, playbackClearStream("720p", "h264", "legacy")),
+		},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: map[PlaybackRoute]bool{
+			PlaybackRouteVideoTab: true,
+			PlaybackRouteSingleV5: true,
+			playbackRouteDynamicV5: true,
+			PlaybackRouteMultiV5: true,
+		},
+	}
+	server := newPlaybackFixtureServer()
+	for _, path := range []string{"/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5", "/multi_v5"} {
+		server.responses[path] = playbackFixtureResponse{status: http.StatusNotFound, body: "endpoint unavailable"}
+	}
+	server.responses["/legacy"] = playbackFixtureResponse{status: http.StatusOK, body: "legacy"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteLegacy {
+		t.Fatalf("selected route = %q, want Legacy", resolution.Diagnostics.SelectedRoute)
+	}
+	want := []string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5", "/multi_v5", "/legacy"}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("same unavailable multi-model endpoint was retried: got %v, want %v", got, want)
+	}
+}
+
 func TestPlaybackValidPrimaryDoesNotCallFallbackAPI(t *testing.T) {
 	episodeID := "episode-no-extra-fallback"
 	candidate := playbackCandidate(episodeID, playbackClearStream("720p", "h264", "primary"))
