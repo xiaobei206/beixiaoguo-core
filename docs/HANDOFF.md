@@ -1,3 +1,11 @@
+# CI 进度补充（2026-12-05 00:04 +0800，代码 SHA 0a9beaef）
+
+- 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262：Go 1.26.x 与 Go 1.27.x 的 dependency inventory、API baseline（1.26 按策略 skip）、module verify、gofmt、vet、普通 go test 均 success；两版本 race tests 当时仍 in_progress，build 尚 pending。故 Go CI 尚未最终完成。
+- 同 SHA Mobile bindings CI #47370391280：Android AAR 已进入 gomobile Bind 阶段；iOS XCFramework job 仍 queued；尚无 artifact verifier 结果。Mobile CI 不可标记通过。
+- 初始测试 SHA `5f3332360fa25fe403de41659b92d935d89fc397` 的 Go run #47370300931 最终 failure 原因已由日志确认仅为 gofmt 多一空行；对应 Mobile run #47370300952 被后续提交取消。格式修复提交为 `0a9beaef...`，其后续 CI 是本节唯一有效候选验证。
+- 当前 main 文档提交指针：HANDOFF 更新后以 GitHub 返回的 SHA 为准；代码/测试 SHA 仍为 `0a9beaef...`。本地测试未执行。
+
+---
 # 最新交接补充（2026-12-05 00:02 +0800：Passport refresh registration HTTP failure E2E）
 
 ## 本轮实际工作
