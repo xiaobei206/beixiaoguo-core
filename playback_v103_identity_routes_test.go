@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/xiaobei206/beixiaoguo-core/internal/passport"
 )
 
 func v103IdentityRouteSuccessResponse(t *testing.T, episodeID string) []byte {
@@ -1011,6 +1013,7 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 	var dynamicDeviceIDs []string
 	var dynamicInstallIDs []string
 	var dynamicCDIDs []string
+	var dynamicEGDIs []string
 	var routeCalls []string
 	successBody := v103IdentityRouteSuccessResponse(t, episodeID)
 
@@ -1045,10 +1048,15 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 			}
 			pair := registered[registrationCalls]
 			registrationCalls++
-			body = []byte(fmt.Sprintf(
+			plainResponse := []byte(fmt.Sprintf(
 				`{"code":0,"device_id_str":"%s","install_id_str":"%s","klink_egdi":"egdi-%d"}`,
 				pair[0], pair[1], registrationCalls,
 			))
+			encryptedResponse, encryptErr := passport.EncryptTTData(plainResponse, encoded[6:38])
+			if encryptErr != nil {
+				t.Fatalf("encrypt synthetic Passport registration response: %v", encryptErr)
+			}
+			body = encryptedResponse
 
 		case request.URL.Host == "log5-applog-lf.fqnovel.com" && request.URL.Path == miniReelActivationPath:
 			if request.Method != http.MethodGet || (request.Body != nil && request.Body != http.NoBody) || request.ContentLength != 0 {
@@ -1092,6 +1100,15 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 			dynamicDeviceIDs = append(dynamicDeviceIDs, deviceID)
 			dynamicInstallIDs = append(dynamicInstallIDs, query.Get("iid"))
 			dynamicCDIDs = append(dynamicCDIDs, query.Get("cdid"))
+			dynamicEGDIs = append(dynamicEGDIs, query.Get("klink_egdi"))
+			for _, header := range []string{"X-Khronos", "X-Gorgon", "X-Helios", "X-Medusa", "X-Argus", "X-Ladon"} {
+				if request.Header.Get(header) == "" {
+					t.Errorf("Dynamic request is missing signed header %s", header)
+				}
+			}
+			if query.Get("rom_version") != testDevice().PlaybackROMVersion() {
+				t.Errorf("Dynamic ROM version = %q, want %q", query.Get("rom_version"), testDevice().PlaybackROMVersion())
+			}
 			switch deviceID {
 			case registered[0][0]:
 				status = http.StatusOK
@@ -1155,8 +1172,16 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 	if got, want := fmt.Sprint(dynamicDeviceIDs), fmt.Sprint([]string{registered[0][0], registered[1][0]}); got != want {
 		t.Fatalf("Dynamic device identity sequence = %s, want %s", got, want)
 	}
+	if len(dynamicDeviceIDs) != 2 || len(dynamicInstallIDs) != 2 ||
+		len(dynamicCDIDs) != 2 || len(dynamicEGDIs) != 2 {
+		t.Fatalf("expected two Dynamic attempts with complete identity query fields: device=%v install=%v cdid=%v egdi=%v",
+			dynamicDeviceIDs, dynamicInstallIDs, dynamicCDIDs, dynamicEGDIs)
+	}
 	if got, want := fmt.Sprint(dynamicInstallIDs), fmt.Sprint([]string{registered[0][1], registered[1][1]}); got != want {
 		t.Fatalf("Dynamic install identity sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(dynamicEGDIs), fmt.Sprint([]string{"egdi-1", "egdi-2"}); got != want {
+		t.Fatalf("Dynamic EGDI sequence = %s, want %s", got, want)
 	}
 	if dynamicCDIDs[0] == "" || dynamicCDIDs[1] == "" || dynamicCDIDs[0] == dynamicCDIDs[1] {
 		t.Fatalf("Passport CDID was not independently regenerated: %v", dynamicCDIDs)
