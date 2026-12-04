@@ -58,8 +58,8 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 | 技术方向 | OpenHongguo 参考现状 | Core 当前状态 | 后续策略 |
 |---|---|---|---|
 | Dynamic route 与响应分组 | 已实现并有精确 SHA Go/Node CI | 已实现；Core fake-transport E2E 覆盖增强 | 只在上游契约变化时更新 |
-| MiniReel 独立播放身份 | 已实现 route-local retry、TTL/并发刷新与 reset invalidation；源 SHA `d229629` Go/Node CI success；真实服务/实机待验 | Core 仍只有审计与既有身份生命周期基础，功能尚未迁移 | Core 暂停；恢复后按统一请求预算和自身接口重新设计，不复制源码 |
-| Passport TT 加密/解密与 Gorgon | Open 正在独立实现 | 当前注册协议为普通匿名设备注册 | 先验证测试向量、许可边界与请求契约 |
+| MiniReel 独立播放身份 | 已实现 route-local retry、TTL/并发刷新与 reset invalidation；源 SHA `d229629` Go/Node CI success；真实服务/实机待验 | 已独立实现 Client-owned 2h generation-aware cache、Passport provider、bounded exchange 和同 route 一次 refresh；default V103 phone/ContentType=1 only | 保留 identity/catalog 隔离和统一预算；继续补自动化路线覆盖，真实服务接受与实机播放单独验收 |
+| Passport TT 加密/解密与 Gorgon | Open 正在独立实现 | `internal/passport` 已实现 TT-data gzip/SHA512/AES-CBC envelope 与 MiniReel legacy Gorgon permutation；固定向量和注册/响应解析测试通过 | 审查协议字段和 Apache-2.0 来源归属；不将固定向量视为 live server acceptance |
 | VideoTab 特殊 host 顺序及终止错误边界 | 已实现 B→A 和认证/限流终止行为 | 已有 endpoint-specific adapter 与终止错误矩阵 | 继续保留 per-route 策略，不强行抽成同一 host 顺序 |
 | Legacy Multi body 与 route | Open 保留历史 Multi compatibility route | 已审计 body 与路线差异，Core 保留自己的 Legacy | 只有真实差异被 fixture 证实后才加独立 route |
 | Device heartbeat / EGDI 生命周期 | 普通设备与 MiniReel 播放身份分离；普通设备约 6h heartbeat | 已有普通设备 heartbeat；播放身份尚未稳定 | 明确身份作用域，避免共用 heartbeat 语义 |
@@ -68,12 +68,20 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 | 资源/请求预算与并发刷新 | Green 有 bounded route attempts，但强制刷新存在并发重复注册风险 | Core 有共享 playback budget；MiniReel 未迁移 | 采用 generation-aware 单次刷新，所有预检和重试计入总预算 |
 | Search/Person/filters/recommendation parity | 持续观察上游 API 变化 | 多数已迁移，详见 HANDOFF/ROADMAP | 按 pinned SDK contract 与真实差异逐项核实，不做盲目“全量同步” |
 
+## 4.1 Core MiniReel/Passport 独立实现状态（2026-12-04）
+
+- Core 最新生产实现 checkpoint：`2ecf296192badc1a4b20f32a8af1483d3736c00e`。OpenHongguo 源行为固定参考为 main `d4080728a1ee077ac776314e3a33b9d9b39b1146`，其 Gorgon permutation 修正来自 `fdbb9e31a9a53d92d26276d9a43c9731c6955d57`。
+- Core 新增独立 `internal/passport` TT-data 加/解密与 MiniReel legacy Gorgon，不引入 lvguo 运行时依赖、不复制 GPL 源码。实现用于默认 V103 phone/ContentType=1 的 Passport registration，随后 best-effort activation；custom `Transport` / `RoundTripper` 不自动启用。
+- `playbackIdentityCache` 为独立 process-local 2h generation-aware cache；身份经共享 budget/bounded exchange 获取，不覆写 catalog `ProfileStore`。V103 resolver 在 HTTP 2xx empty response 或精确业务码 `110001` 时最多刷新一次，并对当前失败 route 重试一次；其它错误不轮换。
+- Automated tests cover deterministic TT envelope/Gorgon vectors, canonical gzip header, tamper/size bounds, registration/activation, response parsing, default-config gate, cache concurrency/TTL/close, request budget/body/redirect/cancellation, identity/catalog isolation, VideoTab 110001、Single empty-200、Dynamic 110001 route refresh。以上均为 fake transport/合成响应。
+- Exact Core SHA `2ecf296...` 的 Go CI [#47346316191](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316191) 与 Mobile CI [#47346316195](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316195) 均完成成功，后者包含 Android AAR、iOS XCFramework 与 artifact re-verification。后续仅测试提交 `cdd991f...` 新增 Dynamic identity refresh test；格式修正 SHA `a80c952...` 的 Go CI [#47347203372](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347203372) 已通过，Mobile CI [#47347203418](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347203418) 在本文件最后检查时仍运行中。
+- 不宣称 live MiniReel registration/activation 接受、真实 playback continuity、DRM 授权解密或设备播放成功。后续需要脱敏、合法且可审计的服务端证据；不生成绕过授权或伪造生产身份的行为。
 ## 5. 证据与许可证边界
 
 - lvguo-core 源仓声明 GPL-3.0。默认只学习公开行为、请求契约与测试思路，在本项目自有模块中独立实现；不复制整段实现、不引入运行时依赖。
 - 记录 source commit、文件/函数、Observed / Hypothesis / Verified 等级。外部修复不是根因证明。
 - fixture 测试验证本地实现契约，不证明线上服务接受；GitHub CI 通过也不证明实机播放。
-- 每次 OpenHongguo 主线有新的 lvguo 吸收，Core 接手 GPT 都要先读其最新 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，再对照 Open 当前 main 和 CI 更新本表；Core 暂停期间只记录，不自行启动迁移。
+- 每次 OpenHongguo 主线有新的 lvguo 吸收，Core 接手 GPT 都要先读其最新 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，再对照 Open 当前 main 和 CI 更新本表；Core 持续推进独立实现，不能把本表或源码观察误作服务端/设备验收。
 
 
 ## 最新交接补充（2026-12-04，优先于本文件早期状态）
