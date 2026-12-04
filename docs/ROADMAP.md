@@ -392,3 +392,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - Added `scripts/release-preflight.sh` as an executable, fail-closed preflight. It checks exact candidate SHA, a clean tree, semantic version, root license and an explicit human acceptance manifest before running `go mod verify`, gofmt, vet, tests, race tests and builds.
 - Added `docs/release/ACCEPTANCE.md`. The required license, API freeze, independent review, consumer app, live protocol and Android/iOS/TV acceptance declarations remain PENDING.
 - The script does not create tags or GitHub Releases. Root license selection remains a maintainer decision; M6 is not complete.
+
+### 2026-12-04 18:28 — playback identity cache Close lifecycle hardening
+
+- 在精确代码 SHA 0199422b86b6129eabe41522d030d5af8b613083 上修复 playback identity cache 的关闭语义：Close 取消正在执行的 refresh context、立即唤醒 single-flight 等待者，迟到 provider 完成不能再次关闭通知或发布身份。测试新增 Close → provider context cancellation 回归。
+- 提交：4ccddedd29e10b9787d33f2ca673cc089297de0b（实现），0199422b86b6129eabe41522d030d5af8b613083（测试）。本次状态仍是私有缓存状态层，未接入 Client/Playback routes，不包含 Passport wire protocol。
+- 对 0199422 的 Go CI #47316477262 与 Mobile bindings CI #47316477415 已触发；最后查询时均 pending，尚不能宣称通过。前一 SHA 的 workflow 也未作为最终验证证据。当前未在本地运行 Go 工具链。
+- 下一步：先核对精确 SHA 两条 CI；随后补 race-sensitive concurrency tests，并继续评估统一 operation budget 内的私有 provider 注入。Passport wire contract 证据不足前保持未实现。M2/M3/M4 独立审核、LICENSE、M5、真实 upstream/授权媒体和设备验收继续 PENDING。
