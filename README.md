@@ -66,6 +66,7 @@ make bench
 | [Architecture](docs/ARCHITECTURE.md) | Intended package boundaries and dependency rules |
 | [Roadmap](docs/ROADMAP.md) | Milestones and acceptance gates |
 | [Compatibility workflow](docs/COMPATIBILITY.md) | How to study and incorporate `lvguo-core` and other external fixes |
+| [Dynamic playback migration record](docs/compatibility/2026-12-04-lvguo-dynamic-playback.md) | Concrete lvguo Dynamic request/parser/route/DRM guidance, linked to the implemented OpenHongguo reference |
 | [Performance policy](docs/PERFORMANCE.md) | Older-device resource and measurement rules |
 | [v1.0.3 baseline](docs/BASELINE.md) | Verified behavior that must not be accidentally lost |
 | [Test strategy](docs/TESTING.md) | Unit, fixture, binding, CI and real-device validation |
