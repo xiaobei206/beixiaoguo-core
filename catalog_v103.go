@@ -301,9 +301,9 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		Subtitles          []string        `json:"series_sub_title_list"`
 		RightText          string          `json:"episode_right_text"`
 		SecondaryInfos     []struct {
-			Content  string `json:"content"`
-			DataType int    `json:"data_type"`
-			Schema   string `json:"schema"`
+			Content  string          `json:"content"`
+			DataType json.RawMessage `json:"data_type"`
+			Schema   string          `json:"schema"`
 		} `json:"secondary_infos"`
 		HotScore      json.RawMessage `json:"hot_score"`
 		SeriesPlayCnt json.RawMessage `json:"series_play_cnt"`
@@ -505,9 +505,9 @@ func parseV103SeriesSubtitles(values []string) ([]string, error) {
 }
 
 func parseV103SecondaryInfos(values []struct {
-	Content  string `json:"content"`
-	DataType int    `json:"data_type"`
-	Schema   string `json:"schema"`
+	Content  string          `json:"content"`
+	DataType json.RawMessage `json:"data_type"`
+	Schema   string          `json:"schema"`
 }) ([]CatalogSecondaryInfo, error) {
 	if len(values) > 64 {
 		return nil, errors.New("series secondary info count exceeds its limit")
@@ -519,12 +519,19 @@ func parseV103SecondaryInfos(values []struct {
 		if content == "" {
 			continue
 		}
-		if value.DataType < 0 || value.DataType > 10000 ||
-			len(content) > 512 || hasControlChars(content) ||
+		rawKind := bytes.TrimSpace(value.DataType)
+		if len(rawKind) == 0 || bytes.Equal(rawKind, []byte("null")) {
+			return nil, fmt.Errorf("series secondary info %d is missing data type", index+1)
+		}
+		kind, err := parseV103SeasonInt(rawKind, "secondary info data type", 10000)
+		if err != nil {
+			return nil, fmt.Errorf("series secondary info %d has invalid data type: %w", index+1, err)
+		}
+		if len(content) > 512 || hasControlChars(content) ||
 			len(schema) > 2048 || hasControlChars(schema) {
 			return nil, fmt.Errorf("series secondary info %d is invalid", index+1)
 		}
-		out = append(out, CatalogSecondaryInfo{Kind: value.DataType, Text: content, Schema: schema})
+		out = append(out, CatalogSecondaryInfo{Kind: kind, Text: content, Schema: schema})
 	}
 	return out, nil
 }
