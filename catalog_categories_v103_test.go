@@ -16,38 +16,52 @@ func TestV103BuildAndParseCategoryContracts(t *testing.T) {
 	protocol := v103Protocol()
 
 	front, err := protocol.BuildCategoryFrontRequest(profile, "68", now)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if front.Method != http.MethodGet || front.URL.Path != v103CategoryFrontPath {
 		t.Fatalf("front request = %s %s", front.Method, front.URL)
 	}
 	frontQuery, err := url.ParseQuery(front.URL.RawQuery)
-	if err != nil { t.Fatal(err) }
-	for key, want := range map[string]string{"category_id":"68","count":"20","offset":"0","user_is_login":"0"} {
-		if frontQuery.Get(key) != want { t.Errorf("front %s = %q, want %q", key, frontQuery.Get(key), want) }
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := NewV103Signer().Sign(context.Background(), SigningInput{Method:front.Method, URL:front.URL.String(), Profile:profile}); err != nil {
+	for key, want := range map[string]string{"category_id": "68", "count": "20", "offset": "0", "user_is_login": "0"} {
+		if frontQuery.Get(key) != want {
+			t.Errorf("front %s = %q, want %q", key, frontQuery.Get(key), want)
+		}
+	}
+	if _, err := NewV103Signer().Sign(context.Background(), SigningInput{Method: front.Method, URL: front.URL.String(), Profile: profile}); err != nil {
 		t.Fatalf("signer rejected category front: %v", err)
 	}
 
 	landing, err := protocol.BuildCategoryLandingRequest(profile, "68", "1", map[string]string{
-		"book_status":"0","sort_by":"76","sub_category":"515","word_type":"1",
+		"book_status": "0", "sort_by": "76", "sub_category": "515", "word_type": "1",
 	}, 20, now)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if landing.Method != http.MethodGet || landing.URL.Path != v103CategoryLandingPath {
 		t.Fatalf("landing request = %s %s", landing.Method, landing.URL)
 	}
 	query, err := url.ParseQuery(landing.URL.RawQuery)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	for key, want := range map[string]string{
-		"category_id":"68","query_gender":"1","book_status":"0","sort_by":"76",
-		"sub_category_id":"515","word_number":"1","count":"20","offset":"20","user_is_login":"0",
+		"category_id": "68", "query_gender": "1", "book_status": "0", "sort_by": "76",
+		"sub_category_id": "515", "word_number": "1", "count": "20", "offset": "20", "user_is_login": "0",
 	} {
-		if query.Get(key) != want { t.Errorf("landing %s = %q, want %q", key, query.Get(key), want) }
+		if query.Get(key) != want {
+			t.Errorf("landing %s = %q, want %q", key, query.Get(key), want)
+		}
 	}
-	for _, wrong := range []string{"tab_type","sub_category","word_type"} {
-		if query.Has(wrong) { t.Errorf("landing query contains wrong wire key %q", wrong) }
+	for _, wrong := range []string{"tab_type", "sub_category", "word_type"} {
+		if query.Has(wrong) {
+			t.Errorf("landing query contains wrong wire key %q", wrong)
+		}
 	}
-	if _, err := NewV103Signer().Sign(context.Background(), SigningInput{Method:landing.Method, URL:landing.URL.String(), Profile:profile}); err != nil {
+	if _, err := NewV103Signer().Sign(context.Background(), SigningInput{Method: landing.Method, URL: landing.URL.String(), Profile: profile}); err != nil {
 		t.Fatalf("signer rejected category landing: %v", err)
 	}
 
@@ -55,7 +69,9 @@ func TestV103BuildAndParseCategoryContracts(t *testing.T) {
 		"code":0,"data":{"category_tab_config":{"default_tab":8,
 		"tab_name_list":["全部","男生","女生"],"tab_type_list":[8,"1",0]}}
 	}`))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	tabs.CategoryID = "68"
 	if err := validateCatalogCategories(&tabs); err != nil || tabs.DefaultTab != 8 || len(tabs.Tabs) != 3 || tabs.Tabs[1].Value != "1" {
 		t.Fatalf("category tabs = %#v err=%v", tabs, err)
@@ -77,7 +93,9 @@ func TestV103BuildAndParseCategoryContracts(t *testing.T) {
 			"category":{"id":68,"name":"东方玄幻","description":"category description"}
 		}
 	}`))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if nextOffset != 20 || page.CategoryID != "68" || page.CategoryName != "东方玄幻" ||
 		!page.HasMore || len(page.Filters) != 4 || len(page.Items) != 1 {
 		t.Fatalf("category page=%#v nextOffset=%d", page, nextOffset)
@@ -92,7 +110,10 @@ func TestV103BuildAndParseCategoryContracts(t *testing.T) {
 
 func TestV103CategoryParserRejectsMalformedAndOversizedResponses(t *testing.T) {
 	protocol := v103Protocol()
-	for _, test := range []struct{ status int; body string }{
+	for _, test := range []struct {
+		status int
+		body   string
+	}{
 		{http.StatusBadGateway, `{}`},
 		{http.StatusOK, `not-json`},
 		{http.StatusOK, `{"code":100,"data":{}}`},
@@ -125,7 +146,9 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 			_, _ = w.Write([]byte(`{"code":0,"data":{"category_tab_config":{
 				"default_tab":8,"tab_name_list":["全部","男生","女生"],"tab_type_list":[8,1,0]}}}`))
 		case v103CategoryLandingPath:
-			if r.Header.Get("x-medusa") == "" { t.Error("category landing request was not signed") }
+			if r.Header.Get("x-medusa") == "" {
+				t.Error("category landing request was not signed")
+			}
 			landingQueries = append(landingQueries, r.URL.Query())
 			q := r.URL.Query()
 			if q.Get("category_id") != "68" || q.Get("query_gender") != "1" ||
@@ -144,19 +167,21 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 					"category":{"id":68,"name":"分类"}}}`))
 			}
 		default:
-			http.NotFound(w,r)
+			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
 
-	protocol := V103CatalogProtocol{APIOrigin:server.URL}
-	deviceProtocol := &fixtureDeviceProtocol{origin:server.URL}
+	protocol := V103CatalogProtocol{APIOrigin: server.URL}
+	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
 	client, err := NewClient(Options{
-		RoundTripper:server.Client().Transport, ProfileStore:&memoryProfileStore{}, Device:testDevice(),
-		DeviceProtocol:deviceProtocol, CatalogExtrasProtocol:protocol, Signer:NewV103Signer(),
-		RequestBudget:5, MaxConcurrentRequests:1,
+		RoundTripper: server.Client().Transport, ProfileStore: &memoryProfileStore{}, Device: testDevice(),
+		DeviceProtocol: deviceProtocol, CatalogExtrasProtocol: protocol, Signer: NewV103Signer(),
+		RequestBudget: 5, MaxConcurrentRequests: 1,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer client.Close()
 
 	categories, err := client.GetCatalogCategories(context.Background(), "68")
@@ -166,18 +191,24 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 	first, err := client.GetCatalogCategoryLanding(context.Background(), "68", CatalogCategoryLandingOptions{
 		Tab:"1", Filters:map[string]string{"book_status":"0","sort_by":"76","sub_category":"515","word_type":"1"},
 	})
-	if err != nil { t.Fatal(err) }
-	if len(first.Items) != 1 || first.Cursor == "" || !first.HasMore { t.Fatalf("first category page=%#v", first) }
-	if _, err := client.GetCatalogCategoryLanding(context.Background(), "69", CatalogCategoryLandingOptions{Cursor:first.Cursor}); ErrorCodeOf(err) != CodeInvalidArgument {
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Items) != 1 || first.Cursor == "" || !first.HasMore {
+		t.Fatalf("first category page=%#v", first)
+	}
+	if _, err := client.GetCatalogCategoryLanding(context.Background(), "69", CatalogCategoryLandingOptions{Cursor: first.Cursor}); ErrorCodeOf(err) != CodeInvalidArgument {
 		t.Fatalf("cursor accepted another category: %v", err)
 	}
 	if _, err := client.GetCatalogCategoryLanding(context.Background(), "68", CatalogCategoryLandingOptions{
-		Filters:map[string]string{"book_status":"1"}, Cursor:first.Cursor,
+		Filters: map[string]string{"book_status": "1"}, Cursor: first.Cursor,
 	}); ErrorCodeOf(err) != CodeInvalidArgument {
 		t.Fatalf("cursor accepted different filters: %v", err)
 	}
-	second, err := client.GetCatalogCategoryLanding(context.Background(), "68", CatalogCategoryLandingOptions{Cursor:first.Cursor})
-	if err != nil { t.Fatal(err) }
+	second, err := client.GetCatalogCategoryLanding(context.Background(), "68", CatalogCategoryLandingOptions{Cursor: first.Cursor})
+	if err != nil {
+		t.Fatal(err)
+	}
 	if second.HasMore || second.Cursor != "" || len(second.Items) != 1 || second.Items[0].ID != "7100000000000102" {
 		t.Fatalf("second category page=%#v", second)
 	}
@@ -188,8 +219,10 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 }
 
 func TestCatalogCategoryRejectsInvalidOptionsBeforeNetwork(t *testing.T) {
-	client, err := NewClient(Options{Device:testDevice(), CatalogExtrasProtocol:v103Protocol(), Signer:NewV103Signer()})
-	if err != nil { t.Fatal(err) }
+	client, err := NewClient(Options{Device: testDevice(), CatalogExtrasProtocol: v103Protocol(), Signer: NewV103Signer()})
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer client.Close()
 	for _, options := range []CatalogCategoryLandingOptions{
 		{Tab:"5"},

@@ -11,13 +11,13 @@ import (
 )
 
 const (
-	v103SearchSuggestPath = "/reading/bookapi/search/suggest/v1/"
-	v103SearchCuePath     = "/reading/bookapi/search/cue/v1/"
-	v103SearchPlanPath    = "/reading/bookapi/plan/v1/"
-	v103RankCellsPath     = "/reading/bookapi/bookmall/cell/change/v1/"
-	v103ShortRankCell     = "7470092475068071998"
-	v103SubscribeListPath = "/reading/user/subscribe/list/v1/"
-	v103CategoryFrontPath = "/reading/bookapi/new_category/front/v1/"
+	v103SearchSuggestPath   = "/reading/bookapi/search/suggest/v1/"
+	v103SearchCuePath       = "/reading/bookapi/search/cue/v1/"
+	v103SearchPlanPath      = "/reading/bookapi/plan/v1/"
+	v103RankCellsPath       = "/reading/bookapi/bookmall/cell/change/v1/"
+	v103ShortRankCell       = "7470092475068071998"
+	v103SubscribeListPath   = "/reading/user/subscribe/list/v1/"
+	v103CategoryFrontPath   = "/reading/bookapi/new_category/front/v1/"
 	v103CategoryLandingPath = "/reading/bookapi/new_category/landing/v1/"
 )
 
@@ -474,7 +474,6 @@ func v103ReleaseCalendarInt64(raw json.RawMessage) (int64, error) {
 	return parsed, nil
 }
 
-
 // BuildCategoryFrontRequest builds the signed category-tab shell query.
 func (p V103CatalogProtocol) BuildCategoryFrontRequest(profile DeviceProfile, categoryID string, now time.Time) (*http.Request, error) {
 	categoryID = strings.TrimSpace(categoryID)
@@ -644,12 +643,12 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category ID: %w", err)
 	}
 	result := CatalogCategoryLandingPage{
-		CategoryID: categoryID,
+		CategoryID:   categoryID,
 		CategoryName: strings.TrimSpace(envelope.Data.Category.Name),
-		Description: strings.TrimSpace(envelope.Data.Category.Desc),
-		Filters: []CatalogCategoryFilterGroup{},
-		Items: []CatalogCategoryBook{},
-		HasMore: envelope.Data.HasMore,
+		Description:  strings.TrimSpace(envelope.Data.Category.Desc),
+		Filters:      []CatalogCategoryFilterGroup{},
+		Items:        []CatalogCategoryBook{},
+		HasMore:      envelope.Data.HasMore,
 	}
 	if len(envelope.Data.Books) > maxCatalogCategoryItems {
 		return CatalogCategoryLandingPage{}, 0, errors.New("category landing returned too many books")
@@ -700,14 +699,14 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category book %d score: %w", index+1, err)
 		}
 		result.Items = append(result.Items, CatalogCategoryBook{
-			ID: id,
-			Title: strings.TrimSpace(book.Title),
+			ID:          id,
+			Title:       strings.TrimSpace(book.Title),
 			Description: categoryOneLineText(book.Abstract),
-			Author: strings.TrimSpace(book.Author),
-			CoverURL: strings.TrimSpace(book.Cover),
-			Category: strings.TrimSpace(book.Category),
-			Words: words,
-			Score: strings.TrimSpace(score),
+			Author:      strings.TrimSpace(book.Author),
+			CoverURL:    strings.TrimSpace(book.Cover),
+			Category:    strings.TrimSpace(book.Category),
+			Words:       words,
+			Score:       strings.TrimSpace(score),
 		})
 	}
 	return result, int(offset), nil
