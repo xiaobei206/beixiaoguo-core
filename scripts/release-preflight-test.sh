@@ -9,6 +9,12 @@ prepare_repo() {
   REPO="$tmp_root/$1"
   mkdir -p "$REPO/scripts" "$REPO/docs/release" "$REPO/bin"
   cp "$source_root/scripts/release-preflight.sh" "$REPO/scripts/release-preflight.sh"
+  cat > "$REPO/scripts/check-dependency-license-inventory.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'dependency inventory\\n' >> "$GO_LOG"
+EOF
+  chmod +x "$REPO/scripts/check-dependency-license-inventory.sh"
   printf 'test-only license placeholder\n' > "$REPO/LICENSE"
   printf 'module example.invalid/release-test\n\ngo 1.26.0\n' > "$REPO/go.mod"
   printf '# test README\n' > "$REPO/README.md"
@@ -124,7 +130,7 @@ expect_blocked "missing public API review document" "required release file is mi
 
 prepare_repo positive
 run_preflight "v1.2.3" "$SHA"
-expected_commands="$(printf '%s\n' 'mod verify' 'vet ./...' 'test ./...' 'test -race ./...' 'build ./...')"
+expected_commands="$(printf '%s\n' 'dependency inventory' 'mod verify' 'vet ./...' 'test ./...' 'test -race ./...' 'build ./...')"
 actual_commands="$(cat "$LOG")"
 if [[ "$actual_commands" != "$expected_commands" ]]; then
   printf 'FAIL: successful preflight ran unexpected Go commands\nexpected:\n%s\nactual:\n%s\n' "$expected_commands" "$actual_commands" >&2

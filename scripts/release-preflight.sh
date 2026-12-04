@@ -75,6 +75,7 @@ if (("${#failures[@]}" > 0)); then
 fi
 
 printf 'Release preflight for %s at %s\n' "$RELEASE_VERSION" "$head_sha"
+bash scripts/check-dependency-license-inventory.sh
 go mod verify
 
 unformatted="$(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*' -exec gofmt -l {} +)"
