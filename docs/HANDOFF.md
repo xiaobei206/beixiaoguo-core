@@ -967,7 +967,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ### 本轮交接校准（2026-12-04 18:24 +0800）
 
 - 路线图同步提交：`f460ebee963c1e3a8906e60e1d6267fc3ab0c2b5`，记录私有播放身份 cache 已实现但尚未接入 Client，以及最新 SHA CI 尚在运行。
-- 本 HANDOFF 最终校准提交由本次 GitHub 返回值确定；提交后需再次核验 main HEAD。代码/测试 SHA 仍为 `b30909bc5418e42051a51ddbec86e5515d6d2040`，不因 docs-only 提交改变。
+- 本 HANDOFF 校准提交：`8b1b8e215ac814708e4e46654221cdd768e70704`。代码/测试 SHA 仍为 `b30909bc5418e42051a51ddbec86e5515d6d2040`，不因 docs-only 提交改变。随后再次追加本轮最终 CI 结果，见下节。
 - 最近一次 job 复查：Go CI #47315524555 的 Go 1.26.x success、Go 1.27.x in_progress；Mobile bindings #47315524720 的 Android AAR success、iOS XCFramework in_progress。两条 workflow 总体仍 in_progress；尚无完整 Go 双版本与双平台绑定成功结论。
 
 
