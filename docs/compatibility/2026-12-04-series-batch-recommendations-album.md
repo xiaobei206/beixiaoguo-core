@@ -15,7 +15,6 @@ Album details use POST `/novel/player/album_detail/v1/` with `album_id`, `biz_pa
 
 - `GetSeriesBatch` accepts at most ten IDs, removes duplicate input IDs, returns only available rows in input order, and uses the ID-keyed batch endpoint. `GetSeriesSeasons` is implemented through a separate bounded series-season capability. Batch and single-detail operations share the same V1.0.3 series parser; main commit `9a0da65342119d544f23885697180c9216a1a6f7` exposes `is_multi_season`, `season_index`, `related_album_id`, and `related_novel_book_id` for both result shapes. Numeric/string ID and season-index encodings are accepted, zero relationship sentinels normalize to empty, and invalid IDs/out-of-range indexes are rejected. The new batch operation does not broaden the exported `SeriesProtocol` interface.
 
-- `GetSeriesBatch` accepts at most ten IDs, removes duplicate input IDs, returns only available rows in input order, and uses the ID-keyed batch endpoint.
 - `GetSeriesRecommendations` and `GetCatalogAlbum` expose related-work and multi-season catalog data.
 - All three operations pass through Core device activation, request budgets, bounded response reads, signing and strict route allowlisting. New adapter abilities use unexported optional capability interfaces; the exported `SeriesProtocol` and `CatalogExtrasProtocol` interfaces are unchanged.
 - Mobile JSON-only methods are `SeriesBatch`, `SeriesRecommendations`, and `CatalogAlbum`.
