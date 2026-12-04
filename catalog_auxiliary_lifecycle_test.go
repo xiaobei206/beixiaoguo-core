@@ -81,6 +81,7 @@ func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 				_, err := client.NewReleases(context.Background(), CatalogNewReleasesOptions{})
 				return err
 			},
+		},
 		{
 			name: "series_seasons",
 			invoke: func(client *Client) error {
