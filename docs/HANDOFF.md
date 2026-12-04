@@ -1105,3 +1105,32 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 
 - 本轮没有运行时代码提交；本 HANDOFF 更新是 docs-only 原子提交，SHA 以 GitHub 返回值为准。
 - 代码测试 SHA 仍为 `0199422b86b6129eabe41522d030d5af8b613083`，对应 Go run #47316477262 与 Mobile run #47316477415，均 completed/success。不要将 docs-only HEAD 的提交 SHA 误写为代码测试 SHA。
+
+
+---
+
+# 当前交接（2026-12-04 18:43 +0800，identity cache CI 复核与 Client 接入边界审查）
+
+## 本轮接手核验
+
+- 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`；复核 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile` 与 `go.mod`。继续只操作本仓库，不修改 OpenHongguo、lvguo 或消费端仓库。
+- 最新可见 main 文档提交为 `105ed8fdc7ac85b9170ac8039cf5a0bd909da45e`（ROADMAP/HANDOFF 记录的最新 checkpoint）；最近代码/测试 SHA 为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 精确 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI run [#47317694004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694004) 已 completed/success：Go 1.26.x 与 Go 1.27.x jobs 均 success。
+- 同一 SHA 的 Mobile bindings CI run [#47317694046](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694046)：Android AAR job `144988823142` completed/success；iOS XCFramework job `144988822932` 查询时仍 queued，artifact re-verification 尚未执行。因此 Mobile bindings 整体仍 PENDING，不能宣称双平台通过。
+- 当前执行环境仅提供 GitHub 远程文件/提交/Actions 能力；未执行本地 Go、gofmt、race、vet、build 或 gomobile 命令。真实服务、Passport 注册、授权媒体/DRM 与 Android/iOS/TV 实机均未验证。
+
+## 本轮源码审查结论
+
+- 复核 `playback_identity.go`、`playback_identity_test.go` 与新增 `playback_identity_close_race_test.go`：cache 的 TTL、身份字段约束、generation、single-flight、等待者取消、失败时保留旧值、Close 取消 refresh、Close 后拒绝新调用，以及忽略取消的 provider 迟到成功不得回填，均有对应实现/测试。
+- 沿 `ResolvePlayback` → `withPlaybackRequestBudget` → `ensureActiveDevice` → route/fallback → `doWithPolicy` 复核：播放级 requestBudget 随 context 传递；`doWithPolicy` 统一扣减 budget 并获取有界 `requestSlots`；`doSigned` 最终也通过该出口执行。若未来 provider 产生 I/O，必须复用这条已预算的 Client 出口，不得创建第二个 Transport、预算或后台任务。
+- 当前 cache 没有 Client 生命周期所有权，也没有被 ResolvePlayback 调用；它不是可工作的 MiniReel 身份 provider。现有证据不足以实现 Passport registration/signing wire format，因此本轮没有臆造协议或接入猜测请求。
+- 复核现有 playback route 行为：HTTP 200 空 body 已按各 route 的既有 attempt 上限处理；401/403、429、5xx、cancel/timeout 已有分类与终止路径测试。empty-200 与上游业务码 `110001` 并非同一证据类别；在缺少可审计 Passport 契约前，不得把 `110001` 直接映射为身份轮换条件。
+
+## 本轮交付与下一轮最高优先级
+
+- 本轮完成精确 SHA CI 复核及 identity cache / playback budget 调用链审查；未发现可在缺少 Passport wire 证据时安全落地的运行时代码改动，未制造无意义代码提交。
+- 下一轮先重新查询 Mobile run #47317694046 的 iOS job 与 artifact re-verification；若失败，按真实日志修复。
+- 随后推进一个不依赖 Passport wire format 的最小内部 provider seam：限定为非导出的测试注入边界，provider 只能通过 Client 提供的、绑定当前 playback operation context 的受控 exchange callback 发起请求；callback 必须统一调用现有签名/Transport/response-size/redirect/requestSlots 逻辑。先写 fake provider/transport 测试，证明预算耗尽、并发槽位、取消、超时、Close 和 ProfileStore 字节隔离；如果接口无法强制这些约束，则不接入并记录原因。
+- 再补 route-local empty-200 与明确业务错误分类矩阵；只有有上游确定性证据的可恢复条件才允许同一路线单次刷新重试。401/403、429、5xx、cancel、timeout、malformed response 和普通业务错误必须禁止身份轮换。
+- 根 LICENSE/依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与设备验收仍 PENDING；不创建 stable tag/Release。
+
