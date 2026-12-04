@@ -1364,3 +1364,38 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - HANDOFF 本轮记录提交：`fe380fb15fb686fedd05b6ce0cc71db6934fb4d4`。
 - ROADMAP 同步提交：`91423280865096b4fd9dab539ee99b4be4be7d42`。
 - 上述均为 docs-only 提交；最新运行时代码/测试 SHA 仍为 `0199422b86b6129eabe41522d030d5af8b613083`，其 Go CI `47316477262` 与 Mobile bindings CI `47316477415` 已 success。文档提交未触发/未查询到可用的代码验证 workflow，不把 docs-only 提交标为测试通过。
+
+
+---
+
+# 当前交接（2026-12-04 19:16 +0800，复核 main/CI 并重新审计 Client Close）
+
+## 本轮事实核验
+
+- 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并复核 `README.md`、`docs/PROJECT_CHARTER.md`、`Makefile` 与 `docs/DECISIONS.md`。本轮只操作 Core 仓库；OpenHongguo/lvguo 仍为只读参考。
+- GitHub main 分支查询确认当前最新提交为 docs-only：`49034d377c7641abd24990c05a4ea452ae65547a`（`docs: pin lifecycle handoff commit provenance`）。此前连续 docs-only 提交为 `91423280865096b4fd9dab539ee99b4be4be7d42`、`fe380fb15fb686fedd05b6ce0cc71db6934fb4d4` 等；没有证据显示它们包含运行时代码变更。
+- README 当前声明的最新代码/测试 checkpoint 是 `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`（增加系列详情多季/关联 ID 与 `CatalogNovel`）。对该精确 SHA 查询到：
+  - Go CI run `47293194375` completed/success；Go 1.26.x 与 Go 1.27.x job 均成功，包含 release/dependency/API guard、module verify、gofmt、vet、test、race、build。
+  - Mobile bindings CI run `47293194333` completed/success；Android AAR、iOS device+simulator XCFramework、上传产物 checksum/source SHA/API snapshot re-verification 三个 job 均成功。
+  - 以上只证明代码 SHA `1cbe5c91...`；当前 main HEAD `49034d3...` 是后续 docs-only 提交，不将前述代码 CI 错写成对 docs-only HEAD 运行了代码测试。
+- 本轮通过 GitHub 远程源码复核 `client.go`：`Client.Close()` 仍仅调用 HTTP client/legacy transport 的 `CloseIdleConnections()`；没有 closed 状态、Client 根 context 或 in-flight operation cancellation。公开 `Do/DoSigned` 走 `withOperationBudget`，ProfileStore 操作由 `checkProfileStore` 检查调用方 context；`doWithPolicy` 的 request slot 仍由 response body 的 `boundedResponseBody.finish()` 释放。故 Client Close 生命周期缺口仍存在，上一轮对风险边界的判断没有被代码修复。
+- 本轮执行环境只有 GitHub 远程文件/Actions connector，没有本地 checkout/Go toolchain；未执行本地 gofmt、go test、race、vet、build 或 gomobile。也未修改运行时代码、未新增测试，不把远程 CI 冒充本地测试。
+
+## 本轮审查结论与纠偏
+
+- README 的最新代码 checkpoint `1cbe5c91...` 比 HANDOFF 末尾记录的 `0199422...` 更新；HANDOFF 之前的交接链已落后于实际主线。当前事实应以本节的 main HEAD、代码 SHA 和精确 Actions 记录为准。后续若有新的代码提交，必须再次查询精确 SHA 的 Go/Mobile workflow 与 job。
+- Client Close 不只是 idle connection 清理问题：要实现关闭语义，需定义 operation admission 与 Close 的线性化点、Client context 与 caller context 的合并取消、ProfileStore callback 是否受生命周期控制、已返回 response body 在 Close 后如何结束，以及 body close/timeout/caller cancel/Close 竞争时 request slot 只释放一次。不能仅添加 bool 或只取消 HTTP request context。
+- 当前工具环境不支持本地快速 race 迭代，因此本轮不直接提交未经执行的并发代码。下一轮应先通过可用的开发执行环境取得 checkout/toolchain，再按下列测试矩阵实现；在此之前 provider seam 不得接入，也不得让 provider 持有独立 Transport。
+
+## 下一轮最高优先级（明确可执行）
+
+1. 在可运行 Go 工具链的执行环境中获取当前 main，先检查 `client.go`、所有公开 operation 入口、`boundedResponseBody` 与相关测试的完整实现。
+2. 设计并记录 Client lifecycle ADR：Open → Closing/Closed；Close 幂等；关闭后拒绝新 operation；已接纳 operation 由 Client 根 context 取消；caller context 取消仍保留原有错误语义；明确已返回 response body 的强制关闭和 slot 清理策略。
+3. 以 fake RoundTripper/ProfileStore 增加测试：Close 前后新请求、in-flight 请求取消、并发 Close、response body 正在 Read 时 Close、body Close 与 caller cancel/timeout 竞态、request slot 恰好释放一次并可复用、ProfileStore callback 取消/拒绝、关闭后所有公开入口行为一致。先跑针对测试，再跑 gofmt、go test、go test -race、go vet、go build；随后以精确新 SHA 查询双版本 Go CI 与 Android/iOS/artifact re-verification。
+4. lifecycle 闭环后再实现非导出 identity provider exchange seam，严格复用同一 playback operation context/budget、`doWithPolicy`、requestSlots、timeout、response-size 与 redirect policy；Passport wire format/刷新触发条件没有确定性证据前不实现猜测 adapter。
+5. 并行继续 M2 series secondary metadata 与 Mobile JSON parity、M3 Dynamic terminal/error/DRM-KeyMaterial/no-scene Multi fallback 的自动化审查；不重复实现已存在的 multi-season、related IDs、`CatalogNovel`。根 LICENSE、独立 M2/M3/M4 review、M5、真实 upstream/授权媒体/DRM 和 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+## 本轮交付指针
+
+- 本节仅为 HANDOFF 文档追加；提交 SHA 由 GitHub update_file 返回值记录于本次会话交付。没有运行时代码提交或新增测试结果。
+- 当前 main HEAD（更新本节之前）：`49034d377c7641abd24990c05a4ea452ae65547a`；最新代码/测试 SHA：`1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`；其 Go CI `47293194375` 与 Mobile bindings CI `47293194333` 均 completed/success。
