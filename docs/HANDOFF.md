@@ -1314,3 +1314,26 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. Client lifecycle 测试通过后，才把私有 identity provider seam 接入 playback operation；provider 只能经 Client 控制的 exchange 能力发送请求，必须复用同一个 budget、doWithPolicy、requestSlots、timeout、响应体限制和 redirect policy。
 4. 继续 M2 series 附属字段 Mobile JSON parity 与 M3 Dynamic terminal/error/DRM-KeyMaterial、no-scene Multi fallback 的自动化审计；不重复实现已存在的 Novel、multi-season、secondary_infos、subtitles/right-text。
 5. Passport wire adapter 继续等待确定性协议证据。根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 和 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+
+---
+
+# 当前交接补正（2026-12-04 19:11 +0800，复核 19:07 交接后的代码 CI）
+
+## 精确状态更正
+
+- 当前 main HEAD（本次读取时）为 `c43589291a5df394a1af59f203db5716d3e2afc4`，提交标题 `docs: hand off playback lifecycle audit`。最近提交序列还包括 `95ab708`、`d837624` 等 docs-only 交接提交；最新 main 不是此前交接中记录的 `95ab708`。
+- 上一交接把最近代码/测试 SHA 记为 `5449448...`，该信息已过时。更晚的代码/测试提交为 `0199422b86b6129eabe41522d030d5af8b613083`（playback identity cache Close/迟到 provider 并发测试）。其前序实现提交为 `4ccddedd29e10b9787d33f2ca673cc089297de0b`。
+- 对精确代码 SHA `0199422b86b6129eabe41522d030d5af8b613083` 重新查询 GitHub Actions：
+  - Go CI run `47316477262` completed/success；Go 1.26.x 与 Go 1.27.x 两个 job 均 success，包含 release/dependency/API guard 脚本测试、依赖校验、gofmt、vet、普通测试、race 测试和 build。
+  - Mobile bindings CI run `47316477415` completed/success；Android AAR job `144984924544`、iOS XCFramework job `144984924214`、上传产物复验 job `144985885851` 均 completed/success。复验覆盖 AAR/XCFramework 下载、checksums、source SHA 与 matching API snapshots。
+  - 这两条 CI 仅证明代码 SHA `0199422...`。当前 docs-only HEAD `c435892...` 的 push workflow 查询为空、combined status 无状态项；不将代码 SHA 的成功错误套用为 HEAD 自身的运行测试。
+- 代码状态边界未变：`playbackIdentityCache` 仍未接入 Client/Playback；`Client.Close()` 仍只关闭 idle connections，没有 Client closed 状态或 in-flight operation 取消。Passport wire contract 仍无足够确定证据。
+- 本次工具环境仍只有 GitHub 远程文件/提交/Actions 能力；本轮未在本地执行 Go 命令。远程 CI 是上述精确 SHA 的真实证据，不是本地测试结果。
+
+## 本轮结论与下一步
+
+- 本轮纠正了 HANDOFF/ROADMAP 中过时的代码 checkpoint 和 CI 状态认知；未更改运行时代码，未宣称新增测试通过。
+- 下一轮首先针对 `client.go`、所有公开 operation 入口及 response-body 生命周期，设计 Client Close 的并发状态机与兼容语义；用 fake RoundTripper 覆盖 Close 前后新 operation、in-flight 请求取消、并发 Close、body close/request slot 释放、调用方取消竞争。需要时先追加 ADR，再实现最小代码切片。
+- Client lifecycle 测试闭环后，才允许继续实现受控、非导出的 identity provider exchange seam；禁止独立 Transport、绕开 `doWithPolicy`、另起请求预算或引入无界后台任务。Passport wire adapter 继续等待可审计协议证据。
+- 其后继续 M2 series 附属字段类型/边界与 Mobile JSON parity，以及 M3 Dynamic terminal/error/DRM-KeyMaterial/no-scene Multi fallback 自动化审查。根 LICENSE、M2/M3/M4 独立审核、M5、真实 upstream/授权媒体/DRM 和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
