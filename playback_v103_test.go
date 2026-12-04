@@ -1298,6 +1298,116 @@ func TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse(t *testing.T
 	}
 }
 
+func TestV103PlaybackDoesNotRefreshMiniReelIdentityTwiceWhenNewIdentityIsRejected(t *testing.T) {
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: stored}
+	now := time.Date(2026, 12, 4, 16, 0, 0, 0, time.UTC)
+	identities := []playbackIdentity{
+		{
+			DeviceID: "823456789", InstallID: "823456780",
+			CDID: "one-refresh-cdid-first", OpenUDID: "one-refresh-open-first",
+			ClientUDID: "one-refresh-client-first",
+		},
+		{
+			DeviceID: "923456789", InstallID: "923456780",
+			CDID: "one-refresh-cdid-second", OpenUDID: "one-refresh-open-second",
+			ClientUDID: "one-refresh-client-second",
+		},
+	}
+	providerCalls := 0
+	var videoTabDeviceIDs []string
+	var calls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusNoContent
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("device activation method = %s, want GET", request.Method)
+			}
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet {
+				t.Errorf("VideoTab method = %s, want GET", request.Method)
+			}
+			status = http.StatusOK
+			deviceID := request.URL.Query().Get("device_id")
+			videoTabDeviceIDs = append(videoTabDeviceIDs, deviceID)
+			body = []byte(`{"code":110001,"data":{}}`)
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called %d times; a ResolvePlayback operation must never perform a third registration", providerCalls+1)
+		}
+		value := identities[providerCalls]
+		providerCalls++
+		return value, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-identity-rejected-after-refresh", PlaybackOptions{})
+	if err == nil {
+		t.Fatal("second 110001 response unexpectedly produced a playback result")
+	}
+	if got := ErrorCodeOf(err); got != CodeDeviceRejected {
+		t.Fatalf("final error code = %q, want %q (err=%v)", got, CodeDeviceRejected, err)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want exactly 2 (initial registration plus one refresh)", providerCalls)
+	}
+	if got, want := fmt.Sprint(videoTabDeviceIDs), fmt.Sprint([]string{
+		identities[0].DeviceID, identities[1].DeviceID,
+	}); got != want {
+		t.Fatalf("VideoTab device_id sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{
+		"GET /activate",
+		"GET " + v103PlaybackVideoTabPath,
+		"GET " + v103PlaybackVideoTabPath,
+	}); got != want {
+		t.Fatalf("request sequence = %s, want %s", got, want)
+	}
+	refreshSuccesses := 0
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureNone {
+			refreshSuccesses++
+		}
+	}
+	if refreshSuccesses != 1 {
+		t.Fatalf("successful identity refresh diagnostics = %d, want exactly one; attempts=%+v",
+			refreshSuccesses, resolution.Diagnostics.Attempts)
+	}
+}
+
 func TestV103PlaybackDoesNotRefreshMiniReelIdentityForUnrelatedFailures(t *testing.T) {
 	cases := []struct {
 		name   string
