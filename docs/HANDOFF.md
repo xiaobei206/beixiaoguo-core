@@ -1013,3 +1013,10 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. 继续 Client 私有 provider 接入设计，但 Passport wire contract 无确定性证据前不实现猜测协议。所有未来 provider I/O 必须通过现有 Client doWithPolicy、同一 playback operation budget、requestSlots、timeout、response-body 与 redirect policy；不得另建 Transport/预算/后台 goroutine。
 4. 补 route-local empty-200 / 110001 严格错误矩阵；401/403、429、5xx、cancel、timeout、malformed response 和普通业务错误禁止触发身份轮换。
 5. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 消费端集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍 PENDING；不得创建 stable tag/Release。
+
+### 交接提交链校准（2026-12-04 18:29 +0800）
+
+- HANDOFF 更新提交：1dd9a35c1e7b72aaffb91d7bbc206e8a543299b7。
+- ROADMAP 更新提交：8dff90663f089b1c9f71f45c523b2ace9195446f。
+- 本次最新 main（本校准提交之前）为 8dff90663f089b1c9f71f45c523b2ace9195446f；本 HANDOFF 校准提交将成为新的 docs HEAD，不改变代码测试 SHA 0199422b86b6129eabe41522d030d5af8b613083。
+- 最后复查时 Go CI #47316477262 的 Go 1.26.x/1.27.x 与 Mobile bindings CI #47316477415 的 Android AAR/iOS XCFramework 均 in_progress；job 尚未结束，结果继续标记 PENDING。
