@@ -671,6 +671,85 @@ func TestPlaybackFallbackSelectionMissDoesNotLeakKeyMaterialIntoLaterRoute(t *te
 	}
 }
 
+func TestPlaybackNoSceneMultiSelectionDoesNotLeakKeyMaterialFromMulti(t *testing.T) {
+	episodeID := "episode-no-scene-key-isolation"
+	multiKey := playbackKey(t, "multi-unselected-key")
+	noSceneKey := playbackKey(t, "no-scene-selected-key")
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteMultiV5: playbackCandidate(
+				episodeID,
+				playbackProtectedStream("1080p", "hevc", "multi-unselected", multiKey),
+			),
+			playbackRouteNoSceneMultiV5: playbackCandidate(
+				episodeID,
+				playbackProtectedStream("720p", "h264", "no-scene-selected", noSceneKey),
+			),
+		},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: map[PlaybackRoute]bool{
+			PlaybackRouteVideoTab:  true,
+			PlaybackRouteSingleV5:  true,
+			playbackRouteDynamicV5: true,
+		},
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/video_tab"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/video_tab_alt"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/dynamic_v5"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/multi_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "multi"}
+	server.responses["/no_scene_multi_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "no-scene-multi"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{
+		Capabilities: PlaybackCapabilities{SupportedCodecs: []string{"h264"}},
+	})
+	if err != nil {
+		t.Fatalf("no-scene Multi should succeed after ordinary Multi selection miss: %v; attempts=%+v",
+			err, resolution.Diagnostics.Attempts)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteNoSceneMultiV5 {
+		t.Fatalf("selected route = %q, want no-scene Multi", resolution.Diagnostics.SelectedRoute)
+	}
+	if resolution.Selection.Stream.URL != "https://media.invalid/no-scene-selected.mp4" {
+		t.Fatalf("selected stream = %q, want no-scene Multi stream", resolution.Selection.Stream.URL)
+	}
+	selectedKey, ok := resolution.Selection.KeyMaterial()
+	if !ok || selectedKey.Encoded() != noSceneKey.Encoded() {
+		t.Fatal("no-scene Multi selection inherited or lost its own KeyMaterial")
+	}
+	if selectedKey.Encoded() == multiKey.Encoded() {
+		t.Fatal("no-scene Multi selection reused KeyMaterial from the unselected Multi candidate")
+	}
+	if len(resolution.Playback.Streams) != 1 {
+		t.Fatalf("final playback has %d streams, want only the selected no-scene candidate", len(resolution.Playback.Streams))
+	}
+	stream := resolution.Playback.Streams[0]
+	if stream.URL != "https://media.invalid/no-scene-selected.mp4" ||
+		stream.keyMaterial.Encoded() != noSceneKey.Encoded() {
+		t.Fatalf("final playback contains stream/key material from another route: %+v", resolution.Playback)
+	}
+	multiSelectionMiss := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == PlaybackRouteMultiV5 && attempt.Stage == "select" &&
+			attempt.Failure == PlaybackFailureNoCompatibleStream {
+			multiSelectionMiss = true
+			break
+		}
+	}
+	if !multiSelectionMiss {
+		t.Fatalf("ordinary Multi selection miss was not recorded: %+v", resolution.Diagnostics.Attempts)
+	}
+	wantCalls := []string{
+		"/activate", "/video_tab", "/video_tab_alt", "/single_v5",
+		"/dynamic_v5", "/multi_v5", "/no_scene_multi_v5",
+	}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
+		t.Fatalf("route calls = %v, want %v", got, wantCalls)
+	}
+}
+
 func TestPlaybackDistinguishesMixedClearAndProtectedStreams(t *testing.T) {
 	clear := playbackClearStream("720p", "h264", "clear")
 	protectedKey := playbackKey(t, "mixed")
