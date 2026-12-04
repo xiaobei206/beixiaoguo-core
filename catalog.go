@@ -18,9 +18,9 @@ type CatalogSearchOptions struct {
 
 // CatalogItem is the minimal, player-independent public catalog row.
 type CatalogItem struct {
-	ID           string `json:"id"`
-	Title        string `json:"title"`
-	Description  string `json:"description,omitempty"`
+	ID             string    `json:"id"`
+	Title          string    `json:"title"`
+	Description    string    `json:"description,omitempty"`
 	CoverURL       string    `json:"cover_url,omitempty"`
 	CoverExpiresAt time.Time `json:"cover_expires_at,omitempty"`
 	EpisodeCount   int       `json:"episode_count,omitempty"`
