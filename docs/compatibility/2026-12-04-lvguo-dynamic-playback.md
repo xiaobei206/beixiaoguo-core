@@ -21,7 +21,7 @@ Dynamic 与 Legacy Multi 是两个不同请求契约，不是同一个 endpoint 
 |---|---|---|
 | URL | `/novel/player/multi_video_model/player/v1/` | `/novel/player/multi_video_model/v1/` |
 | 方法/请求体 | POST / gzip JSON | POST / gzip JSON |
-| Mobile V5 签名 | 对实际路径和 gzip 后请求体签名 | 对实际路径和 gzip 后请求体签名 |
+| Mobile V5 摘要输入 | 有序 query 参数 + gzip 后请求体字节；路径用于选择 endpoint，不进入 V5 digest | 有序 query 参数 + gzip 后请求体字节；路径用于选择 endpoint，不进入 V5 digest |
 | 场景字段 | URL path 含 `player`；body `dr_scene=player` | 无 `dr_scene` |
 | caller scene | `biz_param.caller_scene=player` | 无 |
 | mixed map | `mixed_video_id_map["1"]=[vid]` | 同样使用 `"1"` 分组 |
@@ -46,7 +46,7 @@ OpenHongguo 当前播放路线为：
 
 `VideoTab → Single → Dynamic → 原有 Multi 兼容路线 → Legacy`
 
-Dynamic 使用自己的 body builder 和 `PathPlaybackDynamic`，复用 OpenHongguo 现有 V5 signer；签名输入必须是准确的 Dynamic path 和 gzip 后 bytes。失败分类继续复用原有 playback fallback 规则：取消、鉴权、限流、签名错误等终止错误不应盲目继续 fallback；空响应、接口不可用和模型结构不可用才按既有策略考虑下一路线。当前 playback 110001 设备轮换仍由播放调用的 bounded `withFreshDevice` 恢复机制包围，默认上限由 SDK Options 控制。
+Dynamic 使用自己的 body builder 和 `PathPlaybackDynamic`，复用 OpenHongguo 现有 V5 signer；V5 digest 输入是按协议顺序编码的 query 参数和 gzip 后请求体字节。`/player/v1/` 是实际请求目标路径，但不直接参与 V5 digest。失败分类继续复用原有 playback fallback 规则：取消、鉴权、限流、签名错误等终止错误不应盲目继续 fallback；空响应、接口不可用和模型结构不可用才按既有策略考虑下一路线。当前 playback 110001 设备轮换仍由播放调用的 bounded `withFreshDevice` 恢复机制包围，默认上限由 SDK Options 控制。
 
 重要的未完成审计点：
 
@@ -59,7 +59,7 @@ Dynamic 使用自己的 body builder 和 `PathPlaybackDynamic`，复用 OpenHong
 Core 已有 M3 播放协调器、Route/Failure 分类、每次操作请求预算、诊断和逐 Stream KeyMaterial 隔离约束。迁移时要复用这些设计，不要照搬 Green Rust 的缓存、架构或全局状态。
 
 1. **协议 builder**：增加独立 Dynamic endpoint 路由和 request builder。对真实 endpoint path 与最终 gzip body 调用现有 V5 signer；禁止签错 path、签压缩前 JSON 或复用其它 route 的签名结果。
-2. **请求契约 fixture**：解压测试检查 Dynamic 必须包含 `dr_scene`、`caller_scene` 与 `mixed_video_id_map["1"])，不得包含顶层 `video_id` / `content_type`；请求发送测试检查 POST、Content-Encoding、签名目标 path/body、共享匿名设备字段和敏感值脱敏。
+2. **请求契约 fixture**：解压测试检查 Dynamic 必须包含 `dr_scene`、`caller_scene` 与 `mixed_video_id_map["1"])，不得包含顶层 `video_id` / `content_type`；请求发送测试分别检查 POST 的准确 URL path、query 参数顺序、Content-Encoding 和 gzip body 字节；V5 签名输入检查 query/body（不要错误地把 URL path 当作 digest 输入），并检查共享匿名设备字段和敏感值脱敏。
 3. **响应 adapter**：支持 `data["1"][vid]`，并保留已有 `1004`、直接 key 与 Legacy envelope；fixture 覆盖 object/string `video_model`、缺失 episode、畸形 group、空 data、错误 code。
 4. **路线协调**：在 Core 已确定的 video_tab 与 single 后插入 Dynamic，再尝试兼容 Multi/Legacy。不要为了与 Green 顺序相同删除已有可用 route，任何路线移位都要写回归测试。
 5. **FailureClassifier / budget**：只在明确可降级的错误上进入下一路由；auth、rate-limit、签名失败、取消和超时要符合 Core 已有语义。每条 route 与重试都必须计入总请求预算，不允许无界重试或并发跑全路线。
