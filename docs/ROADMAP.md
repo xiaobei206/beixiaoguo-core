@@ -2,16 +2,16 @@
 
 > **开发状态（2026-12-04）：Core 持续开发已恢复。** 持续审查、修复、自动化测试、原子提交和交接；历史“暂停”标记不再约束当前任务。继续推进可自动化 M2/M3/M4，不等待人工实机测试才开发。发布仍受根 LICENSE、独立审核、M5、真实服务/授权媒体和实机验收门禁约束，不提前创建 stable tag/Release。
 
-**当前代码/测试 checkpoint：** `15f3b29814c8770c972ade989b47c616ab895998`（Client.Close 后同步 callback 迟到成功保护；将十个辅助目录 API 的请求、同步 parser 与验证统一纳入一个 Client operation，并增加阻塞 parser 生命周期回归）。
-- Go CI [#47335774229](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47335774229) completed/success：Go 1.26.x job `145050620192`、Go 1.27.x job `145050619973` 均 success，包含 formatting、vet、tests、race tests、build 与相应 guards。
-- Mobile bindings CI [#47335774361](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47335774361) completed/success：Android AAR job `145050620206`、iOS device+simulator XCFramework job `145050620632`、上传产物复验 job `145051912256` 均 success。
+**当前代码/测试 checkpoint：** `478ddc072b0882325fd4a1af3c17de158e984c00`（新增私有 no-scene Multi V5 fallback，受 ContentType=1 与同 endpoint 404/405 skip 约束；默认播放请求预算 17）。
+- Go CI [#47338791623](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791623) completed/success：Go 1.26.x job `145060922653`、Go 1.27.x job `145060921983` 均 success，包含 guards、module verify、gofmt、vet、tests、race tests 与 package build。
+- Mobile bindings CI [#47338791787](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791787) completed/success：Android AAR job `145060938536`、iOS device+simulator XCFramework job `145060938993`、上传产物校验 job `145061861330` 均 success。
 - 本地未执行 Go 命令（当前 Go 1.23.2 低于项目要求的 1.26+）；Actions 成功只说明精确 SHA 的自动化与绑定产物，不代表真实上游、授权媒体、DRM 或实体设备验收。
 
 **Client lifecycle 修复范围：** `withClientOperation` 在同步 callback 返回后再次检查 context；SearchSuggestions、HotSearch、SearchCues、NewReleases、GetSeriesSeasons、GetCatalogCategories、GetCatalogCategoryLanding、GetSeriesRecommendations、ShortFilterPanel、ShortFilter 的同步解析/验证现均位于单次 Client operation 中。新增通用迟到 callback 测试和十方法阻塞 parser/fake Transport 测试；不改变公开 Go/mobile API，也不增加依赖。
 
-**M3 最新实现/自动化边界：** ResolvePlayback 的 device preflight、route/fallback 与同步 parser 已纳入单个 Client lifecycle operation；Client-owned 2h playback identity cache 与 bounded exchange seam 已实现，但生产 Passport TT/Gorgon provider、注册/激活 wire contract、V103 route 接入与 empty-200/110001 refresh policy 仍未实现。Dynamic route 有 fake-transport 自动化，但不代表 Spade 完整解密或真实 DRM 播放。lvguo no-scene Multi 独立 fallback 尚未实现；MiniReel Passport wire evidence、真实上游/授权媒体/持续播放和独立 M3 review 仍开放。
+**M3 最新实现/自动化边界：** ResolvePlayback 的 device preflight、route/fallback 与同步 parser 已纳入单个 Client lifecycle operation；Client-owned 2h playback identity cache 与 bounded exchange seam 已实现，但生产 Passport TT/Gorgon provider、注册/激活 wire contract、V103 route 接入与 empty-200/110001 refresh policy 仍未实现。Dynamic 与 no-scene Multi route 均有 fake-transport/deterministic builder 回归；no-scene route 在 Core 中独立构造 V5 gzip body，仅 ContentType=1，单次请求，既有 Multi endpoint 被明确判定 404/405 后不会重复发送另一种 body。此处 CI 不代表真实 upstream 接受、Spade/DRM 解密、授权媒体持续播放或设备验收。MiniReel Passport wire evidence、真实上游/授权媒体/持续播放和独立 M3 review 仍开放。
 
-**当前路线判断：** M2 的系列/分类/Person/短剧目录与关联元数据已实现；继续审查协议字段边界及 Go/Mobile parity。M3 下一项优先审计 no-scene Multi 的独立请求合同和 MiniReel/Passport wire 证据，不以猜测实现。M4 当前代码 SHA 的 Android/iOS bindings 与上传产物复验均通过；M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 和 owner sign-off 仍 PENDING。
+**当前路线判断：** M2 的系列/分类/Person/短剧目录与关联元数据已实现；继续审查协议字段边界及 Go/Mobile parity。M3 下一项优先推进 MiniReel/Passport 生产身份 provider、注册/激活与签名 wire contract（先取得固定向量/脱敏授权证据，再接入 V103 resolver），并检查 empty-200/110001 刷新触发；同时为 no-scene Multi 补充真实服务验收，不能以源码观察或 CI 代替。M4 当前代码 SHA 的 Android/iOS bindings 与上传产物复验均通过；M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 和 owner sign-off 仍 PENDING。
 
 
 
@@ -22,10 +22,10 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter、SeriesBatch、Recommendations、Album、Seasons、多季/关联 ID、`CatalogNovel` 与系列附属元数据已实现；此前已将 `secondary_infos[].data_type` 改为严格接受 integer/整数字符串并拒绝缺失/null/非整数，增加 subtitle/right_text/secondary text 与 schema 的 UTF-8 byte 边界测试，并增加 Mobile JSON string-kind 端到端回归。独立 M2 review、脱敏线上证据仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | Dynamic route 已有 fake-transport/client/signer 测试覆盖 terminal HTTP 401/403/429/503、empty-200/malformed 响应的 route fallback、shared budget、cancel/timeout 与多 protected stream 的 KeyMaterial 归属；Client.Close 全生命周期取消、同步 callback 迟到结果保护及十个辅助目录 parser 生命周期覆盖完成；Client-owned identity cache + bounded exchange seam 已实现。Passport 生产 provider/wire、实际 V103 route 身份接入、证据化 refresh trigger、lvguo no-scene Multi fallback、Spade 完整解密、真实 upstream/授权媒体/持续播放、设备实测与独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 最新代码 SHA `15f3b298` 的 Mobile CI #47335774361 completed/success：Android AAR job 145050620206、iOS XCFramework job 145050620632、artifact re-verification job 145051912256 均 success。独立 M4 review、消费端 App 集成和实机验收仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | Dynamic route 已有 fake-transport/client/signer 测试覆盖 terminal HTTP 401/403/429/503、empty-200/malformed 响应 fallback、shared budget、cancel/timeout 与多 protected stream KeyMaterial 归属；Client.Close 全生命周期取消、同步 callback 迟到结果保护、十个辅助目录 parser 生命周期及 Client-owned identity cache + bounded exchange seam 已实现。no-scene Multi V5 独立 route 已落地（ContentType=1、单次尝试、同 endpoint 404/405 skip），并通过 Core deterministic body/route tests。Passport 生产 provider/wire、实际 V103 identity 接入、empty-200/110001 refresh policy、no-scene 真实服务验证、Spade 完整解密、授权媒体持续播放、设备实测与独立 M3 review 仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 代码 SHA `478ddc0` 的 Mobile CI #47338791787 completed/success：Android AAR job 145060938536、iOS XCFramework job 145060938993、artifact re-verification job 145061861330 均 success。独立 M4 review、消费端 App 集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 checkpoint `15f3b298` 的 Go 1.26/1.27 CI、Android AAR、iOS XCFramework 与 artifact re-verification 全部 success。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、线上协议/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 checkpoint `478ddc072b0882325fd4a1af3c17de158e984c00` 的 Go 1.26/1.27 CI、Android AAR、iOS XCFramework 与 artifact re-verification 全部 success。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
 
 ---
 

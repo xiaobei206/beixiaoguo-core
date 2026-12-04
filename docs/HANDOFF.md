@@ -1,3 +1,53 @@
+# 当前交接（2026-12-04，no-scene Multi V5 fallback 与同端点降级保护）
+
+## 本轮接手、范围与验证基线
+
+- 本轮开始先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/DECISIONS.md`、`Makefile` 与相关 M3 兼容档案。
+- 接手时 main HEAD 为 docs-only `e672cb000a2de8aaa24ab3ee7fefefa1707cd959`，前序代码/测试 checkpoint 为 `15f3b29814c8770c972ade989b47c616ab895998`。重新核验其历史 Go/Mobile CI 后，仍以本轮精确 SHA 新跑 CI 为准。
+- 只写入 `xiaobei206/beixiaoguo-core` 的 `main`。`Amor5207/lvguo-core` 与 `xiaobei206/openhongguo` 均只读；本轮根据 lvguo main `faa878c3c781b830c0781114751e5bb0f8dbbcdc` 的 no-scene Multi 行为做独立实现，没有复制 GPL-3.0 源码或引入运行时依赖。
+- 本轮目标是补齐已完成的契约差异审计所指向的 Core no-scene Multi 独立路线，并防止同一 endpoint 明确不可用后重复发送另一种 body。
+
+## 本轮实现与原子提交记录
+
+1. [`fdb0b3d55eeefaa69103af3c8ee7e802af1cd051`](https://github.com/xiaobei206/beixiaoguo-core/commit/fdb0b3d55eeefaa69103af3c8ee7e802af1cd051) — `feat: add no-scene multi playback fallback`
+   - 增加私有 `playbackRouteNoSceneMultiV5`，顺序在 Core 现有 MultiV5 后、真正 Argus/Ladon Legacy 前；保留已有 Dynamic、MultiV5 与 Legacy 语义。
+   - 使用 `/novel/player/multi_video_model/v1/`、V5 signing、POST gzip body。Body 包含 `mixed_video_id_map={"1":[episodeID]}`、顶层 `video_id`、`content_type=1` 与 no-scene 的 `biz_param`；省略 `dr_scene` / `caller_scene`。
+   - 限定有效 ContentType=1（0 使用默认值 1）；该 route 只尝试一次。Resolver 支持 adapter 以 `MaxRouteAttempts=0` 表示该路线不适用；默认播放预算由 16 调整为 17。增加 deterministic body、ContentType gating、route-order 与 skip 测试。
+   - 该中间 SHA 的 Go CI [#47337763727](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47337763727) 在 Go 1.26/1.27 的 gofmt 门禁失败；Mobile run #47337763773 被后续 push 取消。**不计为通过。**
+
+2. [`ccfb3f4f93ead4743269a2421f2d76fcbc416537`](https://github.com/xiaobei206/beixiaoguo-core/commit/ccfb3f4f93ead4743269a2421f2d76fcbc416537) — `style: format no-scene playback route`
+   - 修正首轮 gofmt 报告的格式。Go CI [#47337894133](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47337894133) 继而在 `TestPlaybackPreSignedLegacyHostOverrideRejectedBeforeTransport` 中发现测试期望未包含新 route 的调用；该 SHA 不计为通过。Mobile run #47337894148 被后续 push 取消。
+
+3. [`0121b7f0b79d5b6357dfc73c25785732aac72b52`](https://github.com/xiaobei206/beixiaoguo-core/commit/0121b7f0b79d5b6357dfc73c25785732aac72b52) — `test: include no-scene route in legacy terminal case`
+   - 修正旧终止错误测试对 route 顺序的期望。精确 SHA Go CI [#47338069100](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338069100) completed/success：Go 1.26 job `145058453293`、Go 1.27 job `145058453822` 均通过。
+   - 精确 SHA Mobile CI [#47338069043](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338069043) completed/success：Android AAR `145058610480`、iOS XCFramework `145058609400`、上传产物复验 `145059399292` 均通过。此验证点随后由新的端点降级保护代码 supersede。
+
+4. [`9a63bd44e06138309fade82ebaf14f5e241ea238`](https://github.com/xiaobei206/beixiaoguo-core/commit/9a63bd44e06138309fade82ebaf14f5e241ea238) — `fix: avoid retrying unavailable multi-model endpoint`
+   - MultiV5 与 no-scene MultiV5 共用 endpoint。若 MultiV5 已被 adapter 按明确 404/405 分类为 `PlaybackFailureRouteUnavailable`，Resolver 不再对同一 endpoint 发送 no-scene body；如果是空 2xx / 解析或校验失败，则保留独立 body 的 fallback 机会。
+   - Go CI #47338517163 再次只在 gofmt 对齐失败；Mobile run #47338517126 被后续格式修复 push 取消。**不计为通过。**
+
+5. [`478ddc072b0882325fd4a1af3c17de158e984c00`](https://github.com/xiaobei206/beixiaoguo-core/commit/478ddc072b0882325fd4a1af3c17de158e984c00) — `style: format no-scene endpoint fallback test`
+   - 按 Actions gofmt diff 对齐新增测试 map key。
+   - 精确 SHA Go CI [#47338791623](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791623) **completed/success**：Go 1.27 job `145060921983`、Go 1.26 job `145060922653` 均通过 guards、module verification、gofmt、vet、tests、race tests 与 build。
+   - 精确 SHA Mobile CI [#47338791787](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791787) **completed/success**：Android AAR job `145060938536`、iOS XCFramework job `145060938993`、上传产物 re-verification job `145061861330` 均通过（含下载后 checksum、source SHA 与 API snapshot 校验）。
+   - 这是本轮最终 code-bearing、Go/Mobile 双 CI 均通过的精确 checkpoint。无公开 Go API、Mobile façade 或依赖变化。
+
+## 本轮仍然没有证明的事项
+
+- 本地未执行 Go 命令：当前执行容器 Go 1.23.2 低于项目 Go 1.26+ 要求；Go 测试、race、vet、build 的成功证据来自上面明确列出的 GitHub Actions 精确 SHA。
+- no-scene route 的字段/body 与路由策略有 deterministic/fake-transport 测试；没有真实上游抓包/授权服务响应，因此不能声称线上接受。也没有由此证明 DRM 解密、授权媒体持续播放或 Android/iOS/TV 实机播放成功。
+- Passport TT/Gorgon 生产 provider、MiniReel 独立 Passport 注册/激活/签名 wire contract、V103 resolver 中的 identity provider 接入、empty-200/110001 refresh policy 仍未完成。当前 Client-owned 2h identity cache 与 bounded exchange 仅提供安全边界，不代表线上 Passport 已可用。
+- 根 `LICENSE`、依赖再分发审查、当前 SHA 独立 M2/M3/M4 review、M5 消费端应用集成、旧设备性能与实机验收、owner sign-off 仍开放；不得创建 stable tag/Release。
+
+## 剩余任务与下一轮优先顺序
+
+1. 继续审计 lvguo/OpenHongguo 当前 main 的 MiniReel/Passport 证据，优先形成 Core 自己的脱敏/固定 wire vectors 与签名输入测试；证据不足时不猜生产协议，也不复制 GPL 代码。
+2. 将生产 Passport identity provider 与 V103 playback lifecycle seam 接入：明确 TT/Gorgon 生成/持久性/缓存/刷新范围，设备注册/激活请求的签名家族、HTTP/body/headers、失败与 110001/empty-200 刷新分类；对任何不可重放/越权请求保持 fail-closed。
+3. 为 no-scene Multi 取得可授权的真实 wire/服务接受证据；维持 ContentType=1 guard、单请求和同 endpoint 404/405 skip，不用 fixtures 代替线上验收。
+4. 继续 M2 协议字段边界和 Go/Mobile parity 自动化；为当前 M2/M3/M4 checkpoint 请求独立复审。M5/真实设备工作应在可自动化部分完成后安排，但不能阻止 Core 自动化开发。
+
+---
+
 # 当前交接（2026-12-04，Client.Close 迟到结果保护与目录解析生命周期覆盖）
 
 ## 本轮接手与当前代码状态

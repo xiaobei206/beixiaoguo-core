@@ -1,5 +1,13 @@
 # M6 Release Readiness
 
+## 2026-12-04 latest M3 playback checkpoint — no-scene Multi V5 compatibility route
+
+- Latest code-bearing main SHA: [`478ddc072b0882325fd4a1af3c17de158e984c00`](https://github.com/xiaobei206/beixiaoguo-core/commit/478ddc072b0882325fd4a1af3c17de158e984c00). Adds an independent private no-scene Multi V5 route after the existing Multi V5 route and before true Argus/Ladon Legacy. It is scoped to content type 1, sends at most one request, and is skipped after the shared Multi endpoint has been classified unavailable (404/405). No public Go/mobile API or dependency changes.
+- Go CI [run #47338791623](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791623): **success** on Go 1.27.x job #145060921983 and Go 1.26.x job #145060922653, including guards, module verification, formatting, vet, tests, race tests and package builds.
+- Mobile bindings CI [run #47338791787](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791787): **success**. Android AAR job #145060938536, iOS device+simulator XCFramework job #145060938993, and post-upload verification job #145061861330 all passed, including checksum, exact source SHA and matching API snapshot verification.
+- The new route has deterministic body and fake-transport regression tests. No live upstream/wire acceptance, authorized-media decryption, sustained playback, Passport production provider, or physical Android/iOS/TV device validation is claimed. The current execution container has Go 1.23.2 (< required Go 1.26+), so no local Go commands were run.
+- Root `LICENSE`, independent dependency redistribution approval, current-SHA independent M2/M3/M4 review, Passport production wire integration, live upstream/device verification, M5 consumer-app integration and owner sign-off remain **PENDING**. No stable tag or release is approved.
+
 ## 2026-12-04 latest M2/M4 checkpoint — related Novel model and API baseline
 
 - Latest code-bearing main SHA: [`7172b3b5c4483b16e27e53967f505f5157cb8027`](https://github.com/xiaobei206/beixiaoguo-core/commit/7172b3b5c4483b16e27e53967f505f5157cb8027). Adds `CatalogNovel` and `CatalogSeriesDetail.Novel` for V1.0.3 `video_relate_book`, in addition to the previously merged multi-season/relationship IDs. The additive root Go API baseline was updated; an implementation-level API review is recorded, but independent API freeze approval is still pending.

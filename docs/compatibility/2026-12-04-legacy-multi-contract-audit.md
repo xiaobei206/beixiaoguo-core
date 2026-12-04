@@ -32,10 +32,22 @@ Core 中的 `PlaybackRouteMultiV5`、Core 的 `PlaybackRouteLegacy`，以及 lvg
 - lvguo 名为 `legacy` 的 multi-model 变体使用 `/novel/player/multi_video_model/v1/`，请求 body 同时含 `mixed_video_id_map` 与顶层 `video_id` / `content_type=1`，但不含 `dr_scene`；默认 `video_platform=1024`，仍通过 V5 signing。
 - 这与 Core 名为 `PlaybackRouteLegacy` 的 `/novel/player/video_model/v1/` + Argus/Ladon 预签名路线不是一回事。Core 的 MultiV5 也不完全等同于 lvguo legacy multi body。
 
+## Core 独立实现状态（2026-12-04）
+
+Core 按上述边界新增了私有 `playbackRouteNoSceneMultiV5`，没有覆盖既有 `PlaybackRouteMultiV5` 或真正的 `PlaybackRouteLegacy`：
+
+- 当前 route 顺序为 `video_tab → single_v5 → dynamic_v5 → multi_v5 → no_scene_multi_v5 → legacy`。
+- no-scene route 复用 `/novel/player/multi_video_model/v1/` endpoint，但单独构造 V5 gzip body：`mixed_video_id_map={"1":[episodeID]}`，顶层 `video_id`、`content_type=1`；`biz_param` 保留 no-scene 参数集合。Body 不含 `dr_scene` 与 `caller_scene`，签名仍由 Core V5 signer 负责。
+- 仅当有效 ContentType=1 时 route 适用，且最多发送一次。若此前 MultiV5 对同 endpoint 收到并分类为明确 404/405，则跳过 no-scene body，避免对已知不可用 endpoint 重复请求；若 MultiV5 是空成功/解析或媒体校验失败，则仍可尝试独立 body。
+- Core 回归覆盖 request path/method/signing/content-encoding、解压后精确 body fields/omissions、ContentType gating、route order、inapplicable skip、same-endpoint 404/405 skip。无公开 API 或依赖变化。
+
+最终 code-bearing SHA [`478ddc072b0882325fd4a1af3c17de158e984c00`](https://github.com/xiaobei206/beixiaoguo-core/commit/478ddc072b0882325fd4a1af3c17de158e984c00) 的 Go CI [#47338791623](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791623) 与 Mobile bindings CI [#47338791787](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791787) 均 completed/success（含上传产物复验）。这些证据仅说明 Core 本地确定性测试和绑定产物构建成功，不证明真实 upstream 接受、授权媒体可解密或实机播放。
+
 ## 后续决策
 
-- 保留当前 Core MultiV5 和 Argus/Ladon Legacy 的语义，不为追求名字一致而改写。
-- 若要吸收 lvguo 的 no-scene multi-model body，应新增私有独立 route 与 builder，不覆盖现有 MultiV5/Legacy；先验证具体 ContentType、字段组合、fallback 条件及与当前 Dynamic 路线的优先顺序。
-- 需用 Core 自己的 deterministic body/signature tests 与可脱敏授权的 wire evidence 验证，不复制 GPL-3.0 实现；lvguo 为只读行为参考，不是 Core 的代码依赖。
+- 保持 Core MultiV5 与 Argus/Ladon Legacy 语义独立；不得因上游配置名 `legacy` 覆盖真正 Legacy。
+- 继续验证 no-scene route 在真实服务/授权环境中的接受情况；当前 ContentType=1 与 body 字段来自 lvguo 行为参考，仍缺 Core 自己的线上 wire evidence。
+- MiniReel Passport、身份 provider、签名 wire contract 和 refresh policy 是后续 M3 优先项；依赖固定脱敏向量或授权证据，不根据猜测接入生产。
+- lvguo GPL-3.0 仓库继续只读行为参考，不作为 Core 运行时依赖，也未复制其实现。
 
-**状态：差异审计完成；新增 lvguo no-scene multi fallback 尚未实现。**
+**状态：Core no-scene Multi V5 请求构造与路由 fallback 已实现并通过精确 SHA Go/Mobile CI；真实服务接受/授权 wire 验收仍开放。**

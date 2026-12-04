@@ -77,7 +77,7 @@ beixiaoguo-core/
 
 `single V5 → multi V5 → video_tab → legacy`
 
-2026-12-04 新增的 Dynamic 兼容证据与 OpenHongguo 的独立实现见 [Dynamic 播放迁移报告](compatibility/2026-12-04-lvguo-dynamic-playback.md) 和 [OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。这不把 v1.0.3 历史基线改写成“已验证 Dynamic”，而是要求 M3 后续路线扩展考虑 `video_tab → single → dynamic → compatibility multi → legacy`，并对当前 Core 的路线顺序、总请求预算和每条路线终止条件补充独立回归测试。
+2026-12-04 新增的 Dynamic 兼容证据与 OpenHongguo 的独立实现见 [Dynamic 播放迁移报告](compatibility/2026-12-04-lvguo-dynamic-playback.md) 和 [OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。Core 当前已实现并测试的顺序为 `video_tab → single → dynamic → compatibility multi → no-scene multi → true Argus/Ladon legacy`。no-scene Multi 是同 Multi endpoint 的独立 V5 gzip body，仅适用于 ContentType=1、最多一次；若前置 Multi 已按 404/405 判定 endpoint 不可用，则跳过此同 endpoint 变体。当前默认播放 request budget 为 17（设备 preflight + 各 route attempt + fallback variants）。上述实现来自协议行为审计和 Core 自己的 deterministic/fake-transport tests，不等同于真实 upstream 或设备验证；详见 [Legacy Multi contract audit](compatibility/2026-12-04-legacy-multi-contract-audit.md)。
 
 路线协调器应拆分以下职责：
 
