@@ -1416,3 +1416,161 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 		t.Fatalf("unexpected request sequence after second rejection: %v", routeCalls)
 	}
 }
+
+
+func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.T) {
+	const episodeID = "episode-dynamic-passport-refresh-http-failure"
+	now := time.Date(2026, 12, 5, 0, 30, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+
+	// One successful initial registration, followed by a refresh registration
+	// that receives an HTTP failure. The fake transport keeps this wire-level
+	// provider test deterministic and entirely offline.
+	entropy := bytes.Repeat([]byte{0x6c}, 212)
+	registered := [2]string{"163456789", "163456780"}
+	registrationCalls := 0
+	activationCalls := 0
+	dynamicCalls := 0
+	var calls []string
+
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		switch {
+		case request.URL.Host == "device.invalid" && request.URL.Path == "/activate":
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+
+		case request.URL.Host == "log5-applog-lq.fqnovel.com" && request.URL.Path == miniReelRegisterPath:
+			registrationCalls++
+			if request.Method != http.MethodPost {
+				t.Errorf("Passport registration method = %s, want POST", request.Method)
+			}
+			encoded, readErr := io.ReadAll(request.Body)
+			if readErr != nil {
+				t.Fatalf("read Passport registration body: %v", readErr)
+			}
+			if len(encoded) < 38 || !bytes.Equal(encoded[:6], []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) {
+				t.Fatal("Passport provider did not send a TT-data registration envelope")
+			}
+			if registrationCalls == 1 {
+				plainResponse := []byte(fmt.Sprintf(
+					`{"code":0,"device_id_str":"%s","install_id_str":"%s","klink_egdi":"egdi-initial"}`,
+					registered[0], registered[1],
+				))
+				encryptedResponse, encryptErr := passport.EncryptTTData(plainResponse, encoded[6:38])
+				if encryptErr != nil {
+					t.Fatalf("encrypt synthetic initial Passport response: %v", encryptErr)
+				}
+				return v103IdentityRouteHTTPResponse(request, http.StatusOK, encryptedResponse), nil
+			}
+			if registrationCalls == 2 {
+				return v103IdentityRouteHTTPResponse(
+					request, http.StatusServiceUnavailable, []byte("synthetic Passport registration outage"),
+				), nil
+			}
+			t.Fatalf("Passport registration calls = %d, want at most two", registrationCalls)
+			return nil, errors.New("unreachable")
+
+		case request.URL.Host == "log5-applog-lf.fqnovel.com" && request.URL.Path == miniReelActivationPath:
+			activationCalls++
+			if request.Method != http.MethodGet {
+				t.Errorf("Passport activation method = %s, want GET", request.Method)
+			}
+			query := request.URL.Query()
+			if query.Get("device_id") != registered[0] || query.Get("iid") != registered[1] {
+				t.Errorf("activation used unexpected identity: %v", query)
+			}
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+
+		case request.URL.Path == v103PlaybackVideoTabPath:
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, []byte("route unavailable")), nil
+
+		case request.URL.Path == v103PlaybackSinglePath:
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, []byte("route unavailable")), nil
+
+		case request.URL.Path == v103PlaybackDynamicPath:
+			dynamicCalls++
+			if got := request.URL.Query().Get("device_id"); got != registered[0] {
+				t.Errorf("first Dynamic request device_id = %q, want initial identity %q", got, registered[0])
+			}
+			return v103IdentityRouteHTTPResponse(
+				request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+			), nil
+
+		default:
+			t.Errorf("unexpected request after Passport refresh registration failed: %s %s", request.Method, request.URL)
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+		}
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      NewV103PlaybackProtocol(),
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = passportMiniReelIdentityProvider{
+		random: bytes.NewReader(entropy),
+	}
+
+	resolution, resolveErr := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if resolveErr == nil {
+		t.Fatal("ResolvePlayback succeeded after Passport refresh registration returned HTTP 503")
+	}
+	if got := ErrorCodeOf(resolveErr); got != CodeDeviceRejected {
+		t.Fatalf("final error code = %q, want original rejected-identity code %q: %v",
+			got, CodeDeviceRejected, resolveErr)
+	}
+	if registrationCalls != 2 {
+		t.Fatalf("Passport registration calls = %d, want initial registration plus one failed refresh", registrationCalls)
+	}
+	if activationCalls != 1 {
+		t.Fatalf("Passport activation calls = %d, want only the initial identity activation", activationCalls)
+	}
+	if dynamicCalls != 1 {
+		t.Fatalf("Dynamic calls = %d, want one (failed refresh must not retry with rejected identity)", dynamicCalls)
+	}
+	wantCalls := []string{
+		"GET device.invalid/activate",
+		"POST log5-applog-lq.fqnovel.com" + miniReelRegisterPath,
+		"GET log5-applog-lf.fqnovel.com" + miniReelActivationPath,
+		"GET api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+		"GET api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+		"POST log5-applog-lq.fqnovel.com" + miniReelRegisterPath,
+	}
+	if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+		t.Fatalf("request sequence = %s, want %s", got, wantCalls)
+	}
+	if resolution.Diagnostics.Requests != len(wantCalls) || resolution.Diagnostics.RequestBudget != 12 {
+		t.Fatalf("request diagnostics = %d/%d, want %d/12",
+			resolution.Diagnostics.Requests, resolution.Diagnostics.RequestBudget, len(wantCalls))
+	}
+	refreshFailureRecorded := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureTransport {
+			refreshFailureRecorded = true
+		}
+	}
+	if !refreshFailureRecorded {
+		t.Fatalf("Passport HTTP refresh failure missing from identity_refresh diagnostics: %+v",
+			resolution.Diagnostics.Attempts)
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("failed Passport identity refresh mutated catalog ProfileStore bytes")
+	}
+}
