@@ -13,13 +13,13 @@
 
 ## 精确 SHA Actions（本节记录查询时状态）
 
-- Go CI [#47384206764](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206764)，head SHA 为 `08d67ffa23ef5b450558bda0dbd042117fa447df`。Go 1.26.x job #145220086576 与 Go 1.27.x job #145220087280 均已通过 release/dependency/API guards、module verify、gofmt、vet 和普通 `go test`；Go 1.27.x public API baseline success，Go 1.26.x 按 workflow policy skipped。两 job 的 race tests 当时仍 in_progress，build 尚 pending；因此 Go CI 整体尚不能标记 success。
-- Mobile bindings CI [#47384206869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206869)，head SHA 相同。Android AAR job #145220095187 当时正在安装 Android SDK/NDK；iOS XCFramework job #145220094540 仍 queued。尚无该 SHA 的 Android AAR、iOS XCFramework 或 artifact re-verification 最终结论；不能声称 Mobile workflow 或双端产物通过。
+- Go CI [#47384206764](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206764)，head SHA 为 `08d67ffa23ef5b450558bda0dbd042117fa447df`，已 completed/success。Go 1.26.x job #145220086576 与 Go 1.27.x job #145220087280 均成功完成 release/dependency/API guards、module verify、gofmt、vet、普通 `go test`、race tests 和 build；Go 1.27.x public API baseline success，Go 1.26.x 按 workflow policy skipped。
+- Mobile bindings CI [#47384206869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206869)，head SHA 相同；最近复核时 workflow 仍无 conclusion，Android AAR job #145220095187 正在安装 pinned gomobile tools，iOS XCFramework job #145220094540 仍 queued。该 SHA 的 Android AAR、iOS XCFramework 和 artifact re-verification 均尚无最终结论；不能声称 Mobile workflow 或双端产物通过。
 - 前一个代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Go CI #47382732396 已 success，但 Mobile #47382732371 的 iOS job #145214983575 在本轮复查时仍 queued；这些旧 SHA 状态不替代本轮 `08d67ffa...` 的精确 SHA 验证。
 
 ## 下一轮最高优先级
 
-1. 继续检查 `08d67ffa23ef5b450558bda0dbd042117fa447df` 的 Go CI #47384206764 两个 Go 版本的 race/build 以及 Mobile CI #47384206869 的 Android、iOS、artifact verifier；任何失败必须查看对应 job log，按日志做最小原子修复并对新 SHA 重新验证。
+1. 继续检查精确 SHA `08d67ffa23ef5b450558bda0dbd042117fa447df` 的 Mobile CI #47384206869：Android AAR、iOS XCFramework 和 artifact verifier；Go 双版本全套检查现已 success。任何移动 job 失败必须查看对应 job log，按日志做最小原子修复并对新 SHA 重新验证。
 2. CI 闭环后继续 M3 自动化矩阵审计，重点确认 Multi/no-scene Multi 在 Passport identity refresh 的失败/终止路径是否已有真实 provider fake-transport E2E 覆盖；先检查现有用例，避免重复实现。
 3. 固定相关代码 SHA 后安排独立 M2 carry-forward / M3 / M4 targeted review。开发者自查与 CI 通过均不等于独立审核通过。
 
