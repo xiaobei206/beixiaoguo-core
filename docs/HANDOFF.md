@@ -1,26 +1,27 @@
 # 会话交接档案（Handoff）
 
-## 2026-12-04 M2/M4 update — public release-calendar endpoint merged and exact-SHA CI green
+## 2026-12-04 M2/M4 update — new-release calendar + novel category endpoints, exact-SHA CI green
 
-- Current code-bearing main SHA: `222ba843fcfb8853c2e2ec6b82bbdf6446269656` (feature commit `878ebfcc1b5a9cacfa6038372aeef21ba3128e99`, followed by formatting/date-binding, missing-import and vet fixes; all are on main).
-- Migrated the public v1.0.3 上新日历 endpoint `/reading/user/subscribe/list/v1/` into Core: bounded/date-bound opaque cursor, selected-date and session continuation, released/upcoming rows, calendar dates, metadata/URL validation, existing device lifecycle/signer/request budgets, and a gomobile `NewReleases(date,cursor)` wrapper. Added protocol/parser/lifecycle/pagination/negative tests and froze the public API baseline.
-- Source comparison used only `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba`; that repository was not modified and no external repository dependency was added.
-- Go CI [run #47253033175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033175): **success** on Go 1.26.x and 1.27.x. Both jobs passed release-preflight regression tests, dependency-inventory guard, public-API baseline guard (Go 1.27 job), dependency verification, gofmt, vet, unit tests, race tests and package build.
-- Mobile bindings CI [run #47253033259](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033259): **success**. Android AAR job #144773455071 and iOS XCFramework job #144773455391 passed; post-upload re-verification job #144774165079 passed. Artifacts: Android #15801468960 (download SHA-256 `bbd664e67a5cd94b50e5eade2a38994c26150de5327f2881f415690a6059259c`), iOS #15802822134 (download SHA-256 `8809b1ceaa65a1ca9f5ac79417df759080cb3392e60d2f651521095eae65b58b`). Re-verification checked each internal SHA256SUMS, exact Core SHA and run ID, matching GO-SUMS/API snapshots/third-party notices, and notice embedding in platform frameworks.
-- Two intermediate CI failures were corrected before the green SHA: `878ebfc` failed gofmt; `64295e6` failed vet for an unused loop index. The final green result applies to `222ba843...`, not those intermediate commits.
-- Next automatable M2 work: continue parity review and migrate category front/landing (`/reading/bookapi/new_category/front/v1/`, `/reading/bookapi/new_category/landing/v1/`) with bounded paging/filter validation and regression tests; then continue other justified v1.0.3 endpoints.
-- Still PENDING: root LICENSE decision, dependency/legal/redistribution approval, independent M2/M3/M4 reviews for current candidate, live upstream/device validation, authorized-media/real playback validation, M5 consumer-app integration, physical Android/iOS/TV acceptance and owner sign-off. No stable tag or release.
+- Current code-bearing main SHA: `d72e1e16c49b15c27be063c114a4ddda1329d2a1`. The category feature landed in `f5467cf53bc8021e0c186044c8750a14c4b2fb23`, followed by two gofmt-only correction commits; no force-push or branch rewrite.
+- Migrated source-informed v1.0.3 public 上新日历 `/reading/user/subscribe/list/v1/` and its mobile façade `NewReleases(date,cursor)`: released/upcoming rows, calendar dates, bounded date/session-bound `nr1.` cursor, URL/text validation, lifecycle/signing/budget integration, parser/request/lifecycle/pagination/negative tests.
+- Migrated novel category front/landing `/reading/bookapi/new_category/front/v1/` and `/reading/bookapi/new_category/landing/v1/`: audience tabs, category book rows, author/word-count/score metadata, four observed filter groups, bounded `cat1.` cursor bound to category/tab/filters/offset, strict parser/input limits, signer allowlist, lifecycle/pagination/negative tests, and gomobile `CatalogCategories` / `CatalogCategoryLanding` methods. Category books stay a separate model from playable short-drama catalog items.
+- Source comparison used only `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba`; the reference repository was not modified and no runtime dependency was added.
+- Go CI [run #47254589487](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47254589487): **success** on Go 1.26.x and 1.27.x. Both jobs passed release/dependency/API preflight, dependency verification, gofmt, vet, unit tests, race tests and package build.
+- Mobile bindings CI [run #47254589531](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47254589531): **success**. Android AAR job #144778700761 and iOS XCFramework job #144778700394 passed; post-upload re-verification job #144779480837 passed. Artifacts: Android #15801778767, downloaded archive SHA-256 `731342fe25daa3e48c20d9e772b10460ea463fd110bc111f8a2ccad619a421fb`; iOS #15801778850, downloaded archive SHA-256 `95036a0c647c95b4384c0ee7c8fa473bde8a515fd6ac3ca7e242d532ddf45df6`. Re-verification checked both internal SHA256SUMS, exact Core SHA/run ID, matching GO-SUMS/PUBLIC-API/THIRD_PARTY_NOTICES, and notice embedding in AAR and both iOS frameworks.
+- Intermediate category code CI attempts exposed only formatting defects: `f5467cf` and `c934f29` failed gofmt; these were corrected before `d72e1e1`. Earlier green baseline `222ba843` remains valid for the preceding release-calendar feature, not the category change. Final current evidence is bound specifically to `d72e1e16...`.
+- Next automatable M2 task: continue old v1.0.3 parity review. Start by comparing `Person` / `PersonWorks` source contracts (public profile GET + works-tab/list POST and per-person cursor) against current Core before deciding the smallest safe migration; then review short-filter and other still-justified public endpoints. Keep each adapter bounded and fixture-tested.
+- Still PENDING: root LICENSE decision, dependency/legal/redistribution approval, independent M2/M3/M4 reviews on the current candidate, live upstream/device validation, authorized-media/real playback validation, M5 consumer-app integration, physical Android/iOS/TV acceptance and owner sign-off. No stable tag or release.
 
 > 新会话请先读本文件、根目录 AGENTS.md、ROADMAP、REVIEW_PROCESS 和相关审核报告。开始新工作前核对 main HEAD；下面的 CI 证据明确绑定到已验证的源码 commit。
 
 
 
-## 2026-12-04 M6 update — latest code CI green
+## Historical CI checkpoint — 2026-12-04, SHA 181395f (superseded by newer main checkpoints)
 
-- Latest code/test SHA with confirmed green results: `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`.
+- Historical code/test SHA at that checkpoint: `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`.
 - Go CI [#47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800) passed both Go 1.26.x/1.27.x jobs, including release preflight's dependency inventory and API baseline gates.
 - Mobile CI [#47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746) passed Android AAR artifact #15793632534, iOS XCFramework artifact #15794361089, and re-verification job #144746451261.
-- The following doc refresh updates the readiness, API-freeze and acceptance wording; it does not change Go source or workflows. Since it touches `docs/release/PUBLIC_API.md`, expect a fresh Go/Mobile CI run for the new HEAD. Until then, build evidence remains tied to `181395f`.
+- This was a historical checkpoint. Its evidence was later superseded by the release-calendar checkpoint `222ba843` and the current category-endpoint checkpoint `d72e1e16`, each with exact-SHA Go/Mobile CI records above.
 - Root license/legal notice approval, independent M2/M3/M4 review, real protocol/authorized media, M5 integration, and physical Android/iOS/TV tests remain pending; no stable release.
 
 
