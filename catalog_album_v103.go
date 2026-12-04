@@ -108,7 +108,7 @@ func (p V103CatalogProtocol) ParseCatalogAlbumResponse(statusCode int, body []by
 	if len(bytes.TrimSpace(rowsRaw)) == 0 || bytes.Equal(bytes.TrimSpace(rowsRaw), []byte("null")) {
 		rowsRaw = wire.Video
 	}
-	rows := [][]byte{}
+	rows := []json.RawMessage{}
 	if len(bytes.TrimSpace(rowsRaw)) != 0 && !bytes.Equal(bytes.TrimSpace(rowsRaw), []byte("null")) {
 		rows, err = v103ObjectList(rowsRaw)
 		if err != nil {
