@@ -187,4 +187,3 @@ func parseV103SeasonInt(raw json.RawMessage, field string, maximum int) (int, er
 	}
 	return parsed, nil
 }
-
