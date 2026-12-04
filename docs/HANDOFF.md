@@ -1,3 +1,24 @@
+# 当前交接（2026-12-04，series subtitle/right-text 边界回归）
+
+## 本轮接手核验与实际变更
+
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md` 与 `docs/PROJECT_CHARTER.md`，并核对 GitHub main、commit 与 Actions。维护者本轮恢复开发的明确指令覆盖旧兼容档案中的“暂停”文字；OpenHongguo 仍只读。
+- 接手时远程 main 文档最新 commit 为 `73954da484a605b7a666b2ee669ad759a88e4c5b`；对应最新代码/测试基线为 `2dc75de7ddb151b7ca336156ef3904edd6908f42`。该 SHA 的 Go CI run `47310697213` 和 Mobile bindings CI run `47310697231` 均 completed/success；Go 双版本、Android AAR、iOS XCFramework、上传后 artifact re-verification 均成功。该提交测试代码未在本执行环境本地运行，CI 证据绑定其精确 SHA。
+- 复核 `catalog_v103.go` 的 `parseV103SeriesSubtitles` 与 `episode_right_text` 验证：原有实现已有字幕数量上限、文本/控制字符校验、right-text 控制字符校验；缺少两者 512-byte 文本上限的明确边界回归测试。
+- 新增 `catalog_v103_secondary_text_bounds_test.go`，覆盖 subtitle 与 right-text 恰好 512 bytes 接受、513 bytes 拒绝；仅增加测试，不改变运行时代码、公共 API 或 Mobile façade。
+- 原子提交：`daf2f8d0765db112e0705142f957633291dd1f60` — `test: cover series subtitle and right text bounds`。
+- 精确 SHA Actions：Go CI run `47311472274` 已启动（查询时 in_progress）；Mobile bindings CI run `47311472282` 已创建（查询时 queued）。**本 SHA 的 CI 尚未完成，不能记为通过。** 本轮未在本地运行 Go tests（当前执行环境未建立仓库 checkout/toolchain）；等待 Actions 精确 SHA 结果。
+- 未修改 OpenHongguo/lvguo 仓库；未新增依赖、API、许可证声明或 Release/tag。
+
+## 下一轮最高优先级
+
+1. 首先核实 `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run `47311472274` 和 Mobile bindings CI run `47311472282`；若失败，读取 job steps/logs，修复后再提交并重新验证。
+2. 继续 M2 附属字段审查：核对系列详情剩余字段、episode 元数据和 batch/mobile JSON 兼容边界；优先找出可证明的 parser 缺陷/缺失回归，不为增加字段而增加字段。
+3. 并行推进 M3 MiniReel clean-room 身份切片的协议前置核实：重新检查 OpenHongguo main 与其精确 CI、MiniReel identity audit、Dynamic 迁移档案；先建立 Core 自有接口/预算/状态机与 fake transport 测试，再实现独立身份缓存/单飞刷新。只允许明确的 empty-200/110001 路线局部刷新，terminal HTTP、cancel、timeout、malformed response 不触发身份轮换；不得复制 GPL-3.0 lvguo 源码。
+4. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 消费端集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍为 PENDING。不得创建 stable tag/Release。
+
+---
+
 # 当前交接（2026-12-04，secondary metadata 边界回归补齐）
 
 ## 本轮接手核验与开发结果
