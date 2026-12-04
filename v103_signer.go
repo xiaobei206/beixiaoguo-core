@@ -77,6 +77,18 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		if err != nil {
 			return Signature{}, fmt.Errorf("v1.0.3 catalog GET signing failed: %w", err)
 		}
+	case input.Method == http.MethodPost && u.Path == v103AlbumPath:
+		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
+		if err != nil {
+			return Signature{}, err
+		}
+		body := append([]byte{}, input.Body...)
+		query, upstreamHeaders, err = v103sign.SignRequestV3(
+			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
+		)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.3 album-detail signing failed: %w", err)
+		}
 	case input.Method == http.MethodPost && isV103PersonWorksPath(u.Path):
 		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
 		if err != nil {
@@ -169,6 +181,7 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 }
 
 const (
+	v103AlbumPath            = "/novel/player/album_detail/v1/"
 	v103PlaybackSinglePath   = "/novel/player/video_model/v1/"
 	v103PlaybackMultiPath    = "/novel/player/multi_video_model/v1/"
 	v103PlaybackVideoTabPath = "/reading/bookapi/video_tab/video_model/v1/"

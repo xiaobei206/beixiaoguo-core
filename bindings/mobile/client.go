@@ -282,6 +282,13 @@ func (c *Client) GetSeriesDetail(seriesID string) (string, error) {
 	})
 }
 
+// CatalogAlbum loads public multi-season album metadata.
+func (c *Client) CatalogAlbum(albumID string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetCatalogAlbum(ctx, albumID)
+	})
+}
+
 // EnsureActiveDevice explicitly runs the anonymous registration/heartbeat/
 // activation preflight. Device identifiers are returned only in profile_json.
 func (c *Client) EnsureActiveDevice() (string, error) {
