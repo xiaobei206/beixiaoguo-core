@@ -502,6 +502,7 @@ func (c *Client) resolvePlaybackBudgeted(
 			kind := classifyPlaybackFailure(budgeted, identityErr, "identity", 0, c.playbackProtocol, PlaybackRouteVideoTab)
 			resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
 				Route: PlaybackRouteVideoTab, Stage: "identity", Failure: kind,
+				HTTPStatus: playbackFailureHTTPStatus(identityErr),
 			})
 			if playbackIdentityRefreshFatal(identityErr) {
 				return resolution, playbackPublicError(kind, "playback.identity", identityErr)

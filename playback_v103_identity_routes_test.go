@@ -1624,3 +1624,142 @@ func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.
 		t.Fatal("failed Passport identity refresh mutated catalog ProfileStore bytes")
 	}
 }
+
+
+// TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack covers
+// the first Passport registration failing before a playback identity exists.
+// A sensitive synthetic response body must stay out of errors and diagnostics,
+// while the existing catalog-identity route fallback remains available.
+func TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack(t *testing.T) {
+	const episodeID = "episode-initial-passport-registration-http-failure"
+	const sentinel = "SENSITIVE-PASSPORT-REGISTRATION-BODY-DO-NOT-LOG-8246"
+	now := time.Date(2026, 12, 5, 1, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+
+	var registrationCalls int
+	var catalogActivationCalls int
+	var passportActivationCalls int
+	var calls []string
+	var routeCalls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		switch {
+		case request.URL.Host == "device.invalid" && request.URL.Path == "/activate":
+			catalogActivationCalls++
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+
+		case request.URL.Host == "log5-applog-lq.fqnovel.com" && request.URL.Path == miniReelRegisterPath:
+			registrationCalls++
+			if request.Method != http.MethodPost {
+				t.Errorf("Passport registration method = %s, want POST", request.Method)
+			}
+			return v103IdentityRouteHTTPResponse(
+				request, http.StatusServiceUnavailable, []byte(sentinel),
+			), nil
+
+		case request.URL.Host == "log5-applog-lf.fqnovel.com" && request.URL.Path == miniReelActivationPath:
+			passportActivationCalls++
+			t.Errorf("Passport activation should not run after registration failed")
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+
+		case request.URL.Path == v103PlaybackVideoTabPath ||
+			request.URL.Path == v103PlaybackSinglePath ||
+			request.URL.Path == v103PlaybackDynamicPath ||
+			request.URL.Path == v103PlaybackMultiPath ||
+			request.URL.Path == v103PlaybackLegacyPath:
+			routeCalls = append(routeCalls, request.Method+" "+request.URL.Host+request.URL.Path)
+			if got := request.URL.Query().Get("device_id"); got != profile.DeviceID {
+				t.Errorf("route %s used device_id %q after Passport registration failed; want catalog identity %q",
+					request.URL.Path, got, profile.DeviceID)
+			}
+			return v103IdentityRouteHTTPResponse(
+				request, http.StatusNotFound, []byte("route unavailable"),
+			), nil
+
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+		}
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      NewV103PlaybackProtocol(),
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = passportMiniReelIdentityProvider{
+		random: bytes.NewReader(bytes.Repeat([]byte{0x7d}, 106)),
+	}
+
+	resolution, resolveErr := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if resolveErr == nil {
+		t.Fatal("ResolvePlayback unexpectedly succeeded after initial Passport registration returned HTTP 503")
+	}
+	if got := ErrorCodeOf(resolveErr); got != CodeProtocol {
+		t.Fatalf("final error code = %q, want route fallback to finish with %q: %v",
+			got, CodeProtocol, resolveErr)
+	}
+	if registrationCalls != 1 {
+		t.Fatalf("Passport registration calls = %d, want one failed initial registration", registrationCalls)
+	}
+	if passportActivationCalls != 0 {
+		t.Fatalf("Passport activation calls = %d, want zero after failed registration", passportActivationCalls)
+	}
+	if catalogActivationCalls != 1 {
+		t.Fatalf("catalog activation calls = %d, want one", catalogActivationCalls)
+	}
+	if len(routeCalls) == 0 {
+		t.Fatal("route fallback did not run after a recoverable initial Passport HTTP 503")
+	}
+	identityFailureRecorded := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage != "identity" {
+			continue
+		}
+		if attempt.HTTPStatus != http.StatusServiceUnavailable {
+			t.Fatalf("initial identity HTTP status = %d, want 503: %+v",
+				attempt.HTTPStatus, attempt)
+		}
+		if attempt.Failure != PlaybackFailureServer {
+			t.Fatalf("initial identity failure kind = %q, want %q: %+v",
+				attempt.Failure, PlaybackFailureServer, attempt)
+		}
+		identityFailureRecorded = true
+	}
+	if !identityFailureRecorded {
+		t.Fatalf("initial Passport identity failure is missing from diagnostics: %+v",
+			resolution.Diagnostics.Attempts)
+	}
+	diagnosticsJSON, err := json.Marshal(resolution.Diagnostics)
+	if err != nil {
+		t.Fatalf("marshal diagnostics: %v", err)
+	}
+	if strings.Contains(resolveErr.Error(), sentinel) ||
+		strings.Contains(string(diagnosticsJSON), sentinel) ||
+		strings.Contains(fmt.Sprint(resolution.Diagnostics.Attempts), sentinel) {
+		t.Fatal("sensitive Passport registration response body leaked into error or diagnostics")
+	}
+	if resolution.Diagnostics.Requests != len(calls) ||
+		resolution.Diagnostics.RequestBudget != 12 {
+		t.Fatalf("request diagnostics = %d/%d for %d observed requests; want shared budget of 12",
+			resolution.Diagnostics.Requests, resolution.Diagnostics.RequestBudget, len(calls))
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("failed initial Passport registration mutated catalog ProfileStore bytes")
+	}
+}
