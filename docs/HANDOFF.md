@@ -2202,3 +2202,29 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. 继续检查 protected-stream KeyMaterial 在 fallback、候选解析失败、终止错误和 selection failure 路径中的保留/清理不变量；确认问题后再补回归测试。
 4. 任何新代码 SHA 均需核验 Go 1.26/1.27、Android、iOS 与 artifact re-verification 精确 SHA CI；随后请求独立 Reviewer 对固定 SHA 复审 M2 carry-forward 与 M3/M4 范围。
 5. LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+
+# 持续开发交接（2026-12-05 00:08 +0800：精确 SHA CI 完成与 M3 失败边界审计）
+
+## 当前事实
+- 本轮接手时 main HEAD：`6cd84706ee38bfb1517554447e7cd1162a607848`（docs-only，记录 Mobile CI 轮询）；最新运行时代码/测试 SHA：`0a9beaef12d933fa0d60ba755a009216d6b07455`。
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/REVIEW_PROCESS.md` 与 Makefile；范围仅限 Core。
+- 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI run [#47370391262](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47370391262) completed/success：Go 1.26.x job #145171388816 与 Go 1.27.x job #145171388140 均成功；dependency/license/API guards、module verify、gofmt、vet、test、race、build 均成功。Go 1.26 API baseline 按 workflow policy skipped。
+- 同一精确 SHA 的 Mobile bindings CI run [#47370391280](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47370391280) completed/success：Android AAR job #145171437092、iOS XCFramework job #145171437599、artifact re-verification job #145179016576 均 success。AAR/XCFramework 的 archive 检查、provenance/checksum 上传及最终 source SHA/checksum/API snapshot 复验均成功。
+- 上述 CI 验证的是代码 SHA `0a9beaef...`，不把后续 docs-only SHA 混写成新的代码构建验证。本轮没有本地 checkout/Go 1.26+ 工具链，未执行本地 gofmt/vet/test/race/build/gomobile；也没有真实上游、授权 DRM 或设备验收。
+
+## M3 失败边界源码审计（code-inspected）
+- `resolvePlaybackBudgeted` 的 identity refresh 位于统一 route loop，而非 Dynamic 专属分支；Multi 与 no-scene Multi 的身份拒绝/空响应 refresh 复用同一代际缓存、一次 refresh 与 retry 状态机。因此 Dynamic Passport 注册 HTTP 503 E2E 已覆盖 provider 的共享 refresh-failure 分支；目前没有证据证明 Multi/no-scene 需要复制同一条 wire-level fixture。保留为后续路线级验证，而非宣称已有 Multi 独立 E2E。
+- `resolvePlaybackRoute` 每次 route 仅返回该次调用的局部 `PlaybackCandidate`；fallback 解析返回独立 Playback/Selection，并明确替换原候选，不跨响应合并 streams。后续 route 的 candidate 不会继承前一路线的 KeyMaterial。
+- `buildPlayback` 对每个 protected stream 强制要求 Encryption 与非空 KeyMaterial；clear stream 携带 KeyMaterial/Encryption 会被拒绝。构建时逐 stream 复制到私有字段，selection 直接携带所选 stream；无兼容流时不产生 selection。以上是源码检查，不是新增测试或独立审核结论。
+- 未发现可据此确认的 KeyMaterial 错配/泄漏缺陷；剩余有价值的自动化工作是为 fallback 解析失败、候选验证失败和 no-scene Multi 的成功/失败组合补充精确的 stream-key provenance 断言，避免重复已有 representation isolation 测试。
+
+## 下一轮最高优先级
+1. 审计并补齐 fallback failure / invalid candidate / selection failure 时 protected-stream KeyMaterial 不会泄漏到后续 route 或错误返回值的回归测试；先确认现有覆盖再最小增量。
+2. 对 no-scene Multi 与 Multi 共用 endpoint 的实际成功、终止错误、第二次拒绝及 fallback 组合做定向 fixture 审查；只对独有状态差异补表驱动测试。
+3. 固定最新代码 SHA，继续请求独立 Reviewer 对 M2 carry-forward、M3/M4 适用范围复审；开发者自查不代替独立审核。
+4. Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+## 本轮交付边界
+- 本轮未修改运行时代码、未新增测试；完成精确 SHA Go/Mobile CI 最终核实及 M3 resolver/KeyMaterial 源码审计。
+- 本 HANDOFF 更新前 main HEAD 为 `6cd84706ee38bfb1517554447e7cd1162a607848`；本次 docs commit SHA 以 GitHub update_file 返回值为准。
