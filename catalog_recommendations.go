@@ -11,6 +11,13 @@ import (
 	"time"
 )
 
+// catalogSeriesRecommendationsProtocol is an optional capability so existing
+// CatalogExtrasProtocol implementations do not need to grow new methods.
+type catalogSeriesRecommendationsProtocol interface {
+	BuildSeriesRecommendationsRequest(profile DeviceProfile, seriesID, sessionID string, now time.Time) (*http.Request, error)
+	ParseSeriesRecommendationsResponse(statusCode int, body []byte) (CatalogSeriesRecommendations, error)
+}
+
 // CatalogSeriesRecommendations is the related-work cell on a series detail page.
 // It contains public catalog metadata only; playback URLs and credentials are excluded.
 type CatalogSeriesRecommendations struct {
@@ -35,17 +42,21 @@ func (c *Client) GetSeriesRecommendations(ctx context.Context, seriesID string) 
 	if c.catalogExtrasProtocol == nil {
 		return CatalogSeriesRecommendations{}, newCoreError(CodeProtocolUnavailable, "catalog.series_recommendations", nil)
 	}
+	protocol, ok := c.catalogExtrasProtocol.(catalogSeriesRecommendationsProtocol)
+	if !ok {
+		return CatalogSeriesRecommendations{}, newCoreError(CodeProtocolUnavailable, "catalog.series_recommendations", errors.New("series recommendations protocol is not implemented"))
+	}
 	sessionID, err := newCatalogSessionUUID()
 	if err != nil {
 		return CatalogSeriesRecommendations{}, newCoreError(CodeProtocol, "catalog.series_recommendations.session", err)
 	}
 	body, err := c.fetchCatalogExtrasGET(ctx, "catalog.series_recommendations", func(profile DeviceProfile, now time.Time) (*http.Request, error) {
-		return c.catalogExtrasProtocol.BuildSeriesRecommendationsRequest(profile, seriesID, sessionID, now)
+		return protocol.BuildSeriesRecommendationsRequest(profile, seriesID, sessionID, now)
 	})
 	if err != nil {
 		return CatalogSeriesRecommendations{}, err
 	}
-	result, err := c.catalogExtrasProtocol.ParseSeriesRecommendationsResponse(http.StatusOK, body)
+	result, err := protocol.ParseSeriesRecommendationsResponse(http.StatusOK, body)
 	if err != nil {
 		return CatalogSeriesRecommendations{}, newCoreError(CodeProtocol, "catalog.series_recommendations.parse", err)
 	}

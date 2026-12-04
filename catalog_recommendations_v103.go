@@ -15,7 +15,7 @@ const (
 	v103DetailRelatedVideoShowType      = 160
 )
 
-var _ CatalogExtrasProtocol = V103CatalogProtocol{}
+var _ catalogSeriesRecommendationsProtocol = V103CatalogProtocol{}
 
 // BuildSeriesRecommendationsRequest builds the v1.0.3 detail-page plan feed query.
 func (p V103CatalogProtocol) BuildSeriesRecommendationsRequest(profile DeviceProfile, seriesID, sessionID string, now time.Time) (*http.Request, error) {
