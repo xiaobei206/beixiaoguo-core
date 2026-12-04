@@ -161,7 +161,9 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 					"book_info":[{"book_id":"7100000000000101","book_name":"First Book"}],
 					"category":{"id":68,"name":"分类"}}}`))
 			} else {
-				if q.Get("offset") != "20" { t.Errorf("continuation offset = %q", q.Get("offset")) }
+				if q.Get("offset") != "20" {
+					t.Errorf("continuation offset = %q", q.Get("offset"))
+				}
 				_, _ = w.Write([]byte(`{"code":0,"data":{"offset":40,"has_more":false,
 					"book_info":[{"book_id":"7100000000000102","book_name":"Second Book"}],
 					"category":{"id":68,"name":"分类"}}}`))
@@ -189,7 +191,7 @@ func TestCatalogCategoriesLifecycleAndCursorBinding(t *testing.T) {
 		t.Fatalf("categories=%#v err=%v", categories, err)
 	}
 	first, err := client.GetCatalogCategoryLanding(context.Background(), "68", CatalogCategoryLandingOptions{
-		Tab:"1", Filters:map[string]string{"book_status":"0","sort_by":"76","sub_category":"515","word_type":"1"},
+		Tab: "1", Filters: map[string]string{"book_status": "0", "sort_by": "76", "sub_category": "515", "word_type": "1"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -225,10 +227,10 @@ func TestCatalogCategoryRejectsInvalidOptionsBeforeNetwork(t *testing.T) {
 	}
 	defer client.Close()
 	for _, options := range []CatalogCategoryLandingOptions{
-		{Tab:"5"},
-		{Filters:map[string]string{"unknown":"x"}},
-		{Filters:map[string]string{"book_status":"\n"}},
-		{Cursor:"not-a-cursor"},
+		{Tab: "5"},
+		{Filters: map[string]string{"unknown": "x"}},
+		{Filters: map[string]string{"book_status": "\n"}},
+		{Cursor: "not-a-cursor"},
 	} {
 		if _, err := client.GetCatalogCategoryLanding(context.Background(), "68", options); ErrorCodeOf(err) != CodeInvalidArgument {
 			t.Errorf("options %#v error=%v", options, err)
