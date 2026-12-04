@@ -1,3 +1,49 @@
+# 当前交接（2026-12-04，系列附属元数据类型/字节边界与 Mobile JSON 回归）
+
+## 本轮接手检查
+
+- 本轮先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并检查 `AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md`、`Makefile`、项目章程、M2 协议边界和相关 M2/M3 兼容/审核文档。只写入 `xiaobei206/beixiaoguo-core` 的 `main`。
+- 接手时 main HEAD 为 `4b8653c51b314406a1487a476bc3bdcff6c4b483`（docs-only）；前置运行时代码/测试 SHA `9d264401370b627961722ac9c2800b10d84c418e` 的 Go CI #47328592843 与 Mobile bindings CI #47328592794 均 completed/success。Go 双版本、Android AAR、iOS XCFramework 和上传产物复验通过。本地 Go 仍未执行：容器版本 1.23.2 低于项目要求 1.26+。
+- 本轮重点复核 `catalog_v103.go`、`catalog_detail.go`、SeriesBatch parser、`bindings/mobile/series_secondary_metadata_test.go` 和现有 Dynamic playback tests；没有增加新的公开 API 或依赖。
+
+## 本轮代码与原子提交
+
+1. [8b39b3d1a9fb2e3bc633c28c57f5e0fbbdfbc3ff](https://github.com/xiaobei206/beixiaoguo-core/commit/8b39b3d1a9fb2e3bc633c28c57f5e0fbbdfbc3ff) — `fix: harden series secondary metadata parsing`
+   - 将 V1.0.3 `secondary_infos[].data_type` 的 wire 字段改为 `json.RawMessage`，并使用既有的严格 scalar/int 解析能力。
+   - 非空 content 行接受 JSON integer 或 decimal integer string，保留合法的 kind 0 与未知未来 kind（上限 10000）；缺失/null、fraction、bool、object、负数和超界 kind 拒绝。content/schema 仍要求字符串。
+   - 增加 malformed type matrix，以及 subtitle、right_text、secondary text 512/513 UTF-8 byte 和 schema 2048/2049 UTF-8 byte 边界测试；SeriesBatch fixture 同时覆盖 string-encoded kind。
+   - 该 SHA 的 Go CI #47330024142 两个 Go job 均在 `make fmt-check` 失败，未执行 vet/test/race/build。准确 job log 显示 test 文件多出一个空行；这是格式门禁失败，不将此 SHA 记为通过。Mobile run #47330024063 被后续 push 取消。
+2. [6d77b8eaaa4d723ad147bbb0f402f60ea8fd633f](https://github.com/xiaobei206/beixiaoguo-core/commit/6d77b8eaaa4d723ad147bbb0f402f60ea8fd633f) — `style: format series metadata regression tests`
+   - 删除被 gofmt 指出的冗余空行。其 Go CI #47330121062 completed/success，Go 1.26.x job 145031362376 与 Go 1.27.x job 145031361907 均成功。
+   - 该 SHA 的 Mobile run #47330121141 在下一次 push 前未完成；不将其当作已验证的 Mobile 结果。
+3. [19212fafbc1e7647d6718f87f0f49b3ae6276271](https://github.com/xiaobei206/beixiaoguo-core/commit/19212fafbc1e7647d6718f87f0f49b3ae6276271) — `test: verify mobile string metadata kind compatibility`
+   - Mobile façade 的 fake server fixture 将首条 secondary row 的 `data_type` 改为字符串 `"17"`，仍断言 Core 输出 Kind 为整数 17，并继续验证现有 JSON fields/profile envelope。用于验证 wire string → Core typed model → Mobile JSON 的完整兼容路径。
+
+## 精确 SHA 的自动化结果
+
+- Go CI [#47330416255](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47330416255) 对精确 SHA `19212fafbc1e7647d6718f87f0f49b3ae6276271` completed/success。Go 1.26.x job 145032318991 与 Go 1.27.x job 145032319394 均 success；gofmt、vet、`go test ./...`、`go test -race ./...`、build 成功。依赖/license guard 成功；Public Go/mobile API baseline guard 在 Go 1.27 job 成功，Go 1.26 job 按 workflow 条件 skipped。
+- Mobile bindings CI [#47330416313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47330416313)：在本交接快照时仍 in_progress。Android AAR job 145032377115 completed/success（18/18 steps）；iOS device+simulator XCFramework job 145032377729 已通过 checkout、Go/modules 与 pinned gomobile setup，当前停留在 `Bind iOS XCFramework` in_progress。尚无该 SHA 的 iOS 成功结论，也尚无 uploaded-artifact re-verification job 结果；不得提前标记 Mobile CI 全绿。
+- 本地未执行 Go tests/race/vet/build/gofmt：容器 Go 1.23.2 低于要求的 Go 1.26+。所有 PASS 均来自上述 Actions 的精确 SHA，而非本地测试或源码目测。
+- 后续 docs-only commit 不得被误写成跑过 Go/Mobile CI；代码/测试 checkpoint 是 `19212fafbc1e7647d6718f87f0f49b3ae6276271`。
+
+## 审查结论与现有边界
+
+- `data_type` string/number 不兼容和缺省值被静默误当 kind 0 的问题已修复；测试锁定整数/整数字符串的接受边界及严格拒绝项。UTF-8 限额按 Go `len(string)` 的字节语义验证。
+- `CatalogSeriesDetail` 与 Mobile façade 对外 JSON 形状未改变；没有新增 root Go/mobile API。现有 `bindings/mobile/series_secondary_metadata_test.go` 也验证 string kind 被规范化为整数 Kind 后输出。
+- 复查 Dynamic route 已有 fake-transport/client/signer 自动化矩阵：401/403/429/503 terminal HTTP errors 不继续到后续路线；empty HTTP 200 和 malformed Dynamic group 记录失败并允许既定 Multi fallback；共享 request budget、caller cancellation、timeout 均有 route-specific tests。Dynamic E2E 还覆盖两个受保护 representation 的 KeyMaterial 独立保留，以及选择 1080p 后仅选中流的 KeyMaterial 对应选中流。这些是本轮核验的既有覆盖，不冒充本轮新增测试。
+- 复核 `apiOrigins()` 返回 B→A 顺序是为 VideoTab host failover；Single/Multi/Dynamic 选择列表最后一个 primary A，只有 VideoTab 使用 B→A 两次尝试。当前实现与测试一致，本轮未改。
+- MiniReel 独立身份的 Client-owned 2h process-local cache 与 bounded exchange seam 已存在；Provider 默认 nil，没有 Passport TT/Gorgon wire adapter、注册/激活契约或 V103 route 集成。不能由此宣称 MiniReel 已接入或 110001 已解决。需要可审计 wire evidence 和独立 deterministic vectors 后再实现。
+- lvguo no-scene Multi 与 Core 当前 MultiV5/Argus-Ladon Legacy 是不同请求契约；差异审计已完成，但 no-scene Multi 仍未实现。不得覆盖旧 Multi body 或将 GPL-3.0 参考源码/常量带入 Core。Spade 完整解密、真实服务接受、授权媒体/DRM 连播与 Android/iOS/TV 实机行为仍无证据。
+
+## 下一轮可执行工作
+
+1. 继续核实 no-scene Multi 的 content type、body/signing、route placement 和 fallback 条件；有足够独立 wire fixture 后新增独立私有 route/builder，不改写当前 MultiV5/Legacy。
+2. 继续 MiniReel/Passport clean-room 协议证据与确定性 test vectors；无证据前不臆造字段、TT 加密、Passport Gorgon、activation best-effort 或 empty-200/110001 refresh policy。
+3. 继续 M2 对其他已映射 wire 字段和 Mobile façade 的 type/size/parity 审查；series secondary metadata 本轮已覆盖。
+4. 根 LICENSE/依赖再分发法律确认、独立 M2/M3/M4 review、M5 消费端集成、真实 upstream/授权媒体/DRM、Android/iOS/TV 实机验收仍 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04，Playback 生命周期收口与受限播放身份 Exchange Seam 完成）
 
 ## 本轮接手与审查

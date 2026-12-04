@@ -68,8 +68,8 @@ Core 后续应作为独立兼容切片研究 `MiniReelDevice` 的注册 endpoint
 2. **请求契约 fixture — PARTIAL**：builder test 已断言准确 path、POST、V5 signing mode、ordered query、gzip headers/body 和关键 JSON 字段。当前尚无使用真实 `V103PlaybackProtocol` 与 fake RoundTripper 的完整 client test，证明整个 resolver 通过前序失败后向 Dynamic 发起已签名请求；path 与 digest 输入的区别仍按“path 是 request target、V5 digest 使用有序 query + gzip body”处理。
 3. **响应 adapter — DONE（基础分组）**：优先匹配 `data["1"][vid]`，并保留 `1004`、`video_model_data`、direct episode-key 兼容；当较早 group 没有请求 episode 时继续检查后续 group。builder/parser tests 已覆盖 Dynamic group 优先级与 unmatched group fallback。
 4. **路线协调 — DONE（首轮）**：路线顺序为 `VideoTab → Single → Dynamic → 既有 Multi → Legacy`；Dynamic 最大一次尝试，不删除旧 Multi/Legacy。resolver fake-protocol tests 覆盖 VideoTab/Single 不可用后进入 Dynamic 并在成功时短路旧 routes。
-5. **FailureClassifier / budget — PARTIAL**：Dynamic 复用 Core 既有 V5 signing、请求计数、预算和分类器边界，单 route attempt 为 1；仍需增加以 Dynamic 为触发 route 的 401/403、429、5xx、取消/超时、空 200、畸形响应和 budget-exhaustion 定向测试。
-6. **DRM 不变量 — PARTIAL**：没有改动现有 per-Stream KeyMaterial 结构或保护流处理；尚需针对 Dynamic 返回多个受保护 Stream 的情况，证明选中流的 KeyMaterial 不会与其它 Stream/route 混淆。
+5. **FailureClassifier / budget — 自动化矩阵已覆盖（独立 review pending）**：Dynamic 复用 Core 既有 V5 signing、请求计数、预算和分类器边界，单 route attempt 为 1。当前 `playback_v103_test.go` 已对 Dynamic 覆盖 401/403/429/503 terminal status、empty HTTP 200、malformed group、shared budget、caller cancel 与 timeout 的 route-specific fake-transport tests；这只证明 Core 本地分类与协调行为，不证明线上服务响应分类正确。
+6. **DRM 不变量 — representation 归属自动化已覆盖（完整解密仍 pending）**：Dynamic E2E fake transport 返回两条受保护 representation，测试确认两条 KeyMaterial 分别保留，并验证选择 1080p 后 `PlaybackSelection.KeyMaterial()` 只暴露该选中流对应的 wrapped key。该测试不证明 Spade 解包/密钥推导覆盖所有版本或授权媒体实际解密。
 7. **诊断与绑定 — DONE（API 边界）**：Dynamic route 标识为包内私有值，不增加公开 Go/mobile API；继续由 Core 统一负责诊断/脱敏与移动绑定，不增加 Dynamic 专用 platform API。尚需在真实 Dynamic client 集成测试中一并断言诊断 route/failure。
 8. **CI — DONE（自动化层）**：精确代码 SHA `8b7088364daacafe953ed425dd615e77881c0337` 的 Go run #47267711837（Go 1.26/1.27）与 Mobile run #47267711996（Android AAR、iOS XCFramework、artifact re-verification）全部 success。中间 SHA 的 gofmt/旧 fixture 失败已经在后续 commit 修复，不能引用旧 SHA 作为通过证据。
 

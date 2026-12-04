@@ -21,3 +21,11 @@ The implementation bounds subtitle count/text, secondary row count/content/schem
 Synthetic fixtures cover all mapped metadata in single and batch response paths, string/numeric metric encodings, unknown row kinds, whitespace normalization, and rejection of negative counters, out-of-range age gate, excessive subtitle/row counts and control characters.
 
 **Review boundary:** not independent M2/M3/M4 review and not API-freeze approval. Root LICENSE and all human acceptance gates remain pending.
+
+
+## Parser hardening follow-up (2026-12-04; implementing-session only)
+
+- Commit [8b39b3d](https://github.com/xiaobei206/beixiaoguo-core/commit/8b39b3d1a9fb2e3bc633c28c57f5e0fbbdfbc3ff) changes `secondary_infos[].data_type` decoding to accept either a JSON integer or a decimal integer string through the existing strict scalar parser. Non-empty rows with missing/null/fractional/boolean/object/negative/out-of-range kinds are rejected; kind 0 and unknown bounded future kinds remain valid.
+- Added UTF-8 byte boundary cases for subtitle/right-text/secondary text and schema, plus a Mobile façade fixture sending `data_type: "17"` and asserting the normalized integer `Kind` in output JSON.
+- Final Go CI for SHA `19212fafbc1e7647d6718f87f0f49b3ae6276271` (#47330416255) completed/success on Go 1.26.x and 1.27.x. Mobile bindings CI #47330416313 was still running at this documentation snapshot (Android job success; iOS binding pending).
+- This remains an implementation-session compatibility note, not an independent M2 review or protocol freeze.

@@ -21,7 +21,7 @@
 | 维度 | lvguo MiniReel 行为 | Core 当前行为 |
 |---|---|---|
 | 身份边界 | 单独的 `MiniReelDevice`（device_id、install_id、cdid、openudid、egdi），不直接把 catalog 的设备身份当作唯一播放身份 | 播放通过 `ensureActiveDevice` 取得 catalog `DeviceProfile`，再将该 profile 传给所有 V103 playback routes |
-| 缓存 | playback identity 由 mutex 串行获取，缓存约 7200 秒 | 没有专属 2 小时 playback identity cache；共享 profile 使用既有注册/heartbeat lifecycle |
+| 缓存 | playback identity 由 mutex 串行获取，缓存约 7200 秒 | 已有 Client-owned、process-local 2h playback identity cache 与私有 bounded exchange seam；无 Passport provider，默认未接入 routes |
 | 失败刷新 | 多个 V5 playback handler 在第一次 HTTP 200 空 body 后 force-refresh playback identity，并对同一路线重试一次 | Single/Multi 的空响应重试沿用同一 profile；Dynamic 当前单次尝试，不做身份刷新 |
 | 注册协议 | 单独 MiniReel 注册请求，生成新的 CDID/ClientUDID/OpenUDID，并使用 Passport TT 加密与 Passport 签名头 | 现有 `V103DeviceProtocol` 使用 Core 自己的 v1.0.3 注册 envelope；播放签名走 Core V5 signer，二者协议目的和 wire format 不能视为等价 |
 | 激活语义 | 参考实现对 playback identity activation 做 best-effort 处理 | Core 设备 activation 是 preflight 的强制 2xx 门禁；没有线上证据前不应弱化 |
@@ -54,4 +54,4 @@
 - 注册、播放、retry 与 fallback 的 request count 始终落在单一总预算中。
 - 每个 Stream 的 DRM KeyMaterial 仍与其 representation 绑定，不因身份刷新丢失或串用。
 
-**状态：研究审计完成；Core 实现尚未开始。** 上述路线不依赖最终实机测试才能开发，但 Passport registration/signing 的协议向量与授权证据必须先独立核实。
+**状态更新（2026-12-04）：** 研究审计完成；Core 已实现 Client-owned、process-local 2h identity cache 与受限 exchange seam，并通过 fake provider/transport 的预算、并发槽、body size、redirect、取消、Close、single-flight 和 catalog ProfileStore 隔离测试。生产 Passport TT/Gorgon provider、注册/激活 wire contract、V103 route 集成与 empty-200/110001 精确刷新策略仍未实现；没有可审计 deterministic request/response vectors 前不得猜测协议。最终实机测试不是继续开发的前置条件，但生产 wire 实现的协议证据是。
