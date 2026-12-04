@@ -61,4 +61,10 @@ MODULES_FILE="$tmp/stale-module.txt"
 cat "$tmp/current-modules.txt" > "$MODULES_FILE"
 printf 'example.invalid/stale v9.9.9\n' >> "$MODULES_FILE"
 expect_failure "unreviewed dependency added to graph" "dependency license inventory does not match"
+cp "$repo/docs/release/DEPENDENCY_LICENSES.md" "$tmp/inventory-good.md"
+sed 's/ — MIT/ — UNKNOWN/' "$tmp/inventory-good.md" > "$repo/docs/release/DEPENDENCY_LICENSES.new"
+mv "$repo/docs/release/DEPENDENCY_LICENSES.new" "$repo/docs/release/DEPENDENCY_LICENSES.md"
+expect_failure "unrecognized license label" "license evidence missing or unrecognized for github.com/yuin/goldmark"
+cp "$tmp/inventory-good.md" "$repo/docs/release/DEPENDENCY_LICENSES.md"
+
 printf 'Dependency license inventory regression tests passed.\n'
