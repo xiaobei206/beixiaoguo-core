@@ -209,7 +209,6 @@ func TestCatalogPersonLifecycleCursorBoundAndPaging(t *testing.T) {
 	}
 }
 
- 
 type personHeartbeatDeviceProtocol struct {
 	*fixtureDeviceProtocol
 }
@@ -249,12 +248,12 @@ func TestPersonWorksBudgetCoversFreshDeviceHeartbeatAndFirstPage(t *testing.T) {
 
 	deviceProtocol := &personHeartbeatDeviceProtocol{fixtureDeviceProtocol: &fixtureDeviceProtocol{origin: server.URL}}
 	client, err := NewClient(Options{
-		RoundTripper: server.Client().Transport,
-		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
+		RoundTripper:   server.Client().Transport,
+		ProfileStore:   &memoryProfileStore{},
+		Device:         testDevice(),
 		DeviceProtocol: deviceProtocol,
 		PersonProtocol: V103CatalogProtocol{APIOrigin: server.URL},
-		Signer: &fixtureSigner{},
+		Signer:         &fixtureSigner{},
 	})
 	if err != nil {
 		t.Fatal(err)
