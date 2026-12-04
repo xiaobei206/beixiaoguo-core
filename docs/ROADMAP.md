@@ -1,3 +1,18 @@
+## 当前开发状态（2026-12-05 00:23 +0800）
+
+**当前代码/测试 SHA：** [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0)（`test: isolate no-scene Multi stream key material`）。本次仅增加 `playback_test.go` 的自动化回归，没有运行时代码/API/依赖/移动绑定变更。
+
+- 新增 `TestPlaybackNoSceneMultiSelectionDoesNotLeakKeyMaterialFromMulti`，覆盖普通 Multi V5 返回合法但 codec 不受支持的受保护 stream 后，resolver 转入 no-scene Multi 并选中不同 stream/key 的情况；验证最终 Playback 与 Selection 只拥有 no-scene 候选的 KeyMaterial、Multi selection miss diagnostics 及请求路线顺序。
+- 精确 SHA Go CI [#47375426755](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426755)：Go 1.26.x job #145189122670、Go 1.27.x job #145189123268 均 in progress。guards、module verify、gofmt 已成功；vet 正在执行，test/race/build 尚 pending。当前不可标记 Go CI 通过。
+- 精确 SHA Mobile bindings CI [#47375426793](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426793)：Android job #145189132573 正在安装 SDK/NDK，iOS job #145189131685 queued，artifact verifier 尚无结果。当前不可标记 Mobile CI 通过。
+- 上一代码/测试 SHA `0d30cc6edb63e57799efc68d1876e752799cb871` 的 Go CI #47374147601 completed/success；其 Mobile CI #47374147669 的 Android job #145184655627 success，但 iOS job #145184656275 当时 queued，未确认 verifier 完成。不能称该 SHA 双平台产物验证全绿。
+- Passport refresh registration HTTP 503 E2E SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262 以及 Mobile CI #47370391280 已确认全部 jobs success（Android #145171437092、iOS #145171437599、artifact verifier #145179016576）。这只证明旧 SHA，不替代当前 c8 的验证。
+- 未执行本地 Go 工具链；未执行真实上游、授权 DRM/媒体、消费端集成或实机测试。
+
+**下一步：** 优先完成 c8 精确 SHA 的 Go 1.26/1.27、Android、iOS 和 artifact verifier 状态核查；失败则根据真实日志做最小修复。随后继续审查 no-scene Multi endpoint-unavailable/parse-error 分支、Dynamic 终止错误/身份刷新终止性与受保护 stream KeyMaterial 归属测试。固定 SHA 后请求独立 Reviewer 对 M2 carry-forward 和 M3/M4 适用范围复审。Root LICENSE/法律、M2/M3/M4 独立审核、M5、真实 upstream/授权 DRM、老设备测量和实机验收保持 PENDING；不发布 stable。
+
+---
+
 ## CI 最终轮询（2026-12-05 00:05）
 
 - `0a9beaef12d933fa0d60ba755a009216d6b07455` Go CI #47370391262 completed/success：Go 1.26.x/1.27.x dependency, format, vet, test, race, build 全部成功。
