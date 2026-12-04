@@ -381,7 +381,7 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar date %d is invalid", index+1)
 		}
 	}
-	for index, item := range envelope.Data.Items {
+	for _, item := range envelope.Data.Items {
 		id, title, description, cover := "", "", "", ""
 		episodeCount := 0
 		if item.Row != nil {
