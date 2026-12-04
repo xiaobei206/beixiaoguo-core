@@ -1,3 +1,14 @@
+# 最新交接补充（2026-12-04：Dynamic Passport terminality compile correction）
+
+> 当前代码/测试 SHA：`f106617b09d74304e4f7013a55a586dbcedc7a31`。
+
+- 精确 SHA `00d36f1...` 的 Go CI #47367249115 再次在 Go 1.26/1.27 vet 失败：`_, err := client.ResolvePlayback(...)` 在同一函数中重复短变量声明，报 no new variables。已修正为赋值 `_, err = ...`，提交 `f106617b09d74304e4f7013a55a586dbcedc7a31`。之前三个 vet 问题与修复链均在前一补充段落记录。
+- 截至本记录，GitHub 尚未返回 f106617b 的 push workflow run；需要下一轮重新查询并确认 Go + Mobile workflow 的精确 head SHA 与 jobs，不得把前一 SHA 的失败/构建结果当成当前 SHA 结果。
+- 新测试的目标仍是实际 Passport provider + encrypted synthetic registration response + Dynamic same-route retry；第二次 110001 后必须停止，不再注册第三个身份。尚未得到该新增测试的 Go vet/test/race 通过证据。
+- 下一步最高优先级：核实 f106617b Actions；若通过，继续补 Passport refresh registration failure E2E。若失败，按日志继续修复，记录每个失败 SHA。
+
+---
+
 # 最新交接补充（2026-12-04：Dynamic Passport terminality follow-up）
 
 > 当前代码/测试 SHA：`00d36f134817410e04c1a31acb3d3584c0189f01`。
