@@ -1,21 +1,21 @@
 # 当前接力摘要 — 2026-12-05（本轮最新状态）
 
-**当前代码/测试 SHA：** [`32f7659a02b4b9bf579b5e1404629688cf159af2`](https://github.com/xiaobei206/beixiaoguo-core/commit/32f7659a02b4b9bf579b5e1404629688cf159af2)（`fix: classify Passport refresh diagnostics`）。当前 main 后续仅有本交接文档更新，不改变这份代码/测试基线。
+**当前代码/测试 SHA：** [`836f256099d0ce577068aeb5915ed79162f7915b`](https://github.com/xiaobei206/beixiaoguo-core/commit/836f256099d0ce577068aeb5915ed79162f7915b)（`fix: reject malformed Passport EGDI values`）。当前 main 后续文档提交不改变代码/测试基线。
 
-## 本轮完成
+## 本轮已完成
 
-- `playback.go`：身份刷新失败时，安全诊断现在保留 Passport 注册非 2xx 的真实 HTTP 状态到 `PlaybackAttempt.HTTPStatus`。诊断仍不包含响应正文、播放身份、seed 或签名。
-- `passport_identity.go`：Passport 注册的非零业务码明确分类为 `device_rejected`；业务码字段类型错误、device/install ID 缺失或无效、EGDI 字段无效，以及最终 identity 校验失败，明确分类为 `invalid_response`，不再误报为 transport。
-- `playback_v103_identity_routes_test.go` 增加 business/field-validation 分类用例；HTTP 401/403/404/429/500/503 检查对应分类及状态提取；端到端 503 refresh 测试验证诊断记录精确 status 503。提交只修改以上两份生产源码和一份测试文件，无 API schema、依赖或移动绑定变更。
-- 前一代码 SHA `dea2ec24b02dfa5b696c880349f7e3f87bc2140c` 的 Go CI #47377585905 为 success；Mobile CI #47377585882 的 Android AAR、iOS XCFramework、artifact re-verification 三个 job 均已 success。旧 SHA 证据不自动替代本轮 SHA。
-- 本轮代码 SHA `32f7659a02b4b9bf579b5e1404629688cf159af2`：Go CI #47379222364 已启动，Go 1.26.x / 1.27.x 均已通过 vet，测试当时正在运行；Mobile CI #47379222175 中 Android AAR 与 iOS XCFramework 均在运行中，artifact verifier 尚未开始。**当前 SHA 的 CI 尚不可标记通过**。
-- 本轮未在本地运行 Go 工具链；验证结论以当前 SHA 的 GitHub Actions 为准。未运行真实上游注册、授权媒体/DRM、消费端集成或 Android/iOS/TV 实机测试。
+- `32f7659a02b4b9bf579b5e1404629688cf159af2` 完成 Passport refresh 诊断与注册响应字段错误分类：identity-refresh diagnostics 保存实际 HTTP 状态；非零业务码分类为 `device_rejected`，业务码类型错误、身份字段/EGDI 不合法归类为 `invalid_response`。相关提交：[32f7659](https://github.com/xiaobei206/beixiaoguo-core/commit/32f7659a02b4b9bf579b5e1404629688cf159af2)。
+- 后续静态审查发现一个具体解析缺陷：`klink_egdi` 类型错误会被遗留的空 `egdi` fallback 覆盖，导致 malformed 字段被接受。已由 [`836f256099d0ce577068aeb5915ed79162f7915b`](https://github.com/xiaobei206/beixiaoguo-core/commit/836f256099d0ce577068aeb5915ed79162f7915b) 修复，并增加 malformed EGDI type 回归测试。
+- 上一代码/测试 SHA `32f7659a02b4b9bf579b5e1404629688cf159af2` 的 Go CI [#47379222364](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47379222364) completed/success；Mobile CI [#47379222175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47379222175) 的 Android AAR #145202477996、iOS XCFramework #145202477296、artifact verifier #145203719843 均 success。该证据只适用于 SHA `32f7659`。
+- 当前 SHA `836f256099d0ce577068aeb5915ed79162f7915b` 的 Go CI [#47379686699](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47379686699) completed/success；Go 1.26.x #145204108095 与 Go 1.27.x #145204107699 的脚本/依赖/API guard、格式、vet、tests、race tests、build 均通过。Go 1.26 API baseline 按 policy skipped；Go 1.27 baseline success。
+- **当前 SHA 的 Mobile bindings CI 尚未找到对应 run。** 我核对到 `.github/workflows/mobile-bindings.yml` 状态 active 且 push paths 包含 `**/*.go`；本 SHA 改动文件为 `passport_identity.go` 和 `playback_v103_identity_routes_test.go`，但 GitHub Actions 当前只返回本 SHA 的 Go CI，没有 Mobile run。故不把前一 SHA 的 AAR/XCFramework 通过套用到本 SHA；需继续追查触发缺口或在后续合理代码切片中确保同 SHA 双平台绑定与产物复验。
+- 本轮未在本地运行 Go 工具链。没有进行真实 Passport 上游、授权媒体/DRM、消费端集成或 Android/iOS/TV 实机测试。
 
 ## 剩余任务与下一轮
 
-1. 继续核查 SHA `32f7659a02b4b9bf579b5e1404629688cf159af2` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和产物 verifier 最终结果；任何失败先读取实际 job log 再做最小修复。
-2. CI 通过后继续 M3 自动化审查：Passport 错误脱敏和身份刷新终止性、Dynamic HTTP/cancel/request-budget 分支、跨 route 的受保护 stream/KeyMaterial 所有权不变量；先查现有测试，避免重复已有覆盖。
-3. 固定完整通过的代码 SHA 后，请独立 Reviewer 对 M2 carry-forward 及适用的 M3/M4 范围重新审核。开发者自查不等于独立审核。
+1. 调查为何 SHA `836f256099d0ce577068aeb5915ed79162f7915b` 的 Mobile bindings workflow 未被创建（尽管 workflow 为 active 且其 push path filter 匹配 Go 文件）；确保后续可执行代码切片获得同 SHA Android AAR、iOS XCFramework 和 artifact verifier 结果，不用旧 SHA 结果替代。
+2. 继续 M3 自动化审查：Passport diagnostic 的错误字段与身份数据脱敏、business/field validation 终止性、Dynamic HTTP/cancel/request-budget 分支，以及受保护 stream/KeyMaterial 的跨 route 所有权不变量。先查现有测试，避免重复。
+3. 固定相关工作流全绿的候选 SHA 后，请独立 Reviewer 对 M2 carry-forward 及 M3/M4 适用范围重审。
 4. Root LICENSE/法律确认、独立 M2/M3/M4 review、M5 consumer integration、真实上游/授权媒体/DRM、低端设备测量与 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
 ---
 
