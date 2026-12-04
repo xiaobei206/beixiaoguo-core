@@ -70,12 +70,12 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 
 ## 4.1 Core MiniReel/Passport 独立实现状态（2026-12-04）
 
-- Core 最新生产实现 checkpoint：`2ecf296192badc1a4b20f32a8af1483d3736c00e`。OpenHongguo 源行为固定参考为 main `d4080728a1ee077ac776314e3a33b9d9b39b1146`，其 Gorgon permutation 修正来自 `fdbb9e31a9a53d92d26276d9a43c9731c6955d57`。
-- Core 新增独立 `internal/passport` TT-data 加/解密与 MiniReel legacy Gorgon，不引入 lvguo 运行时依赖、不复制 GPL 源码。实现用于默认 V103 phone/ContentType=1 的 Passport registration，随后 best-effort activation；custom `Transport` / `RoundTripper` 不自动启用。
-- `playbackIdentityCache` 为独立 process-local 2h generation-aware cache；身份经共享 budget/bounded exchange 获取，不覆写 catalog `ProfileStore`。V103 resolver 在 HTTP 2xx empty response 或精确业务码 `110001` 时最多刷新一次，并对当前失败 route 重试一次；其它错误不轮换。
-- Automated tests cover deterministic TT envelope/Gorgon vectors, canonical gzip header, tamper/size bounds, registration/activation, response parsing, default-config gate, cache concurrency/TTL/close, request budget/body/redirect/cancellation, identity/catalog isolation, VideoTab 110001、Single empty-200、Dynamic 110001 route refresh。以上均为 fake transport/合成响应。
-- Exact Core SHA `2ecf296...` 的 Go CI [#47346316191](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316191) 与 Mobile CI [#47346316195](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316195) 均完成成功，后者包含 Android AAR、iOS XCFramework 与 artifact re-verification。后续仅测试提交 `cdd991f...` 新增 Dynamic identity refresh test；格式修正 SHA `a80c952...` 的 Go CI [#47347203372](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347203372) 已通过，Mobile CI [#47347203418](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347203418) 在本文件最后检查时仍运行中。
-- 不宣称 live MiniReel registration/activation 接受、真实 playback continuity、DRM 授权解密或设备播放成功。后续需要脱敏、合法且可审计的服务端证据；不生成绕过授权或伪造生产身份的行为。
+- Core 最新生产实现 checkpoint：`2ecf296192badc1a4b20f32a8af1483d3736c00e`。OpenHongguo 行为参考 main `d4080728a1ee077ac776314e3a33b9d9b39b1146`；其 Gorgon legacy permutation 修正来自 `fdbb9e31a9a53d92d26276d9a43c9731c6955d57`。
+- Core 独立实现 `internal/passport` TT-data 加/解密与 MiniReel legacy Gorgon，不引入 lvguo 运行时依赖、不复制 GPL 源码。实现用于默认 V103 phone/ContentType=1 的 Passport registration + best-effort activation；注入自定义 `Transport`、`*http.Client` 或 `RoundTripper` 不自动启用 provider。
+- `playbackIdentityCache` 为独立 process-local 2h generation-aware cache；身份经共享 budget/bounded HTTPS exchange 获取，不覆写 catalog `ProfileStore`。V103 resolver 在 HTTP 2xx empty response 或精确业务码 `110001` 时最多刷新一次，并对当前失败 route 重试一次；其它错误不触发身份轮换。
+- 自动化覆盖 deterministic TT envelope/Gorgon vectors、canonical gzip header、tamper/size bounds、Passport registration/response parsing/activation、default-config gate、custom transport fail-closed、cache concurrency/TTL/close、request budget/body/redirect/cancellation、identity/catalog isolation，以及 VideoTab 110001、Single empty-200、Dynamic 110001 route refresh。以上均为 fake transport/合成响应。
+- 最新完整测试 SHA `2ea5a87d0276a142d55366021466cf6b47d38b02` 的 Go CI [#47347970216](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347970216) 与 Mobile CI [#47347970141](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347970141) 均 completed/success。Go job #145092559305/#145092559708 通过；Android AAR #145092565336、iOS XCFramework #145092564928、artifact re-verification #145093519755 全部通过。Android artifact #15847869874、iOS artifact #15847134377 的 checksums/source SHA/API snapshots 均复验成功。
+- 不宣称 live MiniReel registration/activation 被服务端接受、真实 playback continuity、DRM 授权解密或设备播放成功。后续需要脱敏、合法且可审计的服务端证据；不得把固定向量或 CI 通过当作线上验证。
 ## 5. 证据与许可证边界
 
 - lvguo-core 源仓声明 GPL-3.0。默认只学习公开行为、请求契约与测试思路，在本项目自有模块中独立实现；不复制整段实现、不引入运行时依赖。
