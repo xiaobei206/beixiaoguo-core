@@ -1,3 +1,13 @@
+## 2026-12-05 CI 状态校正与 Passport refresh failure 范围澄清
+
+- 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`；本次交接文档提交之前 main 文档 HEAD 为 `d8bddf51f2805671e8493ed5dce78d806215ba8e`。
+- 精确 SHA Go CI #47368019606：Go 1.26.x #145163021863、Go 1.27.x #145163021484 均 completed/success。
+- 精确 SHA Mobile bindings CI #47368019643：Android #145163022014、iOS #145163021424、artifact re-verification #145167352889 均 completed/success。
+- 测试边界：`TestV103PlaybackKeepsRejectedIdentityFailureWhenRefreshFails` 使用注入式 provider 返回通用错误，不能等同于真实 Passport provider 的注册 HTTP 非 2xx。真实 Passport provider + Dynamic 110001 + refresh registration HTTP failure 的 E2E 仍待实现。
+- 本地 Go 1.26+ 测试未执行；不将 GitHub Actions 结果称为本地测试。真实 upstream、授权 DRM、M5 与实机验收仍未验证。
+
+---
+
 ## 2026-12-04 自动化进度补充（Dynamic second-rejection terminality test）
 
 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。本轮修正新增 Passport provider + Dynamic 第二次 110001 终止性 E2E 测试中的断言矛盾：测试原先先要求 ResolvePlayback 不得返回错误，随后又要求同一调用必须返回错误。现改为要求返回错误并检查稳定码 `CodeDeviceRejected`。
@@ -39,7 +49,7 @@ M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewe
 
 **M2 follow-up 复核状态：** 当前 main 已有 DeviceProtocol request Body close-guard 与 once-only 关闭测试、GET/HEAD × 301/302/303/307/308 同源 redirect 测试，以及 legacy Transport GoDoc 的 GET/HEAD allowlist 说明；精确 252 SHA Go CI 已执行相关测试。仍需独立 Reviewer 固定当前代码 SHA 复审 M2-RR-P2-01/02/03 后，才可正式关闭历史审核 carry-forward。
 
-**当前下一步：** 继续 M3 真实 Passport provider 的 Dynamic 刷新失败与刷新后再次 110001 终止性端到端 fake-transport 覆盖；并行请求独立 Reviewer 固定 SHA 重审 M2-RR-P2-01/02/03 和 M3/M4 适用边界。真实服务/授权 DRM、M5 消费端集成、Root LICENSE/法律审批、旧设备测量与实机验收仍开放。
+**当前下一步：** 已有通用注入式 identity provider refresh-failure 测试及 Passport Dynamic 第二次 110001 终止性测试；仍缺真实 passportMiniReelIdentityProvider 在 Dynamic 110001 后遇到注册 HTTP 非 2xx 的 wire-level E2E。下一项应补该路径，验证不激活失败身份、不复用被拒绝身份、错误码/diagnostics 与 ProfileStore 隔离。并行请求独立 Reviewer 固定 SHA 重审 M2-RR-P2-01/02/03 和 M3/M4 适用边界。真实服务/授权 DRM、M5 消费端集成、Root LICENSE/法律审批、旧设备测量与实机验收仍开放。
 
 **Client lifecycle 修复范围：** `withClientOperation` 在同步 callback 返回后再次检查 context；SearchSuggestions、HotSearch、SearchCues、NewReleases、GetSeriesSeasons、GetCatalogCategories、GetCatalogCategoryLanding、GetSeriesRecommendations、ShortFilterPanel、ShortFilter 的同步解析/验证现均位于单次 Client operation 中。新增通用迟到 callback 测试和十方法阻塞 parser/fake Transport 测试；不改变公开 Go/mobile API，也不增加依赖。
 
