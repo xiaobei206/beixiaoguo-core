@@ -1,3 +1,14 @@
+# 最新交接补充（2026-12-04：Dynamic Passport terminality follow-up）
+
+> 当前代码/测试 SHA：`00d36f134817410e04c1a31acb3d3584c0189f01`。
+
+- 当前新增测试 `TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected` 使用真实 Core Passport provider 与合成加密注册响应，验证刷新后的 Dynamic 身份再次收到 110001 后终止，不会第三次注册。前两轮 CI 已发现并修复测试自身静态问题：SHA 4883209 的 vet 报 `PlaybackResolution` 值类型不可与 nil 比较；SHA 380b9ce 的 vet 报 `successBody` 未使用；SHA e4a9764 的 vet 报 `resolution` 未使用。对应修复为 380b9ce、e4a9764、00d36f1，失败记录保留，均不计通过。
+- 精确 SHA `00d36f1...` Go CI #47367249115（Go 1.26 job #145160281581、Go 1.27 job #145160281842）当前 in_progress；Mobile bindings CI #47367249082 已创建但 job 列表尚未可用。尚无通过结论。
+- 下一步先检查这两个精确 SHA workflows；若再失败，按日志修复。通过后继续 Passport provider refresh registration failure 端到端测试，再请求独立 M2/M3/M4 targeted review。
+- 本轮未执行本地 Go 测试（本地 Go 1.23.2 低于仓库 Go 1.26+）。所有 Passport、业务码及媒体响应均为 synthetic fake transport；live upstream、授权 DRM、持续播放和实机仍未验证。
+
+---
+
 # 当前交接补充（2026-12-04：Dynamic Passport terminality test iteration）
 
 > 当前代码/测试 SHA：`e4a97646f188c567fecc7a8ca35ffdb6bd998786`。
