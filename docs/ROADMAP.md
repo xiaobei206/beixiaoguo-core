@@ -568,3 +568,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - Latest code/test SHA: `f106617b09d74304e4f7013a55a586dbcedc7a31`. The latest vet failure on predecessor `00d36f1` was a repeated short declaration (`no new variables`); corrected to assignment in `f106617`.
 - GitHub had not yet returned workflow runs for `f106617` when this note was written. Exact-SHA Go/Mobile validation remains pending; no pass claimed.
 - Next action: inspect exact-SHA Actions, then continue provider refresh-registration failure coverage.
+
+## 2026-12-05 — Dynamic route 404/405 fallback coverage
+
+- 在代码/测试 SHA [`08d67ffa23ef5b450558bda0dbd042117fa447df`](https://github.com/xiaobei206/beixiaoguo-core/commit/08d67ffa23ef5b450558bda0dbd042117fa447df) 中新增 `TestV103DynamicRouteUnavailableHTTPAdvancesToMulti`，用合成 fake RoundTripper 分别覆盖 Dynamic 返回 404 与 405：两种状态按 V103 adapter 的显式 endpoint-unavailable 证据推进至 MultiV5，验证诊断分类及 HTTP status、路线顺序、最终选中的 H.264 stream 和共享请求计数。该改动只增测试，不修改运行时路由策略。
+- 精确 SHA Go CI [run #47384206764](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206764) 已在 Go 1.26.x 与 1.27.x 完整 success，包含 guards、module verify、格式、vet、go test、race 和 build；Go 1.27 public API baseline success，Go 1.26 按策略 skipped。
+- 精确 SHA Mobile bindings CI [run #47384206869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206869) 最近复核仍未完成：Android AAR 处于 gomobile Bind 阶段，iOS XCFramework job queued，artifact re-verification 未完成。不得标记 M4 双端验证完成。
+- 此测试证明的是 Core 本地 route state machine 的显式 404/405 降级行为，不代表真实 upstream 接口确实返回这些状态，也不构成协议 acceptance、独立 M3 review、DRM 或设备验收。
