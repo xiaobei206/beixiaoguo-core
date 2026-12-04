@@ -1408,6 +1408,184 @@ func TestV103PlaybackDoesNotRefreshMiniReelIdentityTwiceWhenNewIdentityIsRejecte
 	}
 }
 
+func TestV103NoSceneMultiUsesRefreshedIdentityAfterMultiEmptyResponse(t *testing.T) {
+	const episodeID = "episode-no-scene-refreshed-identity"
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: stored}
+	now := time.Date(2026, 12, 4, 17, 0, 0, 0, time.UTC)
+
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id": episodeID,
+		"media_type": "video",
+		"video_duration": 40,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/no-scene-identity-refresh.mp4",
+			"video_meta": map[string]any{
+				"definition": "720p", "quality": "normal", "codec_type": "h264",
+				"vwidth": 720, "vheight": 1280, "bitrate": 800000,
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	successBody, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"video_model_data": map[string]any{
+				episodeID: map[string]any{"video_model": string(videoModel)},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	identities := []playbackIdentity{
+		{
+			DeviceID: "623456789", InstallID: "623456780",
+			CDID: "no-scene-cdid-first", OpenUDID: "no-scene-open-first",
+			ClientUDID: "no-scene-client-first",
+		},
+		{
+			DeviceID: "723456789", InstallID: "723456780",
+			CDID: "no-scene-cdid-second", OpenUDID: "no-scene-open-second",
+			ClientUDID: "no-scene-client-second",
+		},
+	}
+	providerCalls := 0
+	var routeNames []string
+	var routeDeviceIDs []string
+	var calls []string
+	multiAttempts := 0
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusNotFound
+		var body []byte
+		switch request.URL.Path {
+		case "/activate":
+			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath, v103PlaybackSinglePath, v103PlaybackDynamicPath:
+			// Skip unrelated V103 routes so this test reaches MultiV5.
+			status = http.StatusNotFound
+			body = []byte("route unavailable")
+		case v103PlaybackMultiPath:
+			status = http.StatusOK
+			deviceID := request.URL.Query().Get("device_id")
+			routeDeviceIDs = append(routeDeviceIDs, deviceID)
+
+			compressed := readV103RequestBody(t, request)
+			reader, readErr := gzip.NewReader(bytes.NewReader(compressed))
+			if readErr != nil {
+				t.Fatalf("Multi request is not gzip: %v", readErr)
+			}
+			plain, readErr := io.ReadAll(reader)
+			_ = reader.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			var payload map[string]json.RawMessage
+			if readErr := json.Unmarshal(plain, &payload); readErr != nil {
+				t.Fatalf("Multi request is not JSON: %v", readErr)
+			}
+			route := "no_scene_multi"
+			if _, hasScene := payload["dr_scene"]; hasScene {
+				route = "multi"
+			}
+			routeNames = append(routeNames, route)
+
+			switch multiAttempts {
+			case 0:
+				if deviceID != identities[0].DeviceID {
+					t.Errorf("initial Multi request device_id = %q", deviceID)
+				}
+				// The first identity receives an empty 2xx; this must rotate once.
+			case 1:
+				if deviceID != identities[1].DeviceID {
+					t.Errorf("retried Multi request device_id = %q, want refreshed identity", deviceID)
+				}
+				// The refreshed identity also receives an empty 2xx. The resolver
+				// should advance to no-scene Multi without another registration.
+			case 2:
+				if route != "no_scene_multi" || deviceID != identities[1].DeviceID {
+					t.Errorf("no-scene Multi route=%q device_id=%q, want refreshed identity", route, deviceID)
+				}
+				body = successBody
+			default:
+				t.Fatalf("unexpected additional shared Multi endpoint request #%d", multiAttempts+1)
+			}
+			multiAttempts++
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called %d times; no-scene Multi must reuse the one refreshed identity", providerCalls+1)
+		}
+		value := identities[providerCalls]
+		providerCalls++
+		return value, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteNoSceneMultiV5 ||
+		resolution.Selection.Stream.URL != "https://media.invalid/no-scene-identity-refresh.mp4" {
+		t.Fatalf("resolution = route %q stream %+v", resolution.Diagnostics.SelectedRoute, resolution.Selection.Stream)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want initial registration plus one refresh", providerCalls)
+	}
+	if got, want := fmt.Sprint(routeNames), fmt.Sprint([]string{"multi", "multi", "no_scene_multi"}); got != want {
+		t.Fatalf("Multi request body variants = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(routeDeviceIDs), fmt.Sprint([]string{
+		identities[0].DeviceID, identities[1].DeviceID, identities[1].DeviceID,
+	}); got != want {
+		t.Fatalf("Multi device_id sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{
+		"GET /activate",
+		"GET " + v103PlaybackVideoTabPath,
+		"POST " + v103PlaybackSinglePath,
+		"POST " + v103PlaybackDynamicPath,
+		"POST " + v103PlaybackMultiPath,
+		"POST " + v103PlaybackMultiPath,
+		"POST " + v103PlaybackMultiPath,
+	}); got != want {
+		t.Fatalf("request sequence = %s, want %s", got, want)
+	}
+}
+
 func TestV103PlaybackDoesNotRefreshMiniReelIdentityForUnrelatedFailures(t *testing.T) {
 	cases := []struct {
 		name   string
