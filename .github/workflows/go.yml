@@ -36,7 +36,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Check release preflight shell syntax
-        run: bash -n scripts/release-preflight.sh
+        run: bash -n scripts/release-preflight.sh scripts/release-preflight-test.sh
+      - name: Test release preflight fail-closed gates
+        run: make test-release-preflight
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
