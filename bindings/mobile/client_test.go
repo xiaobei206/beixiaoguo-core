@@ -1159,9 +1159,25 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 			if input["req_scene"] != "comic_series" || input["req_type"] != "only_content" {
 				t.Errorf("short-filter content request = %#v", input)
 			}
-			_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
-				{"series_id_str":"7100000000000101","series_title":"Mobile Filter Work"}
-			],"next_offset":0,"has_more":false,"session_id":"mobile-session"}}`))
+			switch input["offset"] {
+			case float64(0):
+				if input["filter_ids"] != "" || input["session_id"] != "" {
+					t.Errorf("first short-filter page state = %#v", input)
+				}
+				_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
+					{"series_id_str":"7100000000000101","series_title":"Mobile Filter Work One"}
+				],"next_offset":18,"has_more":true,"session_id":"mobile-session"}}`))
+			case float64(18):
+				if input["filter_ids"] != "7100000000000101" || input["session_id"] != "mobile-session" {
+					t.Errorf("continued short-filter page state = %#v", input)
+				}
+				_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
+					{"series_id_str":"7100000000000102","series_title":"Mobile Filter Work Two"}
+				],"next_offset":36,"has_more":false,"session_id":"mobile-session"}}`))
+			default:
+				t.Errorf("unexpected short-filter page offset %#v", input["offset"])
+				http.Error(writer, "unexpected short-filter offset", http.StatusBadRequest)
+			}
 		default:
 			http.NotFound(writer, request)
 		}
@@ -1170,6 +1186,11 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 
 	client := newTestMobileClient(t, server, &memoryProfileStore{})
 	defer client.Close()
+	for _, invalid := range []string{`null`, `{"genre":["comic_series"]}{"genre":["comic_series"]}`} {
+		if _, err := client.ShortFilter(invalid, ""); err == nil {
+			t.Errorf("accepted invalid selection JSON %q", invalid)
+		}
+	}
 	panelJSON, err := client.ShortFilterPanel("comic_series")
 	if err != nil {
 		t.Fatal(err)
@@ -1195,8 +1216,24 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 	if err := json.Unmarshal([]byte(pageJSON), &pageEnvelope); err != nil {
 		t.Fatal(err)
 	}
-	if len(pageEnvelope.Data.Items) != 1 || pageEnvelope.Data.Items[0].Title != "Mobile Filter Work" ||
-		pageEnvelope.Data.HasMore || pageEnvelope.Profile != panelEnvelope.Profile {
-		t.Fatalf("page envelope = %#v", pageEnvelope)
+	if len(pageEnvelope.Data.Items) != 1 || pageEnvelope.Data.Items[0].Title != "Mobile Filter Work One" ||
+		!pageEnvelope.Data.HasMore || pageEnvelope.Data.Cursor == "" || pageEnvelope.Profile != panelEnvelope.Profile {
+		t.Fatalf("first page envelope = %#v", pageEnvelope)
+	}
+	nextJSON, err := client.ShortFilter("", pageEnvelope.Data.Cursor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nextEnvelope struct {
+		Data    core.CatalogShortFilterPage `json:"data"`
+		Profile string                      `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(nextJSON), &nextEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	if len(nextEnvelope.Data.Items) != 1 || nextEnvelope.Data.Items[0].ID != "7100000000000102" ||
+		nextEnvelope.Data.Items[0].Title != "Mobile Filter Work Two" || nextEnvelope.Data.HasMore ||
+		nextEnvelope.Data.Cursor != "" || nextEnvelope.Profile != panelEnvelope.Profile {
+		t.Fatalf("continued page envelope = %#v", nextEnvelope)
 	}
 }

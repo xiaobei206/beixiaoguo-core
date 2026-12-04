@@ -200,7 +200,7 @@ func (c *Client) ShortFilter(selectionsJSON string, cursor string) (string, erro
 	}
 	var selections map[string][]string
 	if selectionsJSON != "" {
-		if err := json.Unmarshal([]byte(selectionsJSON), &selections); err != nil || selections == nil {
+		if err := decodeStrictJSON(selectionsJSON, &selections); err != nil || selections == nil {
 			return "", errors.New("options_invalid")
 		}
 	}

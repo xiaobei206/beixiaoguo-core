@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -223,6 +224,55 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 	}
 	if len(requests) != 5 || signer.calls.Load() != 3 {
 		t.Fatalf("request sequence=%#v signed calls=%d", requests, signer.calls.Load())
+	}
+}
+
+
+func TestCatalogShortFilterRejectsAmbiguousPanelRowsItemsAndCursorHistory(t *testing.T) {
+	rows := []CatalogShortFilterRow{{
+		Key: "genre", Name: " 类型 ",
+		Options: []CatalogShortFilterOption{{Name: " 漫剧 ", Value: " comic_series "}},
+	}}
+	if err := validateCatalogShortFilterRows(rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows[0].Name != "类型" || rows[0].Options[0].Name != "漫剧" ||
+		rows[0].Options[0].Value != "comic_series" {
+		t.Fatalf("panel row was not normalized: %#v", rows)
+	}
+	for _, invalidRows := range [][]CatalogShortFilterRow{
+		{{Key: "genre", Name: "类型", Options: []CatalogShortFilterOption{{Name: "空值", Value: " "}}}},
+		{{Key: "genre", Name: "类型", Options: []CatalogShortFilterOption{
+			{Name: "漫剧", Value: "comic_series"}, {Name: "漫剧 ", Value: " comic_series "},
+		}}},
+	} {
+		if err := validateCatalogShortFilterRows(invalidRows); err == nil {
+			t.Errorf("accepted ambiguous selector rows: %#v", invalidRows)
+		}
+	}
+
+	duplicateItems := []CatalogItem{
+		{ID: "7100000000000101", Title: "First"},
+		{ID: "7100000000000101", Title: "Duplicate"},
+	}
+	if err := validateCatalogShortFilterItems(duplicateItems); err == nil {
+		t.Fatal("accepted duplicate series IDs in one page")
+	}
+
+	duplicateSeen := catalogShortFilterCursor{
+		Version: 1, Offset: 18, Seen: []string{"7100000000000101", "7100000000000101"},
+		Session: "session-1", Selections: map[string][]string{"genre": {"short_play"}},
+	}
+	if _, err := encodeCatalogShortFilterCursor(duplicateSeen); err == nil {
+		t.Fatal("encoded duplicate seen IDs")
+	}
+	raw, err := json.Marshal(duplicateSeen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := "sf1." + base64.RawURLEncoding.EncodeToString(raw)
+	if _, err := decodeCatalogShortFilterCursor(forged); err == nil {
+		t.Fatal("decoded forged cursor with duplicate seen IDs")
 	}
 }
 

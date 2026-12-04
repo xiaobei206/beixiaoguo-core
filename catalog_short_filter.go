@@ -311,10 +311,14 @@ func validateCatalogShortFilterRows(rows []CatalogShortFilterRow) error {
 			return fmt.Errorf("short-filter row %q is duplicated", row.Key)
 		}
 		seenKeys[row.Key] = struct{}{}
+		row.Name = strings.TrimSpace(row.Name)
 		seenValues := make(map[string]struct{}, len(row.Options))
-		for optionIndex, option := range row.Options {
-			if strings.TrimSpace(option.Name) == "" || len(option.Name) > 128 ||
-				len(option.Value) == 0 || len(option.Value) > maxCatalogShortFilterValueBytes ||
+		for optionIndex := range row.Options {
+			option := &row.Options[optionIndex]
+			option.Name = strings.TrimSpace(option.Name)
+			option.Value = strings.TrimSpace(option.Value)
+			if option.Name == "" || len(option.Name) > 128 ||
+				option.Value == "" || len(option.Value) > maxCatalogShortFilterValueBytes ||
 				hasControlChars(option.Name) || hasControlChars(option.Value) {
 				return fmt.Errorf("short-filter row %q option %d is invalid", row.Key, optionIndex+1)
 			}
@@ -340,14 +344,22 @@ func validateCatalogShortFilterItems(items []CatalogItem) error {
 	if len(items) > maxCatalogShortFilterItems {
 		return errors.New("short-filter page exceeds its item limit")
 	}
-	for index, item := range items {
+	seenIDs := make(map[string]struct{}, len(items))
+	for index := range items {
+		item := &items[index]
+		item.Title = strings.TrimSpace(item.Title)
+		item.Description = strings.Join(strings.Fields(item.Description), " ")
 		if !validV103SeriesID(item.ID) || item.ID == "0" ||
-			strings.TrimSpace(item.Title) == "" || len(item.Title) > 512 ||
+			item.Title == "" || len(item.Title) > 512 ||
 			len(item.Description) > 4096 || hasControlChars(item.Title) ||
 			hasControlChars(item.Description) || item.EpisodeCount < 0 ||
 			item.EpisodeCount > 100000 {
 			return fmt.Errorf("short-filter item %d is invalid", index+1)
 		}
+		if _, duplicate := seenIDs[item.ID]; duplicate {
+			return fmt.Errorf("short-filter item %d duplicates a series ID", index+1)
+		}
+		seenIDs[item.ID] = struct{}{}
 		if err := validateCatalogPersonURL(item.CoverURL); err != nil {
 			return fmt.Errorf("short-filter item %d cover: %w", index+1, err)
 		}
@@ -366,10 +378,15 @@ func encodeCatalogShortFilterCursor(cursor catalogShortFilterCursor) (string, er
 		hasControlChars(cursor.Session) {
 		return "", errors.New("short-filter cursor state is invalid")
 	}
+	seenIDs := make(map[string]struct{}, len(cursor.Seen))
 	for _, id := range cursor.Seen {
 		if !validV103SeriesID(id) || id == "0" {
 			return "", errors.New("short-filter cursor contains an invalid seen ID")
 		}
+		if _, duplicate := seenIDs[id]; duplicate {
+			return "", errors.New("short-filter cursor contains duplicate seen IDs")
+		}
+		seenIDs[id] = struct{}{}
 	}
 	cursor.Selections = selections
 	raw, err := json.Marshal(cursor)
@@ -405,10 +422,15 @@ func decodeCatalogShortFilterCursor(token string) (catalogShortFilterCursor, err
 		hasControlChars(cursor.Session) {
 		return catalogShortFilterCursor{}, invalid
 	}
+	seenIDs := make(map[string]struct{}, len(cursor.Seen))
 	for _, id := range cursor.Seen {
 		if !validV103SeriesID(id) || id == "0" {
 			return catalogShortFilterCursor{}, invalid
 		}
+		if _, duplicate := seenIDs[id]; duplicate {
+			return catalogShortFilterCursor{}, invalid
+		}
+		seenIDs[id] = struct{}{}
 	}
 	selections, err := normalizeCatalogShortFilterSelections(cursor.Selections)
 	if err != nil {
