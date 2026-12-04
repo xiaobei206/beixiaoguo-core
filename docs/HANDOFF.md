@@ -1,3 +1,14 @@
+# 当前交接补充（2026-12-04：Dynamic second-rejection vet correction）
+
+> 当前代码/测试 SHA：`380b9ce434de4447008b19a6380e946b6bd0f8f2`。
+
+- 在 `488320902ba2cb8ac7035a76e88e5cca53654ff6` 新增的真实 Passport provider Dynamic 第二次 110001 终止性测试，首次 Go CI #47366693161 的 Go 1.26/1.27 vet 均失败：测试将值类型 `PlaybackResolution` 与 nil 比较。已按实际类型契约移除无效断言，修复提交为 `380b9ce434de4447008b19a6380e946b6bd0f8f2`。这次失败不隐瞒，也不计作测试通过。
+- 修复 SHA 精确 Actions：Go CI #47366903076（当前 in_progress）；Mobile bindings CI #47366902957（当前 pending）。此前 #47366693131 的 iOS job 被后续 push 取消，Android 仍运行但不覆盖修复 SHA。当前没有该修复 SHA 的 CI 通过结论。
+- 本轮测试断言核心范围不变：实际 Passport provider 注册/解密/激活链路、首次和刷新身份两次 Dynamic 110001、恰好两次注册与激活、恰好两次 Dynamic 请求、ProfileStore 不变。
+- 下一步：检查 #47366903076 与 #47366902957 所有 jobs；若出现新的 vet/test/build 失败，按日志修复并继续精确 SHA 验证。随后补真实 Passport provider 刷新注册失败端到端场景，并请求独立 Reviewer 针对固定 SHA 复核。
+
+---
+
 # 当前交接
 
 # 当前交接补充（2026-12-04：Dynamic Passport second-rejection terminality）
