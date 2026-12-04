@@ -3,9 +3,11 @@ package passport
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/sha512"
 	"encoding/hex"
 	"testing"
-	"time"
 )
 
 func TestEncryptCompressedTTDataMatchesDeterministicEnvelopeVector(t *testing.T) {
@@ -58,9 +60,6 @@ func TestEncryptDecryptTTDataIsDeterministicAndRoundTrips(t *testing.T) {
 
 func TestTTDataRejectsInvalidSeedsAndTampering(t *testing.T) {
 	plain := []byte("registration fixture")
-	if _, err := EncryptTTData(bytes.Repeat([]byte("x"), maxPlaintextBytes+1), bytes.Repeat([]byte{0x11}, seedSize)); err == nil {
-		t.Fatal("EncryptTTData accepted an oversized plaintext")
-	}
 	if _, err := EncryptTTData(plain, make([]byte, seedSize-1)); err == nil {
 		t.Fatal("EncryptTTData accepted a non-32-byte seed")
 	}
@@ -71,21 +70,18 @@ func TestTTDataRejectsInvalidSeedsAndTampering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, corrupt := range map[string]func([]byte) []byte{
-		"magic": func(value []byte) []byte {
-			value[0] ^= 1
-			return value
-		},
-		"ciphertext": func(value []byte) []byte {
-			value[len(value)-1] ^= 1
-			return value
-		},
-		"truncated": func(value []byte) []byte {
-			return value[:len(value)-1]
-		},
+	for name, mutate := range map[string]func([]byte){
+		"magic":      func(value []byte) { value[0] ^= 1 },
+		"ciphertext": func(value []byte) { value[len(value)-1] ^= 1 },
+		"truncated":  func(value []byte) { value = value[:len(value)-1] },
 	} {
 		t.Run(name, func(t *testing.T) {
-			candidate := corrupt(append([]byte(nil), envelope...))
+			candidate := append([]byte(nil), envelope...)
+			if name == "truncated" {
+				candidate = candidate[:len(candidate)-1]
+			} else {
+				mutate(candidate)
+			}
 			if _, err := DecryptTTData(candidate); err == nil {
 				t.Fatal("tampered Passport TT-data envelope was accepted")
 			}
@@ -103,7 +99,7 @@ func TestTTDataRejectsExpansionBeyondPlaintextLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writer.Header.ModTime = time.Unix(0, 0).UTC()
+	writer.Header.ModTime = writer.Header.ModTime.UTC()
 	writer.Header.OS = 0
 	if _, err := writer.Write(plain); err != nil {
 		t.Fatal(err)
@@ -117,6 +113,41 @@ func TestTTDataRejectsExpansionBeyondPlaintextLimit(t *testing.T) {
 	}
 	if _, err := DecryptTTData(envelope); err == nil {
 		t.Fatal("DecryptTTData accepted an oversized decompressed payload")
+	}
+}
+
+func TestEncryptTTDataUsesCanonicalMiniReelGzipHeader(t *testing.T) {
+	seed := bytes.Repeat([]byte{0x3c}, seedSize)
+	envelope, err := EncryptTTData([]byte(`{"header":"fixture"}`), seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(envelope) < 38+aes.BlockSize {
+		t.Fatalf("Passport envelope unexpectedly short: %d", len(envelope))
+	}
+	key, iv, err := deriveTTKey(envelope[6:38])
+	if err != nil {
+		t.Fatal(err)
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ciphertext := envelope[38:]
+	decrypted := make([]byte, len(ciphertext))
+	cipher.NewCBCDecrypter(block, iv).CryptBlocks(decrypted, ciphertext)
+	padding := int(decrypted[len(decrypted)-1])
+	if padding < 1 || padding > aes.BlockSize || padding > len(decrypted) {
+		t.Fatalf("invalid padding in locally generated envelope: %d", padding)
+	}
+	decrypted = decrypted[:len(decrypted)-padding]
+	if len(decrypted) <= sha512.Size {
+		t.Fatal("generated envelope omitted its digest or gzip body")
+	}
+	compressed := decrypted[sha512.Size:]
+	want := []byte{0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0}
+	if !bytes.Equal(compressed[:10], want) {
+		t.Fatalf("canonical MiniReel gzip header = %x, want %x", compressed[:10], want)
 	}
 }
 

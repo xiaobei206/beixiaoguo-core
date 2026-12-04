@@ -1211,7 +1211,7 @@ func TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse(t *testing.T
 	videoModel, err := json.Marshal(map[string]any{
 		"video_id": "video-minireel-empty-refresh", "media_type": "video", "video_duration": 30,
 		"video_list": []any{map[string]any{
-			"main_url": "https://media.invalid/minireel-empty-refresh.mp4",
+			"main_url":   "https://media.invalid/minireel-empty-refresh.mp4",
 			"video_meta": map[string]any{"definition": "720p", "quality": "normal", "codec_type": "h264"},
 		}},
 	})
@@ -1261,9 +1261,9 @@ func TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse(t *testing.T
 	})
 	client, err := NewClient(Options{
 		RoundTripper: roundTrip, ProfileStore: store, Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
 		PlaybackProtocol: V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
-		Signer: NewV103Signer(), RequestTimeout: 2 * time.Second,
+		Signer:           NewV103Signer(), RequestTimeout: 2 * time.Second,
 		PlaybackRequestBudget: 12, Clock: func() time.Time { return now },
 	})
 	if err != nil {

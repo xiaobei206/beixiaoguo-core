@@ -60,7 +60,11 @@ func EncryptTTData(plaintext, seed []byte) ([]byte, error) {
 	if err := writer.Close(); err != nil {
 		return nil, fmt.Errorf("finish Passport TT-data compression: %w", err)
 	}
-	return encryptCompressedTTData(compressed.Bytes(), seed)
+	compressedBytes := compressed.Bytes()
+	if len(compressedBytes) >= 10 {
+		copy(compressedBytes[:10], []byte{0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0})
+	}
+	return encryptCompressedTTData(compressedBytes, seed)
 }
 
 // DecryptTTData validates and opens a MiniReel Passport tt-data envelope.

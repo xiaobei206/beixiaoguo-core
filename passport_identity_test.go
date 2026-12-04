@@ -162,11 +162,11 @@ func TestPassportMiniReelRegistrationRejectsServiceAndIdentityErrors(t *testing.
 		status int
 		body   string
 	}{
-		"HTTP failure":         {http.StatusForbidden, `{}`}, 
-		"business failure":     {http.StatusOK, `{"code":110001}`}, 
-		"missing identity":     {http.StatusOK, `{"code":0,"device_id_str":"1"}`}, 
+		"HTTP failure":         {http.StatusForbidden, `{}`},
+		"business failure":     {http.StatusOK, `{"code":110001}`},
+		"missing identity":     {http.StatusOK, `{"code":0,"device_id_str":"1"}`},
 		"non-numeric identity": {http.StatusOK, `{"code":0,"device_id_str":"abc","install_id_str":"123"}`},
-		"invalid JSON":         {http.StatusOK, `not-json`}, 
+		"invalid JSON":         {http.StatusOK, `not-json`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := parsePassportMiniReelRegistration(statusBody.status, []byte(statusBody.body)); err == nil {

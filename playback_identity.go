@@ -191,6 +191,7 @@ func (c *playbackIdentityCache) getInternal(
 	}
 	return value, flight.generation, nil
 }
+
 // close invalidates cached state, cancels an in-progress refresh, and wakes all
 // waiters immediately. A late provider completion cannot publish or close twice.
 func (c *playbackIdentityCache) close() {
@@ -290,6 +291,7 @@ func (c *Client) isPlaybackIdentityProfile(profile DeviceProfile) bool {
 	identity, _, ok := c.cachedPlaybackIdentity()
 	return ok && identity.DeviceID == profile.DeviceID && identity.InstallID == profile.InstallID
 }
+
 // doPlaybackIdentityExchange owns the request body and sends pre-signed HTTPS
 // Passport registration/activation exchanges through shared Client safeguards.
 func (c *Client) doPlaybackIdentityExchange(ctx context.Context, request *http.Request) (statusCode int, body []byte, err error) {
