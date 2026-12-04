@@ -2,38 +2,47 @@
 
 ## 本轮代码基线
 
-- 当前 main（本段写入前的代码 SHA）：`b29653a01b7159c0e41d2ee00911312062fc20cc`。
-- ShortFilter 源码状态：尚未发现独立 DistributionOrigin 配置；ShortFilter 仍需修正分发主机路由。
-- ShortFilter 兼容记录：`docs/compatibility/2026-12-04-short-filter.md` 已存在。
-- 上游只读参考固定为 `xiaobei206/openhongguo@c38e6e063173845b3f65f8f294981a38d41321ba`；没有修改参考仓库。
+- 本轮开发代码 SHA：`805594ce44cf0a562e1337fc88cd9672244740fa`（`test: use empty genre for default filter scene`）；本次交接只更新文档，代码不变。
+- 本轮短剧筛选提交链：`64ac3689f380adae337d6e0411221b0d3bfd658c`（输入/游标加固）、`b29653a01b7159c0e41d2ee00911312062fc20cc`（panel 行原地规范化）、`ff532b64bb7dcf8a1a2eed28d3a058ef2d7aca90`（独立 DistributionOrigin）、`fa8def3b72cfdb763bd7dba50ba5715b4dd23a25` 与 `e26bf2a4adac1df1e7294fe369c75d6e832d5ee1`（gofmt 修正）、`805594ce44cf0a562e1337fc88cd9672244740fa`（修正默认 scene 测试参数）。
+- ShortFilter 已实现 selector panel、筛选作品分页、八个受限 filter keys、V103 签名 POST、`sf1.` 不透明有界游标和 Mobile JSON façade。Core 游标绑定 selections、offset、service session 与 seen series IDs；输入拒绝 null/多段 JSON、未知 key、空值/重复值、超界尺寸及伪造/重复历史 ID。
+- `V103CatalogProtocol` 已将 `DistributionOrigin` 与 `APIOrigin` 独立配置。固定 v1.0.3 默认 distribution host 与 API host 相同，但 API 区域覆盖不会隐式改变 `/reading/distribution/` 路由。
+- 兼容依据：`xiaobei206/openhongguo@c38e6e063173845b3f65f8f294981a38d41321ba`，只读参考；未修改参考仓库，未新增运行时依赖或复制上游源码。
 
 ## 精确 SHA 的实际 CI
 
-- Mobile bindings CI：run #47260212385，queued（SHA 不匹配）；jobs=Android AAR (armv7 + arm64):success, iOS XCFramework (device + simulator):queued。
-- Go CI：run #47260212303，success（SHA 不匹配）；jobs=Go 1.27.x:success, Go 1.26.x:success。
-
-CI 只代表该 SHA 对应的自动化任务。fixture/httptest 不证明线上服务兼容；Android、iOS、TV 实机和真实匿名身份验证仍未执行。
+- Go CI [run #47261116175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261116175)，精确 SHA `805594ce44cf0a562e1337fc88cd9672244740fa`：**success**。Go 1.26.x、1.27.x 两个 job 均通过 release/dependency/API preflight、依赖清单、module verify、gofmt、vet、unit tests、race tests 和 package build。
+- Mobile bindings CI [run #47261115930](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261115930)，精确 SHA 相同：记录时 workflow 尚未完成；Android AAR job `144800620972` **success**，上传 artifact `15807700389`；iOS XCFramework job `144800620253` 当时仍为 **queued**，上传后双平台 re-verification 尚未执行。不得将此状态描述为 M4 全绿。
+- 上一轮错误测试参数已定位：`BuildShortFilterPanelRequest` 的 public 参数以空字符串表示默认 genre，而非字符串 `default`。SHA `e26bf2a` 的 Go CI #47260956319 在 Go 1.26/1.27 的 Run tests 步骤失败；提交 `805594c` 将两个 distribution-origin 测试调用改为传入空 genre，当前 SHA 的两组 Go CI 已通过。
+- 之前 Go CI 的 gofmt-only 失败也均有修正提交：`64ac368` 的空行问题、`ff532b6` 的常量对齐、`fa8def3` 的测试结构体字段对齐。它们不是最终通过证据；当前 Go 通过证据仅指向 SHA `805594c`。
+- 未在本执行环境本地运行 Go 测试（没有可写的仓库工作树）；实际自动化测试结论来自上述 GitHub Actions。fixture/httptest 不证明线上服务接受、真实匿名身份可用或 Android/iOS/TV 实机兼容。
 
 ## 已完成的自动化开发
 
-- Core：搜索/发现/榜单、上新日历、小说分类、Person/PersonWorks、ShortFilter panel/content 与签名、游标和移动端 façade。
-- PersonWorks 使用独立默认 5 次请求预算，覆盖新设备注册、best-effort heartbeat、激活、tab discovery 和首屏 works 请求；普通请求预算仍为 4，播放预算独立。
-- ShortFilter 使用 `sf1.` 有界游标，绑定过滤选择、offset、session 和已展示 series IDs；V103 分发 POST 通过独立分发 origin 构造。
-- 相关 API 文档、基线和协议边界文档已同步。ShortFilter 的兼容记录状态按上述文件存在性核对。
+- Core 当前已包含搜索/发现/榜单、上新日历、小说分类、Person/PersonWorks、ShortFilter panel/content 和签名/分页。
+- PersonWorks 保持独立默认 5 次请求预算；普通请求预算 4、播放预算独立。
+- ShortFilter 已补 panel 选项 trim/重复项拒绝、单页重复 series ID 拒绝、cursor 历史重复 ID 拒绝、Mobile JSON 严格解码和跨页 façade 测试。
+- DistributionOrigin 的单独配置、默认 host 和请求路由有独立 protocol 测试；移动测试 fixture 通过注入相同本地测试 origin 覆盖请求闭环。
+- 短剧筛选兼容说明见 `docs/compatibility/2026-12-04-short-filter.md`；本轮未将旧 SDK 的非续接空页行为误报为 Core 可续页。
 
-## 未完成 / 风险
+## 未完成 / 风险与审核边界
 
-- ShortFilter 和 Person/PersonWorks 尚未做真实 upstream、真实匿名设备及 Android/iOS/TV 实机验证。
-- 仍需对 pinned SDK 中系列详情周边入口（例如 series recommend、season/album 相关方法）做逐项协议映射，避免把未迁移能力误报为完成。
-- M2/M3/M4 独立 review、API freeze、License/legal review 与发布审批仍未完成；本轮没有发布 release 或 tag。
-- 多次 gofmt 失败后按 GitHub CI formatter diff 修正，历史上产生过单文件格式化提交；后续尽量在一个本地验证后再原子提交。
+- ShortFilter、Person/PersonWorks 及其它目录接口均未取得本轮真实 upstream 响应/真实匿名设备/真实设备验证；不得标记 Protocol-Verified 或 Device-Verified。
+- 仍需审计并优先迁移 pinned SDK 中的系列周边能力：`GetSeriesBatch`、`GetAlbum`、`SeriesRecommend`、`Seasons`；先核实 Core 当前覆盖和真实 wire contract，再选择最小可自动化切片。
+- 旧审核报告的 PASS WITH CARRY-FORWARD 只适用于报告所列 SHA/范围，不覆盖本轮新增的 ShortFilter/DistributionOrigin 代码。当前 SHA 尚无独立 M2/M3/M4 review。
+- M2 仍有真实注册/激活和目录查询闭环、激活 2xx body 业务判据、旧 Android 资源测量、根 License 决策等门禁；M3 的真实播放 adapter/授权媒体持续播放与 key-material 关联验证仍开放。
+- 根 `LICENSE`、依赖/再分发法律审查、独立 M2/M3/M4 review、M5 消费端集成、Android/iOS/TV 实机验收和维护者签署均未完成；本轮没有发布 release 或 tag。
 
 ## 下一轮工作
 
-1. 复核当前 main 与上述 SHA 的 Go/Mobile CI，若有失败先读完整 job log 并修复。
-2. 审计 ShortFilter DistributionOrigin 默认值和 signer 实际路由，补足 API 文档及独立测试。
-3. 对 pinned SDK 的 series recommend / season / album 入口做协议证据审计并优先迁移可自动化项。
-4. 更新本 HANDOFF，写入下一次精确代码 SHA、CI run ID、真实测试结论和遗留项。
+1. 先复核 SHA `805594c` 的 Mobile run #47261115930：检查 iOS job、双平台上传 artifact 和 re-verification；以 run/job 实际状态更新本文件。
+2. 继续审计 `openhongguo@c38e6e0` 的系列周边公开入口，优先 `GetSeriesBatch` / `SeriesRecommend` / `GetAlbum` / `Seasons` 中证据充分、可 fixture 测试的最小切片；参考仓库保持只读。
+3. 对 ShortFilter/PersonWorks 最新变更补独立定向 review 需求；不得由开发者自审伪装独立 PASS。
+4. 继续推进尚可自动化的 M2/M3/M4 工作，不等待最终人工实机验收；每次写入前校验 main SHA，原子提交并记录精确 CI。
+5. 后续将真实服务、授权媒体、License、独立 review 和实机门禁保持 PENDING，直到各自有对应责任方和证据解除。
+
+---
+
+# 会话交接档案（Handoff）
 
 ---
 

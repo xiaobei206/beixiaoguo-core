@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新 code-bearing SHA `5fa02fd503637ae0b83a8ea8f3687c9953ad7b36` 的 Go CI #47255147168（Go 1.26.x、1.27.x）与 Mobile CI #47255147158 均已通过。移动端构建 Android AAR #15803448678、iOS XCFramework #15803443685，上传后复验 job #144781119346 重新下载并核对 SHA-256、精确 Core SHA/run ID、GO-SUMS、PUBLIC-API、THIRD_PARTY_NOTICES 及 notices 嵌入。新增 mobile category façade fixture 测试覆盖分类 tabs、筛选参数、游标续页和 profile JSON 连续性。M2 已接入上新日历、小说分类 front/landing；本轮新增 Person/PersonWorks source-informed Core/mobile façade 与有界分页；short-filter 正在迁移并补齐 selector、content、签名和游标。根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、线上协议/授权媒体、M5 集成和 Android/iOS/TV 实机仍未通过；所有验收项保持 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** 最新 code-bearing SHA `805594ce44cf0a562e1337fc88cd9672244740fa` 的 Go CI [#47261116175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261116175) 已通过 Go 1.26.x/1.27.x 的 preflight、gofmt、vet、tests、race tests 和 build。Mobile CI [#47261115930](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261115930) 尚未完成：Android AAR job #144800620972 成功并上传 artifact #15807700389，iOS job #144800620253 当时仍 queued，双平台 artifact re-verification 未运行。M2 已接入上新日历、小说分类 front/landing、Person/PersonWorks 和 ShortFilter panel/content；ShortFilter 使用独立 DistributionOrigin、签名 POST 与有界游标。真实上游/匿名设备/授权媒体/消费端和 Android/iOS/TV 实机仍未验证；根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、M5 集成和维护者签署继续保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -9,11 +9,11 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks 已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。short-filter 等 parity、真实服务协议/设备验收仍开放 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter panel/content 已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons 等系列周边 parity、真实服务协议/设备验收仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `5fa02fd5` 的 Go 双版本 CI、Android/iOS 构建与上传后复验全部通过（Go #47255147168、Mobile #47255147158）；独立 M4 审核和真实 App/设备集成仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `805594ce` 的 Go 双版本 CI 通过（#47261116175）；Android AAR 在 Mobile #47261115930 成功（artifact #15807700389），iOS job 当时 queued，双平台复验未完成；独立 M4 审核和真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | SHA `5fa02fd5` 的 Go + Android/iOS 与上传后复验全绿；preflight 已在 Go 检查前校验模块/许可证清单和 API 基线。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | SHA `805594ce` 的 Go CI 通过、Android AAR 已构建；iOS 与上传后双平台复验仍待完成。preflight 已校验模块/许可证清单和 API 基线。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
 
 ---
 

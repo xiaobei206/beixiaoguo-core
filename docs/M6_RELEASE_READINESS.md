@@ -1,15 +1,16 @@
 # M6 Release Readiness
 
-## 2026-12-04 M2/M4 checkpoint — mobile category façade regression coverage, exact-SHA pipelines green
+## 2026-12-04 M2/M4 checkpoint — short-filter panel/content and distribution-origin isolation
 
-- Latest code-bearing main SHA: [`5fa02fd503637ae0b83a8ea8f3687c9953ad7b36`](https://github.com/xiaobei206/beixiaoguo-core/commit/5fa02fd503637ae0b83a8ea8f3687c9953ad7b36). It includes the v1.0.3 new-release calendar and novel-category front/landing endpoints, bounded `nr1.` / `cat1.` cursors, and the mobile `CatalogCategories` / `CatalogCategoryLanding` façade.
-- Added `TestMobileNovelCategoryFacadeReturnsPagesAndUpdatedProfile`: the fake-server test exercises device registration/activation, signed category-tab and landing calls, audience/filter query values, next-page cursor reuse with omitted repeated selections, JSON envelopes and stable profile persistence. It is fixture evidence only, not a live service test.
-- Go CI [run #47255147168](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47255147168): **success** on Go 1.26.x and 1.27.x, including release/dependency/API guards, module verification, gofmt, vet, unit tests, race tests and package build.
-- Mobile bindings CI [run #47255147158](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47255147158): **success**. Android AAR job #144780524887 and iOS XCFramework job #144780524439 passed; post-upload re-verification job #144781119346 passed. Artifacts: Android #15803448678, SHA-256 `2ff186dab2df7a4f6e7c7149d8cc39a99399dde5c720c9668ac1160851958201`; iOS #15803443685, SHA-256 `e9ae944ffe6c9f4fe3a793d414b51f573d0a343b41d349ea58ded24c720859f3`. Re-verification confirmed archive checksums, exact Core SHA/workflow run ID, matching module/API snapshots and third-party notice files/embedding.
-- The earlier test-only commit `597a0ab74ad4b17c2f4f2b4c2fd253aa12f7969d` first failed the Go formatting gate because of one extra blank line at EOF. The formatting correction is `5fa02fd503637ae0b83a8ea8f3687c9953ad7b36`; its exact-SHA Go and Mobile pipelines are green.
-- Root `LICENSE`, independent license/redistribution review, independent M2/M3/M4 reviews on the current candidate, live upstream/device validation, authorized-media playback validation, M5 consumer-app integration and physical Android/iOS/TV acceptance remain open. All twelve acceptance declarations remain `PENDING`; no stable tag/release.
+- Latest code-bearing main SHA: [`805594ce44cf0a562e1337fc88cd9672244740fa`](https://github.com/xiaobei206/beixiaoguo-core/commit/805594ce44cf0a562e1337fc88cd9672244740fa). ShortFilter now includes panel/content POSTs, eight validated selector keys, signed V103 requests, strict mobile JSON inputs, bounded `sf1.` continuation state, duplicate/whitespace rejection, and a separately configurable `DistributionOrigin`.
+- Go CI [run #47261116175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261116175): **success** on Go 1.26.x and 1.27.x; release/dependency/API guards, module verification, gofmt, vet, tests, race tests and package builds passed.
+- Mobile bindings CI [run #47261115930](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261115930) was **not complete at this checkpoint**. Android AAR job #144800620972 passed and uploaded artifact #15807700389. iOS XCFramework job #144800620253 was queued; the post-upload cross-platform provenance/checksum/API/notice verification job had not run. M4 current-source two-platform evidence therefore remains **OPEN / PARTIAL**, not PASS.
+- The preceding Go CI attempt for SHA `e26bf2a4adac1df1e7294fe369c75d6e832d5ee1` failed both matrix jobs at tests because the new origin test passed protocol scene text `default` as a genre; the protocol contract expects empty string for default genre. Commit `805594c` corrected both test calls, and the exact-SHA Go run above passed.
+- Earlier formatter-only failures in this short-filter slice were corrected in subsequent commits; see [HANDOFF](HANDOFF.md) for exact SHAs and failed run IDs. These failed attempts are not counted as passes.
+- Root `LICENSE`, dependency/license redistribution review, independent M2/M3/M4 review on the current candidate, live upstream/device validation, authorized-media playback, M5 consumer-app integration, and Android/iOS/TV physical-device acceptance remain open. All acceptance declarations remain **PENDING**; no stable tag or release is approved.
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
+
 ## Historical M6 checkpoint — SHA 181395f (superseded by newer exact-SHA checkpoints)
 
 - Historical code/test SHA at that checkpoint: [`181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`](https://github.com/xiaobei206/beixiaoguo-core/commit/181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c). It makes release preflight validate dependency-license inventory and the public API baseline before module verification, formatting, vet, tests, race and build checks.
@@ -21,7 +22,7 @@
 
 ## 1. Exact implementation baseline
 
-- The latest fully verified code/artifact checkpoint is `5fa02fd503637ae0b83a8ea8f3687c9953ad7b36` (Go run #47255147168 and Mobile run #47255147158).
+- The latest Go-verified code checkpoint is `805594ce44cf0a562e1337fc88cd9672244740fa` (Go run #47261116175). Android AAR is built on that SHA, but iOS and dual-artifact re-verification were still pending at the latest checkpoint.
 
 ## 2. Blocking release gates
 
@@ -33,7 +34,7 @@
 | Current SHA independent M2/M3/M4 review | OPEN | Existing review outcomes apply only to their recorded earlier SHAs. A fresh reviewer must inspect the release candidate SHA. |
 | M2 live upstream protocol/device validation | OPEN | Local fixtures and Actions do not demonstrate live registration, heartbeat, catalog or signature acceptance. |
 | M3 authorized media/DRM and real playback validation | OPEN | Parser/route CI does not demonstrate device decryption or sustained playback. |
-| M4 current source two-platform artifacts | PASS at `d72e1e16` | Android AAR and iOS XCFramework built at the exact code SHA; Mobile run #47254589531 passed and uploaded artifacts #15801778767/#15801778850. Post-upload re-verification #144779480837 checked SHA-256 manifests, exact source SHA/run ID, module sums, API snapshots and notices. Physical-device/API compatibility remains separately open. |
+| M4 current source two-platform artifacts | OPEN / PARTIAL at `805594ce` | Go CI #47261116175 passed; Android AAR job #144800620972 passed and artifact #15807700389 uploaded. iOS job #144800620253 and cross-platform re-verification were still queued/not run at this checkpoint. Physical-device/API compatibility remains separately open. |
 | M5 consuming-app integration | OPEN | Belongs to the separate `xiaobei206/beixiaoguo-android` repository; this Core-only work must not silently modify it. |
 | Final maintainer physical-device acceptance | OPEN | Owner plans to perform this once development is finished; do not substitute fixture tests or CI for it. |
 | Version tag, release assets, checksums and notes | NOT STARTED | Do not create a stable tag until every blocking gate is closed. |

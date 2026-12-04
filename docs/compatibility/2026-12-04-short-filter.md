@@ -24,7 +24,7 @@
 
 Core 使用独立 `ShortFilterProtocol`，由 `V103CatalogProtocol` 构造请求和解析响应；`V103CatalogProtocol.DistributionOrigin` 与 `APIOrigin` 分开配置，空值时各自使用对应的 v1.0.3 默认 origin（当前默认 host 相同）。Client 统一拥有匿名设备生命周期、签名、Transport、请求预算、超时/取消与响应体上限；protocol adapter 不执行 I/O。移动层只暴露 JSON 字符串和不透明 cursor，不把 Go 的 map/自定义复杂类型直接作为 gomobile ABI。
 
-Core cursor 使用自己的 `sf1.` 前缀，不与旧 SDK `s1.` token 互通；它绑定筛选集合、offset、服务端 session 与已显示的 series IDs。首屏空结果遵循旧 SDK 的内容不可用语义；续页允许服务端返回合法的空数据页，但在 `has_more=true` 时必须推进 offset 并带有可恢复的 session，避免无限循环。所有 selection key、值数量、值长度、行数、选项数、单页作品数、series ID、session 与 cursor 长度均设有上限。
+Core cursor 使用自己的 `sf1.` 前缀，不与旧 SDK `s1.` token 互通；它绑定筛选集合、offset、服务端 session 与已显示的 series IDs。首屏空结果遵循旧 SDK 的内容不可用语义。若响应声称 `has_more=true` 却没有作品，Core 返回 protocol error，而不是暴露一个无法安全续接的页面；旧 SDK 的 `nextShortCursor` 在无作品时只返回空 cursor、但保留服务端 `HasMore`，Core 在此处采用更严格的 fail-closed 行为。所有 selection key、值数量、值长度、行数、选项数、单页作品数、series ID、session 与 cursor 长度均设有上限。
 
 本轮补强了 panel 选项空白规范化、单页重复 series ID 拒绝、cursor 历史重复 ID 拒绝，以及 Mobile façade 对多段 JSON / null 输入的拒绝；移动 façade 的 httptest 覆盖了面板、首屏、cursor 续页和 profile JSON 连续性。
 
