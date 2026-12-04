@@ -1331,7 +1331,7 @@ func TestPlaybackPreSignedLegacyHostOverrideRejectedBeforeTransport(t *testing.T
 	if ErrorCodeOf(err) != CodeSignatureInvalid {
 		t.Fatalf("Legacy Host override error = %v (%q), want signature_invalid", err, ErrorCodeOf(err))
 	}
-	wantCalls := []string{"/activate", "/video_tab", "/single_v5", "/single_v5", "/dynamic_v5", "/multi_v5", "/multi_v5"}
+	wantCalls := []string{"/activate", "/video_tab", "/single_v5", "/single_v5", "/dynamic_v5", "/multi_v5", "/multi_v5", "/no_scene_multi_v5"}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
 		t.Fatalf("Host-override request reached transport or unexpected route was sent: got %v, want %v", got, wantCalls)
 	}
