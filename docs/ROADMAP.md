@@ -1,9 +1,10 @@
 # 路线规划（Roadmap）
 
-> **维护者暂停状态（2026-12-04）：** Core 开发仍按维护者要求暂停。当前路线图仅作状态档案，不授权继续编码、推进里程碑或发布。OpenHongguo 的 Dynamic 已在自动化测试中验证；MiniReel 独立播放身份现已完成 route-local 空响应/`110001` 刷新重试和共享设备轮换缓存失效，Go/Node fake-server CI 已通过（源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a`）。真实服务端接受、授权媒体持续播放和实机验收仍未验证。Core 不能直接迁移未核验方案；恢复前请阅读 [OpenHongguo/lvguo 吸收状态](compatibility/2026-12-04-openhongguo-lvguo-absorption-status.md)、[Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md)、[MiniReel 身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md) 及 OpenHongguo 最新 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。
+> **开发状态（2026-12-04）：Core 持续开发已恢复。** 维护者本轮明确要求持续审查、修复、开发、自动化测试、原子提交和交接；历史“暂停”标记仅保留作档案，不再约束当前任务。继续优先补齐可自动化 M2/M3/M4，不等待人工实机测试才推进。发布仍受 LICENSE、独立审核、M5、真实服务/授权媒体与实机验收门禁约束，不提前创建 stable tag/Release。
 
+**当前代码验证 checkpoint：** `9a0da65342119d544f23885697180c9216a1a6f7`（PR #8 squash merge）。Go CI [#47288606387](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606387) success：Go 1.26.x job #144891262153、Go 1.27.x job #144891261751 均完成 preflight、module verify、gofmt、vet、unit tests、race tests 与 package build。Mobile CI [#47288606261](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606261) success：Android AAR #144891261016、iOS XCFramework #144891260626、上传产物复验 #144891849303 均 success；artifacts #15818681658 / #15819430451 存在且未过期。本轮代码新增系列详情 `is_multi_season`、`season_index`、`related_album_id`、`related_novel_book_id` 并由批量详情共享 parser 输出；测试均为合成 fixture，不证明线上服务或实机行为。
 
-**当前状态（2026-12-04）：** Core 当前代码 SHA `98b2f49276686d6ace2a00eaea645fda9e2844af`。Go CI [#47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412) 已在精确 SHA 上 **success**：Go 1.26.x job #144830725983、Go 1.27.x job #144830725720 均通过 preflight、module verify、gofmt、vet、unit tests、race tests 和 package build。Mobile bindings CI [#47270217456](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217456) 在本次文档更新时仍运行中：Android AAR job #144830813170 已 success（artifact #15810728935），iOS XCFramework job #144830812750 仍 queued，artifact re-verification 尚未完成。Core 当前播放顺序为 `VideoTab → SingleV5 → Dynamic → MultiV5 → Legacy`；Dynamic 已有真实 V103 adapter/signer/client fake-transport E2E、HTTP terminal matrix、empty/malformed fallback、cancel/timeout 和 DRM stream-key isolation 测试。默认 playback operation budget 修正为 16（新设备 registration + heartbeat + activation 3，route max attempts 8，fallback API 5）。MultiV5 body 现补齐 OpenHongguo 当前兼容契约中的 `biz_param.caller_scene="player"`。MiniReel identity 与 lvguo legacy multi body 的差异已形成审计文档，但对应新身份注册协议/新 multi fallback route 仍未实现。Go CI 通过不等于 M3 完成：Passport clean-room implementation、真实 upstream、授权媒体与 Android/iOS/TV 实机验收、独立 review 仍开放；根 LICENSE、依赖许可/再分发审核、M5 集成与 maintainer sign-off 继续 PENDING，不创建 stable tag/release。
+**当前路线判断：** M2 仍在推进。GetSeriesBatch、GetSeriesRecommendations、GetCatalogAlbum、GetSeriesSeasons 已有受限实现和合成 fixture；本轮补齐单条/批量 series detail 的多季与关联 ID 元数据。仍需完善 `video_relate_book` / Novel 数据、确认详情附属字段、脱敏线上协议证据和独立 M2 review。M3 的 Dynamic 与现有路线自动化覆盖已建立；MiniReel 独立身份、no-scene Multi fallback、Spade 完整解密及真实授权媒体链仍未完成。M4 当前该 SHA 的 Android/iOS binding 和 artifact re-verification 均通过，但 M5 消费端集成、旧设备性能与实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 与 owner sign-off 仍 PENDING。
 
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
@@ -13,11 +14,11 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter panel/content 已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons 等系列周边 parity、真实服务协议/设备验收仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | Core 已完成 Dynamic 的真实 V103 client/signer fake-transport E2E、签名/gzip/body/parser/stream-key 断言、401/403/429/503 terminal matrix、empty/malformed fallback、cancel/timeout 和统一 budget 测试；MultiV5 caller_scene 已对齐 OpenHongguo。当前 SHA `98b2f49` Go 双版本 CI success；Mobile run 尚在执行。MiniReel 独立身份生命周期、lvguo no-scene multi fallback、真实 upstream/授权媒体/持续播放、设备实测、Spade 完整解密链与独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前代码 SHA `98b2f49` 的 Mobile CI #47270217456：Android AAR #144830813170 success（artifact #15810728935）；iOS XCFramework #144830812750 queued；artifact re-verification 尚未完成。历史 SHA `950dfa2` 的 iOS 与 re-verification 通过不能代替当前 SHA。独立 M4 review、消费端 App 集成和实机验收仍开放 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter、SeriesBatch、Recommendations、Album、Seasons 已实现；`9a0da65` 补齐系列详情/批量详情多季与关联 ID 输出。Novel 嵌套对象、附属详情字段、脱敏线上证据与独立 M2 review 仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | Dynamic 与现有路线拥有 fake-transport/client/signer 回归、terminal matrix、fallback、cancel/timeout 和统一 budget 测试；MultiV5 caller_scene 已对齐。MiniReel 独立身份 clean-room 实现、lvguo no-scene multi fallback、真实 upstream/授权媒体/持续播放、设备实测、Spade 完整解密链与独立 M3 review 仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前代码 SHA `9a0da65` 的 Mobile CI #47288606261：Android AAR #144891261016、iOS XCFramework #144891260626、artifact re-verification #144891849303 均 success。独立 M4 review、消费端 App 集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前候选代码 SHA `98b2f49` 的 Go 1.26/1.27 CI 已通过；Mobile 与上传后 artifact re-verification 待当前 SHA 确认。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、线上协议/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前 checkpoint `9a0da65` 的 Go 1.26/1.27 CI、Android/iOS bindings 与 artifact re-verification 均 success。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、线上协议/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
 
 ---
 

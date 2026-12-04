@@ -13,9 +13,8 @@ Album details use POST `/novel/player/album_detail/v1/` with `album_id`, `biz_pa
 
 ## Core implementation
 
-- `GetSeriesBatch` accepts at most ten IDs, removes duplicate input IDs, returns only available rows in input order, and uses the ID-keyed batch endpoint. `GetSeriesSeasons` is now implemented through a separate bounded series-season capability; see its own Core commit and fixture evidence. The new batch operation does not broaden the exported `SeriesProtocol` interface.
+- `GetSeriesBatch` accepts at most ten IDs, removes duplicate input IDs, returns only available rows in input order, and uses the ID-keyed batch endpoint. `GetSeriesSeasons` is implemented through a separate bounded series-season capability. Batch and single-detail operations share the same V1.0.3 series parser; main commit `9a0da65342119d544f23885697180c9216a1a6f7` exposes `is_multi_season`, `season_index`, `related_album_id`, and `related_novel_book_id` for both result shapes. Numeric/string ID and season-index encodings are accepted, zero relationship sentinels normalize to empty, and invalid IDs/out-of-range indexes are rejected. The new batch operation does not broaden the exported `SeriesProtocol` interface.
 
-- `GetSeriesBatch` accepts at most ten IDs, removes duplicate input IDs, returns only available rows in input order, and uses the ID-keyed batch endpoint.
 - `GetSeriesRecommendations` and `GetCatalogAlbum` expose related-work and multi-season catalog data.
 - All three operations pass through Core device activation, request budgets, bounded response reads, signing and strict route allowlisting. New adapter abilities use unexported optional capability interfaces; the exported `SeriesProtocol` and `CatalogExtrasProtocol` interfaces are unchanged.
 - Mobile JSON-only methods are `SeriesBatch`, `SeriesRecommendations`, and `CatalogAlbum`.
@@ -23,10 +22,10 @@ Album details use POST `/novel/player/album_detail/v1/` with `album_id`, `biz_pa
 
 ## Verification and limits
 
-All test fixtures are synthetic. The exact CI run and SHA are recorded in `docs/HANDOFF.md`; CI proves Go tests/static checks and Android/iOS binding artifact construction, not live service availability, anonymous-account acceptance, response stability or physical-device behavior. No real response capture has been used in this change. Keep protocol verification and device acceptance pending until sanitized live evidence is available.
+All test fixtures are synthetic. For the series relationship metadata change, exact code SHA `9a0da65342119d544f23885697180c9216a1a6f7` passed Go CI [#47288606387](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606387) and Mobile bindings CI [#47288606261](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606261), including Android/iOS artifacts and re-verification; detailed job/artifact IDs are in `docs/HANDOFF.md`. CI proves parser tests/static checks and packaging, not live service availability, anonymous-account acceptance, response stability or physical-device behavior. No real response capture has been used in this change. Keep protocol verification and device acceptance pending until sanitized live evidence is available.
 
 ## Remaining work
 
-- Continue v1.0.6 parity review for `Seasons` and any required album/series linking fields.
+- Continue series-detail parity review for the nested `video_relate_book` / Novel object (book title, short title, creation status, tags, reads, cover and show-at-episode) and secondary detail metadata; these are not yet exposed in Core.
 - Add sanitized live success/error captures for anonymous and ordinary account paths.
 - Complete independent security review, root License decision, M5 consumer integration, physical Android/iOS/TV gates and release acceptance before any stable tag.
