@@ -1,5 +1,17 @@
 # 会话交接档案（Handoff）
 
+## 2026-12-04 M2/M4 update — mobile novel-category façade test and exact-SHA pipeline checkpoint
+
+- Latest code-bearing main SHA: 5fa02fd503637ae0b83a8ea8f3687c9953ad7b36 (test-only follow-up to the category front/landing implementation). The preceding test commit 597a0ab74ad4b17c2f4f2b4c2fd253aa12f7969d was caught by Go CI's formatting gate because of one extra blank line at EOF; 5fa02fd removes it.
+- Added TestMobileNovelCategoryFacadeReturnsPagesAndUpdatedProfile in bindings/mobile/client_test.go. The fake-server integration test covers device registration/activation, signed category-tabs and landing requests, audience/filter parameters, cursor continuation without resending filters, JSON envelopes and stable profile persistence. It does not claim live upstream acceptance.
+- For code SHA 5fa02fd503637ae0b83a8ea8f3687c9953ad7b36: Go CI run #47255147168, workflow #224, passed Go 1.26.x and 1.27.x including release/dependency/API checks, gofmt, vet, unit tests, race tests and build. Mobile CI run #47255147158, workflow #101, passed Android AAR, iOS XCFramework and post-upload artifact verification. Artifacts #15803448678 (Android, SHA-256 2ff186dab2df7a4f6e7c7149d8cc39a99399dde5c720c9668ac1160851958201) and #15803443685 (iOS, SHA-256 e9ae944ffe6c9f4fe3a793d414b51f573d0a343b41d349ea58ded24c720859f3) were re-downloaded and checked against SHA256SUMS, exact source SHA/workflow ID, module sums, API snapshots and third-party notices.
+- Documentation sync commit 0c71dce36e317308d3367889458cd22e339d29f1 updates README, ROADMAP and M6 status and reconciles docs/release/PUBLIC_API.md with the 19-method allowlist in TestMobileFacadePublicAPIBaseline. This docs change triggered a fresh exact-SHA pipeline: Go CI run #47255653755, workflow #225, has passed both Go versions; Mobile CI run #47255653777, workflow #102, was still in progress at this handoff snapshot (AAR/XCFramework bind jobs running). Do not report its artifacts as complete until rechecked.
+- Next automatable M2 task: migrate the public Person/PersonWorks surfaces after reviewing their contracts in xiaobei206/openhongguo revision c38e6e063173845b3f65f8f294981a38d41321ba (sdk/person.go, internal/protocol/request.go, internal/protocol/parse.go, internal/protocol/cursor.go). Person is GET /reading/user/profile/get/v1/; PersonWorks first discovers the device-specific “剧作” tab via POST /novel/commentapi/user/profile/{userID}/v1, then fetches paged works with a per-user/per-tab cursor. Core has not migrated these endpoints yet. Keep the reference repository read-only and add bounded cursor, protocol/parser, lifecycle, invalid-input and mobile façade tests before marking parity done.
+- Still PENDING: root LICENSE, legal/dependency redistribution approval, independent M2/M3/M4 reviews on the candidate SHA, live upstream/device validation, authorized-media playback, M5 consumer-app integration, physical Android/iOS/TV acceptance and owner sign-off. No stable tag/release is authorized.
+
+> 新会话先核对当前 main HEAD 和所有最新 workflow；如 Mobile CI #102 已结束，先检查 iOS/Android job 与 artifact re-verification，再推进 Person/PersonWorks.
+
+
 ## 2026-12-04 M2/M4 update — new-release calendar + novel category endpoints, exact-SHA CI green
 
 - Current code-bearing main SHA: `d72e1e16c49b15c27be063c114a4ddda1329d2a1`. The category feature landed in `f5467cf53bc8021e0c186044c8750a14c4b2fb23`, followed by two gofmt-only correction commits; no force-push or branch rewrite.
