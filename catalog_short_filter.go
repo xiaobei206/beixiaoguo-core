@@ -38,31 +38,31 @@ type CatalogShortFilterOptions struct {
 
 // CatalogShortFilterOption is one selectable value in a filter row.
 type CatalogShortFilterOption struct {
-	Name  string ${bt}json:"name"${bt}
-	Value string ${bt}json:"value"${bt}
+	Name  string `json:"name"`
+	Value string `json:"value"`
 }
 
 // CatalogShortFilterRow is one selector row for the short-drama filter page.
 type CatalogShortFilterRow struct {
-	Key     string                       ${bt}json:"key"${bt}
-	Name    string                       ${bt}json:"name"${bt}
-	Options []CatalogShortFilterOption   ${bt}json:"options"${bt}
+	Key     string                       `json:"key"`
+	Name    string                       `json:"name"`
+	Options []CatalogShortFilterOption   `json:"options"`
 }
 
 // CatalogShortFilterResult is the protocol adapter's parsed panel or content response.
 type CatalogShortFilterResult struct {
-	Rows       []CatalogShortFilterRow ${bt}json:"rows,omitempty"${bt}
-	Items      []CatalogItem           ${bt}json:"items,omitempty"${bt}
-	NextOffset int                     ${bt}json:"-"${bt}
-	HasMore    bool                    ${bt}json:"has_more"${bt}
-	SessionID  string                  ${bt}json:"-"${bt}
+	Rows       []CatalogShortFilterRow `json:"rows,omitempty"`
+	Items      []CatalogItem           `json:"items,omitempty"`
+	NextOffset int                     `json:"-"`
+	HasMore    bool                    `json:"has_more"`
+	SessionID  string                  `json:"-"`
 }
 
 // CatalogShortFilterPage is one page of results for a fixed selection set.
 type CatalogShortFilterPage struct {
-	Items   []CatalogItem ${bt}json:"items"${bt}
-	HasMore bool          ${bt}json:"has_more"${bt}
-	Cursor  string        ${bt}json:"cursor,omitempty"${bt}
+	Items   []CatalogItem `json:"items"`
+	HasMore bool          `json:"has_more"`
+	Cursor  string        `json:"cursor,omitempty"`
 }
 
 // ShortFilterProtocol isolates short-drama selector/content request shapes and parsing.
@@ -73,11 +73,11 @@ type ShortFilterProtocol interface {
 }
 
 type catalogShortFilterCursor struct {
-	Version    int                 ${bt}json:"v"${bt}
-	Offset     int                 ${bt}json:"o"${bt}
-	Seen       []string            ${bt}json:"s,omitempty"${bt}
-	Session    string              ${bt}json:"x"${bt}
-	Selections map[string][]string ${bt}json:"q"${bt}
+	Version    int                 `json:"v"`
+	Offset     int                 `json:"o"`
+	Seen       []string            `json:"s,omitempty"`
+	Session    string              `json:"x"`
+	Selections map[string][]string `json:"q"`
 }
 
 // ShortFilterPanel fetches the selector rows for a genre. An empty genre selects
