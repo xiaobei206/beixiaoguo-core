@@ -30,9 +30,9 @@ type CatalogEpisode struct {
 // intentionally excludes playback URLs, credentials and key material.
 type CatalogSeriesDetail struct {
 	CatalogItem
-	Status        int              `json:"status,omitempty"`
-	PayType       int              `json:"pay_type,omitempty"`
-	ContentType   int              `json:"content_type,omitempty"`
+	Status             int              `json:"status,omitempty"`
+	PayType            int              `json:"pay_type,omitempty"`
+	ContentType        int              `json:"content_type,omitempty"`
 	CreatedAtUnix      int64            `json:"created_at_unix,omitempty"`
 	IsMultiSeason      bool             `json:"is_multi_season,omitempty"`
 	SeasonIndex        int              `json:"season_index,omitempty"`
