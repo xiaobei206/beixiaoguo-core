@@ -358,7 +358,11 @@ func parsePassportMiniReelRegistration(statusCode int, body []byte) (passportMin
 			PlaybackFailureInvalidResponse, errors.New("Passport registration did not return a numeric identity pair"))
 	}
 	egdi, err := miniReelWireString(envelope["klink_egdi"])
-	if err != nil || egdi == "" {
+	if err != nil {
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration EGDI is invalid"))
+	}
+	if egdi == "" {
 		egdi, err = miniReelWireString(envelope["egdi"])
 	}
 	if err != nil || len(egdi) > 4096 || hasControlChars(egdi) || strings.Contains(egdi, ";") {

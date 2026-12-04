@@ -1438,6 +1438,7 @@ func TestPassportRegistrationFailureDiagnosticsPreserveHTTPAndResponseKinds(t *t
 		{name: "missing identity pair", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"123456789"}`), want: PlaybackFailureInvalidResponse},
 		{name: "non-numeric identity pair", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"device","install_id_str":"987654321"}`), want: PlaybackFailureInvalidResponse},
 		{name: "invalid EGDI field", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"123456789","install_id_str":"987654321","klink_egdi":"bad\u0000egdi"}`), want: PlaybackFailureInvalidResponse},
+		{name: "malformed EGDI type", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"123456789","install_id_str":"987654321","klink_egdi":[]}`), want: PlaybackFailureInvalidResponse},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
