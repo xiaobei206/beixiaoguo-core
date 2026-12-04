@@ -159,6 +159,9 @@ func (c *Client) ShortFilter(ctx context.Context, options CatalogShortFilterOpti
 	if err := validateCatalogShortFilterItems(page.Items); err != nil {
 		return CatalogShortFilterPage{}, newCoreError(CodeProtocol, operation+".validate", err)
 	}
+	if len(page.Items) == 0 && cursor.Offset == 0 {
+		return CatalogShortFilterPage{}, newCoreError(CodeContentUnavailable, operation, errors.New("short-drama filter returned no content"))
+	}
 	if result.HasMore {
 		if result.NextOffset <= cursor.Offset || result.NextOffset > maxCatalogShortFilterOffset ||
 			len(page.Items) == 0 {
