@@ -24,9 +24,9 @@ func (p V103CatalogProtocol) BuildShortFilterPanelRequest(profile DeviceProfile,
 		return nil, err
 	}
 	body, err := json.Marshal(map[string]any{
-		"req_scene": scene,
+		"req_scene":           scene,
 		"need_selector_panel": false,
-		"req_type": "only_panel",
+		"req_type":            "only_panel",
 	})
 	if err != nil {
 		return nil, err
@@ -59,14 +59,14 @@ func (p V103CatalogProtocol) BuildShortFilterRequest(profile DeviceProfile, sele
 		selectItems[key] = append([]string{}, normalized[key]...)
 	}
 	body, err := json.Marshal(map[string]any{
-		"filter_ids": strings.Join(seen, ","),
-		"req_scene": scene,
-		"offset": offset,
-		"limit": maxCatalogShortFilterItems,
+		"filter_ids":          strings.Join(seen, ","),
+		"req_scene":           scene,
+		"offset":              offset,
+		"limit":               maxCatalogShortFilterItems,
 		"need_selector_panel": false,
-		"select_items": selectItems,
-		"session_id": session,
-		"req_type": "only_content",
+		"select_items":        selectItems,
+		"session_id":          session,
+		"req_type":            "only_content",
 	})
 	if err != nil {
 		return nil, err
@@ -101,15 +101,15 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			NextOffset int `json:"next_offset"`
-			HasMore bool `json:"has_more"`
-			SessionID json.RawMessage `json:"session_id"`
-			Rows []struct {
-				Type string `json:"type"`
-				Name string `json:"row_name"`
+			NextOffset int             `json:"next_offset"`
+			HasMore    bool            `json:"has_more"`
+			SessionID  json.RawMessage `json:"session_id"`
+			Rows       []struct {
+				Type  string `json:"type"`
+				Name  string `json:"row_name"`
 				Items []struct {
-					Name string `json:"show_name"`
-					ID json.RawMessage `json:"selector_item_id"`
+					Name string          `json:"show_name"`
+					ID   json.RawMessage `json:"selector_item_id"`
 				} `json:"items"`
 			} `json:"selector_rows"`
 			VideoData json.RawMessage `json:"video_data"`
@@ -130,11 +130,11 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 		return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter session: %w", err)
 	}
 	result := CatalogShortFilterResult{
-		Rows: []CatalogShortFilterRow{},
-		Items: []CatalogItem{},
+		Rows:       []CatalogShortFilterRow{},
+		Items:      []CatalogItem{},
 		NextOffset: envelope.Data.NextOffset,
-		HasMore: envelope.Data.HasMore,
-		SessionID: session,
+		HasMore:    envelope.Data.HasMore,
+		SessionID:  session,
 	}
 	if len(envelope.Data.Rows) > maxCatalogShortFilterRows {
 		return CatalogShortFilterResult{}, errors.New("short-filter selector response exceeds its row limit")
@@ -163,15 +163,15 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 			return CatalogShortFilterResult{}, errors.New("short-filter video_data must be an array")
 		}
 		var rawItems []struct {
-			ID json.RawMessage `json:"series_id_str"`
+			ID        json.RawMessage `json:"series_id_str"`
 			NumericID json.RawMessage `json:"series_id"`
-			VideoID json.RawMessage `json:"vid"`
-			Title string `json:"series_title"`
-			RawTitle string `json:"title"`
-			Cover string `json:"series_cover"`
-			RawCover string `json:"cover"`
-			Intro string `json:"series_intro"`
-			Episodes json.RawMessage `json:"episode_cnt"`
+			VideoID   json.RawMessage `json:"vid"`
+			Title     string          `json:"series_title"`
+			RawTitle  string          `json:"title"`
+			Cover     string          `json:"series_cover"`
+			RawCover  string          `json:"cover"`
+			Intro     string          `json:"series_intro"`
+			Episodes  json.RawMessage `json:"episode_cnt"`
 		}
 		if err := json.Unmarshal(trimmed, &rawItems); err != nil {
 			return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter video rows: %w", err)
@@ -181,22 +181,34 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 		}
 		for _, rawItem := range rawItems {
 			id, err := v103WireString(rawItem.ID)
-			if err != nil { return CatalogShortFilterResult{}, err }
+			if err != nil {
+				return CatalogShortFilterResult{}, err
+			}
 			if id == "" {
 				id, err = v103WireString(rawItem.NumericID)
-				if err != nil { return CatalogShortFilterResult{}, err }
+				if err != nil {
+					return CatalogShortFilterResult{}, err
+				}
 			}
 			if id == "" {
 				id, err = v103WireString(rawItem.VideoID)
-				if err != nil { return CatalogShortFilterResult{}, err }
+				if err != nil {
+					return CatalogShortFilterResult{}, err
+				}
 			}
 			title := rawItem.Title
-			if title == "" { title = rawItem.RawTitle }
-			if id == "" || strings.TrimSpace(title) == "" { continue }
+			if title == "" {
+				title = rawItem.RawTitle
+			}
+			if id == "" || strings.TrimSpace(title) == "" {
+				continue
+			}
 			episodes := 0
 			if len(rawItem.Episodes) > 0 && string(rawItem.Episodes) != "null" {
 				value, err := v103WireString(rawItem.Episodes)
-				if err != nil { return CatalogShortFilterResult{}, err }
+				if err != nil {
+					return CatalogShortFilterResult{}, err
+				}
 				if value != "" {
 					parsed, err := strconv.Atoi(value)
 					if err != nil || parsed < 0 || parsed > 100000 {
@@ -206,7 +218,9 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 				}
 			}
 			cover := rawItem.Cover
-			if cover == "" { cover = rawItem.RawCover }
+			if cover == "" {
+				cover = rawItem.RawCover
+			}
 			result.Items = append(result.Items, CatalogItem{
 				ID: id, Title: strings.TrimSpace(title), Description: strings.Join(strings.Fields(rawItem.Intro), " "),
 				CoverURL: cover, EpisodeCount: episodes,
