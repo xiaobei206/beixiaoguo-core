@@ -2,7 +2,7 @@
 
 ## 0. 维护者恢复开发优先级（2026-12-04 更新）
 
-维护者已在本轮明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被本次更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止可自动化工作。每轮仍以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。 当前 series detail 已具备多季/关联 ID 与 `CatalogNovel`；下一步应审计 `secondary_infos`、subtitles/right-text 等附属字段，不要重复实现已经合并的 Novel 模型。
+维护者已在本轮明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被本次更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止可自动化工作。每轮仍以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID 与 `CatalogNovel`；下一步应审计 `secondary_infos`、subtitles/right-text 等附属字段，不要重复实现已经合并的 Novel 模型。
 
 OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/retry 已在其精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node fake-server CI 通过；真实服务端接受与实机播放仍未验证。lvguo-core 为 GPL-3.0，只研究可观察行为，不复制源码或引入运行时依赖。Core 对 MiniReel 的实现必须 clean-room 设计并纳入统一请求预算。
 
