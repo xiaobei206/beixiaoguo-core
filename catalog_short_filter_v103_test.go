@@ -153,11 +153,11 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 				{"type":"genre","row_name":"类型","items":[{"show_name":"真人短剧","selector_item_id":"short_play"}]}
 			]}}`))
 		case "only_content":
-			if input["session_id"] != "session-1" {
-				t.Errorf("session = %#v", input["session_id"])
-			}
 			switch input["offset"] {
 			case float64(0):
+				if input["session_id"] != "" {
+					t.Errorf("first-page session = %#v", input["session_id"])
+				}
 				if input["filter_ids"] != "" {
 					t.Errorf("first filter_ids = %#v", input["filter_ids"])
 				}
@@ -165,6 +165,9 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 					{"series_id_str":"7100000000000101","series_title":"First"}
 				],"next_offset":18,"has_more":true,"session_id":"session-1"}}`))
 			case float64(18):
+				if input["session_id"] != "session-1" {
+					t.Errorf("next-page session = %#v", input["session_id"])
+				}
 				if input["filter_ids"] != "7100000000000101" {
 					t.Errorf("next filter_ids = %#v", input["filter_ids"])
 				}
