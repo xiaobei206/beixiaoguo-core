@@ -1,27 +1,26 @@
 # 最近跨仓兼容交接（2026-12-04）
 
-## lvguo Dynamic 已在 OpenHongguo 实现，Core 等待迁移
+## Core Dynamic 播放路线首轮迁移已完成，Go 与 Mobile 精确 SHA CI 全绿
 
-- OpenHongguo 吸收记录：<https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md>。
-- Core 专项迁移说明：<https://github.com/xiaobei206/beixiaoguo-core/blob/main/docs/compatibility/2026-12-04-lvguo-dynamic-playback.md>。下一位接手 M3 时必须先读这两份文档，再核对两边 main 的当前 SHA。
-- lvguo 参考基线：`Amor5207/lvguo-core` main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。Dynamic 使用 `/novel/player/multi_video_model/player/v1/`、gzip + Mobile V5、`dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[vid]`，无顶层 `video_id/content_type`；响应需解包 `data["1"][vid]`。
-- OpenHongguo 当前实现路线：`VideoTab → Single → Dynamic → 原 Multi 兼容路线 → Legacy`。独立请求构造、parser 分组和回归测试已进入 main。Dynamic request/parser 基础代码 SHA `a79fe13238cbbb1c7a85fca815c6b78c13d1816b` 的 Go/Node CI [#47266167683](https://github.com/xiaobei206/openhongguo/actions/runs/47266167683) 已 success；随后新增 resolver route-order fake-server test，最终测试代码 SHA `baf1f9525033d1828c0c555cbb19cd6e6e446112` 的 Go/Node CI [#47266548019](https://github.com/xiaobei206/openhongguo/actions/runs/47266548019) 也 **success**。该测试覆盖 VideoTab 404 → Single 404 → Dynamic success，且断言不会再调用旧 Multi/Legacy。更早 run #47265405791/#47265703671 的 gofmt 失败、#47265580752 的无清晰度 fixture 失败均保留为历史，不视为通过。OpenHongguo 最新 dossier 文档 HEAD `f26ca1546b111bdda5636357c59b64d70b8b5639` 已记录最终代码 SHA/CI 与 route identity 差异；V5 digest 输入为有序 query + gzip 后 body，Dynamic path 是请求目标，不进入 digest。
-- Core 本身尚未接入 Dynamic endpoint adapter。已有 M3 coordinator、V5 signer、请求预算、FailureClassifier、per-Stream KeyMaterial 和 diagnostics；迁移需复用现有边界，不复制 lvguo Rust 架构。具体 builder/parser/route/failure/DRM 测试矩阵见专项报告。
-- 需额外审计但不要混进首个 Dynamic 切片：OpenHongguo 现有 Multi body 与 lvguo Legacy body 尚有契约差异；Green 的 MiniReelDevice 缓存/空响应刷新也与 OpenHongguo 当前共享匿名 DeviceProfile 不同。它们是独立兼容课题，当前不能声称是 110001 的已证实根因。
-- GPL-3.0 许可证边界：只实现独立的 wire-equivalent behavior，不复制 GPL 源码、不新增运行时依赖。
+- 本轮代码最终 SHA：`8b7088364daacafe953ed425dd615e77881c0337`（`test: account for VideoTab route before V103 fallbacks`）。当前 main 的代码验证必须绑定此 SHA；本次交接文档提交是 docs-only，不能把 docs commit SHA 误写为已执行代码 CI 的 SHA。
+- 本轮代码提交链：`60fdb9e4a8e6d51a38b8ebdc73d4b85b4b1a1b59`（Dynamic route/body/parser/route tests）、`2ee7b9e54bcb0c62433d74f0dd948e4fe0e92490`（gofmt 常量对齐）、`84990b7090a095816d69d669dfc4c495962095db`（gofmt parser fixture）、`8b7088364daacafe953ed425dd615e77881c0337`（修正两个真实 V103 transport 测试，显式覆盖 VideoTab 在 Single 前的两次 host 尝试）。
+- Core 使用私有 route `dynamic_v5`，未改变公开 Go/mobile API。主路线现在是 `VideoTab → SingleV5 → Dynamic → 既有 MultiV5 → Legacy`。Dynamic 为单次 POST，目标 `/novel/player/multi_video_model/player/v1/`，复用 Mobile V5 signer 和现有请求预算/FailureClassifier 边界；body 独立 gzip，含 `dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[episodeID]`，无顶层 `video_id` / `content_type`。旧 Multi request builder 保持不变。
+- Parser 先匹配 `data["1"][episodeID]`，未命中再兼容 `1004`、`video_model_data` 和 direct episode key。新增的 builder tests 检查独立 path、POST、V5 mode、ordered query、gzip header/body、Dynamic fields 和 one-attempt 限制；parser tests 检查 Dynamic group 优先级和未命中后兼容 fallback；resolver route tests 检查 VideoTab → Single → Dynamic 顺序。完整实际 V103 transport 从 VideoTab/Single 失败一路走到 Dynamic 成功，以及 Dynamic 专属 protected KeyMaterial/error matrix，仍是后续测试任务。
+- Go CI [run #47267711837](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711837)，精确 SHA `8b7088364daacafe953ed425dd615e77881c0337`：**success**。Go 1.26.x job #144822339962 与 Go 1.27.x job #144822340466 均 success；release/dependency/API preflight、module verify、gofmt、vet、`go test -count=1 ./...`、race tests 和 package build 全部通过。
+- Mobile bindings CI [run #47267711996](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711996)，相同精确 SHA：**success**。Android AAR job #144822484090 success，artifact #15809427915；iOS device+simulator XCFramework job #144822484529 success，artifact #15808369860；上传后重新下载、校验 SHA256、source SHA、workflow run ID、module sums、public API snapshot 和 third-party notices 的 job #144823032383 也 **success**。
+- 失败历史必须保留，不能把过程中的失败覆盖为绿灯：SHA `60fdb9e` 的 Go run #47267358893 只在 gofmt 失败；SHA `2ee7b9e` 的 Go run #47267450513 仍只在两处 fixture gofmt 失败；SHA `84990b7` 的 Go run #47267538048 已过格式/vet，但两个严格 V103 transport test 未接受新路线顺序产生的 VideoTab B→A 404 请求，因此 unit tests 失败。最终 SHA `8b70883` 更新这两个测试后，Go 双版本与 Mobile 三个 job 全部通过。较早 SHA 的失败/取消 run 不作最终验证证据。
+- OpenHongguo 与 lvguo 仅作只读 wire-contract 参考，没有修改参考仓库、复制 GPL 源码或新增运行时依赖。V5 digest 仍按有序 query + gzip 后 body bytes；Dynamic URL path 是请求目标，不加入 digest。
+- 未在本执行环境本地运行 Go 命令；本轮自动化证据来自精确 SHA GitHub Actions。CI 通过不等于线上服务接受、匿名设备有效、授权媒体/DRM 正常或 Android/iOS/TV 实机播放已验证。
 
-## 本轮 Core 主线状态纠错
+## 下一步（继续推进自动化，不等待实机）
 
-- Core 代码提交 `a5f2b6bf121b1580aa081d2a773c1f53c89d288a` 的 Go CI #47265340727 在两个 Go 版本的 gofmt 检查失败，原因是两个 SeriesBatch 测试文件的字段对齐；已由 `9c7306a3d713aaf3f42e999491192bfa739069c7` 修正。精确 SHA `9c7306a` 的 Go CI [#47265535031](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47265535031) **success**；Mobile bindings CI [#47265535055](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47265535055) **success**，Android AAR、iOS XCFramework 与上传后 artifact re-verification 全部通过。随后 Core main 的 `COMPATIBILITY.md`、`GPT_HANDOFF_PROMPT.md`、`HANDOFF.md`、`ROADMAP.md`、`ARCHITECTURE.md`、`README.md` 和 Dynamic 专项报告均为 docs-only 更新；Core 当前文档 HEAD 为 `6a10292760930847c1865d2bd049cf02c92ff621`，代码验证仍精确绑定 `9c7306a`，不可误写为 docs HEAD 的 CI。
-- Core 仍以当前 main 与精确 CI 为准；不要沿用更早 handoff 的 `805594c` 作为最新代码 SHA。修正 gofmt 是质量恢复，不代表 M3 Dynamic 已实现。
+1. 新增真实 `V103PlaybackProtocol` + fake RoundTripper 的 Dynamic 端到端测试：明确模拟 VideoTab 与 Single 的可降级失败，再验证 Dynamic 实际 path、签名 headers、gzip body、response group 与最终 stream；当前 builder/parser 与 generic route-order 分别有覆盖，尚缺三者组合的真实 V103 client 链路证明。
+2. 为 Dynamic 补专属 terminal/fallback 矩阵：401/403、429、5xx、取消/超时、空 200、畸形 group、请求预算耗尽；再验证 Dynamic 选中受保护流时 KeyMaterial 仍只绑定到其对应 Stream。
+3. 将 Legacy Multi body 与 lvguo/OpenHongguo 的契约差异作为独立切片审计，不要顺手改变当前兼容路线；单独评估 MiniReelDevice / playback identity lifecycle，不能把设备轮换未经协议证据地并入 catalog DeviceProfile。
+4. 继续 M2 系列周边接口 parity（GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons）中证据充分的自动化切片；保持 reference repo 只读。
+5. 根 LICENSE、依赖许可/再分发审查、当前 SHA 独立 M2/M3/M4 review、M5 消费端集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收和 maintainer sign-off 继续保持 PENDING。不得发布 stable tag/release。
 
-## 下一步
-
-1. OpenHongguo Dynamic resolver exact SHA `baf1f95` 的 Actions run #47266548019 已通过；后续变更仍须重新核对该仓库当前 main 和对应 CI SHA。
-2. Core SHA `9c7306a` 的 Go + Mobile CI 已全部通过；后续若 Core 代码有变化，必须对新 SHA 重跑并记录。
-3. 在 Core M3 中按专项迁移报告实现独立 Dynamic request builder、V5 有序 query + gzip body digest、`data["1"]` parser group 与 route order；Dynamic endpoint path 是实际 request target，不属于 V5 digest 输入。补 exact-contract/fake-transport/error/DRM fixture 后原子提交。
-4. 后续单独审计 Legacy Multi body 差异和 playback identity lifecycle；保留真实线上/授权媒体/Android-iOS-TV 实机结果为独立验证等级。
-
+---
 ---
 # 最近交接（2026-12-04）
 

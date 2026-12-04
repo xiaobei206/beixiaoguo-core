@@ -7,7 +7,7 @@
 - OpenHongguo 实现：<https://github.com/xiaobei206/openhongguo>
 - OpenHongguo 吸收记录：<https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md>
 - OpenHongguo Dynamic route 源码提交：`b978dad`、`8a2d0f8`、`a71e69f`；请求/解析/签名测试：`310bc46`、`7f4db3e`、`2fe1e19`，gofmt 修正：`b77982b`
-- Core 状态：**已建立迁移说明，Core 自身 Dynamic endpoint adapter 尚未实现**。不得把 OpenHongguo 的实现误记为 Core 已完成。
+- Core 状态：**首轮 Dynamic adapter/parser/route 已进入 main**。精确代码 SHA `8b7088364daacafe953ed425dd615e77881c0337` 的 Go CI [#47267711837](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711837) 与 Mobile bindings CI [#47267711996](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711996) 均 success；Android、iOS 和上传后 artifact re-verification 全通过。真实 V103 Dynamic transport 组合测试、专属 error/DRM-KeyMaterial 矩阵、线上与实机验证仍未完成。
 
 ## 1. 为什么不能只把现有 Multi 换一个 URL
 
@@ -60,18 +60,22 @@ lvguo 使用专用的 `MiniReelDevice` 播放身份缓存；播放 route 返回�
 
 Core 后续应作为独立兼容切片研究 `MiniReelDevice` 的注册 endpoint、字段、有效期、刷新触发、并发去重和持久化。若确认对 Core 有益，可在 device/playback port 边界设计独立的 playback identity state；不得简单把它覆写到通用 catalog device profile，也不得无界地每条 route 注册新身份。该切片需要专用 fake-server/fixture 与并发、空响应、失败回滚和预算测试。
 
-## 4. Beixiaoguo Core 迁移实施顺序
+## 4. Beixiaoguo Core 迁移实施状态（截至 2026-12-04）
 
-Core 已有 M3 播放协调器、Route/Failure 分类、每次操作请求预算、诊断和逐 Stream KeyMaterial 隔离约束。迁移时要复用这些设计，不要照搬 Green Rust 的缓存、架构或全局状态。
+本轮已完成首轮可自动化迁移，代码与测试均在 Core main；下列状态只描述已提交的实现和对应自动化证据，不替代线上、设备或独立审核。
 
-1. **协议 builder**：增加独立 Dynamic endpoint 路由和 request builder。对真实 endpoint path 与最终 gzip body 调用现有 V5 signer；禁止签错 path、签压缩前 JSON 或复用其它 route 的签名结果。
-2. **请求契约 fixture**：解压测试检查 Dynamic 必须包含 `dr_scene`、`caller_scene` 与 `mixed_video_id_map["1"])，不得包含顶层 `video_id` / `content_type`；请求发送测试分别检查 POST 的准确 URL path、query 参数顺序、Content-Encoding 和 gzip body 字节；V5 签名输入检查 query/body（不要错误地把 URL path 当作 digest 输入），并检查共享匿名设备字段和敏感值脱敏。
-3. **响应 adapter**：支持 `data["1"][vid]`，并保留已有 `1004`、直接 key 与 Legacy envelope；fixture 覆盖 object/string `video_model`、缺失 episode、畸形 group、空 data、错误 code。
-4. **路线协调**：在 Core 已确定的 video_tab 与 single 后插入 Dynamic，再尝试兼容 Multi/Legacy。不要为了与 Green 顺序相同删除已有可用 route，任何路线移位都要写回归测试。
-5. **FailureClassifier / budget**：只在明确可降级的错误上进入下一路由；auth、rate-limit、签名失败、取消和超时要符合 Core 已有语义。每条 route 与重试都必须计入总请求预算，不允许无界重试或并发跑全路线。
-6. **DRM 不变量**：Dynamic 与其它 route 返回的受保护 streams 仍须将各自 KeyMaterial 绑定到对应 Stream。不能因 envelope 相同就把不同响应/身份的 KeyMaterial 混入一个 Playback；遵循 Core 当前 per-stream protected material 设计。
-7. **诊断与绑定**：诊断可记录 route、stage、failure kind、HTTP status、请求计数，不得输出完整 URL query、签名、token、设备 ID 或 KeyMaterial。Go、Android、iOS 公共行为保持一致，不为 Dynamic 单独暴露平台 API。
-8. **验证层级**：本地 fixture/fake transport、双 Go CI、AAR/XCFramework CI、线上授权服务验证、消费端集成和真实 Android/iOS/TV 实机必须分别记录。前几项通过不得写成实机播放通过。
+1. **协议 builder — DONE**：增加私有 `dynamic_v5` route，独立请求目标 `/novel/player/multi_video_model/player/v1/`，POST + gzip；Dynamic body 使用 `dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[vid]`，不包含顶层 `video_id` / `content_type`。旧 Multi builder 未被改写。
+2. **请求契约 fixture — PARTIAL**：builder test 已断言准确 path、POST、V5 signing mode、ordered query、gzip headers/body 和关键 JSON 字段。当前尚无使用真实 `V103PlaybackProtocol` 与 fake RoundTripper 的完整 client test，证明整个 resolver 通过前序失败后向 Dynamic 发起已签名请求；path 与 digest 输入的区别仍按“path 是 request target、V5 digest 使用有序 query + gzip body”处理。
+3. **响应 adapter — DONE（基础分组）**：优先匹配 `data["1"][vid]`，并保留 `1004`、`video_model_data`、direct episode-key 兼容；当较早 group 没有请求 episode 时继续检查后续 group。builder/parser tests 已覆盖 Dynamic group 优先级与 unmatched group fallback。
+4. **路线协调 — DONE（首轮）**：路线顺序为 `VideoTab → Single → Dynamic → 既有 Multi → Legacy`；Dynamic 最大一次尝试，不删除旧 Multi/Legacy。resolver fake-protocol tests 覆盖 VideoTab/Single 不可用后进入 Dynamic 并在成功时短路旧 routes。
+5. **FailureClassifier / budget — PARTIAL**：Dynamic 复用 Core 既有 V5 signing、请求计数、预算和分类器边界，单 route attempt 为 1；仍需增加以 Dynamic 为触发 route 的 401/403、429、5xx、取消/超时、空 200、畸形响应和 budget-exhaustion 定向测试。
+6. **DRM 不变量 — PARTIAL**：没有改动现有 per-Stream KeyMaterial 结构或保护流处理；尚需针对 Dynamic 返回多个受保护 Stream 的情况，证明选中流的 KeyMaterial 不会与其它 Stream/route 混淆。
+7. **诊断与绑定 — DONE（API 边界）**：Dynamic route 标识为包内私有值，不增加公开 Go/mobile API；继续由 Core 统一负责诊断/脱敏与移动绑定，不增加 Dynamic 专用 platform API。尚需在真实 Dynamic client 集成测试中一并断言诊断 route/failure。
+8. **CI — DONE（自动化层）**：精确代码 SHA `8b7088364daacafe953ed425dd615e77881c0337` 的 Go run #47267711837（Go 1.26/1.27）与 Mobile run #47267711996（Android AAR、iOS XCFramework、artifact re-verification）全部 success。中间 SHA 的 gofmt/旧 fixture 失败已经在后续 commit 修复，不能引用旧 SHA 作为通过证据。
+
+本轮代码提交链：`60fdb9e4a8e6d51a38b8ebdc73d4b85b4b1a1b59` → `2ee7b9e54bcb0c62433d74f0dd948e4fe0e92490` → `84990b7090a095816d69d669dfc4c495962095db` → `8b7088364daacafe953ed425dd615e77881c0337`。未在本地执行 Go 测试；自动化通过证据来自精确 SHA GitHub Actions。不存在本轮线上服务、真实匿名身份、授权媒体、DRM 实际解密或 Android/iOS/TV 实机验证的结论。
+
+后续应先补真实 V103 Dynamic fake-transport client 链路和 route-specific error/DRM fixture，再开展 Legacy Multi body 差异、playback identity lifecycle 的独立审计；不要将这些后续范围混入已通过的首轮 Dynamic builder/parser/route 结论。
 
 ## 5. 建议的 Core 测试矩阵
 
