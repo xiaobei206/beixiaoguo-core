@@ -11,7 +11,7 @@
 
 ## 本轮工作与剩余任务
 
-- 本轮完成远程 main/CI 核验及 `device.go`、`client.go`、`playback.go`、`playback_v103.go` 的身份边界审查；未改变运行时代码、API、依赖、许可证、Release/tag。
+- 本轮完成远程 main/CI 核验及 `device.go`、`client.go`、`playback.go`、`playback_v103.go` 的身份边界审查；未改变运行时代码、API、依赖、许可证、Release/tag。交接文档首个原子提交：`76eb09cbc25b8bf2f27c1b56100b652497f4340d`（本次随后提交的补充记录不改变代码验证 SHA）。
 - 下一步应直接完成一个与现有 Client 请求生命周期相连的最小私有身份 provider 切片：先明确 provider 如何在 `withOperationBudget` / playback request slots 内执行，避免嵌套 budget 或绕过并发上限；以 fake provider 验证 catalog ProfileStore 字节隔离、TTL、generation-aware single-flight、取消与失败回滚。只有能证明每个网络 exchange 由统一预算计数时才接入 Passport adapter。
 - 随后补 route-local empty-200 / `110001` 的精确错误矩阵和一次性刷新测试；terminal HTTP、429、5xx、cancel、timeout、malformed response 不得轮换身份。Passport wire contract 缺少证据时保持协议接入 PENDING。
 - M2/M3/M4 独立审核、根 LICENSE 与依赖再分发确认、M5 集成、真实 upstream/授权媒体和 Android/iOS/TV 实机验收仍为 PENDING；不得创建 stable tag/Release。
