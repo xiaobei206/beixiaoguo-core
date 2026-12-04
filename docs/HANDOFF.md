@@ -22,7 +22,7 @@
 ## 精确 SHA 的自动化结果
 
 - Go CI [#47330416255](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47330416255) 对精确 SHA `19212fafbc1e7647d6718f87f0f49b3ae6276271` completed/success。Go 1.26.x job 145032318991 与 Go 1.27.x job 145032319394 均 success；gofmt、vet、`go test ./...`、`go test -race ./...`、build 成功。依赖/license guard 成功；Public Go/mobile API baseline guard 在 Go 1.27 job 成功，Go 1.26 job 按 workflow 条件 skipped。
-- Mobile bindings CI [#47330416313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47330416313)：在本交接快照时仍 in_progress。Android AAR job 145032377115 completed/success（18/18 steps）；iOS device+simulator XCFramework job 145032377729 已通过 checkout、Go/modules 与 pinned gomobile setup，当前停留在 `Bind iOS XCFramework` in_progress。尚无该 SHA 的 iOS 成功结论，也尚无 uploaded-artifact re-verification job 结果；不得提前标记 Mobile CI 全绿。
+- Mobile bindings CI [#47330416313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47330416313) 对精确 SHA `19212fafbc1e7647d6718f87f0f49b3ae6276271` 最终 completed/success。Android AAR job 145032377115、iOS device+simulator XCFramework job 145032377729、uploaded-artifact re-verification job 145033677792 全部 success；产物构建、third-party notices、archive verification、provenance/checksums、source SHA 与 API snapshots 复验均通过。Mobile CI 不代表真实设备运行或上游媒体播放验收。
 - 本地未执行 Go tests/race/vet/build/gofmt：容器 Go 1.23.2 低于要求的 Go 1.26+。所有 PASS 均来自上述 Actions 的精确 SHA，而非本地测试或源码目测。
 - 后续 docs-only commit 不得被误写成跑过 Go/Mobile CI；代码/测试 checkpoint 是 `19212fafbc1e7647d6718f87f0f49b3ae6276271`。
 
