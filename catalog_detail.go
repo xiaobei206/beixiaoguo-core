@@ -13,20 +13,20 @@ import (
 // PlayabilityKnown is false when upstream omitted disable_play; unknown is
 // never treated as a confirmed playable episode.
 type CatalogEpisode struct {
-	ID               string `json:"id"`
-	SeriesID         string `json:"series_id"`
-	Number           int    `json:"number"`
-	Title            string `json:"title,omitempty"`
-	DurationSeconds  int64  `json:"duration_seconds,omitempty"`
-	Playable         bool   `json:"playable"`
-	PlayabilityKnown bool   `json:"playability_known"`
-	Vertical         bool   `json:"vertical,omitempty"`
-	IsNew            bool   `json:"is_new,omitempty"`
+	ID               string    `json:"id"`
+	SeriesID         string    `json:"series_id"`
+	Number           int       `json:"number"`
+	Title            string    `json:"title,omitempty"`
+	DurationSeconds  int64     `json:"duration_seconds,omitempty"`
+	Playable         bool      `json:"playable"`
+	PlayabilityKnown bool      `json:"playability_known"`
+	Vertical         bool      `json:"vertical,omitempty"`
+	IsNew            bool      `json:"is_new,omitempty"`
 	CoverURL         string    `json:"cover_url,omitempty"`
 	CoverExpiresAt   time.Time `json:"cover_expires_at,omitempty"`
 	ContentType      int       `json:"content_type,omitempty"`
-	CommentCount     int64  `json:"comment_count,omitempty"`
-	DiggCount        int64  `json:"digg_count,omitempty"`
+	CommentCount     int64     `json:"comment_count,omitempty"`
+	DiggCount        int64     `json:"digg_count,omitempty"`
 }
 
 // CatalogNovel contains public metadata for the novel associated with a series.

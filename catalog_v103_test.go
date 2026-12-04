@@ -230,9 +230,9 @@ func TestV103NormalizesEmptyAndDuplicatedEpisodeTitles(t *testing.T) {
 			videoList := make([]map[string]any, 0, len(tc.titles))
 			for index, title := range tc.titles {
 				videoList = append(videoList, map[string]any{
-					"vid": "720000000000010" + string(rune('1'+index)),
+					"vid":       "720000000000010" + string(rune('1'+index)),
 					"vid_index": index + 1,
-					"title": title,
+					"title":     title,
 				})
 			}
 			body, err := json.Marshal(map[string]any{
@@ -240,9 +240,9 @@ func TestV103NormalizesEmptyAndDuplicatedEpisodeTitles(t *testing.T) {
 				"data": map[string]any{
 					"video_data": map[string]any{
 						"series_id_str": seriesID,
-						"series_title": "Fixture",
-						"series_intro": tc.intro,
-						"video_list": videoList,
+						"series_title":  "Fixture",
+						"series_intro":  tc.intro,
+						"video_list":    videoList,
 					},
 				},
 			})
