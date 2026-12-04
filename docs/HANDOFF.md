@@ -4,7 +4,8 @@
 
 ## 当前主线与本轮完成项
 
-- 当前 main 代码提交：`9a0da65342119d544f23885697180c9216a1a6f7`（`fix: preserve series season and relationship metadata`），由 PR [#8](https://github.com/xiaobei206/beixiaoguo-core/pull/8) squash merge。main HEAD 在本次交接时为该 SHA。
+- 本轮代码提交 checkpoint：`9a0da65342119d544f23885697180c9216a1a6f7`（`fix: preserve series season and relationship metadata`），由 PR [#8](https://github.com/xiaobei206/beixiaoguo-core/pull/8) squash merge；该 SHA 对应的 Go/Mobile push CI 均已 success。
+- 文档交接 PR [#9](https://github.com/xiaobei206/beixiaoguo-core/pull/9) squash merge SHA：`ab435678518f023ead4aa2c20bc598719562891b`（README、HANDOFF、ROADMAP、GPT 接力规程及系列目录兼容说明更新；docs-only，不改变上述代码验证 SHA）。
 - 本轮补齐系列详情的多季及作品关联信息：`CatalogSeriesDetail` 增加 `IsMultiSeason`、`SeasonIndex`、`RelatedAlbumID`、`RelatedNovelBookID`；V1.0.3 parser 支持字符串/数值 ID 与季序号，归一化可选关联 ID 的 `0` sentinel，并对 ID 与季序号施加边界校验。GetSeriesBatch 复用同一详情 parser，因此批量结果同步保留字段。
 - 回归覆盖包括单条详情 fixture、批量详情 mixed-type fixture、零 sentinel 归一化、无效关联 ID、负值和超界 season index。所有 fixture 均为合成数据；未使用真实用户响应或身份数据。
 - 代码提交精确 SHA 的 Go CI [#47288606387](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606387)：**success**。Go 1.26.x job #144891262153 与 Go 1.27.x job #144891261751 均完成 gofmt、vet、unit tests、race tests、package build，以及 release/dependency/API guard。
