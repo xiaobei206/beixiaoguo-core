@@ -12,7 +12,7 @@ prepare_repo() {
   cat > "$REPO/scripts/check-dependency-license-inventory.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-printf 'dependency inventory\\n' >> "$GO_LOG"
+printf 'dependency inventory\n' >> "$GO_LOG"
 EOF
   chmod +x "$REPO/scripts/check-dependency-license-inventory.sh"
   printf 'test-only license placeholder\n' > "$REPO/LICENSE"
