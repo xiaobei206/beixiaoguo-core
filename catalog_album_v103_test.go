@@ -52,8 +52,8 @@ func TestV103CatalogAlbumRequestParserAndSigning(t *testing.T) {
 	if err != nil {
 		t.Fatalf("album signer: %v", err)
 	}
-	if signed.Headers.Get("x-medusa") == "" || signed.Headers.Get("x-ss-stub") == "" {
-		t.Fatalf("signature headers = %v", signed.Headers)
+	if signed.Headers.Get("x-medusa") == "" || request.Header.Get("x-ss-stub") == "" {
+		t.Fatalf("signature headers = %v; request headers = %v", signed.Headers, request.Header)
 	}
 
 	albumData := []byte(`{"album_id_str":"7100000000000801","album_title":" Collection ","album_cover":"https://media.example/a.jpg?x-expires=1796420000","album_intro":"line one\nline two","season_cnt":"2","series_list":[{"series_id_str":"7100000000000802","series_title":"Season 1","season_index":"1","series_cover":"https://media.example/s1.jpg","episode_cnt":"24","series_status":1},{"series_id":7100000000000803,"series_title":"Season 2","season_index":2,"episode_cnt":0,"series_status":"2"}]}`)
