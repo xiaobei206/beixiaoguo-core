@@ -5,7 +5,7 @@
 - OpenHongguo 吸收记录：<https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md>。
 - Core 专项迁移说明：<https://github.com/xiaobei206/beixiaoguo-core/blob/main/docs/compatibility/2026-12-04-lvguo-dynamic-playback.md>。下一位接手 M3 时必须先读这两份文档，再核对两边 main 的当前 SHA。
 - lvguo 参考基线：`Amor5207/lvguo-core` main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。Dynamic 使用 `/novel/player/multi_video_model/player/v1/`、gzip + Mobile V5、`dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[vid]`，无顶层 `video_id/content_type`；响应需解包 `data["1"][vid]`。
-- OpenHongguo 当前实现路线：`VideoTab → Single → Dynamic → 原 Multi 兼容路线 → Legacy`。独立请求构造、parser 分组和回归测试已进入 main。最新代码提交 `a79fe13238cbbb1c7a85fca815c6b78c13d1816b` 修正最后一处 gofmt；精确 Go/Node CI run [#47266167683](https://github.com/xiaobei206/openhongguo/actions/runs/47266167683) 在本次交接检查时仍运行中。更早 run #47265405791/#47265703671 的 gofmt 失败、#47265580752 的无清晰度 fixture 失败均保留为历史，不视为通过。OpenHongguo 文档 HEAD `1b18e30a92f0412d929200626126d11ecb80d7f6` 已纠正 V5 签名描述：V5 digest 输入是有序 query + gzip 后 body，Dynamic path 是请求目标，不进入 digest。
+- OpenHongguo 当前实现路线：`VideoTab → Single → Dynamic → 原 Multi 兼容路线 → Legacy`。独立请求构造、parser 分组和回归测试已进入 main。最新 Dynamic 代码提交 `a79fe13238cbbb1c7a85fca815c6b78c13d1816b` 的精确 Go/Node CI run [#47266167683](https://github.com/xiaobei206/openhongguo/actions/runs/47266167683) 已 **success**（Go job #144817193424、Node job #144817193324 均通过）。更早 run #47265405791/#47265703671 的 gofmt 失败、#47265580752 的无清晰度 fixture 失败均保留为历史，不视为通过。OpenHongguo 最新 dossier 文档 HEAD `7181731c4acaf80a12e5f1de71b92278c107c3de` 已记录最终精确 SHA CI；V5 digest 输入为有序 query + gzip 后 body，Dynamic path 是请求目标，不进入 digest。
 - Core 本身尚未接入 Dynamic endpoint adapter。已有 M3 coordinator、V5 signer、请求预算、FailureClassifier、per-Stream KeyMaterial 和 diagnostics；迁移需复用现有边界，不复制 lvguo Rust 架构。具体 builder/parser/route/failure/DRM 测试矩阵见专项报告。
 - 需额外审计但不要混进首个 Dynamic 切片：OpenHongguo 现有 Multi body 与 lvguo Legacy body 尚有契约差异；Green 的 MiniReelDevice 缓存/空响应刷新也与 OpenHongguo 当前共享匿名 DeviceProfile 不同。它们是独立兼容课题，当前不能声称是 110001 的已证实根因。
 - GPL-3.0 许可证边界：只实现独立的 wire-equivalent behavior，不复制 GPL 源码、不新增运行时依赖。
@@ -17,7 +17,7 @@
 
 ## 下一步
 
-1. 查询 OpenHongguo 精确 SHA `a79fe13` 的 Actions run #47266167683；若失败，按实际 job/log 修复到绿，并将最终精确 SHA/CI 写回两边 dossier。
+1. OpenHongguo Dynamic 精确 SHA `a79fe13` 的 Actions run #47266167683 已通过；后续变更需再次核对该仓库当前 main 与代码 SHA，不沿用旧 run 作为新代码的验证证据。
 2. Core SHA `9c7306a` 的 Go + Mobile CI 已全部通过；后续若 Core 代码有变化，必须对新 SHA 重跑并记录。
 3. 在 Core M3 中按专项迁移报告实现独立 Dynamic request builder、V5 有序 query + gzip body digest、`data["1"]` parser group 与 route order；Dynamic endpoint path 是实际 request target，不属于 V5 digest 输入。补 exact-contract/fake-transport/error/DRM fixture 后原子提交。
 4. 后续单独审计 Legacy Multi body 差异和 playback identity lifecycle；保留真实线上/授权媒体/Android-iOS-TV 实机结果为独立验证等级。
