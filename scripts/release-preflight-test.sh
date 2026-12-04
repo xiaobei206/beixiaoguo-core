@@ -136,6 +136,9 @@ printf 'ERROR: dependency license inventory does not match the current Go module
 exit 1
 EOF
 chmod +x "$REPO/scripts/check-dependency-license-inventory.sh"
+git -C "$REPO" add scripts/check-dependency-license-inventory.sh
+git -C "$REPO" commit -qm "replace dependency inventory checker with failing fixture"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "dependency inventory mismatch" "dependency license inventory does not match the current Go module graph" run_preflight "v1.2.3" "$SHA"
 if [[ -s "$LOG" ]]; then
   printf 'FAIL: preflight continued to Go checks after dependency inventory failure\\n' >&2
