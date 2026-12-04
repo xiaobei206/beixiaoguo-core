@@ -927,3 +927,38 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - Go CI run 47314598373 对应代码 SHA 059a53dd5997094d42dbe4a1a3460d7c75bbd044，现已 completed/success；Go 1.26.x 与 Go 1.27.x 两个 job 均 success。
 - Mobile bindings CI run 47314598256 对应同一精确代码 SHA，最近查询仍为 in_progress；Android AAR 与 iOS XCFramework 两个 job 均运行中，尚无最终结论。必须在下一轮复查；不可把 Go CI 成功等同于移动绑定成功。
 - HANDOFF 本轮文档提交链：代码测试提交 059a53dd5997094d42dbe4a1a3460d7c75bbd044；首个交接提交 3122dcf969b0c75696a5f8ae18177783ca4943f6；本补记提交 SHA 由 GitHub 返回值为准。最新 main 还需在提交后再次核实。
+
+
+---
+
+# 当前交接（2026-12-04 18:22 +0800，M3 独立播放身份缓存状态层）
+
+## 本轮核验与上轮 CI 复查
+
+- 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 与 `docs/MOBILE_BINDINGS.md`；同时复核 MiniReel identity audit。OpenHongguo 仍只读，lvguo-core 仍仅作行为参考，不复制 GPL-3.0 源码。
+- main 接手时最新代码/测试提交为 `059a53dd5997094d42dbe4a1a3460d7c75bbd044`，新增 Mobile façade series metadata JSON parity 回归。此前等待的 CI 已复查完成：Go CI run [47314598373](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47314598373) completed/success，Go 1.26.x 与 1.27.x 两个 job 全部成功；Mobile bindings CI run [47314598256](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47314598256) completed/success，Android AAR、iOS XCFramework、上传产物复验三个 job 全部成功。均严格对应 SHA `059a53dd5997094d42dbe4a1a3460d7c75bbd044`。
+- 本轮未执行本地 Go 命令；当前执行环境只有 GitHub 远程读写能力。以上 CI 证明对应 SHA 的 Go 与移动绑定自动化通过，不证明线上协议或实机播放。
+
+## 本轮 M3 开发切片
+
+- 沿 `Client.ResolvePlayback` → `withPlaybackRequestBudget` → `ensureActiveDevice` → route/fallback 调用链复核：播放预算通过 context 传递；`withOperationBudgetLimit` 复用已存在的 `requestBudget`；`doWithPolicy` 是统一 exchange 出口，每次 exchange 消耗同一预算并使用 Client 的有界 `requestSlots`。
+- 新增私有 `playbackIdentity` 与 `playbackIdentityCache` 状态层，完全独立于 catalog `DeviceProfile` / `ProfileStore`。该层只管理进程内身份快照，不定义 Passport wire format、不发网络请求、不修改现有 V103 playback builder，也不宣称已接入播放路线。
+- 新增 `playback_identity_test.go`，覆盖 TTL 命中/过期、强制刷新与 generation、并发 single-flight、等待者取消、刷新失败回滚、Close 后拒绝复用/阻止迟到结果发布、TTL 与身份字段边界。
+- 原子提交：`eaca04f294335983f9cef75b6a883b613730ad99`（cache state）；`0134ea92f2d3d128613191e8fb3dfebe7a11c034`（测试）；`b30909bc5418e42051a51ddbec86e5515d6d2040`（刷新完成时再次检查 caller context，避免忽略取消的 provider 发布结果）。
+- 中间 SHA `0134ea92f2d3d128613191e8fb3dfebe7a11c034` 的 Go run #47315461990 在后续 push 后仍处于 in_progress；Mobile run #47315461998 被 GitHub 取消。它们不作为最终验证结论。最新 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go run #47315524555 与 Mobile run #47315524720 在本段编写时均为 in_progress，尚不能标记通过；必须继续查询其最终 job 结论。
+- 未执行本地 `gofmt`、`go test`、`go test -race`、`go vet`、`go build` 或 gomobile bind。不得将 Actions 尚未完成的状态写成成功。未执行真实 upstream、Passport registration、授权媒体/DRM 或 Android/iOS/TV 实机验证。
+
+## 风险与边界
+
+- Cache 是已测试的私有状态组件，尚未接入 `Client` 或 V103 playback routes；这是刻意的安全边界。下一步需把 provider 作为 Client 私有依赖注入，并让注册/激活网络请求复用 playback budget、`doWithPolicy`、requestSlots、response-size/deadline/redirect 约束。
+- 当前 cache 的 refresh 函数由调用方提供，initiator context 取消会使该次 refresh 失败；等待者可独立取消，不会取消共享 refresh。Close 会阻止结果发布和后续调用，但不会主动中断一个忽略 context 的 provider；接入真实 provider 时必须遵守 context 取消契约。
+- Passport TT/Gorgon 协议确定性向量仍不足；不得猜测 wire format。empty-200 / `110001` 触发刷新与同路线重试仍未实现，必须先建立严格错误矩阵，401/403、429、5xx、cancel、timeout、malformed response 与普通业务错误不得触发身份轮换。
+- 本轮没有变更公共 API、依赖、LICENSE、其他仓库或 Release/tag。M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 消费端集成、真实 upstream/授权媒体和 Android/iOS/TV 实机验收仍 PENDING。
+
+## 下一轮最高优先级
+
+1. 首先查询 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go run #47315524555 和 Mobile run #47315524720 的最终结果及全部 jobs；若失败，按日志修复并重新验证。
+2. 对 cache 进行代码级审查，尤其 single-flight 中 refresh 与 Close 的竞态、generation 语义、等待者结果发布；若有必要先修复再进入 Client 集成。
+3. 增加 Client 私有 provider 注入与统一 budget 的 fake-provider 测试：证明 catalog ProfileStore 字节完全不变；provider 任何网络 exchange 只能经现有 Client `doWithPolicy` 消耗同一播放预算与并发槽位，且无第二套 Transport/预算/后台 goroutine。
+4. 在 Passport 协议证据充分前只完成状态层与 fake transport 契约，不伪造线上兼容；之后再做 route-local empty-200 / `110001` 单次 refresh/retry 与禁止轮换错误矩阵。
+5. 继续 M2/M3/M4 自动化工作；独立审核、真实服务/授权媒体、设备实测与 M6 发布门禁保持 PENDING，不创建 stable tag/Release。
