@@ -506,7 +506,7 @@ func TestMobileClassicRankFacadeReturnsJSONAndProfile(t *testing.T) {
 	}
 	var groups struct {
 		Data        []core.CatalogRankGroup `json:"data"`
-		ProfileJSON string                 `json:"profile_json"`
+		ProfileJSON string                  `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(groupsJSON), &groups); err != nil {
 		t.Fatal(err)

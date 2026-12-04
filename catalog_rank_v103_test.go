@@ -161,16 +161,16 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 
 	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
 	client, err := NewClient(Options{
-		RoundTripper: server.Client().Transport,
-		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
+		RoundTripper:   server.Client().Transport,
+		ProfileStore:   &memoryProfileStore{},
+		Device:         testDevice(),
 		DeviceProtocol: deviceProtocol,
 		CatalogRankingProtocol: V103CatalogProtocol{
-			APIOrigin: server.URL,
+			APIOrigin:   server.URL,
 			RandomInt31: func() (int32, error) { return 23, nil },
 		},
-		Signer: NewV103Signer(),
-		RequestBudget: 4,
+		Signer:                NewV103Signer(),
+		RequestBudget:         4,
 		MaxConcurrentRequests: 1,
 	})
 	if err != nil {
@@ -209,7 +209,7 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 		rowQueries[0].Get("offset") != "0" || rowQueries[1].Get("offset") != "20" {
 		t.Fatalf("rank row queries = %#v", rowQueries)
 	}
-	if len(paths) != 6 || strings.Join(paths, ",") != "POST /register,GET /activate,GET " + v103DiscoverTabPath + ",GET " + v103DiscoverCellChangePath + ",GET " + v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath {
+	if len(paths) != 6 || strings.Join(paths, ",") != "POST /register,GET /activate,GET "+v103DiscoverTabPath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath {
 		t.Fatalf("rank request sequence = %v", paths)
 	}
 }
