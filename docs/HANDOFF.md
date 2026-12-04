@@ -1025,3 +1025,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - SHA 0199422b86b6129eabe41522d030d5af8b613083 的 Go CI run #47316477262 已 completed/success；Go 1.26.x 与 Go 1.27.x 两个 jobs 均 success。
 - 同一 SHA 的 Mobile bindings CI run #47316477415 仍 in_progress；Android AAR 与 iOS XCFramework jobs 均 in_progress，不能宣称移动绑定通过。
 - Go 成功仅覆盖 Go CI 的该 SHA，不替代 Mobile CI；移动绑定最终结果待下一次查询。
+### Mobile CI 进度更新（2026-12-04 18:31 +0800）
+
+- SHA 0199422b86b6129eabe41522d030d5af8b613083 的 Mobile bindings run #47316477415：Android AAR (armv7 + arm64) job completed/success；iOS XCFramework (device + simulator) job 仍 in_progress，workflow 总体仍 in_progress。
+- Android job 成功不代表 iOS job 或整条 Mobile workflow 成功；最终移动绑定状态继续 PENDING，必须复查 iOS job 与 artifact re-verification（若该 workflow 配置有该 job）。
