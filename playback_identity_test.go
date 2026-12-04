@@ -116,25 +116,30 @@ func TestPlaybackIdentityCacheRefreshFailureRollsBack(t *testing.T) {
 	}
 }
 
-func TestPlaybackIdentityCacheClosePreventsPublicationAndReuse(t *testing.T) {
+func TestPlaybackIdentityCacheCloseCancelsRefreshAndPreventsReuse(t *testing.T) {
 	cache, err := newPlaybackIdentityCache(time.Hour)
 	if err != nil {
 		t.Fatal(err)
 	}
 	started := make(chan struct{})
-	release := make(chan struct{})
+	providerCanceled := make(chan struct{})
 	result := make(chan error, 1)
 	go func() {
-		_, _, e := cache.get(context.Background(), false, time.Unix(1, 0), func(context.Context) (playbackIdentity, error) {
+		_, _, e := cache.get(context.Background(), false, time.Unix(1, 0), func(ctx context.Context) (playbackIdentity, error) {
 			close(started)
-			<-release
-			return testPlaybackIdentity("late"), nil
+			<-ctx.Done()
+			close(providerCanceled)
+			return playbackIdentity{}, ctx.Err()
 		})
 		result <- e
 	}()
 	<-started
 	cache.close()
-	close(release)
+	select {
+	case <-providerCanceled:
+	case <-time.After(time.Second):
+		t.Fatal("close did not cancel the in-flight provider context")
+	}
 	if err := <-result; !errors.Is(err, errPlaybackIdentityCacheClosed) {
 		t.Fatalf("in-flight refresh after close = %v", err)
 	}
