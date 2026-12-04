@@ -57,6 +57,11 @@ func (p V103PlaybackProtocol) MaxRouteAttempts(route PlaybackRoute) int {
 		return 2
 	case playbackRouteDynamicV5:
 		return 1
+	case playbackRouteNoSceneMultiV5:
+		if p.effectiveContentType() == 1 {
+			return 1
+		}
+		return 0
 	case PlaybackRouteVideoTab:
 		origins, err := p.apiOrigins()
 		if err == nil && len(origins) == 2 {
@@ -85,7 +90,7 @@ func (p V103PlaybackProtocol) BuildPlaybackRequest(route PlaybackRoute, episodeI
 		return PlaybackRequest{}, errors.New("playback timestamp is required")
 	}
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
 		return p.buildV5PlaybackRequest(route, episodeID, attempt, profile, now)
 	case PlaybackRouteLegacy:
 		if attempt != 1 {
@@ -118,6 +123,9 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	case PlaybackRouteMultiV5:
 		path = v103PlaybackMultiPath
 		body, err = p.multiBody(episodeID)
+	case playbackRouteNoSceneMultiV5:
+		path = v103PlaybackMultiPath
+		body, err = p.noSceneMultiBody(episodeID)
 	case playbackRouteDynamicV5:
 		path = v103PlaybackDynamicPath
 		body, err = p.dynamicBody(episodeID)
@@ -233,6 +241,45 @@ func (p V103PlaybackProtocol) multiBody(episodeID string) ([]byte, error) {
 		return nil, err
 	}
 	return gzipV103PlaybackBody(raw)
+}
+
+// noSceneMultiBody builds the distinct V5 compatibility request whose URL
+// scene is empty and whose body carries both the mixed map and top-level ID.
+// Current upstream evidence fixes this contract to short-series content_type=1.
+func (p V103PlaybackProtocol) noSceneMultiBody(episodeID string) ([]byte, error) {
+	if episodeID == "" || len(episodeID) > 128 || hasControlChars(episodeID) {
+		return nil, errors.New("playback episode ID is invalid")
+	}
+	if p.effectiveContentType() != 1 {
+		return nil, errors.New("no-scene multi playback only supports content type 1")
+	}
+	raw, err := json.Marshal(map[string]any{
+		"biz_param": map[string]any{
+			"detail_page_version":       0,
+			"device_level":              1,
+			"disable_digg_stat":         false,
+			"disable_video_relate_book": false,
+			"need_all_video_definition": true,
+			"need_mp4_align":            false,
+			"use_os_player":             false,
+			"use_server_dns":            false,
+			"video_platform":            1024,
+		},
+		"mixed_video_id_map": map[string][]string{"1": {episodeID}},
+		"video_id":            episodeID,
+		"content_type":        1,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return gzipV103PlaybackBody(raw)
+}
+
+func (p V103PlaybackProtocol) effectiveContentType() int {
+	if p.ContentType == 0 {
+		return 1
+	}
+	return p.ContentType
 }
 
 // dynamicBody builds the dedicated MGetVideoModelV2Request. It uses the
@@ -423,7 +470,7 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 // it is never reused for fallback_api codec variants.
 func (p V103PlaybackProtocol) IsRouteUnavailable(route PlaybackRoute, statusCode int) bool {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, PlaybackRouteLegacy, playbackRouteDynamicV5:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, PlaybackRouteLegacy, playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
 		return statusCode == http.StatusNotFound || statusCode == http.StatusMethodNotAllowed
 	default:
 		return false

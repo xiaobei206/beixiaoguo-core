@@ -15,7 +15,7 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103media"
 )
 
-const defaultPlaybackRequestBudget = 16
+const defaultPlaybackRequestBudget = 17
 const maxPlaybackRequestBudget = 64
 
 // PlaybackRoute identifies one protocol family in the v1.0.3 compatibility order.
@@ -27,7 +27,8 @@ const (
 	PlaybackRouteVideoTab PlaybackRoute = "video_tab"
 	PlaybackRouteLegacy   PlaybackRoute = "legacy"
 
-	playbackRouteDynamicV5 PlaybackRoute = "dynamic_v5"
+	playbackRouteDynamicV5       PlaybackRoute = "dynamic_v5"
+	playbackRouteNoSceneMultiV5 PlaybackRoute = "no_scene_multi_v5"
 )
 
 var playbackRouteOrder = [...]PlaybackRoute{
@@ -35,6 +36,7 @@ var playbackRouteOrder = [...]PlaybackRoute{
 	PlaybackRouteSingleV5,
 	playbackRouteDynamicV5,
 	PlaybackRouteMultiV5,
+	playbackRouteNoSceneMultiV5,
 	PlaybackRouteLegacy,
 }
 
@@ -76,8 +78,8 @@ func (r PlaybackRequest) GoString() string { return r.String() }
 // V5 routes use Client.Signer; Legacy and fallback_api requests are expected to
 // be explicitly pre-signed by the adapter. No adapter method may perform I/O.
 type PlaybackProtocol interface {
-	// MaxRouteAttempts returns at most two attempts for single/multi/video_tab
-	// and exactly one for Legacy. Larger values are rejected.
+	// MaxRouteAttempts returns zero when a route does not apply to this request;
+	// otherwise it returns one or two bounded attempts. Larger values are rejected.
 	MaxRouteAttempts(route PlaybackRoute) int
 	BuildPlaybackRequest(route PlaybackRoute, episodeID string, attempt int, profile DeviceProfile, now time.Time) (PlaybackRequest, error)
 	ParsePlaybackResponse(route PlaybackRoute, statusCode int, body []byte, episodeID string) (PlaybackCandidate, error)
@@ -488,6 +490,11 @@ func (c *Client) resolvePlaybackBudgeted(
 
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
 	for _, route := range playbackRouteOrder {
+		// Some protocol routes are specific to a content family. An adapter
+		// returns zero attempts to skip a route that does not apply.
+		if c.playbackProtocol.MaxRouteAttempts(route) == 0 {
+			continue
+		}
 		candidate, routeAttempts, routeErr := c.resolvePlaybackRoute(budgeted, route, episodeID, profile)
 		resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, routeAttempts...)
 		if routeErr != nil {
@@ -606,7 +613,7 @@ func (c *Client) resolvePlaybackRoute(ctx context.Context, route PlaybackRoute, 
 		validAttempts = maxAttempts == 2
 	case PlaybackRouteVideoTab:
 		validAttempts = maxAttempts == 1 || maxAttempts == 2
-	case playbackRouteDynamicV5:
+	case playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
 		validAttempts = maxAttempts == 1
 	case PlaybackRouteLegacy:
 		validAttempts = maxAttempts == 1
@@ -765,7 +772,7 @@ func (c *Client) executePlaybackRequest(ctx context.Context, route PlaybackRoute
 
 func playbackExpectedSigning(route PlaybackRoute) PlaybackSigningMode {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
 		return PlaybackSigningV5
 	case PlaybackRouteLegacy:
 		return PlaybackSigningPreSigned
@@ -776,7 +783,7 @@ func playbackExpectedSigning(route PlaybackRoute) PlaybackSigningMode {
 
 func playbackExpectedMethod(route PlaybackRoute) string {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteLegacy, playbackRouteDynamicV5:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteLegacy, playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
 		return http.MethodPost
 	case PlaybackRouteVideoTab:
 		return http.MethodGet

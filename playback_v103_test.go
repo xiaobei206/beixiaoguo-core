@@ -192,6 +192,82 @@ func TestV103PlaybackAdapterBuildsBodylessVideoTabWithHostFailover(t *testing.T)
 	}
 }
 
+func TestV103PlaybackAdapterBuildsNoSceneMultiV5Request(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	now := time.UnixMilli(1_800_000_000_123).UTC()
+
+	if got := protocol.MaxRouteAttempts(playbackRouteNoSceneMultiV5); got != 1 {
+		t.Fatalf("no-scene route attempts = %d, want 1", got)
+	}
+	built, err := protocol.BuildPlaybackRequest(playbackRouteNoSceneMultiV5, "episode-no-scene", 1, profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if built.Signing != PlaybackSigningV5 || built.Request.Method != http.MethodPost ||
+		built.Request.URL.Path != v103PlaybackMultiPath {
+		t.Fatalf("no-scene request = %s %s signing=%d", built.Request.Method, built.Request.URL, built.Signing)
+	}
+	if built.Request.Header.Get("Content-Encoding") != "gzip" ||
+		built.Request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
+		t.Fatalf("no-scene content headers = %v", built.Request.Header)
+	}
+	compressed := readV103RequestBody(t, built.Request)
+	reader, err := gzip.NewReader(bytes.NewReader(compressed))
+	if err != nil {
+		t.Fatalf("no-scene body is not gzip: %v", err)
+	}
+	plain, err := io.ReadAll(reader)
+	_ = reader.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(plain, &payload); err != nil {
+		t.Fatalf("no-scene body is not JSON: %v", err)
+	}
+	if string(payload["video_id"]) != `"episode-no-scene"` {
+		t.Fatalf("no-scene video_id = %s", payload["video_id"])
+	}
+	var contentType int
+	if err := json.Unmarshal(payload["content_type"], &contentType); err != nil || contentType != 1 {
+		t.Fatalf("no-scene content_type = %s (err=%v), want 1", payload["content_type"], err)
+	}
+	if _, exists := payload["dr_scene"]; exists {
+		t.Fatalf("no-scene body must omit dr_scene: %s", plain)
+	}
+	var mixed map[string][]string
+	if err := json.Unmarshal(payload["mixed_video_id_map"], &mixed); err != nil ||
+		len(mixed) != 1 || len(mixed["1"]) != 1 || mixed["1"][0] != "episode-no-scene" {
+		t.Fatalf("no-scene mixed_video_id_map = %s (err=%v)", payload["mixed_video_id_map"], err)
+	}
+	var biz map[string]json.RawMessage
+	if err := json.Unmarshal(payload["biz_param"], &biz); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := biz["caller_scene"]; exists {
+		t.Fatalf("no-scene biz_param must omit caller_scene: %s", payload["biz_param"])
+	}
+	for key, want := range map[string]string{
+		"detail_page_version": "0", "device_level": "1",
+		"disable_digg_stat": "false", "disable_video_relate_book": "false",
+		"need_all_video_definition": "true", "need_mp4_align": "false",
+		"use_os_player": "false", "use_server_dns": "false", "video_platform": "1024",
+	} {
+		if got := string(biz[key]); got != want {
+			t.Errorf("no-scene biz_param[%s] = %s, want %s", key, got, want)
+		}
+	}
+
+	otherContent := V103PlaybackProtocol{ContentType: 2}
+	if got := otherContent.MaxRouteAttempts(playbackRouteNoSceneMultiV5); got != 0 {
+		t.Fatalf("content_type=2 no-scene route attempts = %d, want 0", got)
+	}
+	if _, err := otherContent.BuildPlaybackRequest(playbackRouteNoSceneMultiV5, "episode-no-scene", 1, profile, now); err == nil {
+		t.Fatal("no-scene route accepted unsupported content_type=2")
+	}
+}
+
 func TestV103PlaybackAdapterBuildsIndependentPreSignedLegacyRequest(t *testing.T) {
 	protocol := NewV103PlaybackProtocol()
 	profile := v103TestRegisteredProfile(t)

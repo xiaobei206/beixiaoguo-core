@@ -81,10 +81,10 @@ type playbackFixtureProtocol struct {
 }
 
 func (p *playbackFixtureProtocol) MaxRouteAttempts(route PlaybackRoute) int {
-	if configured := p.routeAttempts[route]; configured > 0 {
+	if configured, ok := p.routeAttempts[route]; ok {
 		return configured
 	}
-	if route == PlaybackRouteLegacy || route == playbackRouteDynamicV5 {
+	if route == PlaybackRouteLegacy || route == playbackRouteDynamicV5 || route == playbackRouteNoSceneMultiV5 {
 		return 1
 	}
 	return 2
@@ -323,7 +323,7 @@ func playbackCandidate(episodeID string, streams ...PlaybackStreamCandidate) Pla
 
 func TestPlaybackRoutesKeepV103OrderAndStopOnFirstSuccess(t *testing.T) {
 	routes := []PlaybackRoute{
-		PlaybackRouteVideoTab, PlaybackRouteSingleV5, playbackRouteDynamicV5, PlaybackRouteMultiV5, PlaybackRouteLegacy,
+		PlaybackRouteVideoTab, PlaybackRouteSingleV5, playbackRouteDynamicV5, PlaybackRouteMultiV5, playbackRouteNoSceneMultiV5, PlaybackRouteLegacy,
 	}
 	for selectedIndex, selected := range routes {
 		t.Run(string(selected), func(t *testing.T) {
@@ -395,6 +395,44 @@ func TestPlaybackDynamicRouteFollowsVideoTabAndSingleBeforeMultiLegacy(t *testin
 	want := []string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5"}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("route sequence = %v, want %v", got, want)
+	}
+}
+
+func TestPlaybackResolverSkipsInapplicableNoSceneMultiRoute(t *testing.T) {
+	episodeID := "episode-no-scene-skip"
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteLegacy: playbackCandidate(episodeID, playbackClearStream("720p", "h264", "legacy")),
+		},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: map[PlaybackRoute]bool{
+			PlaybackRouteVideoTab: true,
+			PlaybackRouteSingleV5: true,
+			playbackRouteDynamicV5: true,
+			PlaybackRouteMultiV5: true,
+		},
+		routeAttempts: map[PlaybackRoute]int{
+			playbackRouteNoSceneMultiV5: 0,
+		},
+	}
+	server := newPlaybackFixtureServer()
+	for _, path := range []string{"/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5", "/multi_v5"} {
+		server.responses[path] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	}
+	server.responses["/legacy"] = playbackFixtureResponse{status: http.StatusOK, body: "legacy"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteLegacy {
+		t.Fatalf("selected route = %q, want Legacy", resolution.Diagnostics.SelectedRoute)
+	}
+	for _, path := range server.callSnapshot() {
+		if path == "/no_scene_multi_v5" {
+			t.Fatalf("inapplicable no-scene route was requested: %v", server.callSnapshot())
+		}
 	}
 }
 
