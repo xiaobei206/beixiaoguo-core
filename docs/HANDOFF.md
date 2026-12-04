@@ -1,3 +1,10 @@
+# CI 最终轮询补充（2026-12-05 00:05 +0800）
+
+- 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262 已 completed/success：Go 1.26.x 与 1.27.x 的依赖/格式/vet/test/race/build 全部成功（1.26 API baseline 按 workflow policy skip）。
+- 同 SHA Mobile CI #47370391280：Android AAR job 已 completed/success，Bind、archive verify、upload 成功；iOS XCFramework job 在最后一次轮询仍 queued，artifact re-verification 未完成。因此 Mobile CI 整体仍 pending，不能声称 Android+iOS 全部成功。
+- 新增 Passport HTTP 503 E2E 已获 Go 双版本全套自动测试验证；无本地 Go 测试。后续继续轮询 iOS 与 verifier，再开展下一项自动化审计。
+
+---
 # CI 进度补充（2026-12-05 00:04 +0800，代码 SHA 0a9beaef）
 
 - 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262：Go 1.26.x 与 Go 1.27.x 的 dependency inventory、API baseline（1.26 按策略 skip）、module verify、gofmt、vet、普通 go test 均 success；两版本 race tests 当时仍 in_progress，build 尚 pending。故 Go CI 尚未最终完成。
