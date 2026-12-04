@@ -2297,3 +2297,29 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ### 交接指针
 - 本 HANDOFF 更新前 main HEAD / 本轮代码测试 SHA：`0d30cc6edb63e57799efc68d1876e752799cb871`。
 - 本次 HANDOFF 文档提交 SHA 以 GitHub 返回值为准；代码/测试 SHA 不因 docs-only 更新改变。
+
+
+
+## 2026-12-05 00:19 +0800 — fallback KeyMaterial 回归精确 SHA CI 复核
+
+### 当前主线与代码审计
+- 当前 main HEAD（本轮开始）为 `4585531e5bb7f631906183d21e316a14bf313359`，是 docs-only handoff 提交；本轮代码/测试目标 SHA 为 `0d30cc6edb63e57799efc68d1876e752799cb871`。
+- 已重新读取 GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS 与 Makefile。
+- 复核 `playback.go`、`playback_test.go` 与 `playback_v103_identity_routes_test.go`：当前 fallback selection miss 回归覆盖合法但不支持 codec 的 fallback protected candidate，随后 Dynamic route 成功时，最终 Playback/Selection 的 KeyMaterial 必须来自后续 route；invalid candidate 场景另有独立覆盖。Multi/no-scene Multi 的身份刷新/第二次拒绝终止性已有 route-level E2E，但 protected KeyMaterial 跨 fallback 后进入 Multi/no-scene 的专门组合尚未覆盖，作为下一项窄范围测试审计，不预设存在运行时缺陷。
+- 本轮没有修改生产代码，也没有执行本地 Go 工具链；源码审计不记作本地测试。
+
+### 精确 SHA Actions 结果
+- Go CI run `47374147601` 对精确 SHA `0d30cc6edb63e57799efc68d1876e752799cb871`：Go 1.26.x 与 Go 1.27.x 两个 job 均 completed/success。
+- Mobile bindings CI run `47374147669` 对同一 SHA：Android AAR job `145184655627` completed/success（armv7 + arm64 bind、archive verify、provenance/checksum 与 artifact upload 均成功）；iOS XCFramework job `145184656275` 在本次最后查询时仍 queued，故 Mobile workflow 整体仍 pending，iOS 与 artifact re-verification 不宣称通过。
+- 前一 SHA `7c782cc5222a111472f00a15dad475a283ef50b9` 的 Go CI run `47373425436` 已 success；其 Mobile run 因后续 push cancelled，不替代当前 SHA 的 iOS 验证。
+- 本环境没有运行本地 gofmt/vet/test/race/build/gomobile。当前新增测试的验证证据是精确 SHA Go CI 通过；不能描述为本地测试通过。
+
+### 下一轮最高优先级
+1. 继续轮询当前精确 SHA 的 Mobile run `47374147669`，确认 iOS XCFramework 与 artifact re-verification；若失败，读取对应 job log 后按证据修复。
+2. 继续审计 protected-stream KeyMaterial 在 fallback selection miss / parser error 后进入 Multi 与 no-scene Multi route 的组合；先确认现有测试是否已间接覆盖，再仅补最小表驱动回归，避免复制 Dynamic 测试全文。
+3. 若形成新代码 SHA，重新核验该 SHA 的 Go 1.26/1.27、Android、iOS 与 artifact verifier；随后固定 SHA 请求独立 Reviewer 对 M2 carry-forward、M3/M4 适用范围复审。
+4. Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+### 本次交接指针
+- 本次交接更新前 main HEAD：`4585531e5bb7f631906183d21e316a14bf313359`。
+- 代码/测试 SHA：`0d30cc6edb63e57799efc68d1876e752799cb871`。
