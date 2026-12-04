@@ -1077,4 +1077,3 @@ func TestMobileNovelCategoryFacadeReturnsPagesAndUpdatedProfile(t *testing.T) {
 		t.Fatalf("mobile category request sequence = %#v, want %#v", requests, wantRequests)
 	}
 }
-
