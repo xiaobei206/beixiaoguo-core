@@ -977,3 +977,39 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 同一 SHA 的 Mobile bindings CI run [#47315524720](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47315524720) 已 completed/success：Android AAR、iOS XCFramework、上传产物 checksum/source SHA/API snapshot re-verification 三个 job 均 success。
 - 因后续提交已触发新 CI，早期 SHA `0134ea9` 的 run #47315461990/#47315461998 被取消/替代，不作为最终结论。最终证据仅绑定 `b30909b`。
 - 本轮最终文档链：HANDOFF 首次提交 `52ebb27077a78be73dd204fc0ba111bc28efb14a`；ROADMAP 状态提交 `f460ebee963c1e3a8906e60e1d6267fc3ab0c2b5`，CI 成功状态校准 `8d655bed2a91cecb4005eb4ac53a378b77b1477c`；本段 HANDOFF 最终校准 SHA 以 GitHub 返回值为准。代码测试 SHA 不变。
+
+---
+
+# 当前交接（2026-12-04 18:28 +0800，播放身份缓存 Close 取消语义修复）
+
+## 本轮接手核验
+
+- 已重新读取 docs/GPT_HANDOFF_PROMPT.md、AGENTS.md、README.md、docs/PROJECT_CHARTER.md、docs/HANDOFF.md、docs/ROADMAP.md、docs/REVIEW_PROCESS.md；并核对 main 最近提交、仓库权限和 Actions。
+- 本轮接手时 main HEAD 为 0beca0f45d70f40e824f63ec59b68b13e2a64de9（docs-only handoff pin）。最近已验证代码 SHA b30909bc5418e42051a51ddbec86e5515d6d2040 的 Go CI run 47315524555 与 Mobile bindings CI run 47315524720 均 completed/success：Go 1.26.x/1.27.x、Android AAR、iOS XCFramework、上传产物复验全部成功。
+- 当前执行环境只有 GitHub 远程读写能力，没有本地 checkout/Go toolchain；本轮未执行本地 gofmt、go test、race、vet、build 或 gomobile bind。
+
+## 本轮代码审查与修复
+
+- 复核 playback_identity.go 的 refresh/Close 竞态。发现原 close() 只清空缓存状态，既不取消正在执行的 provider，也不能立即唤醒 single-flight 等待者；若 provider 忽略或长期阻塞，其等待者可能一直悬挂。该行为与 Close 作为生命周期终止边界不一致。
+- 已实现 refresh context 派生取消、flight 完成状态保护，以及 Close 时原子设置 errPlaybackIdentityCacheClosed、取消 provider、立即关闭 flight 通知 channel。迟到 provider 返回会检查 flight 已完成并退出，不会二次 close、覆盖已关闭状态或发布身份。
+- 新增回归测试验证 Close 会取消 provider context，刷新调用以 cache-closed 错误结束，关闭后拒绝新请求。
+- 原子提交：
+  - 4ccddedd29e10b9787d33f2ca673cc089297de0b — fix: cancel playback identity refresh on close
+  - 0199422b86b6129eabe41522d030d5af8b613083 — test: verify close cancels identity refresh
+- 已检查修复提交 diff；没有改公共 API、依赖、协议 wire format、catalog ProfileStore、LICENSE、其他仓库或 Release/tag。
+
+## 精确 SHA CI 状态
+
+- SHA 0199422b86b6129eabe41522d030d5af8b613083：
+  - Go CI run 47316477262：https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47316477262 — 查询时 pending，jobs 尚未返回。
+  - Mobile bindings CI run 47316477415：https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47316477415 — 查询时 pending，jobs 尚未返回。
+- 前一修复 SHA 4ccddedd29e10b9787d33f2ca673cc089297de0b 的 workflow 尚处于 in_progress；本轮不将其作为最终通过证据。最终验收必须以测试提交 0199422 对应的实际 CI 为准。
+- 本轮未执行线上服务、Passport registration、授权媒体/DRM、Android/iOS/TV 实机或低端设备性能验证。以上均不得由 fixture/CI 代替。
+
+## 仍待完成与下一轮最高优先级
+
+1. 首先复查 SHA 0199422b86b6129eabe41522d030d5af8b613083 的 Go run #47316477262 与 Mobile run #47316477415 全部 jobs；若失败，按真实日志修复。
+2. 对 playback identity cache 做进一步并发审查：force-refresh 与并发 join 的 generation 语义、等待者在 Close 与自身取消同时发生时的结果、provider 失败后的重试/旧值保留；补 race-sensitive tests。
+3. 继续 Client 私有 provider 接入设计，但 Passport wire contract 无确定性证据前不实现猜测协议。所有未来 provider I/O 必须通过现有 Client doWithPolicy、同一 playback operation budget、requestSlots、timeout、response-body 与 redirect policy；不得另建 Transport/预算/后台 goroutine。
+4. 补 route-local empty-200 / 110001 严格错误矩阵；401/403、429、5xx、cancel、timeout、malformed response 和普通业务错误禁止触发身份轮换。
+5. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 消费端集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍 PENDING；不得创建 stable tag/Release。
