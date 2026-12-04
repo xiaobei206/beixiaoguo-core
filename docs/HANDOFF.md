@@ -2228,3 +2228,26 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ## 本轮交付边界
 - 本轮未修改运行时代码、未新增测试；完成精确 SHA Go/Mobile CI 最终核实及 M3 resolver/KeyMaterial 源码审计。
 - 本 HANDOFF 更新前 main HEAD 为 `6cd84706ee38bfb1517554447e7cd1162a607848`；本次 docs commit SHA 以 GitHub update_file 返回值为准。
+
+
+## 2026-12-05 00:11 +0800 — invalid fallback candidate KeyMaterial isolation regression
+
+### 本轮工作
+- 接手时 main HEAD 为 `e7802df9399bd1d5f3d27657e98b8596f806d55a`；此前 HANDOFF 指定的下一项是检查 fallback failure / invalid candidate / selection failure 的 protected-stream KeyMaterial provenance。
+- 复核 `playback.go` 的 resolver：fallback 解析/构建失败后不会赋值到最终 `resolution.Playback`；只有成功的 fallback candidate 才整体替换原模型；后续 route 独立解析自己的 candidate。
+- 新增 `TestPlaybackInvalidFallbackCandidateDoesNotLeakKeyMaterialIntoLaterRoute`：primary protected ByteVC2 candidate 触发 fallback；fallback 返回缺少 KeyMaterial 的无效 protected candidate；随后 Dynamic route 返回独立 protected stream。断言最终 Playback 仅包含 Dynamic stream，Selection 的 KeyMaterial 与该 stream 完全匹配，invalid fallback 未产生完成记录。
+- 代码/测试提交：`547c1116a2095931bbdd37d41b8565ee558cd050`（`test: isolate key material after invalid fallback`）。该提交仅改 `playback_test.go`，未改运行时代码或公共 API。
+- 精确 SHA Go CI run `47373288005` 已创建，初次查询状态 queued；尚无测试通过结论。Mobile CI 尚未在本次查询结果中出现；等待 GitHub Actions 实际触发/结果。未执行本地 Go 工具链、gofmt、vet、test、race、build 或 gomobile。
+- 本轮未执行真实上游请求、授权 DRM 解密、媒体播放或实机验收。
+
+### 当前门禁与下一步
+1. 轮询 `547c1116a2095931bbdd37d41b8565ee558cd050` 的 Go CI，检查双版本所有 jobs；同时检查 Mobile bindings CI 的 Android、iOS 和 artifact verifier。
+2. 若测试失败，按实际日志修正 fixture/test，再对新精确 SHA 重新核验 CI；不得把旧 SHA 结果移作证明。
+3. 继续补充 selection failure / no-scene Multi 的 stream-key provenance 断言前，先检查现有覆盖，避免重复；必要时对 fallback parser error、candidate validation error、fallback selection miss 分开建表。
+4. 固定 SHA 后请求独立 Reviewer 对 M2 carry-forward、M3/M4 范围复审。开发者自审不等于独立审核。
+5. Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+### 精确交接
+- 本节代码 SHA：`547c1116a2095931bbdd37d41b8565ee558cd050`。
+- 本节文档提交 SHA：以本次 GitHub 更新返回值为准。
+- CI：Go run `47373288005` queued（查询时）；Mobile / artifact re-verification 未确认。
