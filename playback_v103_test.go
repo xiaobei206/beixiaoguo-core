@@ -866,6 +866,14 @@ func TestV103PlaybackClientUsesFallbackAPIAfterOnlyByteVC2PrimaryModel(t *testin
 				t.Errorf("activation method = %s", request.Method)
 			}
 			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet ||
+				(request.URL.Host != "api5-normal-sinfonlineb.fqnovel.com" && request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com") {
+				t.Errorf("VideoTab request target = %s %s; want GET on host B or A", request.Method, request.URL)
+			}
+			// The endpoint is explicitly absent in this fixture. Exercise the
+			// bounded B→A failover before continuing to the Single route.
+			status = http.StatusNotFound
 		case v103PlaybackSinglePath:
 			if request.Method != http.MethodPost || request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
 				t.Errorf("primary request target = %s %s; want host A", request.Method, request.URL)
@@ -939,14 +947,16 @@ func TestV103PlaybackClientUsesFallbackAPIAfterOnlyByteVC2PrimaryModel(t *testin
 	}
 	wantCalls := []string{
 		http.MethodGet + " device.invalid/activate",
+		http.MethodGet + " api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+		http.MethodGet + " api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
 		http.MethodPost + " api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
 		http.MethodGet + " play.fqnovel.com/fallback",
 	}
 	if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
 		t.Fatalf("Core request sequence = %s, want %s", got, wantCalls)
 	}
-	if resolution.Diagnostics.Requests != 3 {
-		t.Fatalf("Core counted %d requests, want activation + primary + fallback = 3", resolution.Diagnostics.Requests)
+	if resolution.Diagnostics.Requests != 5 {
+		t.Fatalf("Core counted %d requests, want activation + two VideoTab hosts + primary + fallback = 5", resolution.Diagnostics.Requests)
 	}
 }
 
@@ -992,6 +1002,13 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 				t.Errorf("activation method = %s", request.Method)
 			}
 			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet || request.URL.Scheme != "https" {
+				t.Errorf("VideoTab request target = %s %s", request.Method, request.URL)
+			}
+			// This fixture is scoped to the Single response; VideoTab is an
+			// explicit unsupported-route response so the resolver may advance.
+			status = http.StatusNotFound
 		case v103PlaybackSinglePath:
 			if request.Method != http.MethodPost || request.URL.Scheme != "https" {
 				t.Errorf("playback request target = %s %s", request.Method, request.URL)
@@ -1066,10 +1083,16 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 		resolution.Selection.Stream.Definition != "720p" {
 		t.Fatalf("selected stream = %+v", resolution.Selection.Stream)
 	}
-	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{http.MethodGet + " /activate", http.MethodPost + " " + v103PlaybackSinglePath}); got != want {
+	wantCalls := []string{
+		http.MethodGet + " /activate",
+		http.MethodGet + " " + v103PlaybackVideoTabPath,
+		http.MethodGet + " " + v103PlaybackVideoTabPath,
+		http.MethodPost + " " + v103PlaybackSinglePath,
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint(wantCalls); got != want {
 		t.Fatalf("Core request sequence = %s, want %s", got, want)
 	}
-	if resolution.Diagnostics.Requests != 2 {
-		t.Fatalf("Core counted %d requests, want activation + playback = 2", resolution.Diagnostics.Requests)
+	if resolution.Diagnostics.Requests != 4 {
+		t.Fatalf("Core counted %d requests, want activation + two VideoTab hosts + playback = 4", resolution.Diagnostics.Requests)
 	}
 }
