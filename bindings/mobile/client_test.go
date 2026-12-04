@@ -243,6 +243,8 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "SearchCatalog", signature: reflect.TypeOf((*Client).SearchCatalog)},
 		{name: "SearchCues", signature: reflect.TypeOf((*Client).SearchCues)},
 		{name: "SearchSuggestions", signature: reflect.TypeOf((*Client).SearchSuggestions)},
+		{name: "ShortFilter", signature: reflect.TypeOf((*Client).ShortFilter)},
+		{name: "ShortFilterPanel", signature: reflect.TypeOf((*Client).ShortFilterPanel)},
 		{name: "SetOperationTimeoutMillis", signature: reflect.TypeOf((*Client).SetOperationTimeoutMillis)},
 		{name: "ShortRank", signature: reflect.TypeOf((*Client).ShortRank)},
 	}
@@ -397,6 +399,7 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
 		CatalogRankingProtocol:   core.V103CatalogProtocol{APIOrigin: server.URL},
 		PersonProtocol:           core.V103CatalogProtocol{APIOrigin: server.URL},
+		ShortFilterProtocol:      core.V103CatalogProtocol{APIOrigin: server.URL},
 		Signer:                   fakeSigner{},
 		RequestTimeout:           2 * time.Second,
 	})
@@ -1132,5 +1135,61 @@ func TestMobilePersonFacadeRoundTripsProfileAndWorks(t *testing.T) {
 	}
 	if len(page.Data.Items) != 1 || page.Data.Items[0].SeriesID != "7100000000000401" || page.Profile != person.Profile {
 		t.Fatalf("page=%+v", page)
+	}
+}
+
+
+func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/reading/distribution/category/landpage/v1/":
+			var input map[string]any
+			if err := json.NewDecoder(request.Body).Decode(&input); err != nil {
+				t.Errorf("decode short-filter request: %v", err)
+			}
+			if input["req_type"] == "only_panel" {
+				_, _ = writer.Write([]byte(`{"code":0,"data":{"selector_rows":[
+					{"type":"genre","row_name":"类型","items":[{"show_name":"漫剧","selector_item_id":"comic_series"}]}
+				]}}`))
+				return
+			}
+			if input["req_scene"] != "comic_series" || input["req_type"] != "only_content" {
+				t.Errorf("short-filter content request = %#v", input)
+			}
+			_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
+				{"series_id_str":"7100000000000101","series_title":"Mobile Filter Work"}
+			],"next_offset":0,"has_more":false,"session_id":"mobile-session"}}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	client := newTestMobileClient(t, server, &memoryProfileStore{})
+	defer client.Close()
+	panelJSON, err := client.ShortFilterPanel("comic_series")
+	if err != nil { t.Fatal(err) }
+	var panelEnvelope struct {
+		Data []core.CatalogShortFilterRow ` + bt + `json:"data"` + bt + `
+		Profile string ` + bt + `json:"profile_json"` + bt + `
+	}
+	if err := json.Unmarshal([]byte(panelJSON), &panelEnvelope); err != nil { t.Fatal(err) }
+	if len(panelEnvelope.Data) != 1 || panelEnvelope.Data[0].Key != "genre" || panelEnvelope.Profile == "" {
+		t.Fatalf("panel envelope = %#v", panelEnvelope)
+	}
+	pageJSON, err := client.ShortFilter(`{"genre":["comic_series"]}`, "")
+	if err != nil { t.Fatal(err) }
+	var pageEnvelope struct {
+		Data core.CatalogShortFilterPage ` + bt + `json:"data"` + bt + `
+		Profile string ` + bt + `json:"profile_json"` + bt + `
+	}
+	if err := json.Unmarshal([]byte(pageJSON), &pageEnvelope); err != nil { t.Fatal(err) }
+	if len(pageEnvelope.Data.Items) != 1 || pageEnvelope.Data.Items[0].Title != "Mobile Filter Work" ||
+		pageEnvelope.Data.HasMore || pageEnvelope.Profile != panelEnvelope.Profile {
+		t.Fatalf("page envelope = %#v", pageEnvelope)
 	}
 }

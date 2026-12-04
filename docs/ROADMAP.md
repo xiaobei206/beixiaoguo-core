@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新 code-bearing SHA `5fa02fd503637ae0b83a8ea8f3687c9953ad7b36` 的 Go CI #47255147168（Go 1.26.x、1.27.x）与 Mobile CI #47255147158 均已通过。移动端构建 Android AAR #15803448678、iOS XCFramework #15803443685，上传后复验 job #144781119346 重新下载并核对 SHA-256、精确 Core SHA/run ID、GO-SUMS、PUBLIC-API、THIRD_PARTY_NOTICES 及 notices 嵌入。新增 mobile category façade fixture 测试覆盖分类 tabs、筛选参数、游标续页和 profile JSON 连续性。M2 已接入上新日历、小说分类 front/landing；本轮新增 Person/PersonWorks source-informed Core/mobile façade 与有界分页，后续继续审查 short-filter 等旧 SDK parity。根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、线上协议/授权媒体、M5 集成和 Android/iOS/TV 实机仍未通过；所有验收项保持 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** 最新 code-bearing SHA `5fa02fd503637ae0b83a8ea8f3687c9953ad7b36` 的 Go CI #47255147168（Go 1.26.x、1.27.x）与 Mobile CI #47255147158 均已通过。移动端构建 Android AAR #15803448678、iOS XCFramework #15803443685，上传后复验 job #144781119346 重新下载并核对 SHA-256、精确 Core SHA/run ID、GO-SUMS、PUBLIC-API、THIRD_PARTY_NOTICES 及 notices 嵌入。新增 mobile category façade fixture 测试覆盖分类 tabs、筛选参数、游标续页和 profile JSON 连续性。M2 已接入上新日历、小说分类 front/landing；本轮新增 Person/PersonWorks source-informed Core/mobile façade 与有界分页；short-filter 正在迁移并补齐 selector、content、签名和游标。根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、线上协议/授权媒体、M5 集成和 Android/iOS/TV 实机仍未通过；所有验收项保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览

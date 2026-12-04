@@ -56,6 +56,8 @@ type Options struct {
 	CatalogRankingProtocol CatalogRankingProtocol
 	// PersonProtocol builds and parses public person profiles and their short-drama works.
 	PersonProtocol PersonProtocol
+	// ShortFilterProtocol builds and parses short-drama selector and content pages.
+	ShortFilterProtocol ShortFilterProtocol
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
 	// PersonWorksRequestBudget bounds first-page tab discovery, works listing and
@@ -93,6 +95,7 @@ type Client struct {
 	catalogDiscoveryProtocol CatalogDiscoveryProtocol
 	catalogRankingProtocol   CatalogRankingProtocol
 	personProtocol           PersonProtocol
+	shortFilterProtocol      ShortFilterProtocol
 	seriesProtocol           SeriesProtocol
 	playbackProtocol         PlaybackProtocol
 	playbackRequestBudget    int
@@ -116,7 +119,7 @@ func NewClient(options Options) (*Client, error) {
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
 	}
-	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.CatalogExtrasProtocol != nil || options.CatalogDiscoveryProtocol != nil || options.CatalogRankingProtocol != nil || options.PersonProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
+	if options.DeviceProtocol != nil || options.CatalogProtocol != nil || options.CatalogExtrasProtocol != nil || options.CatalogDiscoveryProtocol != nil || options.CatalogRankingProtocol != nil || options.PersonProtocol != nil || options.ShortFilterProtocol != nil || options.SeriesProtocol != nil || options.PlaybackProtocol != nil {
 		if err := options.Device.Validate(); err != nil {
 			return nil, newCoreError(CodeInvalidArgument, "client.new.device", err)
 		}
@@ -177,6 +180,7 @@ func NewClient(options Options) (*Client, error) {
 		catalogDiscoveryProtocol: options.CatalogDiscoveryProtocol,
 		catalogRankingProtocol:   options.CatalogRankingProtocol,
 		personProtocol:           options.PersonProtocol,
+		shortFilterProtocol:      options.ShortFilterProtocol,
 		seriesProtocol:           options.SeriesProtocol,
 		playbackProtocol:         options.PlaybackProtocol,
 		playbackRequestBudget:    playbackBudget,

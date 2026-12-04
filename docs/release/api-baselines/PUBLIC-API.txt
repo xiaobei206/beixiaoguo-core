@@ -44,6 +44,11 @@ type CatalogRankRowsOptions struct{ ... }
 type CatalogRankingProtocol interface{ ... }
 type CatalogSearchOptions struct{ ... }
 type CatalogSeriesDetail struct{ ... }
+type CatalogShortFilterOption struct{ ... }
+type CatalogShortFilterOptions struct{ ... }
+type CatalogShortFilterPage struct{ ... }
+type CatalogShortFilterResult struct{ ... }
+type CatalogShortFilterRow struct{ ... }
 type CatalogShortRankItem struct{ ... }
 type CatalogShortRankOptions struct{ ... }
 type CatalogShortRankPage struct{ ... }
@@ -89,6 +94,7 @@ type ProfileStore interface{ ... }
 type RegistrationResult struct{ ... }
 type RoundTripper interface{ ... }
 type SeriesProtocol interface{ ... }
+type ShortFilterProtocol interface{ ... }
 type Signature struct{ ... }
 type Signer interface{ ... }
 type SigningInput struct{ ... }

@@ -102,6 +102,7 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{},
 		CatalogRankingProtocol:   core.V103CatalogProtocol{},
 		PersonProtocol:           core.V103CatalogProtocol{},
+		ShortFilterProtocol:      core.V103CatalogProtocol{},
 		SeriesProtocol:           core.V103CatalogProtocol{},
 		PlaybackProtocol:         core.NewV103PlaybackProtocol(),
 		Signer:                   core.NewV103Signer(),
@@ -182,6 +183,33 @@ func (c *Client) Person(userID string) (string, error) {
 // Pass the returned cursor unchanged to continue the same person's works list.
 func (c *Client) PersonWorks(userID string, cursor string) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) { return c.inner.PersonWorks(ctx, userID, cursor) })
+}
+
+// ShortFilterPanel loads the selector rows for a short-drama filter genre.
+func (c *Client) ShortFilterPanel(genre string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.ShortFilterPanel(ctx, genre)
+	})
+}
+
+// ShortFilter loads one bounded short-drama result page. selectionsJSON is a
+// JSON object whose keys and values come from ShortFilterPanel.
+func (c *Client) ShortFilter(selectionsJSON string, cursor string) (string, error) {
+	if len(selectionsJSON) > maxOptionsJSONBytes {
+		return "", errors.New("options_too_large")
+	}
+	var selections map[string][]string
+	if selectionsJSON != "" {
+		if err := json.Unmarshal([]byte(selectionsJSON), &selections); err != nil || selections == nil {
+			return "", errors.New("options_invalid")
+		}
+	}
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.ShortFilter(ctx, core.CatalogShortFilterOptions{
+			Selections: selections,
+			Cursor: cursor,
+		})
+	})
 }
 
 // CatalogCategories loads the available audience tabs for one novel category.
