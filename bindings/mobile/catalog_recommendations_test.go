@@ -37,8 +37,8 @@ func TestMobileSeriesRecommendationsReturnsDataAndProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var envelope struct {
-		Data core.CatalogSeriesRecommendations `json:"data"`
-		Profile string `json:"profile_json"`
+		Data    core.CatalogSeriesRecommendations `json:"data"`
+		Profile string                            `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil {
 		t.Fatal(err)
