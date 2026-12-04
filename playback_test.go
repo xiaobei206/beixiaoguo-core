@@ -608,6 +608,69 @@ func TestPlaybackInvalidFallbackCandidateDoesNotLeakKeyMaterialIntoLaterRoute(t 
 	}
 }
 
+func TestPlaybackFallbackSelectionMissDoesNotLeakKeyMaterialIntoLaterRoute(t *testing.T) {
+	episodeID := "episode-fallback-selection-isolation"
+	fallbackKey := playbackKey(t, "fallback-selection-key")
+	laterRouteKey := playbackKey(t, "later-selection-key")
+	primary := playbackCandidate(episodeID, playbackProtectedStream("720p", "bytevc2", "primary", playbackKey(t, "primary-selection-key")))
+	primary.FallbackAPI = "https://play.fqnovel.com/api?token=private"
+	// This candidate is structurally valid, but its only codec is unsupported.
+	fallback := playbackCandidate(episodeID, playbackProtectedStream("1080p", "hevc", "fallback-selection-miss", fallbackKey))
+	later := playbackCandidate(episodeID, playbackProtectedStream("720p", "h264", "later-selection", laterRouteKey))
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteSingleV5:  primary,
+			playbackRouteDynamicV5: later,
+		},
+		parseErrors:       make(map[PlaybackRoute]error),
+		unavailable:       make(map[PlaybackRoute]bool),
+		fallbackCandidate: fallback,
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "primary"}
+	server.responses["/dynamic_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "later"}
+	server.fallback = playbackFixtureResponse{status: http.StatusOK, body: "fallback-selection-miss"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{
+		Capabilities: PlaybackCapabilities{SupportedCodecs: []string{"h264"}},
+	})
+	if err != nil {
+		t.Fatalf("later route should succeed after fallback selection miss: %v; attempts=%+v",
+			err, resolution.Diagnostics.Attempts)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteDynamicV5 ||
+		resolution.Selection.Stream.URL != "https://media.invalid/later-selection.mp4" {
+		t.Fatalf("selected result did not come from the later route: route=%q selection=%+v",
+			resolution.Diagnostics.SelectedRoute, resolution.Selection)
+	}
+	selectedKey, ok := resolution.Selection.KeyMaterial()
+	if !ok || selectedKey.Encoded() != laterRouteKey.Encoded() {
+		t.Fatal("later route selection inherited or lost KeyMaterial after fallback selection miss")
+	}
+	if len(resolution.Playback.Streams) != 1 ||
+		resolution.Playback.Streams[0].URL != "https://media.invalid/later-selection.mp4" ||
+		resolution.Playback.Streams[0].keyMaterial.Encoded() != laterRouteKey.Encoded() {
+		t.Fatalf("later route playback contains streams from another candidate: %+v", resolution.Playback)
+	}
+	var selectionMisses, completions int
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "fallback_select" {
+			selectionMisses++
+		}
+		if attempt.Stage == "fallback_complete" {
+			completions++
+		}
+	}
+	if selectionMisses != len(playbackFallbackVariants) || completions != 0 {
+		t.Fatalf("fallback selection diagnostics: misses=%d completions=%d attempts=%+v",
+			selectionMisses, completions, resolution.Diagnostics.Attempts)
+	}
+	if !resolution.Diagnostics.FallbackUsed {
+		t.Fatal("expected the fallback API to be attempted")
+	}
+}
+
 func TestPlaybackDistinguishesMixedClearAndProtectedStreams(t *testing.T) {
 	clear := playbackClearStream("720p", "h264", "clear")
 	protectedKey := playbackKey(t, "mixed")
