@@ -1,3 +1,26 @@
+# 本轮交接补充（2026-12-05 00:26 +0800：no-scene Multi 解析失败降级）
+
+## 当前代码与变更
+
+- 当前 main 代码/测试 SHA：[`396f11c3ea5a3840828f83a4ded64c6f372c5352`](https://github.com/xiaobei206/beixiaoguo-core/commit/396f11c3ea5a3840828f83a4ded64c6f372c5352)，提交 `test: cover no-scene Multi parse fallback`。只修改 `playback_test.go`，无生产源码、公共 Go/mobile API、依赖、绑定或发布变更。
+- 新增 `TestPlaybackNoSceneMultiParseFailureAdvancesToLegacy`，覆盖普通 Multi 解析成功但因 HEVC 不支持无法选用，随后 no-scene Multi 响应解析失败，resolver 再向 Legacy 降级；检查 no-scene parse failure diagnostics、route call 顺序，以及最终 Playback/Selection 只携带 Legacy stream 的 KeyMaterial，不会残留前一路线 KeyMaterial。
+- 前序测试提交 [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0) 已新增 `TestPlaybackNoSceneMultiSelectionDoesNotLeakKeyMaterialFromMulti`，覆盖普通 Multi 的合法但不兼容 stream 转到 no-scene Multi 后 KeyMaterial 所属关系。该 SHA 的 Go CI #47375426755 已双版本 success；Mobile CI #47375426793 因后续 push 取消，Android AAR 曾 success，但 iOS 与 verifier 未全部完成。
+
+## 最新 SHA 的实际 Actions 状态（第一次查询）
+
+- 精确 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI [#47375887138](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887138) 查询时为 `in_progress`；Go 1.26.x / 1.27.x jobs 正在执行测试和 race/build 流程，不能把早期运行中的状态称为通过。
+- 同 SHA Mobile bindings CI [#47375887130](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887130) 查询时为 `queued`，Android、iOS 和 artifact re-verification 尚无最终结论。
+- 未在本执行环境运行本地 Go 命令；不声称本地 gofmt/vet/test/race/build 通过。也未执行 live upstream、授权媒体/DRM 解密、消费端集成或 Android/iOS/TV 实机测试。
+
+## 下一步
+
+1. 继续查询当前 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI 两个版本以及 Mobile Android、iOS、artifact verifier。若失败，下载对应 job log，按实际失败做最小原子修复并重新验证新 SHA。
+2. 在 CI 结果允许后继续自动化审计 no-scene Multi 的 endpoint-unavailable / parse-error 语义、Dynamic terminal HTTP/cancel/budget 的终止性，以及跨路线受保护 stream 的 KeyMaterial 所有权。先检查现有覆盖再补缺口。
+3. 固定一个完整通过相关 Go/Mobile CI 的代码 SHA 后，请独立 Reviewer 重审 M2 carry-forward 和 M3/M4 适用边界；开发者自审不等于独立审核。
+4. 根 LICENSE/法律确认、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权 DRM、低端设备测量及 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+---
+
 # CI 结果校正（2026-12-05 00:24 +0800：c8f1e3f 精确 SHA）
 
 - 对代码/测试 SHA [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0)，Go CI [#47375426755](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426755) 已 completed/success。Go 1.26.x job #145189122670 与 Go 1.27.x job #145189123268 均 success；两个版本的依赖/许可证 guard、格式、vet、test、race、build 均成功。Go 1.26 public API baseline 按 workflow policy skipped；Go 1.27 baseline success。
