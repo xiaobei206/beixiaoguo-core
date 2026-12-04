@@ -128,6 +128,21 @@ git -C "$REPO" commit -qm "remove required API review document"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "missing public API review document" "required release file is missing or empty: docs/release/PUBLIC_API.md" run_preflight "v1.2.3" "$SHA"
 
+prepare_repo dependency-inventory-failure
+cat > "$REPO/scripts/check-dependency-license-inventory.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'ERROR: dependency license inventory does not match the current Go module graph.\\n' >&2
+exit 1
+EOF
+chmod +x "$REPO/scripts/check-dependency-license-inventory.sh"
+expect_blocked "dependency inventory mismatch" "dependency license inventory does not match the current Go module graph" run_preflight "v1.2.3" "$SHA"
+if [[ -s "$LOG" ]]; then
+  printf 'FAIL: preflight continued to Go checks after dependency inventory failure\\n' >&2
+  cat "$LOG" >&2
+  exit 1
+fi
+
 prepare_repo positive
 run_preflight "v1.2.3" "$SHA"
 expected_commands="$(printf '%s\n' 'dependency inventory' 'mod verify' 'vet ./...' 'test ./...' 'test -race ./...' 'build ./...')"
