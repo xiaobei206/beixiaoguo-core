@@ -486,7 +486,6 @@ func TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh(
 	}
 }
 
-
 func v103IdentityRouteHTTPResponse(request *http.Request, status int, body []byte) *http.Response {
 	return &http.Response{
 		StatusCode: status,
