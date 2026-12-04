@@ -1392,11 +1392,12 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 	}
 
 	_, err = client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
-	if err != nil {
-		t.Fatalf("ResolvePlayback failed: %v; calls=%v", err, routeCalls)
-	}
 	if err == nil {
 		t.Fatal("ResolvePlayback succeeded after the refreshed identity was also rejected")
+	}
+	if got := ErrorCodeOf(err); got != CodeDeviceRejected {
+		t.Fatalf("ResolvePlayback error code = %q, want %q; error=%v; calls=%v",
+			got, CodeDeviceRejected, err, routeCalls)
 	}
 	if registrationCalls != 2 || activationCalls != 2 {
 		t.Fatalf("Passport registration/activation calls = %d/%d, want exactly 2/2 (initial + one refresh)",
