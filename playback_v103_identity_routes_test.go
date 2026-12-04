@@ -1419,19 +1419,25 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 
 func TestPassportRegistrationFailureDiagnosticsPreserveHTTPAndResponseKinds(t *testing.T) {
 	tests := []struct {
-		name   string
-		status int
-		body   []byte
-		want   PlaybackFailureKind
+		name           string
+		status         int
+		body           []byte
+		want           PlaybackFailureKind
+		wantHTTPStatus int
 	}{
-		{name: "401 authentication", status: http.StatusUnauthorized, body: []byte("unauthorized"), want: PlaybackFailureAuthentication},
-		{name: "403 authentication", status: http.StatusForbidden, body: []byte("forbidden"), want: PlaybackFailureAuthentication},
-		{name: "404 is HTTP status, not playback route unavailability", status: http.StatusNotFound, body: []byte("not found"), want: PlaybackFailureHTTPStatus},
-		{name: "429 rate limited", status: http.StatusTooManyRequests, body: []byte("rate limited"), want: PlaybackFailureRateLimited},
-		{name: "500 server", status: http.StatusInternalServerError, body: []byte("server error"), want: PlaybackFailureServer},
-		{name: "503 server", status: http.StatusServiceUnavailable, body: []byte("server error"), want: PlaybackFailureServer},
+		{name: "401 authentication", status: http.StatusUnauthorized, body: []byte("unauthorized"), want: PlaybackFailureAuthentication, wantHTTPStatus: http.StatusUnauthorized},
+		{name: "403 authentication", status: http.StatusForbidden, body: []byte("forbidden"), want: PlaybackFailureAuthentication, wantHTTPStatus: http.StatusForbidden},
+		{name: "404 is HTTP status, not playback route unavailability", status: http.StatusNotFound, body: []byte("not found"), want: PlaybackFailureHTTPStatus, wantHTTPStatus: http.StatusNotFound},
+		{name: "429 rate limited", status: http.StatusTooManyRequests, body: []byte("rate limited"), want: PlaybackFailureRateLimited, wantHTTPStatus: http.StatusTooManyRequests},
+		{name: "500 server", status: http.StatusInternalServerError, body: []byte("server error"), want: PlaybackFailureServer, wantHTTPStatus: http.StatusInternalServerError},
+		{name: "503 server", status: http.StatusServiceUnavailable, body: []byte("server error"), want: PlaybackFailureServer, wantHTTPStatus: http.StatusServiceUnavailable},
 		{name: "empty successful response", status: http.StatusOK, want: PlaybackFailureEmptyResponse},
 		{name: "malformed successful response", status: http.StatusOK, body: []byte("not-json"), want: PlaybackFailureInvalidResponse},
+		{name: "business rejection", status: http.StatusOK, body: []byte(`{"code":110001}`), want: PlaybackFailureDeviceRejected},
+		{name: "malformed business code", status: http.StatusOK, body: []byte(`{"code":[]}`), want: PlaybackFailureInvalidResponse},
+		{name: "missing identity pair", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"123456789"}`), want: PlaybackFailureInvalidResponse},
+		{name: "non-numeric identity pair", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"device","install_id_str":"987654321"}`), want: PlaybackFailureInvalidResponse},
+		{name: "invalid EGDI field", status: http.StatusOK, body: []byte(`{"code":0,"device_id_str":"123456789","install_id_str":"987654321","klink_egdi":"bad\u0000egdi"}`), want: PlaybackFailureInvalidResponse},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -1445,6 +1451,9 @@ func TestPassportRegistrationFailureDiagnosticsPreserveHTTPAndResponseKinds(t *t
 			)
 			if got != test.want {
 				t.Fatalf("registration diagnostic = %q, want %q (status=%d)", got, test.want, test.status)
+			}
+			if gotStatus := playbackFailureHTTPStatus(err); gotStatus != test.wantHTTPStatus {
+				t.Fatalf("registration diagnostic HTTP status = %d, want %d", gotStatus, test.wantHTTPStatus)
 			}
 		})
 	}
@@ -1594,8 +1603,14 @@ func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.
 	}
 	refreshFailureRecorded := false
 	for _, attempt := range resolution.Diagnostics.Attempts {
-		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureServer {
-			refreshFailureRecorded = true
+		if attempt.Stage == "identity_refresh" {
+			if attempt.HTTPStatus != http.StatusServiceUnavailable {
+				t.Fatalf("identity-refresh HTTP status = %d, want %d: %+v",
+					attempt.HTTPStatus, http.StatusServiceUnavailable, attempt)
+			}
+			if attempt.Failure == PlaybackFailureServer {
+				refreshFailureRecorded = true
+			}
 		}
 	}
 	if !refreshFailureRecorded {

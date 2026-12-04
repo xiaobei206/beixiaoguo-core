@@ -544,6 +544,7 @@ func (c *Client) resolvePlaybackBudgeted(
 					refreshKind := classifyPlaybackFailure(budgeted, refreshErr, "identity_refresh", 0, c.playbackProtocol, route)
 					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
 						Route: route, Stage: "identity_refresh", Failure: refreshKind,
+						HTTPStatus: playbackFailureHTTPStatus(refreshErr),
 					})
 					if playbackIdentityRefreshFatal(refreshErr) {
 						return resolution, playbackPublicError(refreshKind, "playback.identity_refresh", refreshErr)
@@ -1184,6 +1185,18 @@ func playbackHeightRank(stream PlaybackStream) int {
 		return digits
 	}
 	return stream.Width
+}
+
+func playbackFailureHTTPStatus(err error) int {
+	var routeErr *playbackRouteError
+	if errors.As(err, &routeErr) && routeErr.statusCode != 0 {
+		return routeErr.statusCode
+	}
+	var passportStatusErr *passportRegistrationHTTPStatusError
+	if errors.As(err, &passportStatusErr) && passportStatusErr != nil {
+		return passportStatusErr.statusCode
+	}
+	return 0
 }
 
 func classifyPlaybackFailure(

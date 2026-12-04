@@ -87,7 +87,8 @@ func (p passportMiniReelIdentityProvider) RefreshPlaybackIdentity(
 		EGDI: registered.KlinkEGDI,
 	}
 	if !identity.valid() {
-		return playbackIdentity{}, errors.New("Passport registration returned an invalid identity")
+		return playbackIdentity{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration returned an invalid identity"))
 	}
 
 	// The reference client performs this activation as best effort. Keep it
@@ -328,32 +329,41 @@ func parsePassportMiniReelRegistration(statusCode int, body []byte) (passportMin
 			PlaybackFailureInvalidResponse, errors.New("Passport registration response is not valid JSON"))
 	}
 	code, err := miniReelWireString(envelope["code"])
-	if err != nil || (code != "" && code != "0") {
-		return passportMiniReelRegistration{}, errors.New("Passport registration was rejected by the service")
+	if err != nil {
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration business code is invalid"))
+	}
+	if code != "" && code != "0" {
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureDeviceRejected, errors.New("Passport registration was rejected by the service"))
 	}
 	deviceID, err := miniReelWireString(envelope["device_id_str"])
 	if err != nil || deviceID == "" {
 		deviceID, err = miniReelWireString(envelope["device_id"])
 	}
 	if err != nil {
-		return passportMiniReelRegistration{}, errors.New("Passport registration device identity is invalid")
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration device identity is invalid"))
 	}
 	installID, err := miniReelWireString(envelope["install_id_str"])
 	if err != nil || installID == "" {
 		installID, err = miniReelWireString(envelope["install_id"])
 	}
 	if err != nil {
-		return passportMiniReelRegistration{}, errors.New("Passport registration install identity is invalid")
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration install identity is invalid"))
 	}
 	if !validV103SeriesID(deviceID) || !validV103SeriesID(installID) {
-		return passportMiniReelRegistration{}, errors.New("Passport registration did not return a numeric identity pair")
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration did not return a numeric identity pair"))
 	}
 	egdi, err := miniReelWireString(envelope["klink_egdi"])
 	if err != nil || egdi == "" {
 		egdi, err = miniReelWireString(envelope["egdi"])
 	}
 	if err != nil || len(egdi) > 4096 || hasControlChars(egdi) || strings.Contains(egdi, ";") {
-		return passportMiniReelRegistration{}, errors.New("Passport registration EGDI is invalid")
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration EGDI is invalid"))
 	}
 	return passportMiniReelRegistration{DeviceID: deviceID, InstallID: installID, KlinkEGDI: egdi}, nil
 }
