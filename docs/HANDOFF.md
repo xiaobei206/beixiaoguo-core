@@ -1,3 +1,55 @@
+# 当前交接（2026-12-04，Playback 生命周期收口与受限播放身份 Exchange Seam 完成）
+
+## 本轮接手与审查
+
+- 本轮开始先读取并遵守 docs/GPT_HANDOFF_PROMPT.md，并检查 AGENTS.md、docs/HANDOFF.md、docs/ROADMAP.md、README.md、docs/PROJECT_CHARTER.md、docs/DECISIONS.md、Makefile 和相关兼容档案。只向 xiaobei206/beixiaoguo-core 的 main 写入。
+- 本轮还读取了 docs/compatibility/2026-12-04-lvguo-dynamic-playback.md、2026-12-04-openhongguo-lvguo-absorption-status.md、2026-12-04-minireel-playback-identity-audit.md，以及 OpenHongguo 的吸收档案。它们用于厘清 MiniReel 身份生命周期与 Passport 协议证据边界；lvguo/OpenHongguo 均只读，没有修改其仓库。
+- 初始 main HEAD 为 0428b0332acc78276a2b8d43f754fad30e7ff39c（docs-only），其代码验证基线 bc66285c2b0bb48deca2e2a747ee288b426c5984 的 Go 与 Mobile CI 均已通过。本轮对初始代码、CI 和当前主线重新审查，没有把旧 SHA 的状态挪用到本轮提交。
+
+## 本轮运行时代码与原子提交
+
+1. [15ef7881327c2648f93abc75b17c406d0b369a1a](https://github.com/xiaobei206/beixiaoguo-core/commit/15ef7881327c2648f93abc75b17c406d0b369a1a) — fix: scope playback resolution to client lifecycle。
+   - ResolvePlayback 在 device preflight、所有 route/fallback 和同步 protocol parse 外层 admission 一次 withClientOperation，内部沿用同一 playback request budget。
+   - 在 resolver 返回前再次检查 operation context；若 caller cancel、deadline 或 Client.Close 已取消 context，则丢弃迟到的 Playback/Selection 结果并返回取消错误。
+   - 新增阻塞 protocol parser 回归：解析期间调用 Client.Close，放开 parser 后不允许发布成功播放结果。该 SHA 的 Go CI #47327873542 与 Mobile bindings CI #47327873406 均 completed/success。
+
+2. [41d80d851b1eedeb4bdc94eb5281d61573f6b8b7](https://github.com/xiaobei206/beixiaoguo-core/commit/41d80d851b1eedeb4bdc94eb5281d61573f6b8b7) — feat: add bounded playback identity exchange seam。
+   - Client 持有独立的 2 小时 process-local playback identity cache；Client.Close 会关闭/清空该 cache，并取消和唤醒在途 refresh/waiters。
+   - 新增私有 playbackIdentityProvider 与 playbackIdentityExchange。Provider 不接收 Client、Transport 或 caller context，只拿到绑定到本次 refresh operation 的 exchange callback。
+   - getPlaybackIdentity 要求 context 中存在同一 Client 的活跃 operation 和 requestBudget。Exchange 只能经由 doWithPolicy，复用已有 budget、requestSlots、timeout、响应体上限和 redirect policy；仅允许 HTTPS POST、拒绝 authority override，并在发送前校验可重放请求体大小。对于不能由 Client 集中保证 redirect policy 的自定义 legacy Transport，明确 fail closed。
+   - 该提交随后由下一轮原子提交替代验证；它自己的 CI 因更快后续 push 被取消，不记作通过。
+
+3. [d979a6af568ca16ade2524dff1bbcecff498304c](https://github.com/xiaobei206/beixiaoguo-core/commit/d979a6af568ca16ade2524dff1bbcecff498304c) — test: cover bounded playback identity exchanges。
+   - 新增 fake provider/RoundTripper 回归：单次 operation budget、requestSlots 并发上限、请求体 byte limit、签名请求禁止重定向、caller cancel、Client.Close、single-flight 和 catalog ProfileStore 字节隔离。
+   - 该 SHA 的 Go CI #47328433260 在 go vet 因测试文件中未使用的 sync import 失败；因此该 SHA 不记为通过。其 Mobile run #47328433139 被后续 push 取消。失败原因已从精确 job log 核实。
+
+4. 最终修正与测试提交：[9d264401370b627961722ac9c2800b10d84c418e](https://github.com/xiaobei206/beixiaoguo-core/commit/9d264401370b627961722ac9c2800b10d84c418e) — fix: close bounded identity exchange request bodies。
+   - 删除未使用 import，并用 exactly-once body-close wrapper 保证 provider 原始请求体与经 size-check 后实际发送的 clone body 均被收尾。
+   - 这是本轮最终运行时代码/测试 checkpoint。新增实现未改变 public Go/mobile API，也没有增加依赖；Go CI 的 public API baseline guard 实际通过。
+
+## 精确 SHA 的真实 CI 结果
+
+- Go CI [#47328592843](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47328592843)：completed/success。Go 1.26.x job 145026088074 与 Go 1.27.x job 145026087614 均 success；包括 dependency/API guards、module verify、gofmt、vet、go test ./...、go test -race ./...、go build ./...。
+- Mobile bindings CI [#47328592794](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47328592794)：completed/success。Android AAR job 145026246254、iOS device+simulator XCFramework job 145026245789、上传产物复验 job 145027215528 均 success；两个平台均完成 notices、构建验证、provenance/checksum 与 artifact 上传，复验 job 成功。
+- 本地未执行 Go 命令：当前容器 Go 1.23.2 低于项目要求的 Go 1.26+；浅克隆仓库曾因 DNS 无法解析 github.com 失败。本轮所有 PASS 均只来自上述精确 SHA 的 GitHub Actions，不把文件审查或早期 SHA 的结果冒充本轮测试。
+- 15ef788 的 lifecycle 修复也有其精确 SHA 的双 CI success；中间 41d80d8 是取消，d979a6a 的 Go CI 失败已如实记录。最终完整 Go + Mobile 证据以 9d264401370b627961722ac9c2800b10d84c418e 为准。
+
+## 当前实现边界与审查结论
+
+- 播放 resolver 的全部同步工作现在处于 Client 生命周期 operation 内，解决了同步 parser 期间 Client.Close 无法统一取消、以及 parser 迟到返回成功结果的缺口。
+- Playback identity cache 目前只建立 Client 所有权和受限 exchange seam；Fake provider 证明预算、并发、请求/响应资源边界和取消路径。没有 Passport provider / TT wire adapter，没有注册/激活请求合同，也没有把 cache 接入实际 V103 routes。当前 provider 默认 nil，因此既有播放路线的身份行为没有被改变。
+- 兼容审计明确指出：MiniReel identity 与 catalog DeviceProfile 应隔离；empty HTTP 200 与业务码 110001 是不同事实，不应无证据地一概刷新身份；401/403、429、5xx、malformed response、cancel/timeout 不应无条件注册。lvguo 源码声明 GPL-3.0，禁止复制代码/常量表或将其引为运行时依赖。
+- 尚无足够可审计的 Passport 确定性请求/响应测试向量。不得臆造 TT 加密、Passport Gorgon、注册字段/签名、激活 best-effort 语义或 empty-200/110001 刷新触发条件；在证据补齐前，本轮只做了安全 seam，没有虚构线上协议实现。
+- Fake fixtures / CI 不证明当前红果服务接受注册、授权媒体连续播放、DRM 实际解密或真实设备表现。
+
+## 剩余工作与下一轮顺序
+
+1. 先补 Passport/MiniReel wire contract 的可审计证据与独立确定性 test vectors；在此之前不实现生产 provider。具备证据后再在该 seam 上实现 provider，并以同一 playback operation 总预算覆盖 register/activate/refresh/route retry；只有已证实可恢复的响应才允许同一路线最多重试一次。
+2. 继续补 M3 Dynamic route 的 401/403、429、5xx、cancel/timeout、empty-200、budget-exhaustion 和 per-stream DRM KeyMaterial 矩阵；单独审计 lvguo no-scene Multi fallback，不改写旧 Multi body，除非独立 fixture 证明差异。
+3. 继续 M2 已映射 series secondary metadata 的类型错配、极端边界与 Go/Mobile JSON parity。
+4. 根 LICENSE/依赖再分发法律确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable Release/tag。
+
+---
 # 当前交接（2026-12-04，Client.Close 同步取消与迟到 ProfileStore 结果保护完成）
 
 ## 本轮接手与审计
