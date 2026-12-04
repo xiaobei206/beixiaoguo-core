@@ -1,13 +1,12 @@
 ## 2026-12-05 当前代码 SHA、CI 与 M3 诊断修复
 
-- 当前代码/测试 SHA：`dea2ec24b02dfa5b696c880349f7e3f87bc2140c`。Go CI [#47377585905](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47377585905) completed/success：Go 1.26.x job #145196676300 与 Go 1.27.x job #145196676719 通过 gofmt、vet、tests、race tests、build；Go 1.27 public API baseline 成功，Go 1.26 按 workflow policy skip。
-- Mobile CI [#47377585882](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47377585882) 尚未结束（run status queued）。Android AAR job #145196675648 completed/success，artifact #15862595759（13,046,825 bytes）已上传；iOS XCFramework job #145196676215 仍 queued，artifact verifier 未执行。新 SHA Mobile 与双平台 artifact verification 继续 PENDING。
-- 本次修复保存 Passport registration 非 2xx 状态；401/403 → Authentication、429 → RateLimited、5xx → Server、其他非 2xx → HTTPStatus；空 2xx、TT 解密失败、无效 JSON 分别输出 EmptyResponse/InvalidResponse。新增 table-driven 诊断测试；HTTP 503 refresh E2E 继续断言 terminality、只尝试一次 refresh、未 activation/重试旧身份/继续 route，且 catalog ProfileStore 不变。
-- Core series secondary metadata 审计：单条与 batch 共用 V1.0.3 parser 映射 subtitles/right-text/secondary_infos（保留未知 kind）、video platform、age gate、metric fields；单条/batch、bounds、UTF-8 与 Mobile JSON tests 已覆盖，没有再添加重复模型。
-- 上游只读 HEAD 复核：OpenHongguo main `d4080728a1ee077ac776314e3a33b9d9b39b1146`（v1.0.7）；lvguo-core main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。未改写外部仓库、未复制 GPL 源码、未引入 runtime dependency。
-- 未执行本地 Go tests：环境仅 Go 1.23.2，且无法解析 github.com 下载 checkout。当前 SHA 测试证据来自实际 GitHub Actions。
-- 下一步：等待并核查当前 SHA 的 iOS XCFramework 与 artifact verifier 最终状态；随后补全 identity-refresh diagnostics 的 HTTPStatus 字段和 Passport business/field validation failure 分类，再继续 M3 安全诊断审计。独立 review、root LICENSE/legal、M5、真实上游/授权媒体/DRM 和 Android/iOS/TV 实机验收仍 PENDING；不发布 stable。
-
+- 当前代码/测试 SHA：`32f7659a02b4b9bf579b5e1404629688cf159af2`（`fix: classify Passport refresh diagnostics`）。
+- 本次修复 `PlaybackAttempt.HTTPStatus` 的 identity-refresh diagnostics：从受限的 typed Passport HTTP-status error 中提取状态码，不把响应正文带入诊断。Passport 非零业务码分类为 `device_rejected`；业务码类型错误、身份字段缺失/无效、EGDI 校验失败和最终 identity 校验失败归类为 `invalid_response`。
+- 新增测试覆盖 business rejection、malformed business code、missing/non-numeric identity pair、invalid EGDI；HTTP 401/403/404/429/500/503 覆盖分类及状态提取；Dynamic refresh HTTP 503 端到端测试要求诊断状态为 503，且原有 terminality/request-budget/ProfileStore 隔离断言继续保留。
+- 旧代码 SHA `dea2ec24b02dfa5b696c880349f7e3f87bc2140c` 的 Go CI #47377585905 success；Mobile CI #47377585882 的 Android AAR #145196675648、iOS XCFramework #145196676215、artifact verifier #145200917722 均 success。以上只对旧 SHA 生效。
+- 新 SHA Go CI [#47379222364](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47379222364)：两版本已过 vet，test 正在运行，race/build 未完成。新 SHA Mobile CI [#47379222175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47379222175)：Android 与 iOS 构建正在运行，artifact verifier 尚 pending。**不宣称本轮 CI 已通过**。
+- 本地 Go 工具链测试未执行。真实 Passport/live upstream、授权 DRM/media、M5 集成、旧设备资源测量与 Android/iOS/TV 实机验证均未由这些 fake-transport tests/CI 证明。
+- 下一步：完成当前精确 SHA 的 Go 双版本、Android/iOS bindings 与 artifact verifier 状态核对；失败按实际日志最小修复。之后继续审查 identity refresh terminality、HTTP/cancel/budget diagnostics 和 KeyMaterial 跨路线不变量。Root LICENSE/legal、独立 M2/M3/M4 review、M5 与实体设备门禁保持 PENDING；不发布 stable。
 ---
 
 ## Mobile CI 状态快照（2026-12-05 00:28 +0800）
