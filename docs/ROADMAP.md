@@ -10,7 +10,7 @@
 
 
 
-**2026-12-04 18:22 M3 状态层增量：** 新增私有、进程内 `playbackIdentityCache`（提交 `eaca04f` / `0134ea9` / `b30909b`），与 catalog `DeviceProfile` / `ProfileStore` 隔离；自动化用例覆盖 TTL、强制刷新、generation、single-flight、等待者取消、失败回滚与 Close。该组件尚未接入 Client/Playback routes，不包含 Passport wire format 或网络 I/O。最新代码 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go CI #47315524555 与 Mobile bindings CI #47315524720 当前仍在运行，尚无通过结论。前一代码 SHA `059a53d` 的 Go #47314598373 与 Mobile #47314598256 已 completed/success；Mobile artifact re-verification 也成功。当前开发环境未执行本地 Go 命令。
+**2026-12-04 18:22 M3 状态层增量：** 新增私有、进程内 `playbackIdentityCache`（提交 `eaca04f` / `0134ea9` / `b30909b`），与 catalog `DeviceProfile` / `ProfileStore` 隔离；自动化用例覆盖 TTL、强制刷新、generation、single-flight、等待者取消、失败回滚与 Close。该组件尚未接入 Client/Playback routes，不包含 Passport wire format 或网络 I/O。最新代码 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go CI #47315524555 与 Mobile bindings CI #47315524720 均已 completed/success：Go 1.26.x/1.27.x 两个 job、Android AAR、iOS XCFramework 与上传产物复验全部 success。前一代码 SHA `059a53d` 的 Go #47314598373 与 Mobile #47314598256 已 completed/success；Mobile artifact re-verification 也成功。当前开发环境未执行本地 Go 命令。
 
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
