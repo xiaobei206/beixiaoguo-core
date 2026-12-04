@@ -99,21 +99,21 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 		return CatalogShortFilterResult{}, fmt.Errorf("unexpected short-filter HTTP status %d", statusCode)
 	}
 	var envelope struct {
-		Code json.RawMessage ${bt}json:"code"${bt}
+		Code json.RawMessage `json:"code"`
 		Data struct {
-			NextOffset int ${bt}json:"next_offset"${bt}
-			HasMore bool ${bt}json:"has_more"${bt}
-			SessionID json.RawMessage ${bt}json:"session_id"${bt}
+			NextOffset int `json:"next_offset"`
+			HasMore bool `json:"has_more"`
+			SessionID json.RawMessage `json:"session_id"`
 			Rows []struct {
-				Type string ${bt}json:"type"${bt}
-				Name string ${bt}json:"row_name"${bt}
+				Type string `json:"type"`
+				Name string `json:"row_name"`
 				Items []struct {
-					Name string ${bt}json:"show_name"${bt}
-					ID json.RawMessage ${bt}json:"selector_item_id"${bt}
-				} ${bt}json:"items"${bt}
-			} ${bt}json:"selector_rows"${bt}
-			VideoData json.RawMessage ${bt}json:"video_data"${bt}
-		} ${bt}json:"data"${bt}
+					Name string `json:"show_name"`
+					ID json.RawMessage `json:"selector_item_id"`
+				} `json:"items"`
+			} `json:"selector_rows"`
+			VideoData json.RawMessage `json:"video_data"`
+		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter response: %w", err)
@@ -163,15 +163,15 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 			return CatalogShortFilterResult{}, errors.New("short-filter video_data must be an array")
 		}
 		var rawItems []struct {
-			ID json.RawMessage ${bt}json:"series_id_str"${bt}
-			NumericID json.RawMessage ${bt}json:"series_id"${bt}
-			VideoID json.RawMessage ${bt}json:"vid"${bt}
-			Title string ${bt}json:"series_title"${bt}
-			RawTitle string ${bt}json:"title"${bt}
-			Cover string ${bt}json:"series_cover"${bt}
-			RawCover string ${bt}json:"cover"${bt}
-			Intro string ${bt}json:"series_intro"${bt}
-			Episodes json.RawMessage ${bt}json:"episode_cnt"${bt}
+			ID json.RawMessage `json:"series_id_str"`
+			NumericID json.RawMessage `json:"series_id"`
+			VideoID json.RawMessage `json:"vid"`
+			Title string `json:"series_title"`
+			RawTitle string `json:"title"`
+			Cover string `json:"series_cover"`
+			RawCover string `json:"cover"`
+			Intro string `json:"series_intro"`
+			Episodes json.RawMessage `json:"episode_cnt"`
 		}
 		if err := json.Unmarshal(trimmed, &rawItems); err != nil {
 			return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter video rows: %w", err)
