@@ -433,7 +433,25 @@ func (c *Client) ResolvePlayback(ctx context.Context, episodeID string, options 
 		return resolution, newCoreError(CodeInvalidArgument, "playback.resolve", err)
 	}
 
-	budgeted, budget := c.withPlaybackRequestBudget(ctx)
+	resolveErr = c.withClientOperation(ctx, "playback.resolve", func(operationCtx context.Context) error {
+		budgeted, budget := c.withPlaybackRequestBudget(operationCtx)
+		var operationErr error
+		resolution, operationErr = c.resolvePlaybackBudgeted(budgeted, budget, episodeID, options)
+		return operationErr
+	})
+	return resolution, resolveErr
+}
+
+// resolvePlaybackBudgeted executes the complete resolver within one admitted
+// Client operation and one playback request budget. Keeping parsing and route
+// transitions inside that operation lets Client.Close cancel the whole resolve,
+// not only the individual HTTP exchanges.
+func (c *Client) resolvePlaybackBudgeted(
+	budgeted context.Context,
+	budget *requestBudget,
+	episodeID string,
+	options PlaybackOptions,
+) (resolution PlaybackResolution, resolveErr error) {
 	budgetStart := budget.used.Load()
 	resolution.Diagnostics.RequestBudget = int(budget.limit)
 	resolution.Diagnostics.CapabilitiesKnown = len(options.Capabilities.SupportedCodecs) > 0
@@ -447,6 +465,16 @@ func (c *Client) ResolvePlayback(ctx context.Context, episodeID string, options 
 			used = remaining
 		}
 		resolution.Diagnostics.Requests = int(used)
+	}()
+	// Protocol adapters are synchronous and do not receive a context. If one
+	// finishes after caller cancellation or Client.Close, do not publish a
+	// late successful playback result.
+	defer func() {
+		if ctxErr := budgeted.Err(); ctxErr != nil {
+			resolveErr = contextError(ctxErr, "playback.resolve")
+			resolution.Playback = nil
+			resolution.Selection = PlaybackSelection{}
+		}
 	}()
 
 	profile, err := c.ensureActiveDevice(budgeted)
