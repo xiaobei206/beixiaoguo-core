@@ -1363,3 +1363,163 @@ func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
 		})
 	}
 }
+
+
+// TestV103DynamicInvalidResponsesFallThroughToLegacyMulti ensures empty and
+// malformed Dynamic responses remain recoverable without bypassing route order.
+func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
+	model, err := json.Marshal(map[string]any{
+		"video_id":       "video-multi-after-dynamic",
+		"media_type":     "video",
+		"video_duration": 48,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/multi-after-dynamic.mp4",
+			"video_meta": map[string]any{
+				"definition": "720p", "codec_type": "h264", "vwidth": 720, "vheight": 1280,
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	multiResponse, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(model)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name          string
+		dynamicBody   []byte
+		wantFailure   PlaybackFailureKind
+	}{
+		{name: "empty HTTP 200", dynamicBody: nil, wantFailure: PlaybackFailureEmptyResponse},
+		{name: "malformed Dynamic group", dynamicBody: []byte(`{"code":0,"data":{"1":[]}}`), wantFailure: PlaybackFailureInvalidResponse},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := make([]string, 0, 6)
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+				status := http.StatusOK
+				var body []byte
+				switch request.URL.Path {
+				case "/activate":
+					status = http.StatusNoContent
+				case v103PlaybackVideoTabPath, v103PlaybackSinglePath:
+					status = http.StatusNotFound
+				case v103PlaybackDynamicPath:
+					body = test.dynamicBody
+				case v103PlaybackMultiPath:
+					body = multiResponse
+				default:
+					t.Errorf("unexpected request after Dynamic fallback: %s %s", request.Method, request.URL)
+					status = http.StatusNotFound
+				}
+				return &http.Response{
+					StatusCode: status, Header: make(http.Header),
+					Body: io.NopCloser(bytes.NewReader(body)), Request: request,
+				}, nil
+			})
+			client, err := NewClient(Options{
+				RoundTripper: roundTrip, ProfileStore: &playbackMemoryStore{profile: stored},
+				Device: testDevice(), DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol: NewV103PlaybackProtocol(), Signer: NewV103Signer(),
+				RequestTimeout: 2 * time.Second, Clock: func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+
+			resolution, err := client.ResolvePlayback(context.Background(), "episode-multi-after-dynamic", PlaybackOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resolution.Diagnostics.SelectedRoute != PlaybackRouteMultiV5 ||
+				resolution.Selection.Stream.URL != "https://media.invalid/multi-after-dynamic.mp4" {
+				t.Fatalf("Multi fallback resolution = %+v", resolution)
+			}
+			if resolution.Diagnostics.Requests != 6 || resolution.Diagnostics.FallbackUsed {
+				t.Fatalf("unexpected route diagnostics = %+v", resolution.Diagnostics)
+			}
+			foundDynamicFailure := false
+			for _, attempt := range resolution.Diagnostics.Attempts {
+				if attempt.Route == playbackRouteDynamicV5 && attempt.Failure == test.wantFailure {
+					foundDynamicFailure = true
+				}
+			}
+			if !foundDynamicFailure {
+				t.Fatalf("Dynamic failure %q was not recorded: %+v", test.wantFailure, resolution.Diagnostics.Attempts)
+			}
+			wantCalls := []string{
+				"GET device.invalid/activate",
+				"GET api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+				"GET api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackMultiPath,
+			}
+			if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+				t.Fatalf("route request sequence = %s, want %s", got, wantCalls)
+			}
+		})
+	}
+}
+
+func TestV103DynamicRouteRespectsSharedPlaybackRequestBudget(t *testing.T) {
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := make([]string, 0, 4)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusNotFound
+		if request.URL.Path == "/activate" {
+			status = http.StatusNoContent
+		}
+		return &http.Response{
+			StatusCode: status, Header: make(http.Header),
+			Body: io.NopCloser(bytes.NewReader(nil)), Request: request,
+		}, nil
+	})
+	client, err := NewClient(Options{
+		RoundTripper: roundTrip, ProfileStore: &playbackMemoryStore{profile: stored},
+		Device: testDevice(), DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: NewV103PlaybackProtocol(), Signer: NewV103Signer(),
+		PlaybackRequestBudget: 4, RequestTimeout: 2 * time.Second,
+		Clock: func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-budget-dynamic", PlaybackOptions{})
+	if err == nil || ErrorCodeOf(err) != CodeRequestBudgetExceeded {
+		t.Fatalf("Dynamic request beyond shared budget = %v, want CodeRequestBudgetExceeded", err)
+	}
+	foundBudgetFailure := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == playbackRouteDynamicV5 && attempt.Failure == PlaybackFailureRequestBudget {
+			foundBudgetFailure = true
+		}
+	}
+	if !foundBudgetFailure {
+		t.Fatalf("Dynamic budget failure missing from diagnostics: %+v", resolution.Diagnostics.Attempts)
+	}
+	if resolution.Diagnostics.Requests != 4 || len(calls) != 4 ||
+		strings.HasSuffix(calls[len(calls)-1], v103PlaybackDynamicPath) {
+		t.Fatalf("shared request budget was not enforced before Dynamic transport: requests=%d calls=%v", resolution.Diagnostics.Requests, calls)
+	}
+}
