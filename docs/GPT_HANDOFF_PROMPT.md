@@ -1,9 +1,12 @@
 # Beixiaoguo Core — GPT 持续开发与会话接力规程
 
-## 0. 维护者暂停指令优先级（2026-12-04 更新）
+## 0. 维护者恢复开发优先级（2026-12-04 更新）
 
-维护者已明确暂停 Beixiaoguo Core 的开发。除非维护者在后续对话中明确恢复，否则本规程中“持续推进路线图”的默认任务循环暂时冻结：只做用户明确要求的只读研究和交接文档维护，不进行 Core 功能编码、不推进里程碑、不创建 Release/tag。每轮仍须核对仓库状态，但不要用 Rotator 自动触发制造无意义开发。OpenHongguo 是只读参考仓库；Dynamic 已有精确 SHA CI 证据，MiniReel 的 route-local 空响应/110001 刷新重试及共享设备轮换缓存失效也已通过精确 SHA Go/Node fake-server CI（源代码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a`）。真实服务端接受与实机播放仍未验证；接手时必须检查该仓库最新 main/Actions，且 Core 暂停期间不得自行迁移或开发。
+维护者已在本轮明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被本次更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止可自动化工作。每轮仍以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。
 
+OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/retry 已在其精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node fake-server CI 通过；真实服务端接受与实机播放仍未验证。lvguo-core 为 GPL-3.0，只研究可观察行为，不复制源码或引入运行时依赖。Core 对 MiniReel 的实现必须 clean-room 设计并纳入统一请求预算。
+
+持续开发不等于提前发布：不得虚报审核/测试/线上验证；不得绕过根 LICENSE、独立审核、M5、真实授权媒体/设备验收等发布门禁；除非维护者另行明确授权且 M6 条件满足，不创建 stable Release/tag。
 
 > 本文是 `xiaobei206/beixiaoguo-core` 的长期接力开发说明。GPT Session Rotator 只需保存本文末尾的短启动提示词；完整规则以本文件和仓库中的工程文档为准。
 >
