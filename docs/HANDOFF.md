@@ -894,3 +894,29 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 2. 在 identity provider 接入后，补 route-local empty-200 / `110001` 精确错误矩阵和单次 refresh/retry；401/403、429、5xx、cancel、timeout、malformed response、普通业务错误不得触发身份轮换。Passport 协议缺少可审计向量时，协议 adapter 保持 PENDING。
 3. M2：继续对系列附属字段做 Mobile JSON parity / 类型错配审计，重点核对实际 gomobile façade 输出与 API snapshots；只修复可证明的丢字段、类型错误或边界缺陷，不重复已完成的字段实现。
 4. M2/M3/M4 独立审核、根 LICENSE 与依赖再分发确认、M5 集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍为 PENDING。不得创建 stable tag/Release。
+
+
+---
+
+# 当前交接（2026-12-04 18:18 +0800，补齐 series Mobile JSON parity 回归）
+
+## 本轮核验与代码提交
+
+- 按 docs/GPT_HANDOFF_PROMPT.md 恢复持续开发；本轮同时复核 AGENTS.md、README.md、docs/PROJECT_CHARTER.md、docs/HANDOFF.md、docs/ROADMAP.md 与 docs/MOBILE_BINDINGS.md。main 由 GitHub branch API 核实。
+- 本轮代码提交：059a53dd5997094d42dbe4a1a3460d7c75bbd044（test: verify mobile series metadata JSON parity）。
+- 新增 bindings/mobile/series_secondary_metadata_test.go：经真实 mobile façade 的 GetSeriesDetail 调用和本地 fake HTTP server，检查字幕空白规范化、episode right-text、secondary_infos（包含未知未来 Kind 与 schema）、platform、age gate、heat/play/follow/digg 计数是否完整进入 Mobile JSON；同时检查 populated 字段的 JSON key 与 profile envelope。测试仅为本地合成 fixture，不代表真实上游 schema/线上服务验证。
+- 本轮没有修改运行时代码、公共 API、依赖、LICENSE、其他仓库或 Release/tag。
+
+## CI 与验证状态（严格绑定 SHA）
+
+- Go CI run 47314598373，Mobile bindings CI run 47314598256，均对应精确 SHA 059a53dd5997094d42dbe4a1a3460d7c75bbd044。最后一次查询时两条 workflow 均为 in_progress，Go 1.26.x/1.27.x 与 Android AAR/iOS XCFramework jobs 尚未全部完成；不得记为通过。下一轮首先复查这两个 run 的最终结论和每个 job。
+- 最近已完成的代码验证基线仍为 daf2f8d0765db112e0705142f957633291dd1f60：Go CI 47311472274 和 Mobile bindings CI 47311472282 均 completed/success。此结果不覆盖本轮新增测试 SHA。
+- 当前执行环境仅使用 GitHub 远程读写；未执行本地 go test、go test -race、go vet、gofmt 或 gomobile bind。真实上游、授权媒体/DRM 与 Android/iOS/TV 实机均未验证。
+
+## M3 请求预算审计与下一步
+
+- 已沿源码确认 ResolvePlayback 通过 withPlaybackRequestBudget 建立播放级预算，并将同一 budgeted context 传入 ensureActiveDevice、route、fallback；withOperationBudgetLimit 会复用 context 中已有的 requestBudget，不会嵌套创建第二个预算。
+- doWithPolicy 是统一网络出口：每次 exchange 调用 budget.consume()，再尝试获取有界 requestSlots；请求 context 继续携带同一 budget。未来 identity registration/activation/refresh 若接入，必须接收当前播放 context 并通过该 Client 网络出口执行，不得另建 Transport、另建预算或后台 goroutine。
+- 当前仍无独立 MiniReel playback identity provider/cache；catalog DeviceProfile 与 ProfileStore 不能被复用或覆盖为 MiniReel 身份。Passport registration/signing 确定性契约仍缺证据，不实现猜测的 wire format；empty-200/110001 轮换也必须等 identity lifecycle 与错误矩阵测试具备后才考虑。
+- 下一轮最高优先级：先核实本轮两条 CI；若通过，继续为 M3 设计最小私有、可注入 playback identity state/provider，先完成纯状态/并发测试（TTL、generation-aware single-flight、等待者取消、刷新失败回滚、Close 行为及 catalog ProfileStore 字节隔离），再证明所有网络交换均使用统一 budget/context/slots 后才接入 fake registration transport。不得复制 GPL-3.0 lvguo 源码。
+- M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 集成、真实 upstream/授权媒体与实机验收继续保持 PENDING；不得创建 stable tag/Release。
