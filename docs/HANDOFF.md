@@ -1178,3 +1178,11 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - Android job `144988823142` completed/success；iOS XCFramework job `144988822932` completed/success；artifact re-verification job `144994832249` completed/success。复验步骤明确完成 Android AAR、iOS XCFramework 下载，以及 checksums、source SHA、matching API snapshots 校验。
 - 因此该代码 SHA 的 Go CI run `47317694004`（Go 1.26.x/1.27.x）与 Mobile bindings run `47317694046`（Android/iOS/artifact re-verification）现均为 completed/success。此结果不改变真实上游、授权媒体/DRM、消费端集成和物理设备均未验证的边界。
 - 随后 ROADMAP 状态同步提交：`8b11634b837b8fd3edba16c58e90386556e0d8b1`。当前 main HEAD 在本补记提交前至少已到该 SHA；本 HANDOFF 补记提交后以 GitHub 最新 main 查询为准。以上均为 docs-only SHA，不替代代码测试 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+
+
+
+## 最终仓库指针校准（2026-12-04 18:52 +0800）
+
+- 最终复核前的 main HEAD 为 `67c2a1f7f0e10b62f114cdcf70bf5df6c85dc3b0`（ROADMAP chronology docs-only 校准）；本条 HANDOFF 追加提交后以该新提交作为 main HEAD。
+- 最新代码/测试 checkpoint 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`，其 Go CI `47317694004` 和 Mobile bindings CI `47317694046` 均 completed/success；Mobile artifact re-verification job `144994832249` completed/success。docs-only 后续提交没有触发或冒充代码测试。
+- 后续工作应从当前 main 最新 HANDOFF/ROADMAP 继续，先检查 Client 生命周期/Close 与 operation context 的完整实现，再决定 provider seam 是否能在统一预算和并发槽位内安全落地。
