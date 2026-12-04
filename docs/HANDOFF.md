@@ -1,29 +1,37 @@
-# 当前交接（2026-12-04：MiniReel identity 路由矩阵与 DRM KeyMaterial 回归）
+# 当前交接（2026-12-04：MiniReel identity route matrix 与 Dynamic KeyMaterial 回归）
 
-> 当前 main HEAD：`0d55bdeee14208c1a389caf832833dbe445ec595`。最近包含 Go 源码/测试改动的提交：`9484e202892ea432d559636f0fb0a61d54cfe761`（style: normalize Dynamic identity test spacing）。本次交接按仓库实时 main 生成；若后续有新提交，以新的 main 为准。
+> 本节以本次更新前的 main `75018ef68e87864d97a5233adb4a4046e5ea78d1` 为审查基线。最近代码/测试 SHA：`9484e202892ea432d559636f0fb0a61d54cfe761`。Go CI 在该精确 SHA 双版本通过；Mobile CI 仍 queued/partial，不能标记全绿。
 
-## 本轮新增自动化回归
+## 本轮开发与自动化覆盖
 
-- 已在 `playback_v103_identity_routes_test.go` 加入：`TestV103MultiRoutesRefreshMiniReelIdentityOnce`、`TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh`。重点覆盖正常 Multi / no-scene Multi 的 identity refresh 与 route 变体切换，以及 Dynamic protected representations 在刷新前后保持每条 Stream 自己的 KeyMaterial。
-- `playback_v103_test.go` 还包含：`TestV103PlaybackRefreshesMiniReelIdentityOnceOn110001WithoutMutatingCatalogProfile`、`TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse`、`TestV103PlaybackDoesNotRefreshMiniReelIdentityTwiceWhenNewIdentityIsRejected`、`TestV103NoSceneMultiUsesRefreshedIdentityAfterMultiEmptyResponse`、`TestV103PlaybackDoesNotRefreshMiniReelIdentityForUnrelatedFailures`、`TestV103DynamicPlaybackRefreshesMiniReelIdentityOnceOn110001`；其中有刷新后第二次仍收到 `110001` 时只允许初始注册+一次刷新、不得第三次注册的断言。
-- 上述测试为 fake RoundTripper / synthetic payload 回归，不能证明 MiniReel 线上服务接受、真实授权媒体可解密或设备持续播放。
+- 本轮在 `playback_v103_identity_routes_test.go` 新增 `TestV103MultiRoutesRefreshMiniReelIdentityOnce`：标准 Multi V5 与 no-scene Multi V5 各覆盖空 200 与 `110001`，共四个组合；验证同路由使用新身份重试、device_id generation 顺序、请求序列/预算诊断、成功 refresh 记录和 catalog `ProfileStore` 不变。
+- 同文件新增 `TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh`：Dynamic route 首次以旧 identity 收到 `110001`，刷新后新 identity 成功；两个合成受保护 DASH representation 保持各自的 wrapped KeyMaterial，选择结果仍绑定对应 stream，普通 Playback JSON 不泄露 wrapped key，catalog ProfileStore 不被改写。测试用 opaque fixture 不代表合法线上 key、真实 DRM 授权或解密。
+- 主线既有 `playback_v103_test.go` 还覆盖 `TestV103PlaybackDoesNotRefreshMiniReelIdentityTwiceWhenNewIdentityIsRejected`，用于验证第二次仍收到 `110001` 时不进行第三次身份注册；同时已有 no-scene refresh、非身份类失败不刷新及 Dynamic/Single 等路由案例。
+- 与完整 artifact checkpoint `2d50e36649d8f079c471661bb29cb19fc159467d` 比较，最新测试增量只涉及 `playback_v103_identity_routes_test.go`（net +224 lines）；无生产源码、公开 API、依赖或移动 binding 变化。
 
-## 本次精确验证状态
+## 精确提交与验证结果
 
-- 最近 Go 源码/测试提交：`9484e202892ea432d559636f0fb0a61d54cfe761`。该 SHA 查询到的 Actions：Mobile bindings CI: queued/pending (#47350886195); Go CI: completed/success (#47350886121)
-- 最近一次已确认完整 CI 与 artifact re-verification 的基线仍为 `2ea5a87d0276a142d55366021466cf6b47d38b02`：Go 1.26.x/1.27.x、Android AAR、iOS XCFramework、上传后 checksum / metadata / notices 复验全部 success。该基线早于本轮 Multi/no-scene、no-third-refresh、protected KeyMaterial 测试，不能冒充这些新增测试的当前 SHA 结果。
-- 代码运行环境 Go 1.23.2，低于仓库 Go 1.26+ 要求；本轮未声称本地执行 gofmt/go test/race/vet/build。任何 gofmt 失败需按真实 workflow logs 修复后再报通过。
-- 不把 cancelled、queued、skipped 或旧 SHA 结果记作当前 SHA pass。若本 SHA 没有精确 workflow run，下一轮先触发/等待 Go CI 并读取 job logs；Mobile 可沿用上一个无生产/API 变化的全绿基线作为历史证据，但不得宣称本 SHA Mobile 重新验证过。
+- Multi/no-scene 四格矩阵：`0d062d8a686173a5944ce3ed4b228e3253e2fea1`。
+- no-scene fixture gofmt 修正：`5b0cd8abc74762695b25a34c2ad1b7ec773e2d6c`。
+- Profile fixture / vet 修正：`2d50e36649d8f079c471661bb29cb19fc159467d`。
+- Dynamic protected DASH KeyMaterial 回归：`27c097edf30ee26c4bd8cce4865fcae27f6ebb53`。
+- Dynamic 测试 import 与格式修正：`49b28f94b3cdc09e682b7a76375fbb0e300e3fdc`、`9484e202892ea432d559636f0fb0a61d54cfe761`。
+- Go CI [#47350886121](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47350886121)：精确 SHA `9484e202...` completed/success。Go 1.26.x job `145102716017`、Go 1.27.x job `145102715386` 的 guards、dependency/module checks、gofmt、vet、tests、race tests、build 全部 success；Go 1.27 public API baseline success，Go 1.26 baseline 按 workflow policy skipped。
+- Mobile CI [#47350886195](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47350886195)：精确 SHA `9484e202...` 仍 queued。Android AAR job `145102731603` success；iOS XCFramework job `145102731947` queued；artifact re-verification 尚未执行。不可把它记为当前 SHA Mobile pass。
+- 最近完整 Go+Mobile+artifact re-verification checkpoint 仍是 `2d50e36649d8f079c471661bb29cb19fc159467d`：Go run `47350269162`、Mobile run `47350269346` 全 success；Android job `145100709791`、iOS job `145100710109`、artifact verifier `145101707289` 全 success。Android artifact `15848268223` (13,041,205 bytes)，iOS artifact `15848737910` (20,201,196 bytes)，下载产物后按 manifest、source commit/workflow ID、module sums 和 PUBLIC-API snapshot 复验，输出 PASS。这些 artifact 属于 `2d50...`，不是 `9484...`。
+- 中间真实失败不隐瞒：Go run `47349628618` 与 `47349805286` 因 gofmt 未对齐失败；`5b0cd8a...` 修正后，Go run `47350059702` 又因 Profile 类型误用在 vet 失败；`2d50e36...` 改用 `cloneProfile` / `.Data` 修复。更后的中间 Go/Mobile runs 由于 successor push cancelled，不计为成功。最终 `9484...` Go 双版本成功。
+- 本地 Go 版本为 1.23.2，低于项目 1.26+ 门槛；本轮没有声称本地 gofmt/test/race/vet/build 通过。
 
-## 当前剩余工作
+## 下一轮可执行事项
 
-1. 确认最新 SHA 的 Go workflow 真正 completed/success，并检查 Go 1.26/1.27 的 gofmt、vet、test、race、build 步骤；任何失败读取 job logs 后修复。
-2. 对 Multi/no-scene 的 `110001` 与 empty-2xx 刷新组合补齐边界（包括 refresh 失败、并发 ResolvePlayback 竞争、request budget 耗尽时不二次注册）；目前新回归重点是 normal/no-scene route 的刷新和 KeyMaterial 保持。
-3. 继续逐字段复核 Passport registration query/header/body 与参考公开协议的差异；只按证据修复，不猜服务端字段，不复制 GPL-3.0 源码。
-4. 当前 SHA 独立 M2/M3/M4 review、合法 live service acceptance、授权 Spade/DRM/持续播放及 Android/iOS/TV 实机验收仍未完成。M5 消费端接入与旧设备性能验证仍 open。
-5. Root LICENSE、依赖再分发审批和 owner sign-off 仍 pending；不得自行选择许可证或创建 stable tag/Release。
+1. 首先继续检查精确 SHA `9484...` 的 Mobile run `47350886195`，直到 iOS XCFramework 与 artifact re-verification 结束；如果仍 queued 或失败，记录真实状态，不虚报。
+2. 补 Multi/no-scene 的 refresh failure、并发 `ResolvePlayback` 竞争和 request-budget 耗尽场景；验证这些情况下不会触发第二次注册、不会覆盖新 generation 或留下半成品缓存。
+3. 逐字段审查 Passport registration query/header/body，与合法可用的 Apache-2.0 公开行为参考做证据化对照。已确认 Single/Multi 使用 API Host A、VideoTab 独有 B→A fallback，`rom_version` 使用 `PlaybackROMVersion()`；不要重复列为待办，也不要复制 GPL-3.0 源码。
+4. 当前 SHA 的独立 M2/M3/M4 review、合法 live-service acceptance、授权 Spade/DRM、连续播放、M5 消费端集成和 Android/iOS/TV 实机验收仍未完成；自动化工作不等待人工验收。
+5. Root LICENSE、依赖再分发/法律审批和 owner sign-off 仍 pending；未经维护者授权不自行选择许可证，不创建 stable tag/Release。
 
 ---
+
 # 当前交接（2026-12-04，Multi/no-scene 身份刷新与 Dynamic/DASH KeyMaterial 自动化回归）
 
 > 当前代码/测试精确 SHA：`9484e202892ea432d559636f0fb0a61d54cfe761`。Go CI 已在该 SHA 双版本通过；该 SHA 的 Mobile bindings CI 尚在队列中。最新完整 Go+Mobile+artifact 复验点为 `2d50e36649d8f079c471661bb29cb19fc159467d`。本节优先于下方历史交接，不能把旧 artifact checkpoint 说成新 SHA 的产物复验。
