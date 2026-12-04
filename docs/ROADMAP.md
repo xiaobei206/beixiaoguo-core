@@ -1,3 +1,12 @@
+## CI 结果校正（2026-12-05 00:24 +0800）
+
+- 代码/测试 SHA [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0) 的 Go CI [#47375426755](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426755) 已最终 completed/success：Go 1.26.x #145189122670、Go 1.27.x #145189123268 的 guards、module verify、gofmt、vet、go test、race 和 build 均成功；Go 1.26 API baseline 按 policy skipped，Go 1.27 baseline passed。
+- 同 SHA Mobile bindings CI [#47375426793](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426793) 总体仍 queued；Android AAR job #145189132573 success，iOS XCFramework job #145189131685 queued，artifact verifier 尚未产生结果。保持 Mobile/iOS/artifact 状态为 PENDING，不将 Android 单端结果视为双平台通过。
+- 本次只更新状态，不改变代码/测试 SHA。此前 00:23 部分是查询时的早期快照，现以本节 Go CI 最终结果为准。
+- 下一项自动化工作：核验 iOS 与 artifact verifier；继续审计 no-scene Multi parse-error 进入 Legacy 路线的行为并补充针对性回归，然后继续 M3 terminality/KeyMaterial 不变量。独立 M2/M3/M4 review、Root LICENSE/法律、M5、真实服务/授权 DRM、低端设备测量与实机验收保持 PENDING。
+
+---
+
 ## 当前开发状态（2026-12-05 00:23 +0800）
 
 **当前代码/测试 SHA：** [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0)（`test: isolate no-scene Multi stream key material`）。本次仅增加 `playback_test.go` 的自动化回归，没有运行时代码/API/依赖/移动绑定变更。
