@@ -23,7 +23,8 @@
 ## CI 门禁
 
 - Go CI：运行 `go mod verify`、`make fmt-check`、`make vet`、`make test-go`、`make test-race`、`make build`，矩阵为 Go 1.26.x / 1.27.x。
-- Mobile bindings CI：先准备并验证绑定模块依赖图，再分别生成 Android AAR 与 iOS XCFramework；校验 AAR ZIP 和 XCFramework `Info.plist`，将产物保存为 Actions artifact。
+- Mobile bindings CI：先准备并验证 13 项 Go module graph/license manifest，再分别生成 Android AAR 与 iOS XCFramework；产物包含 `BUILD-INFO.txt`、`GO-SUMS.txt`、`PUBLIC-API.txt`、`SHA256SUMS`，并校验 AAR ZIP 与 XCFramework `Info.plist`。
+- 汇总任务 `verify-artifacts` 会重新下载两个 Actions artifact、逐项重验哈希、核对源码 SHA/运行编号、比较两端 Go module sums 和公开 API 快照。只有该 job 与两个平台生成 job 在同一次 run 成功时，才可把该 SHA 记为双平台构建验证通过。
 - 代码更改后的最终状态必须以最新 workflow run 的实际 SHA、job 与步骤结果为准，不根据 workflow 文件存在与否推断成功。
 - 自动化 CI 不访问真实第三方服务。真实线上协议、授权边界、Android/iOS 实机、旧设备资源和持续播放仍需另外记录与验收。
 

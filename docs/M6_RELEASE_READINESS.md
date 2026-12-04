@@ -2,6 +2,15 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
+## 2026-12-04 M6 automation checkpoint
+
+- Current `main` HEAD: [`0566a9f1591a32d6de014cff8dae11e51b53c64b`](https://github.com/xiaobei206/beixiaoguo-core/commit/0566a9f1591a32d6de014cff8dae11e51b53c64b), `test: validate dependency license evidence links`.
+- Last fully green Go + mobile build checkpoint remains [`bc32ff583c1fb84d42238578668f96117cc8aba3`](https://github.com/xiaobei206/beixiaoguo-core/commit/bc32ff583c1fb84d42238578668f96117cc8aba3): Go CI [run #47236271940](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271940) passed on Go 1.26.x/1.27.x; Mobile bindings CI [run #47236271974](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271974) generated and checksum-verified Android AAR artifact #15787738626 and iOS XCFramework artifact #15789068406. These artifacts are for `bc32ff5`, not the current HEAD.
+- A later CI pass initially failed closed because the dependency inventory contained only the four direct/tool declarations and omitted nine entries present in the full `go list -m all` graph. The manifest now has 13 rows, and the checker also rejects missing/unrecognized license evidence. That earlier failure is a known, addressed defect; do not claim the new guard passed until CI passes after the fix.
+- At the time of this update, the latest full-artifact workflow visible in Actions is run [#47238011196](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238011196), SHA `5c6dbb8ec801d83d44338fad7bf628209015e10f`, still in progress; Go run [#47238011175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238011175) for the same SHA is pending. Both predate current HEAD `0566a9f`; the current HEAD has no confirmed green result yet.
+- New automation in the tree includes: fail-closed release-preflight regression tests; exact inventory drift and license-evidence checks; a mobile-facade name/signature allowlist; build metadata and `PUBLIC-API.txt` snapshots generated for fixed `linux/amd64` semantics; and a post-upload job that re-downloads both platform artifacts, checks SHA-256 manifests/source SHA/run ID, and compares module sums/API snapshots. The post-upload job itself still requires a green Actions run before it can be relied on.
+- Release gates remain open. No root `LICENSE`, no stable tag/release, and no claim of live upstream, authorized-media playback, physical-device, M5 app, or independent M2/M3/M4 approval. All entries in `docs/release/ACCEPTANCE.md` remain `PENDING` until reviewed evidence is attached to the exact release SHA.
+
 ## 1. Exact implementation baseline
 
 - Source/test commit: `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`.
@@ -31,16 +40,16 @@
 
 ## 4. Dependency inventory and automated coverage
 
-- Preliminary module/source/toolchain inventory: [DEPENDENCY_LICENSES.md](release/DEPENDENCY_LICENSES.md). It identifies the four current Go modules and local Apache-licensed adapted packages, but explicitly leaves final toolchain/notice review open.
-- The inventory does not close the gate by itself. Next steps are a CI check for dependency graph drift and actual build provenance for Java/SDK/NDK/Xcode versions.
+- Complete module/source/toolchain inventory: [DEPENDENCY_LICENSES.md](release/DEPENDENCY_LICENSES.md). It currently enumerates all 13 entries in the observed Go module graph, links each module to a pinned source revision/license, and documents the adapted packages and build tools. It remains a preliminary engineering inventory, not legal sign-off.
+- Go CI and both platform jobs check module/version drift and reject module rows without a recognized upstream LICENSE link/type. The build records Java/Android SDK/NDK and Xcode/iOS SDK provenance. Final notice completeness and whether each item is actually redistributed still require review.
 
 ## 5. Preconditions for a stable tag
 
 1. The maintainer commits a root `LICENSE` and confirms that its terms cover the intended repository contents. Recheck the existing Apache license notices under `internal/v103sign` and `internal/v103media`; do not assume those package notices define the root project license.
-2. Generate and review a dependency/toolchain license inventory, including gomobile/gobind and transitive Go modules.
+2. Review the 13-entry module/toolchain inventory, confirm all required notices for the exact AAR/XCFramework contents, and record independent license sign-off.
 3. Obtain independent M2/M3/M4 review for the exact release candidate SHA; resolve P1/P2 findings and carry-forward items.
 4. Finish M5 app integration in its own repository, locking the app to a fixed Core version rather than floating `latest`.
-5. Verify Android AAR and iOS XCFramework from the same SHA, with `BUILD-INFO.txt`, `GO-SUMS.txt`, `SHA256SUMS`, and downloaded artifact re-verification.
+5. Verify Android AAR and iOS XCFramework from the same SHA, with `BUILD-INFO.txt`, `GO-SUMS.txt`, `PUBLIC-API.txt`, `SHA256SUMS`, and a passing post-upload download/re-verification job.
 6. Complete maintainer-led Android/iOS/TV device checks, including the target old hardware, anonymous lifecycle, catalog/detail, playback routes, protected streams, resource use and long-running stability.
 7. Freeze and document public Go and mobile APIs. Prepare a release note that lists known limitations rather than claiming blanket compatibility.
 8. Only then create a semantic version tag and publish a release with the matching Go module tag, AAR, XCFramework, checksums, source commit, CI run links and changelog.

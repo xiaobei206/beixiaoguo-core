@@ -4,6 +4,16 @@
 
 
 
+## 2026-12-04 M6 接力更新（当前 HEAD 与验证状态）
+
+- 最新 `main` HEAD 是 [`0566a9f1591a32d6de014cff8dae11e51b53c64b`](https://github.com/xiaobei206/beixiaoguo-core/commit/0566a9f1591a32d6de014cff8dae11e51b53c64b)。所有工作直接原子提交到 `main`，没有保留开发支线。
+- 最后一次 Go 与移动双平台都通过的精确 SHA 仍是 `bc32ff583c1fb84d42238578668f96117cc8aba3`：Go run #47236271940 success；Mobile run #47236271974 success，Android AAR artifact #15787738626、iOS XCFramework artifact #15789068406 均经上传前 hash 校验。请勿将这两份旧 SHA 产物当作当前 HEAD 构建。
+- 之后的主线提交依次增加许可证清单、CI 漂移检查、移动 API 基线/provenance、完整 13 项模块图、CI 文件路径覆盖、发布文档 fail-closed 检查、上传后 artifact 独立复验、固定平台 API 快照、wire scalar 回归测试，以及 license-link/type 检查。关键提交：`258fd9c`、`e1efce1`、`bc5a5a7`、`d34bc6a`、`edef0fd`、`ad4ae4b`、`5c6dbb8`、`1682178`、`18d3edf`、`ff7914a`、`0566a9f`。
+- 许可证检查曾在 `bc5a5a7` 的 CI 中正确 fail-closed，报告模块图有 9 项未记录。清单现已扩到 13 项（含 go-cmp、goldmark、x/exp/shiny、x/image、x/net、x/sys、x/telemetry、两个 x/tools 嵌套模块），checker 再检查每条有 LICENSE 链接和可识别许可证标签；回归测试包括漏模块、额外模块和未知 license label。
+- 最近可见 CI：Mobile run #47238011196（SHA `5c6dbb8ec801d83d44338fad7bf628209015e10f`）仍为 in progress，Go run #47238011175（同 SHA）为 pending；两者都早于最新 HEAD。当前 HEAD `0566a9f` 暂无确认绿灯。不能声称最后一批 license/API/artifact 变更已通过。
+- 新的 Mobile workflow 有 `verify-artifacts` 汇总 job：下载同一 run 的 AAR/XCFramework，重验 SHA-256 清单、核对 `core_commit` 与 `workflow_run_id`、比较 `GO-SUMS.txt` 和 `PUBLIC-API.txt`。由于相应 run 仍在队列/构建中，此功能还未取得最新绿灯证据。
+- M6 尚未完成。根目录 `LICENSE` 仍不存在；所有 `docs/release/ACCEPTANCE.md` gate 都应保持 `PENDING`，直到维护者/审核者对确切 release SHA 提供证据。不得创建 tag/release，也不能把 CI 当作真实上游、授权媒体播放、Android/iOS/TV 实机或 M5 App 集成的替代。
+
 ## 2026-12-04 M6 接力更新（Go CI 已通过，移动构建核验中）
 
 - 本轮直接提交到 `main`，没有建立长期开发分支。最新已验证源码快照为 `bc32ff583c1fb84d42238578668f96117cc8aba3`（`test: cover invalid ranking score shapes`）。该 SHA 的 Go CI [run #47236271940](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271940) 已实跑成功：Go 1.26.x 和 1.27.x 均通过 go mod verify、gofmt、vet、test、race、build，并执行了发布预检 shell 回归测试。

@@ -2,7 +2,7 @@
 
 **Review status: PRELIMINARY — the M6 `DEPENDENCY_LICENSES` gate remains OPEN.**
 
-This inventory is based on `go.mod`, `go.sum`, the pinned source revisions below, and the build workflows in this repository at source commit `bc5a5a7b18da6c24b5e75b8cd1db6610f09f40f2` (2026-12-04). Upstream license files were inspected at the listed revisions. This is an engineering inventory, not a legal opinion or maintainer sign-off.
+This inventory is based on `go.mod`, `go.sum`, the pinned source revisions below, and the build workflows in this repository at source commit `0566a9f1591a32d6de014cff8dae11e51b53c64b` (2026-12-04). Upstream license files were inspected at the listed revisions. This is an engineering inventory, not a legal opinion or maintainer sign-off.
 
 ## Go module graph
 

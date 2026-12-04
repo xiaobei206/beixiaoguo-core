@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** M1.1 独立审核已通过。M2 的搜索、详情、分集、Suggestions/Cues/HotSearch/ShortRank 和匿名设备链已进入 main；通用目录/详情请求于源码 SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4` 切换为完整 sign_v3 头族，Go CI run #47191051962 双版本通过；仍缺真实上游和完整 legacy endpoint parity。M3 的路由、fallback、codec 过滤、动态 DASH video/audio 解析均有本地 fixture，但真实 DRM/设备验收和当前 SHA 独立复审仍开放。M4 的历史双平台完整通过基线为 `b4b9d49`；当前 `7d214ff` Android job 成功、iOS job queued。M5 消费端应用在独立仓库，未在本 Core 任务范围内开展。M6 发布准备文档与 fail-closed preflight 已建立；发布预检的隔离 Git 仓库回归测试已接入 Go CI。源码 SHA `bc32ff583c1fb84d42238578668f96117cc8aba3` 的 Go CI run #47236271940 已由 Go 1.26.x / 1.27.x 双任务通过；同 SHA 的移动 AAR/XCFramework run #47236271974 当时仍在执行。依赖许可证初步清单见 `docs/release/DEPENDENCY_LICENSES.md`，模块图漂移检查已加入 Go 与移动绑定 CI；移动构建产物也会附带公开 API 快照、校验清单和更完整的工具链 provenance。API 与许可证门禁仍需独立审查，不能由脚本自我批准。根 LICENSE、公开 API 冻结评审、真实服务/设备验证、M5/App 集成及独立里程碑审核仍未完成；不创建 stable tag。最新证据见 [HANDOFF](HANDOFF.md) 和 [M6 release readiness](M6_RELEASE_READINESS.md)。
+**当前状态（2026-12-04）：** M1.1 独立审核已通过。M2 搜索、详情、分集、Suggestions/Cues/HotSearch/ShortRank、匿名设备与完整 sign_v3 头族已在 main，并有 fixture/双版本 Go CI；真实上游与完整 legacy endpoint parity 仍未关闭。M3 路由、fallback、codec 过滤和动态 DASH 解析有本地 fixture，真实授权媒体/设备持续播放及当前 SHA 独立复审仍开放。M4 最新完整双平台产物绿灯是 SHA `bc32ff5`（Go CI #47236271940、Mobile CI #47236271974）；该 AAR/XCFramework 并非当前提交的产物。M5 消费端在独立 `beixiaoguo-android` 仓库，尚未在本 Core 任务中集成。M6 已增加 release preflight 隔离回归测试、13 项 Go 模块图与 license evidence 漂移门禁、mobile API 名称/签名 allowlist、固定 `linux/amd64` 的 API 快照、平台构建 provenance 和上传后 artifact 下载复验 job。当前 main HEAD 为 `0566a9f1591a32d6de014cff8dae11e51b53c64b`；Actions 尚无该精确 SHA 的确认绿灯。最新可见 Go run #47238011175（SHA `5c6dbb8`）为 pending，Mobile run #47238011196（同 SHA）为 in progress，二者均旧于 HEAD。根 `LICENSE` 缺失、API/许可证独立审核、M2/M3 实际线上协议、M4 实机、M5 消费端集成与维护者 sign-off 均仍开放；不创建 stable tag/release。最新交接见 [HANDOFF](HANDOFF.md) 与 [M6 release readiness](M6_RELEASE_READINESS.md)。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -11,9 +11,9 @@
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜和短剧/演员榜单已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。完整旧 SDK endpoint parity、真实服务协议/设备验收仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | `b4b9d49` 的双平台构建/API/产物 checksum 门禁完整通过；当前 `7d214ff` Android AAR job 成功，iOS job queued。独立 M4 审核和真实 App/设备集成仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `bc32ff5` 双平台 CI 与 checksum 门禁通过；当前 HEAD `0566a9f` 仍待精确 SHA CI，独立 M4 审核和真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 发布准备清单已建立；根 LICENSE 缺失、API freeze/独立审核、M5/App/实机验证与许可证清单未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 13 项模块/license inventory、release-preflight 负向回归、mobile API allowlist、provenance 与上传后产物复验 job 已实现；当前 HEAD CI 仍待验证。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
 
 ---
 
