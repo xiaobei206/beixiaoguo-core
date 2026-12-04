@@ -1,4 +1,17 @@
-# 当前交接（2026-12-04：Passport encrypted response / Dynamic 110001 end-to-end）
+# 当前交接
+
+# 当前交接补充（2026-12-04：Dynamic Passport second-rejection terminality）
+
+> 本轮代码/测试 SHA：`488320902ba2cb8ac7035a76e88e5cca53654ff6`。本段优先于下方历史交接快照；后续仅文档提交不改变代码/测试 SHA。
+
+- 接手时核实 main 文档 HEAD `68b4beb407beca05d5e5e1d3d972bb04dc0c3ace`，最近代码/测试 SHA `5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06`；读取 GPT_HANDOFF_PROMPT、AGENTS、HANDOFF、ROADMAP、README、PROJECT_CHARTER、REVIEW_PROCESS、INDEPENDENT_REVIEW_PROMPT 及 Dynamic 迁移档案。当前提交只增加测试文件，无生产代码/API/依赖/绑定变化。
+- 新增 `TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected`：复用真实 Core Passport provider、TT-data 加密注册响应、激活、V103 signer 和 Dynamic route fake-transport 全链路；初始身份和唯一一次刷新后的身份均收到合成 110001。断言 ResolvePlayback 失败、Passport 注册/激活严格为 2/2、Dynamic 请求严格两次、无第三次身份注册、ProfileStore 原始字节不变。
+- 提交：`488320902ba2cb8ac7035a76e88e5cca53654ff6`（`test: stop Dynamic passport refresh after second rejection`）。
+- 精确 SHA Actions：Go CI run #47366693161（Go 1.26.x job #145158293613、Go 1.27.x job #145158293189）与 Mobile bindings run #47366693131（Android job #145158295338、iOS job #145158294586）已创建；本次交接写入时均 in_progress，**不计为通过**。尚未查询到完成的 artifact verifier。
+- 本地 Go 1.23.2 低于仓库 Go 1.26+ 要求；本轮未执行本地 Go 测试。真实 Passport/live service、授权媒体/DRM、实机行为仍未验证。
+- 未完成：真实 Passport provider 刷新阶段失败（注册失败/激活失败）时的端到端原始错误保留与诊断覆盖；M2-RR-P2-01/02/03 及 M3/M4 独立审核；M5 consumer integration；LICENSE/法律审批及真实上游/授权媒体/设备验收。
+- 下一轮：先检查上述精确 SHA Go/Mobile job 和 artifact verifier；修复任何真实失败。随后补 Passport refresh registration failure 的端到端测试，明确断言拒绝身份不会被再次使用、不会第三次注册、原始错误语义与 diagnostics 保留。之后固定 SHA 交独立 Reviewer 做 targeted re-review，不由开发会话自签 PASS。
+（2026-12-04：Passport encrypted response / Dynamic 110001 end-to-end）
 
 > 当前 main 代码/测试 SHA：5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06。后续文档提交如产生新 SHA，只改变交接/路线/README，不改变本代码/测试 SHA；请分别记录代码验证 SHA 与文档 HEAD。
 
