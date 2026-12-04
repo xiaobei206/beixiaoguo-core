@@ -325,7 +325,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		relatedNovelBookID = ""
 	}
 	for name, value := range map[string]string{
-		"related album ID": relatedAlbumID,
+		"related album ID":      relatedAlbumID,
 		"related novel book ID": relatedNovelBookID,
 	} {
 		if value != "" && !validV103SeriesID(value) {
