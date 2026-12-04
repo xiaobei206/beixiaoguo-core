@@ -1,3 +1,42 @@
+# 最近交接（2026-12-04）
+
+## 本轮代码基线
+
+- 当前 main（本段写入前的代码 SHA）：`b29653a01b7159c0e41d2ee00911312062fc20cc`。
+- ShortFilter 源码状态：尚未发现独立 DistributionOrigin 配置；ShortFilter 仍需修正分发主机路由。
+- ShortFilter 兼容记录：`docs/compatibility/2026-12-04-short-filter.md` 已存在。
+- 上游只读参考固定为 `xiaobei206/openhongguo@c38e6e063173845b3f65f8f294981a38d41321ba`；没有修改参考仓库。
+
+## 精确 SHA 的实际 CI
+
+- Mobile bindings CI：run #47260212385，queued（SHA 不匹配）；jobs=Android AAR (armv7 + arm64):success, iOS XCFramework (device + simulator):queued。
+- Go CI：run #47260212303，success（SHA 不匹配）；jobs=Go 1.27.x:success, Go 1.26.x:success。
+
+CI 只代表该 SHA 对应的自动化任务。fixture/httptest 不证明线上服务兼容；Android、iOS、TV 实机和真实匿名身份验证仍未执行。
+
+## 已完成的自动化开发
+
+- Core：搜索/发现/榜单、上新日历、小说分类、Person/PersonWorks、ShortFilter panel/content 与签名、游标和移动端 façade。
+- PersonWorks 使用独立默认 5 次请求预算，覆盖新设备注册、best-effort heartbeat、激活、tab discovery 和首屏 works 请求；普通请求预算仍为 4，播放预算独立。
+- ShortFilter 使用 `sf1.` 有界游标，绑定过滤选择、offset、session 和已展示 series IDs；V103 分发 POST 通过独立分发 origin 构造。
+- 相关 API 文档、基线和协议边界文档已同步。ShortFilter 的兼容记录状态按上述文件存在性核对。
+
+## 未完成 / 风险
+
+- ShortFilter 和 Person/PersonWorks 尚未做真实 upstream、真实匿名设备及 Android/iOS/TV 实机验证。
+- 仍需对 pinned SDK 中系列详情周边入口（例如 series recommend、season/album 相关方法）做逐项协议映射，避免把未迁移能力误报为完成。
+- M2/M3/M4 独立 review、API freeze、License/legal review 与发布审批仍未完成；本轮没有发布 release 或 tag。
+- 多次 gofmt 失败后按 GitHub CI formatter diff 修正，历史上产生过单文件格式化提交；后续尽量在一个本地验证后再原子提交。
+
+## 下一轮工作
+
+1. 复核当前 main 与上述 SHA 的 Go/Mobile CI，若有失败先读完整 job log 并修复。
+2. 审计 ShortFilter DistributionOrigin 默认值和 signer 实际路由，补足 API 文档及独立测试。
+3. 对 pinned SDK 的 series recommend / season / album 入口做协议证据审计并优先迁移可自动化项。
+4. 更新本 HANDOFF，写入下一次精确代码 SHA、CI run ID、真实测试结论和遗留项。
+
+---
+
 # 会话交接档案（Handoff）
 
 ## 2026-12-04 M2/M4 update — mobile novel-category façade test and exact-SHA pipeline checkpoint
