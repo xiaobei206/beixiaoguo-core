@@ -44,6 +44,7 @@ type CatalogRankRowsOptions struct{ ... }
 type CatalogRankingProtocol interface{ ... }
 type CatalogSearchOptions struct{ ... }
 type CatalogSeriesDetail struct{ ... }
+type CatalogSeriesRecommendations struct{ ... }
 type CatalogShortFilterOption struct{ ... }
 type CatalogShortFilterOptions struct{ ... }
 type CatalogShortFilterPage struct{ ... }
