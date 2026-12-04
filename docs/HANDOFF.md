@@ -1,20 +1,22 @@
-# 当前交接（2026-12-04，series secondary metadata 已进入 main）
+# 当前交接（2026-12-04，secondary metadata 边界回归补齐）
 
-## 本轮接手核验与最新主线
+## 本轮接手核验与开发结果
 
-- 按规程重新读取 GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP，以及本次 M2 系列详情兼容档案；当前持续开发指令优先于旧档案中的暂停描述。
-- GitHub 最近提交查询确认最新 main 代码提交为 `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`（`feat: preserve series secondary metadata`）。它基于此前 `7172b3b5c4483b16e27e53967f505f5157cb8027`，扩展共享 single/batch parser，新增 `CatalogSecondaryInfo`、subtitles、right text、platform、age gate 和公开计数器。
-- 代码审查：新增字段均有数量/长度/字符/数值边界；未知 `data_type` 保留；空文本行被忽略；字符串/数字计数器经统一解析。单条与批量 fixture 均覆盖。未发现本次 diff 中需立即阻止合并的明显缺陷；本轮没有再改动代码。
-- 精确 SHA Go CI [run #47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375)：**success**。Go 1.26.x 与 1.27.x job 均通过 release/dependency/API guards、module verify、gofmt、vet、tests、race、build。
-- 精确 SHA Mobile bindings CI [run #47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333)：**success**。Android AAR、iOS XCFramework 与上传后 checksum/source-SHA/API-snapshot re-verification jobs 均 success。
-- CI 证明本地合成 fixture、静态检查、双版本测试/race/build 和绑定产物可构建可复验；不证明实时上游 schema、真实匿名/普通账号路径、授权媒体、DRM 或实机播放。
+- 重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`；当前 main 及精确 SHA Actions 为事实来源。
+- 接手时最新 main 文档提交为 `99972f018943da68e07738cb5bfc40fb1fe3feb5`；最近代码提交为 `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`（series secondary metadata）。OpenHongguo 只读参考 main 为 `d4080728a1ee077ac776314e3a33b9d9b39b1146`。
+- 复核 Core 的 `parseV103SecondaryInfos`、`validateCatalogSeriesDetail` 和 OpenHongguo `sdk/model/catalog.go`：字段映射及未知 data_type 保留与参考模型一致；既有测试已覆盖负 kind、过量行/字幕、空白规范化、未知 kind 和基本 control-char 场景。
+- 本轮增加四项针对 `secondary_infos` 的明确边界回归：kind 超过 10000、content 超过 512 bytes、schema 超过 2048 bytes、schema 含控制字符。没有改变运行时行为或公共 API。
+- 原子测试提交：`2dc75de7ddb151b7ca336156ef3904edd6908f42` — `test: cover secondary info metadata boundaries`。
+- 精确 SHA Actions：Mobile bindings CI run [#47310697231](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47310697231) 已创建，查询时为 **queued**；Go CI 尚未在该次查询结果中出现。不得把它们描述为通过。测试代码尚未在本执行环境本地运行。
+- 上一代码 SHA `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9` 的 Go CI [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375) 与 Mobile bindings CI [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333) 均为 **success**；这些结果不替代新 SHA 的 CI。
+- 本轮没有新增协议字段，不改变 mobile façade 方法签名/API baseline，不产生 release/tag。测试仍为合成 fixture，不能证明实时上游或实机行为。
 
-## 下一步可执行任务
+## 下一轮最高优先级
 
-1. 审计 series detail 尚未映射的附属字段：重新对照只读 OpenHongguo 当前源码与其吸收档案，区分稳定公开元数据、播放器内部字段和敏感/易变字段；只对有明确消费者价值的字段增加 Core 模型。
-2. 为已公开的 `CatalogSecondaryInfo` 等字段补齐极端输入/空值/类型错配测试，并检查 Go 与 Mobile JSON 兼容性/API baseline。
-3. 转向 M3 MiniReel clean-room 设计：先核实 OpenHongguo 当前 main 与精确 CI，再设计 identity 生命周期、single-flight、统一请求预算和 terminal-error 不刷新矩阵；不得复制 GPL-3.0 lvguo 源码。
-4. 独立 M2/M3/M4 review、根 LICENSE/再分发法律确认、M5 App 集成、真实 upstream/授权媒体及 Android/iOS/TV 实机验收仍为 PENDING。不得创建 stable tag/Release。
+1. 查询并核实 `2dc75de7ddb151b7ca336156ef3904edd6908f42` 的 Go 与 Mobile 两条 CI 完整结果；若失败，读取对应 job/日志并修复。
+2. 继续 M3 MiniReel clean-room 实现前置审计：阅读 Core 的 MiniReel identity audit、Dynamic migration 与 OpenHongguo 吸收状态记录，核对 OpenHongguo 当前 main 和 CI；明确身份生命周期、single-flight、统一请求预算及仅允许特定 empty-200 refresh/retry 的错误矩阵。不得复制 GPL-3.0 lvguo 源码。
+3. 对照 OpenHongguo 的可观察行为，先在 Core 设计隔离于 catalog DeviceProfile 的 playback identity 端口与 fake transport fixtures，再实现最小可测试切片；401/403、429、5xx、cancel、timeout 不得触发身份轮换。
+4. M2/M3/M4 独立 review、根 LICENSE/依赖再分发法律确认、M5 App 集成、真实 upstream/授权媒体及 Android/iOS/TV 实机验收仍为 **PENDING**。不创建 stable tag/Release。
 
 ---
 
