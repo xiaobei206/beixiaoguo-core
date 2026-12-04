@@ -1,3 +1,18 @@
+# 最新交接补充（2026-12-04：Dynamic second-rejection test assertion fix）
+
+> 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。
+
+- 接手时重新核对 `main`、GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS 与 M6 readiness。当前 main 原先为 `f106617b09d74304e4f7013a55a586dbcedc7a31`，最新提交为本补充记录的代码测试提交。
+- 精确 SHA `f106617...` 的 Go CI #47367430636 双版本均在 `go test ./...` 失败，失败用例为 `TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected`。失败原因是测试先把预期的 `CodeDeviceRejected` 当作错误 Fatal，再紧接着断言同一 err 必须非 nil，逻辑自相矛盾；不是生产代码或 Go vet 问题。已改为断言 ResolvePlayback 必须失败且 `ErrorCodeOf(err)==CodeDeviceRejected`。
+- 修复提交：`445eb026606e9b5493ecd9537f4831718be1b34e`（`test: assert Dynamic rejection terminality`）。
+- 精确 SHA Go CI #47368019606：Go 1.26.x job #145163021863 与 Go 1.27.x job #145163021484 均 completed/success；release/dependency/API guards、module verify、gofmt、vet、go test 均通过。此时 Mobile bindings CI #47368019643 尚 queued；不得把前一 SHA `f106617...` 的 Mobile CI #47367430720 success 当作 445 SHA 的验证。后续须重新核查 #47368019643 的 Android、iOS 与 artifact verifier。
+- 失败记录保留：#47367430636（f106617）Go 1.26/1.27 test failure；同 SHA Mobile #47367430720 success。先前 #47367249115、#47367066193 等历史失败不因本次修复而删除。
+- 本轮没有本地 Go 测试（本地 Go 1.23.2 低于仓库 Go 1.26+）；没有真实 Passport/live-service、授权媒体/DRM 或设备测试。所有 Passport 注册响应与业务码仍是 synthetic fake transport。
+- 下一步最高优先级：核实 445 SHA Mobile CI 完整结果；随后补充真实 Core Passport provider 在 Dynamic 110001 后刷新注册返回非 2xx 的端到端覆盖，断言不激活/不重试旧身份、保留原始 `CodeDeviceRejected`、记录 `identity_refresh` diagnostics、ProfileStore 不变。再固定 SHA 请求独立 Reviewer 重审 M2 carry-forward 与 M3/M4。
+- M2/M3/M4 独立审核、live upstream/授权 DRM、M5 consumer integration、Root LICENSE/法律审批、旧设备资源测量与 Android/iOS/TV 实机验收仍为开放门禁；不创建 stable Release。
+
+---
+
 # 最新交接补充（2026-12-04：Dynamic Passport terminality compile correction）
 
 > 当前代码/测试 SHA：`f106617b09d74304e4f7013a55a586dbcedc7a31`。
