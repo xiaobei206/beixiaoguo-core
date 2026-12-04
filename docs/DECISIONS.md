@@ -202,3 +202,26 @@
 - **决策：** Client 使用 lifecycle mutex、closed 状态和活跃 operation registry。每个公开 operation 在同一锁下完成 admission 并注册可取消的 operation context；Close 在锁内将 Client 置为 closed，并同步取消 registry 中所有 operation。新 operation 返回稳定 CodeCanceled；已接纳 operation、ProfileStore callback 与仍由调用方持有的 response body 均共享该 operation context。ProfileStore callback 即使忽略取消并迟到返回成功，Core 也会在发布 Load 结果、报告 Save/Delete 成功或清理 activation cache 前再次检查 operation context，拒绝迟到成功。Client 的同步 operation callback 返回时也会再次检查 operation context；即使同步 protocol/parser 忽略 context 并在 Close 后迟到返回成功，Core 仍拒绝发布迟到结果。对那些在 HTTP helper 返回后仍需同步解析/验证的辅助目录 API，完整调用同样包在一个 Client operation 内。operation 生命周期使用引用计数：operation callback 返回后，若 response body 尚未关闭，则 body 保留 operation 引用；EOF、显式 Close、请求 deadline 或 Client.Close 都通过 boundedResponseBody.finish() 一次性关闭 body、取消 request context 并释放 request slot/operation 引用。
 - **原因：** 仅调用 CloseIdleConnections() 不会终止正在执行的 HTTP exchange 或尚未读取完的 response body，也不会阻止 Close 后继续调用。把 body 的占用时间纳入 operation 生命周期，可在不提前取消刚返回给调用方的响应体的前提下实现 Client.Close 取消，并避免 requestSlots 重复释放。
 - **影响：** Close 幂等且不等待忽略 context 的自定义 Transport/ProfileStore/protocol callback 返回；注入实现必须遵守接口契约并及时响应 context cancellation。Close 不创建后台 worker，也不增加依赖。已运行 operation 在 Close 后以 CodeCanceled 结束；新 operation 同样以 CodeCanceled 被拒绝。当前目录辅助解析覆盖 SearchSuggestions、HotSearch、SearchCues、NewReleases、GetSeriesSeasons、GetCatalogCategories、GetCatalogCategoryLanding、GetSeriesRecommendations、ShortFilterPanel 和 ShortFilter，且由阻塞 parser/fake Transport 回归验证。此为生命周期取消，不代表物理连接或第三方 callback 在违反 context 契约时可被强制中止。
+
+## ADR-0024：MiniReel Passport playback identity 与 catalog identity 隔离
+
+**日期：** 2026-12-04  
+**状态：** Accepted（实现已进入 main；线上服务与设备验收仍未通过）
+
+### 决策
+
+- 对默认 V103 phone / ContentType=1 且使用 Core 内建 HTTP transport 的配置，启用独立 Passport playback identity provider；对自定义 Transport、RoundTripper、*http.Client、非默认 origin、tablet 或非短剧 content type 不自动启用。
+- Passport TT-data 与 MiniReel legacy Gorgon 放在私有 internal/passport，不扩展公开 Go/mobile API；registration/response decode、activation 与 identity cache 由 Client 生命周期管理。
+- Playback identity 使用 Client-owned、process-local 2h generation-aware cache；播放请求仅对 device identity 做 request-local overlay，不将 device_id/install_id/CDID/UDID/EGDI 写回 catalog ProfileStore。
+- Registration 与 best-effort activation 经同一 bounded HTTPS exchange，计入共享 request budget/并发限制/请求响应体限制；禁止 redirect。activation 的 best-effort 仅针对非取消、非预算耗尽故障。
+- 对 empty-2xx 和明确业务码 110001 最多触发一次 generation-aware refresh，并重试当前失败 route 一次。401/403、429、5xx、malformed response、其他业务码、cancel/timeout 不应引发身份轮换。
+- 参考实现仅用于公开行为/协议结构比较：OpenHongguo main SHA d4080728a1ee077ac776314e3a33b9d9b39b1146（Apache-2.0）；其 Gorgon permutation 修复参考 commit fdbb9e31a9a53d92d26276d9a43c9731c6955d57。不复制 lvguo-core GPL-3.0 源码，不引入该项目运行时依赖。
+
+### 后果与边界
+
+- 默认播放请求会多出 Passport registration 与 best-effort activation，故 playback default budget 从 17 调整为 21，覆盖初次获取与一次 identity rotation 的额外 exchanges。
+- 所有 wire fixtures 均为 synthetic/fake transport；固定向量和 Actions 只证明本地实现的确定性与 CI/build/test，不证明 live server acceptance、授权 DRM、持续播放或 Android/iOS/TV 实机行为。
+- 当前主线的 Single/Multi 使用 API Host A，VideoTab 独有 B→A host fallback；V5 query 的 rom_version 通过 PlaybackROMVersion() 生成。这两项已在当前实现，不作为开放缺口。
+- 后续补齐 Multi/no-scene refresh matrix、第二次 110001 时 no-third-refresh，以及 identity refresh 后 protected representations 的 KeyMaterial 绑定验证；当前 SHA 独立 review、root LICENSE 与 M5/设备/线上验收仍 open。
+
+**最新完整验证 checkpoint：** 2ea5a87d0276a142d55366021466cf6b47d38b02。

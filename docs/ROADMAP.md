@@ -13,7 +13,7 @@
 
 **M3 最新实现/自动化边界：** ResolvePlayback 生命周期、Client-owned 2h generation-aware playback identity cache、Passport TT-data/Gorgon provider、MiniReel 注册/解密响应/ best-effort activation、共享预算/bounded HTTPS exchange 已接入默认 V103 phone（ContentType=1）配置；custom transport 配置不自动启用。Resolver 对 exact `110001` / DeviceRejected 或 empty-200 最多 refresh 一次并重试当前 route，不改写 catalog ProfileStore。VideoTab `110001`、Single empty-200、Dynamic `110001` 具有 fake-transport route tests；TT/Gorgon 固定向量、响应解析、cache/concurrency/cancel/Close/body/redirect/budget 均有自动化覆盖。no-scene Multi V5 仅 ContentType=1、单次请求、共享 endpoint 明确 404/405 后 skip。Passport/no-scene 尚无真实线上 acceptance、Spade/DRM 授权解密、媒体持续播放或设备验收；独立 M3 review 仍开放。
 
-**当前路线判断：** M2 继续做协议边界与跨平台 parity 审查。M3 自动化实现已覆盖 Passport 默认配置、身份缓存/刷新、VideoTab/Single/Dynamic 路由和 Transport fail-closed；下一项应补 Multi/no-scene route 的身份刷新矩阵、进一步核查 Passport 注册字段/签名 wire parity，以及对 failure 分类和总请求预算做边界测试。真实服务 acceptance 需合法脱敏证据，不能以源码或 CI 代替。M4 当前精确 SHA 的 Android/iOS bindings 与上传产物复验均通过；M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 和 owner sign-off 仍 PENDING。
+**当前路线判断：** M2 继续做协议边界与跨平台 parity 审查。M3 自动化已覆盖 Passport 默认配置、身份缓存/刷新、VideoTab/Single/Dynamic 路由和 Transport fail-closed；下一项补 Multi/no-scene route identity refresh matrix，并继续核查 registration query/header/payload parity、failure classification 与总请求预算。另补“refresh 后仍被 110001 拒绝不得第三次注册”及 protected Dynamic/DASH Stream 的 KeyMaterial 绑定回归。已确认 Single/Multi 使用 API Host A、VideoTab 才有 B→A fallback，rom_version 由 PlaybackROMVersion() 写入请求。真实服务 acceptance、no-scene behavior、Spade/DRM 授权解密需要合法证据，不能以源码或 CI 代替。M4 当前精确 SHA 的 Android/iOS bindings 与上传产物复验均通过；M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 和 owner sign-off 仍 PENDING。
 
 
 
@@ -183,7 +183,7 @@
 - 对照 OpenHongguo 当前 main `a2b21a97757ba5da0d2ec7a348ddbf0dbc4dd689`，MultiV5 `biz_param.caller_scene="player"` 已补齐并有 body assertion；不改变 MultiV5 path/route。
 - MiniReel 身份与 lvguo legacy multi contract 审计见 [MiniReel identity audit](compatibility/2026-12-04-minireel-playback-identity-audit.md) 和 [Legacy Multi contract audit](compatibility/2026-12-04-legacy-multi-contract-audit.md)。
 - Actions [Go run #47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412) 在精确 SHA `98b2f49` 的 Go 1.26/1.27 双版本通过；Mobile run #47270217456 当时尚未完成。CI 不替代真实 upstream、授权媒体或设备验收。
-- 尚未完成：MiniReel identity provider 与独立 Passport registration/signing、是否新增 lvguo no-scene legacy multi fallback 的证据审查、当前 SHA 独立 M3 review、Spade/DRM 全链路真实媒体验证、Android/iOS/TV 设备验证。
+- 本段是 98b2f49 时点的历史快照；其中 MiniReel identity provider、Passport registration/signing 与 route-local refresh 已在后续 2ecf296（生产实现）及其测试 checkpoint 2ea5a87 中完成自动化接入。当前尚未完成：Multi/no-scene identity refresh matrix、refresh 后 no-third-registration 回归、protected Stream 的 KeyMaterial 绑定验证、当前 SHA 独立 M3 review、Spade/DRM 授权真实媒体验证及 Android/iOS/TV 设备验收。no-scene Multi 是否需要额外 legacy 变体仍须按证据审查，不复制 GPL-3.0 源码或推断线上行为。
 
 
 ### 第一版实现状态（2026-12-03）

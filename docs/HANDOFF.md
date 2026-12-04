@@ -1,3 +1,48 @@
+# 当前交接（2026-12-04，MiniReel Passport identity 与 M2/M3/M4 验证 checkpoint）
+
+> 本节优先于下方历史交接记录。最新完整 Go+Mobile+artifact verification 的代码/测试 SHA 是 2ea5a87d0276a142d55366021466cf6b47d38b02；本轮文档接手时 main HEAD 是 526048495769658f2f184f687afa61871fb6de2a。下方早期记录中“Passport provider 未实现”的说法已被后续提交取代。
+
+## 仓库规则与范围
+
+- 已重新读取 docs/GPT_HANDOFF_PROMPT.md、AGENTS.md、docs/HANDOFF.md 与 docs/ROADMAP.md；并复查 main、最新提交、Go/Mobile Actions、job steps、artifact re-verification 日志及当前 M3 源文件。
+- 本轮所有写入均限定在 xiaobei206/beixiaoguo-core 的 main。xiaobei206/openhongguo 与 Amor5207/lvguo-core 只作只读行为/协议核对，没有向参考仓库提交改动，也没有复制 GPL-3.0 源码或引入该项目运行时依赖。
+- 当前执行容器只有 Go 1.23.2 linux/amd64，低于项目 Go 1.26+ 要求；本轮未声称本地运行 gofmt/go test/race/vet/build。以 GitHub Actions 对精确 SHA 的实际结果为准。
+
+## 当前实现状态
+
+- 私有 internal/passport 实现 Passport TT-data envelope 加/解密、确定性 gzip header、SHA-512 校验/解压上限及 MiniReel endpoint-specific legacy Gorgon；Gorgon legacy permutation 已对齐 OpenHongguo 的公开修复，固定向量为 84043412000036401e0f2cd05c97abd52ffdaa16feece34d7df6。
+- passportMiniReelIdentityProvider 仅对默认 V103 phone / ContentType=1 / 内建 transport 自动启用；registration 使用匿名 playback identity，解析 encrypted/plain response 并验证数字 device/install ID；随后 best-effort activation。自定义 Transport、RoundTripper 或 *http.Client 不自动触发 Passport 注册。
+- Client-owned、process-local 2h generation-aware identity cache 和 bounded HTTPS exchange 与 Client lifecycle、并发槽、request budget、请求/响应体上限及 redirect 拒绝共用安全边界。
+- Resolver 只在请求中 overlay playback identity，不写回 catalog ProfileStore。empty 2xx 和明确业务码 110001 最多刷新一次并重试同一 route；401/403、429、5xx、malformed response 和其他业务码不触发身份轮换。VideoTab 110001、Single empty-200、Dynamic 110001 已有 fake-transport 自动化回归。
+- 当前代码已确认 Single/Multi 使用 API Host A，只有 VideoTab 具有 B→A fallback；V5 query 的 rom_version 从 DeviceDescriptor.PlaybackROMVersion() 注入。以上两项不应继续列为未解决问题。
+- 合成测试还覆盖 TT-data/Gorgon 固定向量、registration/activation contract、response parsing、默认配置与自定义 Transport fail-closed、TTL/single-flight/stale-generation/cancellation/Close、redirect/body/request-budget 和 catalog ProfileStore 隔离。
+
+## 精确提交 SHA
+
+- Passport 生产实现/Gorgon 修复代码 checkpoint：2ecf296192badc1a4b20f32a8af1483d3736c00e。
+- Dynamic route identity-refresh regression：cdd991fd96daaca36324f6fd38bd6d7a1493bd20。
+- gofmt spacing-only fix：a80c9525aa28bd9b636b6b9be00b2ac3103fde9a。
+- 最新完整验证 checkpoint：2ea5a87d0276a142d55366021466cf6b47d38b02；只增加自定义 Transport / *http.Client 不自动启用 provider 的回归保护，没有生产逻辑、公开 API 或依赖变化。
+- 本轮接手时 main 文档 HEAD：526048495769658f2f184f687afa61871fb6de2a。README 与 M6 release-readiness 文档已同步到 2ea5a87 的最新完整 CI 状态。
+
+## 精确 SHA CI 与 artifact 结果
+
+- Go CI [run #47347970216](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347970216)：completed/success。Go 1.26.x job 145092559305 与 Go 1.27.x job 145092559708 均成功，包括 release/dependency/API guards、module verify、gofmt、vet、tests、race tests 与 package build。Go 1.26 public API baseline step 按 workflow policy skipped；Go 1.27 baseline passed。
+- Mobile bindings CI [run #47347970141](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47347970141)：completed/success。Android AAR job 145092565336、iOS device+simulator XCFramework job 145092564928、上传后 re-verification job 145093519755 全部 success。
+- Android artifact #15847869874，13,040,847 bytes，SHA-256 33cb0b26f1256cdbcc89af38f4f79d97fdc2d76a54195af5bb7cc27d81889502；iOS artifact #15847134377，20,201,161 bytes，SHA-256 9cee81494defdb672db18459e14c1d4f518eeebb0f26c5c3e2d44d02f6e23594。复验 job 实际下载两份 artifacts，并成功验证 SHA256SUMS、BUILD-INFO 中的 core_commit/workflow_run_id、两端 GO-SUMS/PUBLIC-API/THIRD_PARTY_NOTICES 一致性，以及 AAR/所有 iOS frameworks 内嵌 notices；日志最终输出 PASS。
+- 中间失败/取消不计为通过：cdd991f Go run #47347014288 是单个额外空行导致 gofmt 失败，a80c952 已修复；a80c952 的 Mobile run #47347203418 被后续测试 push 取消。最终精确 SHA 2ea5a87 的 Go 与 Mobile 两套 workflow 均全绿，才作为最新完整验证点。
+- CI 与合成 fixtures 不证明 live MiniReel 服务接受、合法授权媒体/Spade/DRM 解密、持续播放或 Android/iOS/TV 实机表现。
+
+## 剩余任务与下一轮可执行工作
+
+1. 补 Multi V5 与 no-scene Multi route 的 identity refresh matrix，确认 empty-2xx / 110001 行为、单次尝试、404/405 skip 和总 request budget 边界一致。
+2. 增加“旧 identity 收到 110001 → refresh → 新 identity 仍收到 110001”测试，证明每个 ResolvePlayback 绝不第三次注册/轮换；并覆盖失败刷新与并发 operation 竞争。
+3. 增加包含 identity refresh 的 protected Dynamic/DASH fixture，验证 refresh 前后每个 representation/audio Stream 仍绑定自己的 KeyMaterial，不把一个 identity 的状态串到其他 stream。
+4. 继续 Passport registration query/header/payload 与公开 Apache-2.0 行为参考逐字段核对；已确认 host A/B 顺序及 rom_version，不要重复把这两项列成待办。无合法线上证据时只记录差异，不猜测服务端响应。
+5. 继续当前 SHA 独立 M2/M3/M4 review、no-scene/Passport service acceptance、授权媒体 DRM 与持续播放证据、M5 消费端集成及 Android/iOS/TV 实机验收。自动化开发不因实机等待而暂停，但不以 fixture/CI 代替 owner 和线上验收。
+6. Root LICENSE、依赖再分发/法律审批与 owner sign-off 仍 pending；没有维护者授权前不自行选择许可证，不创建 stable tag/Release。
+
+---
 # 当前交接（2026-12-04，Passport MiniReel identity 实现、V103 路由刷新与 Go/Mobile 双端验证）
 
 ## 接手与基线
