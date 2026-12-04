@@ -1250,7 +1250,6 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 	var dynamicCDIDs []string
 	var dynamicEGDIs []string
 	var routeCalls []string
-	successBody := v103IdentityRouteSuccessResponse(t, episodeID)
 
 	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
 		routeCalls = append(routeCalls, request.Method+" "+request.URL.Host+request.URL.Path)
