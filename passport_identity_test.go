@@ -259,7 +259,6 @@ func TestNewClientEnablesPassportIdentityOnlyForDefaultPhonePlayback(t *testing.
 	}
 }
 
-
 func TestPassportMiniReelRegistrationPreservesCompleteWireContract(t *testing.T) {
 	now := time.UnixMilli(1800000000123).UTC()
 	device := passportFixtureDevice()
@@ -419,12 +418,12 @@ func TestPassportMiniReelRegistrationPreservesCompleteWireContract(t *testing.T)
 		"Content-Type":              "application/octet-stream;tt-data=a",
 		"Accept":                    "application/json; charset=utf-8,application/x-protobuf",
 		"Content-Encoding":          "gzip",
-		"X-Tt-Request-Tag":           "t=0;n=1",
-		"Log-Encode-Type":            "gzip",
-		"Lc":                         "102",
-		"Sdk-Version":                "2",
-		"Passport-Sdk-Version":       "60755",
-		"Passport-Sdk-Settings":      "device_transfer_s_0,device_transfer_ab_1",
+		"X-Tt-Request-Tag":          "t=0;n=1",
+		"Log-Encode-Type":           "gzip",
+		"Lc":                        "102",
+		"Sdk-Version":               "2",
+		"Passport-Sdk-Version":      "60755",
+		"Passport-Sdk-Settings":     "device_transfer_s_0,device_transfer_ab_1",
 		"X-SS-DP":                   "8662",
 		"X-Vc-Bdturing-Sdk-Version": "4.0.3.cn",
 		"X-Tt-Store-Region":         "cn",
