@@ -42,7 +42,7 @@ Authoritative tool terms: [Android SDK License Agreement](https://developer.andr
 
 - [x] Enumerated current Go modules and located license evidence at their pinned revisions.
 - [x] Recorded known adapted-source package licenses and source attribution.
-- [ ] Add a CI check that rejects a module/version missing from this inventory.
+- [x] Add a CI check that rejects a module/version missing from this inventory; the same check runs in both platform binding jobs.
 - [ ] Record exact Java, Android SDK/NDK, Xcode, Apple SDK, and runner versions into artifact `BUILD-INFO.txt`.
 - [ ] Review whether all license texts/attribution notices required by the exact AAR/XCFramework contents are included in distributable release materials.
 - [ ] Review GitHub Actions implementation licenses and pinning policy.

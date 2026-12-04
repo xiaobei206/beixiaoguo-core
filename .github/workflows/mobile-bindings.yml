@@ -57,6 +57,7 @@ jobs:
         run: |
           go mod download
           go mod verify
+          make check-dependency-license-inventory
       - name: Install pinned gomobile tools
         run: |
           make install-gomobile
@@ -110,6 +111,7 @@ jobs:
         run: |
           go mod download
           go mod verify
+          make check-dependency-license-inventory
       - name: Install pinned gomobile tools
         run: |
           make install-gomobile
