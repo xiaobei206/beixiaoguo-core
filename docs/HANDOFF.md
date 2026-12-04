@@ -1,3 +1,15 @@
+# 暂停期跨仓交接补充（2026-12-04）
+
+> **维护者已明确暂停 Beixiaoguo Core 的开发。** 在维护者明确恢复前，新接手 GPT 不应继续 Core 功能编码、推进里程碑或创建 Release/tag；本次跨仓同步只用于避免技术交接过时。
+
+- Core 当前 main 文档 HEAD 在本轮检查时为 `d372ed931340d7c7f77f41637b804f0dd6c53fb3`；代码基线仍以本文件下方精确记录的 `98b2f49276686d6ace2a00eaea645fda9e2844af` 为准，且须重新核对最新 Actions。
+- OpenHongguo 正在吸收 lvguo 的 MiniReel 播放身份方案；**Dynamic 已落地并有精确 SHA CI 证据，MiniReel 正在实现，尚未通过 CI / 真实服务验证**。
+- 接手必读新增档案：[OpenHongguo / lvguo 吸收状态与后续观察清单](compatibility/2026-12-04-openhongguo-lvguo-absorption-status.md)，并继续读 [Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md)、[MiniReel 身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md) 和 OpenHongguo 当前 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。
+- Core 只记录和等待，不把 OpenHongguo 尚未验证的 MiniReel 代码当作可直接移植的稳定方案。等 Open 的实现通过 CI、精确 diff 与协议测试复核后，再由维护者决定何时恢复 Core 迁移。
+- 新的接手 GPT 仍须按 `AGENTS.md` 和 `GPT_HANDOFF_PROMPT.md` 读取完整文档，核对两仓 main、commit 与精确 SHA CI；本文不覆盖下方历史状态和既有门禁。
+
+---
+
 # 最近交接（2026-12-04）
 
 ## 当前代码状态：Dynamic 全链路自动化覆盖已补齐，Go 双版本通过
