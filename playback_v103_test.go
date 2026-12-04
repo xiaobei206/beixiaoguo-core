@@ -1734,7 +1734,6 @@ func TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable(t *t
 	}
 }
 
-
 // TestV103DynamicPlaybackRefreshesMiniReelIdentityOnceOn110001 verifies the
 // shared identity-refresh policy also wraps the Dynamic route and retries only
 // that route with the new playback identity.
