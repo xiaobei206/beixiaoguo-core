@@ -18,7 +18,7 @@ func TestMobileSeriesDetailPreservesSecondaryMetadataJSON(t *testing.T) {
 		case "/activate":
 			w.WriteHeader(http.StatusNoContent)
 		case "/novel/player/video_detail/v1/":
-			_, _ = w.Write([]byte(`{"code":0,"data":{"video_data":{"series_id":"7100000000000991","series_title":"Metadata parity","series_sub_title_list":["  First subtitle  ","Second subtitle"],"episode_right_text":"Watch all 110 episodes","secondary_infos":[{"data_type":17,"content":"  Cast: Example  ","schema":"{\"kind\":\"cast\"}"},{"data_type":9876,"content":"Future metadata kind","schema":""}],"video_platform":3,"age_gate_info":{"age_gate":18},"hot_score":"1200","series_play_cnt":2300,"followed_cnt":"45","digg_cnt":67,"video_list":[]}}}`))
+			_, _ = w.Write([]byte(`{"code":0,"data":{"video_data":{"series_id":"7100000000000991","series_title":"Metadata parity","series_sub_title_list":["  First subtitle  ","Second subtitle"],"episode_right_text":"Watch all 110 episodes","secondary_infos":[{"data_type":"17","content":"  Cast: Example  ","schema":"{\"kind\":\"cast\"}"},{"data_type":9876,"content":"Future metadata kind","schema":""}],"video_platform":3,"age_gate_info":{"age_gate":18},"hot_score":"1200","series_play_cnt":2300,"followed_cnt":"45","digg_cnt":67,"video_list":[]}}}`))
 		default:
 			http.NotFound(w, r)
 		}
