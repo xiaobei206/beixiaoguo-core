@@ -52,6 +52,7 @@
 - 不为修复一个兼容问题而破坏已经验证的行为；证据不足时标注假设，不要伪称已知根因。
 - `openhongguo` 是稳定参考项目，不得修改、强制同步或作为 Core 运行时依赖。
 - `lvguo-core` 等外部项目仅作为行为/修复情报。不得整仓照搬；吸收修复前记录来源、版本/commit、许可证、证据和本项目自己的验证。
+- **M3 播放工作必须先阅读跨仓档案**：[Core Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md) 与 [OpenHongguo 长期吸收/实现记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，并重新核对两边 main 的实际 HEAD。OpenHongguo 仅只读，不得把它作为运行时依赖或自动同步源；其已实现行为可作为 Core 的兼容参照。
 - 仅在合法授权的测试环境和自有/获授权媒体上开展协议及媒体验证；不得开发用于未授权访问、绕过访问控制或获取未授权内容的功能。
 - 当前阶段以 Core 仓库为范围。安卓版 UI 和其他产品仓库属于后续独立阶段，除非维护者明确要求，不要擅自跨仓库修改。
 
