@@ -279,6 +279,8 @@ func (c *Client) doPlaybackIdentityExchange(ctx context.Context, request *http.R
 		clone.ContentLength = 0
 	}
 
+	guardRequestBodyClose(clone)
+	defer closeRequestBody(clone)
 	response, exchangeErr := c.doWithPolicy(ctx, clone, requestPolicy{noRedirect: true, signed: true})
 	if exchangeErr != nil {
 		return 0, nil, exchangeErr
