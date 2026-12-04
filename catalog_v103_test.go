@@ -165,6 +165,12 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 		detail.Status != 1 || detail.PayType != 0 || detail.ContentType != 1 || len(detail.Episodes) != 2 {
 		t.Fatalf("unexpected detail: %#v", detail)
 	}
+	if !detail.IsMultiSeason || detail.SeasonIndex != 2 ||
+		detail.RelatedAlbumID != "7300000000000101" ||
+		detail.RelatedNovelBookID != "7400000000000101" {
+		t.Fatalf("series relationship metadata = multi=%t season=%d album=%q novel=%q",
+			detail.IsMultiSeason, detail.SeasonIndex, detail.RelatedAlbumID, detail.RelatedNovelBookID)
+	}
 	first, second := detail.Episodes[0], detail.Episodes[1]
 	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
 		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 {
@@ -181,6 +187,40 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
 		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+
+func TestV103SeriesDetailRelationshipZeroSentinelsAreEmpty(t *testing.T) {
+	body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Single season","related_album_id":0,"related_novel_book_id":"0"}}}`)
+	detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.RelatedAlbumID != "" || detail.RelatedNovelBookID != "" {
+		t.Fatalf("zero relationship sentinels were not normalized: album=%q novel=%q",
+			detail.RelatedAlbumID, detail.RelatedNovelBookID)
+	}
+}
+
+func TestV103SeriesDetailRejectsInvalidRelationshipMetadata(t *testing.T) {
+	protocol := v103Protocol()
+	base := `{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"}}}`
+	cases := []struct {
+		name string
+		body string
+	}{
+		{name: "invalid album ID", body: strings.Replace(base, `"series_title":"Fixture"`, `"series_title":"Fixture","related_album_id":"not-an-id"`, 1)},
+		{name: "invalid novel book ID", body: strings.Replace(base, `"series_title":"Fixture"`, `"series_title":"Fixture","related_novel_book_id":"not-an-id"`, 1)},
+		{name: "season index above limit", body: strings.Replace(base, `"series_title":"Fixture"`, `"series_title":"Fixture","season_index":1001`, 1)},
+		{name: "negative season index", body: strings.Replace(base, `"series_title":"Fixture"`, `"series_title":"Fixture","season_index":-1`, 1)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := protocol.ParseSeriesDetailResponse(http.StatusOK, []byte(tc.body)); err == nil {
+				t.Fatal("invalid relationship metadata was accepted")
+			}
+		})
 	}
 }
 

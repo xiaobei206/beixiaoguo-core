@@ -291,9 +291,13 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		PayInfo     struct {
 			PayType int `json:"pay_type"`
 		} `json:"pay_info"`
-		ContentType int             `json:"content_type"`
-		CreateTime  int64           `json:"create_time"`
-		Episodes    json.RawMessage `json:"video_list"`
+		ContentType        int             `json:"content_type"`
+		CreateTime         int64           `json:"create_time"`
+		IsMultiSeason      bool            `json:"is_multi_season"`
+		SeasonIndex        json.RawMessage `json:"season_index"`
+		RelatedAlbumID     json.RawMessage `json:"related_album_id"`
+		RelatedNovelBookID json.RawMessage `json:"related_novel_book_id"`
+		Episodes           json.RawMessage `json:"video_list"`
 	}
 	if err := json.Unmarshal(rows[0], &wire); err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data fields: %w", err)
@@ -304,6 +308,33 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	}
 	if id == "" || strings.TrimSpace(wire.Title) == "" {
 		return CatalogSeriesDetail{}, errors.New("series response is missing ID or title")
+	}
+	relatedAlbumID, err := v103FirstWireString(wire.RelatedAlbumID)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode related album ID: %w", err)
+	}
+	relatedNovelBookID, err := v103FirstWireString(wire.RelatedNovelBookID)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode related novel book ID: %w", err)
+	}
+	// The upstream uses "0" as an empty sentinel for optional relationship IDs.
+	if relatedAlbumID == "0" {
+		relatedAlbumID = ""
+	}
+	if relatedNovelBookID == "0" {
+		relatedNovelBookID = ""
+	}
+	for name, value := range map[string]string{
+		"related album ID": relatedAlbumID,
+		"related novel book ID": relatedNovelBookID,
+	} {
+		if value != "" && !validV103SeriesID(value) {
+			return CatalogSeriesDetail{}, fmt.Errorf("%s is invalid", name)
+		}
+	}
+	seasonIndex, err := parseV103SeasonInt(wire.SeasonIndex, "season index", 1000)
+	if err != nil {
+		return CatalogSeriesDetail{}, err
 	}
 	rawEpisodes, err := v103ObjectList(wire.Episodes)
 	if err != nil {
@@ -375,7 +406,9 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		CatalogItem: CatalogItem{ID: id, Title: strings.TrimSpace(wire.Title),
 			Description: strings.TrimSpace(wire.Intro), CoverURL: wire.Cover, EpisodeCount: wire.Count},
 		Status: wire.Status, PayType: wire.PayInfo.PayType, ContentType: wire.ContentType,
-		CreatedAtUnix: wire.CreateTime, Episodes: episodes,
+		CreatedAtUnix: wire.CreateTime, IsMultiSeason: wire.IsMultiSeason,
+		SeasonIndex: seasonIndex, RelatedAlbumID: relatedAlbumID,
+		RelatedNovelBookID: relatedNovelBookID, Episodes: episodes,
 	}, nil
 }
 

@@ -33,8 +33,12 @@ type CatalogSeriesDetail struct {
 	Status        int              `json:"status,omitempty"`
 	PayType       int              `json:"pay_type,omitempty"`
 	ContentType   int              `json:"content_type,omitempty"`
-	CreatedAtUnix int64            `json:"created_at_unix,omitempty"`
-	Episodes      []CatalogEpisode `json:"episodes"`
+	CreatedAtUnix      int64            `json:"created_at_unix,omitempty"`
+	IsMultiSeason      bool             `json:"is_multi_season,omitempty"`
+	SeasonIndex        int              `json:"season_index,omitempty"`
+	RelatedAlbumID     string           `json:"related_album_id,omitempty"`
+	RelatedNovelBookID string           `json:"related_novel_book_id,omitempty"`
+	Episodes           []CatalogEpisode `json:"episodes"`
 }
 
 // SeriesProtocol builds and parses a single series-detail request.
@@ -106,6 +110,17 @@ func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogS
 func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail) error {
 	if detail == nil || detail.ID == "" || detail.ID != requestedID || strings.TrimSpace(detail.Title) == "" {
 		return errors.New("series detail is missing a matching ID or title")
+	}
+	if detail.SeasonIndex < 0 || detail.SeasonIndex > 1000 {
+		return errors.New("series season index is outside its limit")
+	}
+	for name, value := range map[string]string{
+		"related album ID": detail.RelatedAlbumID,
+		"related novel book ID": detail.RelatedNovelBookID,
+	} {
+		if len(value) > 64 || strings.TrimSpace(value) != value || hasControlChars(value) {
+			return fmt.Errorf("series %s is invalid", name)
+		}
 	}
 	if detail.Episodes == nil {
 		detail.Episodes = []CatalogEpisode{}
