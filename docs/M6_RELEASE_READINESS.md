@@ -1,3 +1,5 @@
+# M6 Release Readiness
+
 ## Latest checkpoint — series detail secondary metadata (2026-12-04)
 
 - Latest code-bearing main SHA: [`1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`](https://github.com/xiaobei206/beixiaoguo-core/commit/1cbe5c91ecbf091ee385a3d6c3755605701eb6b9) from PR #12.
@@ -8,7 +10,7 @@
 
 ---
 
-# M6 Release Readiness
+
 
 ## 2026-12-04 latest M2/M4 checkpoint — related Novel model and API baseline
 
