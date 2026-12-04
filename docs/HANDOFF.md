@@ -1,3 +1,28 @@
+# 本轮交接补充（2026-12-05 00:22 +0800：no-scene Multi KeyMaterial 隔离）
+
+## 当前精确状态
+
+- 本轮开始时重新核对 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/REVIEW_PROCESS.md`，并检查 main、近期提交、Makefile 和实际 Actions。
+- 本轮代码/测试提交：[`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0)，提交说明 `test: isolate no-scene Multi stream key material`。本轮只改 `playback_test.go`，没有修改运行时代码、公开 Go/mobile API、依赖、绑定或发布资产。
+- 新增 `TestPlaybackNoSceneMultiSelectionDoesNotLeakKeyMaterialFromMulti`：普通 Multi V5 返回合法但设备不支持的受保护 HEVC stream，resolver 必须记录 `PlaybackFailureNoCompatibleStream`，随后选用 no-scene Multi 的 H.264 stream。测试明确比较两条路线的 wrapped KeyMaterial、最终 Playback/Selection 所属 stream、诊断和请求顺序，防止未选中的 Multi 候选的密钥材料泄漏到后续路线。
+- 截至查询时，精确 SHA `c8f1e3f931cf6f2acee22965123b48713a0b6bb0` 的 CI 已实际触发，但未完成：
+  - Go CI [#47375426755](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426755)：Go 1.26.x job #145189122670 与 Go 1.27.x job #145189123268 均 in progress。依赖/许可证/API guards、module verify 和 gofmt 已成功；vet 正在执行；test、race、build 尚 pending。Go workflow 不能称通过。
+  - Mobile bindings CI [#47375426793](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426793)：Android AAR job #145189132573 正在安装 SDK/NDK，iOS XCFramework job #145189131685 queued，artifact verifier 尚未开始/产生结果。Mobile workflow 不能称通过。
+- 前一个代码/测试 SHA `0d30cc6edb63e57799efc68d1876e752799cb871` 的 Go CI #47374147601 已 completed/success；同 SHA Mobile CI #47374147669 中 Android job #145184655627 success，但 iOS job #145184656275 当时仍 queued，未看到 artifact verifier 最终结果。不可把 Android 单端成功说成 Mobile 全绿。
+- 更早 Passport refresh registration HTTP 503 测试 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262 两个 Go 版本均 success；Mobile CI #47370391280 的 Android job #145171437092、iOS job #145171437599 和 artifact verifier #145179016576 均 completed/success。此证据仅覆盖该旧 SHA。
+- 本执行环境未运行本地 Go 命令；本轮不声称本地 gofmt/vet/test/race/build 成功。测试和绑定验证目前依靠对应精确 SHA 的 GitHub Actions。
+- 未运行真实上游、授权媒体/DRM 解密、消费端应用集成或 Android/iOS/TV 实机验证。
+
+## 本轮审查结论与下一步
+
+- 现有 fallback selection-miss KeyMaterial 隔离测试与本轮 no-scene Multi 路线测试是两个不同场景；后者专门覆盖已成功解析但因 codec 能力未被选择的普通 Multi 候选跨路线边界。
+- 最高优先级是继续轮询精确 SHA `c8f1e3f931cf6f2acee22965123b48713a0b6bb0` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和 artifact verifier；对失败 job 查看实际日志后做最小原子修复。不要以旧 SHA 的结果替代。
+- CI 完成后继续 M3 自动化审计，重点审查 no-scene Multi 的 endpoint-unavailable/parse-error 分支、Dynamic terminal error/refresh terminality，以及受保护 stream 的 KeyMaterial 与 Selection 的一致性。只在确认缺少覆盖时补测试，避免重复建立已有 Series secondary metadata 或 Passport refresh tests。
+- 固定代码 SHA 后安排独立 Reviewer 针对 M2 carry-forward 与 M3/M4 适用范围复审；开发者自查不能代替独立审核。
+- 根 LICENSE/法律确认、独立 M2/M3/M4 review、M5 consumer integration、真实上游/授权媒体/DRM、旧设备资源测量和 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable tag/Release。
+
+---
+
 # CI 最终轮询补充（2026-12-05 00:05 +0800）
 
 - 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go CI #47370391262 已 completed/success：Go 1.26.x 与 1.27.x 的依赖/格式/vet/test/race/build 全部成功（1.26 API baseline 按 workflow policy skip）。
