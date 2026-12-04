@@ -57,7 +57,7 @@ func (store *blockingLifecycleProfileStore) Load(ctx context.Context) (Profile, 
 	return Profile{}, ctx.Err()
 }
 func (*blockingLifecycleProfileStore) Save(context.Context, Profile) error { return nil }
-func (*blockingLifecycleProfileStore) Delete(context.Context) error       { return nil }
+func (*blockingLifecycleProfileStore) Delete(context.Context) error        { return nil }
 
 func TestClientCloseCancelsInFlightRequestAndRejectsNewOperations(t *testing.T) {
 	started := make(chan struct{})
