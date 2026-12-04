@@ -18,6 +18,8 @@ The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.
 |---|---|
 | `NewClient` | `func(string, string) (*Client, error)` |
 | `Cancel` | `func(*Client)` |
+| `CatalogCategories` | `func(*Client, string) (string, error)` |
+| `CatalogCategoryLanding` | `func(*Client, string, string, string, string) (string, error)` |
 | `CatalogRankGroups` | `func(*Client) (string, error)` |
 | `CatalogRankRows` | `func(*Client, string, int32) (string, error)` |
 | `Close` | `func(*Client)` |
@@ -25,6 +27,7 @@ The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.
 | `EnsureActiveDevice` | `func(*Client) (string, error)` |
 | `GetSeriesDetail` | `func(*Client, string) (string, error)` |
 | `HotSearch` | `func(*Client) (string, error)` |
+| `NewReleases` | `func(*Client, string, string) (string, error)` |
 | `ProfileJSON` | `func(*Client) string` |
 | `ResetProfile` | `func(*Client) (string, error)` |
 | `ResolvePlayback` | `func(*Client, string, string) (string, error)` |
