@@ -36,10 +36,19 @@ expect_failure() {
 }
 MODULES_FILE="$tmp/current-modules.txt"
 cat > "$MODULES_FILE" <<'EOF'
+github.com/google/go-cmp v0.6.0
+github.com/yuin/goldmark v1.4.13
+golang.org/x/exp/shiny v0.0.0-20261113113407-e3970619a1a4
+golang.org/x/image v0.48.0
 golang.org/x/mobile v0.0.0-20261202152028-1141fba19917
 golang.org/x/mod v0.43.0
+golang.org/x/net v0.63.0
 golang.org/x/sync v0.25.0
+golang.org/x/sys v0.50.0
+golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb
 golang.org/x/tools v0.53.0
+golang.org/x/tools/go/expect v0.1.1-deprecated
+golang.org/x/tools/go/packages/packagestest v0.1.1-deprecated
 EOF
 if ! run_check; then
   printf 'FAIL: exact module inventory was rejected\n' >&2
