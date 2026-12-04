@@ -436,3 +436,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - 当前代码/测试 SHA：`e4a97646f188c567fecc7a8ca35ffdb6bd998786`。Dynamic 第二次 110001 终止性测试已修复两次 vet 问题；前两个 SHA 的 vet 失败分别是值类型与 nil 比较、未使用 successBody，均已记录且不计通过。
 - 精确 SHA Go CI #47367066193（Go 1.26/1.27）运行中；Mobile bindings CI #47367066019 已创建，等待 job 状态。当前没有该 SHA 的 CI 通过结论。
 - 下一步先完成精确 SHA CI 复核，再继续 Passport provider refresh failure 端到端覆盖；独立审核、真实服务、授权 DRM、M5、实机及 LICENSE/legal 门禁不变。
+
+
+## Latest 2026-12-04 code/test checkpoint
+
+- SHA `00d36f134817410e04c1a31acb3d3584c0189f01` includes the Dynamic Passport second-rejection terminality test. Earlier exact-SHA Go CI attempts exposed test-only vet errors (invalid nil comparison, unused successBody, unused resolution); all three were corrected in successive atomic commits. Those failed runs are not counted as passes.
+- Exact SHA Go CI #47367249115 (Go 1.26/1.27) is in progress; Mobile bindings CI #47367249082 is pending. No green result is claimed yet.
+- Next: verify both workflows, then add Passport refresh-registration failure coverage and request independent targeted review. Real upstream/DRM/device, M5 and license/legal gates remain open.
