@@ -70,4 +70,40 @@ Core 已把上述架构从“待实现”推进到自动化实现。以下是代
 - 仍未验证真实 MiniReel registration/activation 被服务端接受、线上 playback continuity、Spade/DRM 授权解密或 Android/iOS/TV 实机播放。协议字段需在获得可合法使用的脱敏线上证据后继续核对；不得以模拟 fixture 代替。
 
 
-**当前状态（2026-12-04）：** Passport TT/Gorgon provider、注册/激活、V103 identity 接入与 empty-200/110001 同 route refresh 均已在 Core 实现并有 deterministic/fake-transport 自动化覆盖。最新精确测试 SHA `2ea5a87d0276a142d55366021466cf6b47d38b02` 的 Go CI #47347970216、Mobile CI #47347970141（含双端 artifact re-verification）均 completed/success；具体 job/artifact ID 以 `docs/HANDOFF.md` 顶部交接为准。Live service acceptance、授权 DRM/媒体、持续播放、实机验收和独立 M3 review 仍开放。
+**当前状态（2026-12-04）：** 当前代码/测试 SHA `25254860883047de857ba8caf0dc8d39aff1aa9e` 的 Go CI #47361021814 completed/success；Mobile CI #47361021907 只完成 Android AAR，iOS XCFramework 与 exact-SHA artifact re-verification pending。此前完整双端 artifact checkpoint 为 15f236958613f9ab8b9c20924a085110e5418b0f，不可混用为 252 SHA 的产物证明。Live service acceptance、授权 DRM/媒体、持续播放、实机验收和独立 M3 review 仍开放。
+
+## 8. 2026-12-04 持续复核增量（current code/test SHA `25254860883047de857ba8caf0dc8d39aff1aa9e`）
+
+### 8.1 Passport registration wire-contract 检查
+
+新增 deterministic test `TestPassportMiniReelRegistrationPreservesCompleteWireContract`，解密注册请求中的 TT-data body，并固定检查 endpoint、完整 query 字段、HTTP header 集合、envelope 元数据、header 数字/字符串/布尔字段、OAID/custom 子对象、空数组和签名相关字段。与当前 builder 对照，已检查的 query/header/body 项没有发现本轮疑问所指的缺项。
+
+这是 Code-inspected + Unit-tested：test fixture 由本地时钟、固定 seed 与 nonce 构造；它不来自服务端抓包，也不证明真实 MiniReel 服务接受注册请求。Gorgon 算法还由 `internal/passport` 固定向量测试提供独立算法回归，但 wire-contract test 中的期望签名值使用 builder 同一算法函数计算。
+
+### 8.2 Origin 与 ROM 字段事实
+
+- `V103PlaybackProtocol.apiOrigins()` 默认返回 host B、host A；Single/Multi/no-scene Multi/Dynamic 选择配置主 host A；仅 VideoTab 使用 B → A fallback。
+- V5 query 的 `rom_version` 取自 `DeviceDescriptor.PlaybackROMVersion()`：显式 `ROMVersion` 优先，否则从 `Build` 按兼容 convention 推导。该字段不是当前待修缺项。
+- 当前检查的路由 host 顺序和 ROM 字段均为源码事实，不替代真实线上 host 可用性或服务端验收。
+
+### 8.3 只读参考源与许可证边界
+
+- `xiaobei206/openhongguo` main SHA `d4080728a1ee077ac776314e3a33b9d9b39b1146` 的仓库 LICENSE 为 Apache-2.0。
+- `Amor5207/lvguo-core` main SHA `faa878c3c781b830c0781114751e5bb0f8dbbcdc` 的仓库 LICENSE 为 GPL-3.0。
+- 本轮只比较协议行为和字段，不复制 GPL 源码、不加入运行时依赖、不修改上述参考仓库。Core root LICENSE 仍由维护者决定。
+
+### 8.4 自动化新增与精确 SHA CI
+
+当前 `25254860883047de857ba8caf0dc8d39aff1aa9e` 的测试增量包括：
+
+- `TestV103ConcurrentResolvePlaybackSharesMiniReelIdentityRefresh`
+- `TestV103PlaybackKeepsRejectedIdentityFailureWhenRefreshFails`
+- `TestV103PlaybackIdentityRefreshStopsAtRequestBudget`
+- `TestV103MultiRoutesDoNotRefreshIdentityTwiceWhenRetryIsRejected`
+- `TestPassportMiniReelRegistrationPreservesCompleteWireContract`
+
+Go CI [#47361021814](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021814) 精确 SHA completed/success；Go 1.26.x 和 1.27.x 的 normal test、race test、vet、format、module verify 和 build 均成功。
+
+Mobile CI [#47361021907](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021907) 精确 SHA 尚 partial：Android AAR 成功，iOS XCFramework queued，artifact re-verification pending。不得使用此前 15f SHA 的双端 artifacts 代替当前 252 的 provenance。
+
+**边界：** 全部新增注册和播放响应均为 synthetic fixture。真实服务端 acceptance、真实原始响应、Spade unwrap、授权 DRM/ContentKey 解密、持续媒体播放和 Android/iOS/TV 实机仍 Not verified。

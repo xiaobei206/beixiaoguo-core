@@ -1,4 +1,66 @@
-# 当前交接（2026-12-04：MiniReel identity route matrix 与 Dynamic KeyMaterial 回归）
+# 当前交接（2026-12-04：MiniReel identity concurrency / Passport wire contract / Multi refresh terminality）
+
+> **当前 main HEAD / 代码与测试 SHA：** `25254860883047de857ba8caf0dc8d39aff1aa9e`。本节优先于下方历史交接。文档提交之后如 main 仅发生文档变更，仍须分别记录 doc HEAD 与本节所指向的代码/测试 SHA；不要把其他 SHA 的构建产物冒充为本 SHA 的精确来源证明。
+
+## 本轮开发摘要
+
+本轮在 main 上持续增加自动化覆盖，没有等待人工实机验收：
+
+- `playback_v103_identity_routes_test.go` 新增 `TestV103ConcurrentResolvePlaybackSharesMiniReelIdentityRefresh`：两个并发 ResolvePlayback 先同时持有旧 generation 并收到合成 `110001`，确定性验证 generation-aware singleflight 只执行一次共享刷新；两个请求均用刷新后的身份重试原 VideoTab route 并成功。断言 provider 总调用数、旧/新身份请求数、单次请求预算及 catalog ProfileStore 字节保持不变。
+- 同文件新增 `TestV103PlaybackKeepsRejectedIdentityFailureWhenRefreshFails`：刷新 provider 失败时保留原始 `CodeDeviceRejected`，不使用旧身份重试，并在 diagnostics 记录 `identity_refresh` transport failure。
+- 同文件新增 `TestV103PlaybackIdentityRefreshStopsAtRequestBudget`：激活 + 注册 + 首次 VideoTab 请求耗尽预算后，刷新交换被阻止；断言 `CodeRequestBudgetExceeded`、诊断阶段和 ProfileStore 不变。
+- 同文件新增 `TestV103MultiRoutesDoNotRefreshIdentityTwiceWhenRetryIsRejected`：标准 Multi V5 与 no-scene Multi V5 都覆盖“首次身份被拒绝 → 单次 refresh → 同路线使用新身份重试仍返回 110001”的终止行为；不触发第三次身份注册，也不切换到额外 fallback route。
+- `passport_identity_test.go` 新增 `TestPassportMiniReelRegistrationPreservesCompleteWireContract`：检查注册 POST endpoint、完整有序 query 字段集合、HTTP headers、解密 TT-data envelope、header/OAID/custom 嵌套字段、seed、X-Argus、X-Gorgon 和 body stub。它是 deterministic synthetic fixture，不是线上服务验收。
+- 此前已有的 Multi/no-scene empty-200 / 110001 四格矩阵、Dynamic protected DASH representation KeyMaterial 隔离、VideoTab/Single/Dynamic refresh 和非身份错误不刷新测试继续保留。
+
+## 精确提交与 CI
+
+本轮相关提交链（均为 main 原子提交）：
+
+- `3570900fe697c12534c97e6e5f2c696590b6d3ab` — identity refresh 并发、失败恢复与预算测试。
+- `229b880ece6ed19b26b138b7c85bb4fb57e700f0` — 上述路由测试 gofmt 修正。
+- `c7a308f7a8f7d6b69242d593f079e511e4f26de7` — Passport 注册 wire contract 测试。
+- `98a50e73da1089b5156d92922d014dc1c486dcb3` — 修正 deterministic timestamp fixture。
+- `15f236958613f9ab8b9c20924a085110e5418b0f` — Passport wire test 格式修正；也是最近一个完整 Go + Mobile + artifact verification checkpoint。
+- `7352f409ec9f866cf12de6a6b88677bae91fb579` — 标准/no-scene Multi 第二次 110001 不得第三次注册的表驱动测试。
+- `25254860883047de857ba8caf0dc8d39aff1aa9e` — 修复上一提交中的多余空行格式问题；**当前代码/测试 SHA**。
+
+GitHub Compare `15f2369...2525486` 显示 2 个提交、仅修改 `playback_v103_identity_routes_test.go`，新增 171 行、无删除；无生产源码、公开 Go/mobile API、依赖或移动绑定变化。
+
+- Go CI [run #47361021814](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021814) 精确覆盖 `25254860883047de857ba8caf0dc8d39aff1aa9e`，completed/success。Go 1.27.x job `145138233041` 与 Go 1.26.x job `145138233670` 均完成 release/dependency/API guards、module verify、gofmt、vet、普通测试、race tests 和 package build。Go 1.27 public API baseline 成功；Go 1.26 baseline 按 workflow policy skipped。普通测试及 race 测试中 root、bindings/mobile、internal/passport、internal/v103media、internal/v103sign 各包均输出 `ok`。
+- Mobile bindings CI [run #47361021907](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021907) 精确对应 `25254860883047de857ba8caf0dc8d39aff1aa9e`，当前是 partial/queued，不能写成全绿：Android job `145138279571` completed/success，产物 #15855690648，13,042,274 bytes，上传 ZIP SHA-256 `859ad9f02a3a53bbb6311be5289c980ff425a0b1e002cc2d6ba351eead85571d`；iOS job `145138280816` 仍 queued，尚无 iOS artifact，artifact re-verification job 尚未生成。
+- 最近完整的 Go + Mobile + artifact provenance checkpoint 是 `15f236958613f9ab8b9c20924a085110e5418b0f`：Go run #47359801323 成功；Mobile run #47359801340（attempt 3）成功；Android #15855236688（13,042,268 bytes，ZIP SHA-256 `3656c75b87206213d4b968491cfb8f5c7e729a81feec991d7c1f2984c9e5261c`）；iOS #15855755691（20,206,632 bytes，ZIP SHA-256 `79b04c9817a438e9e4383aaa54e39db11c64b48ea586e6650fbf6262a322be20`）；artifact re-verification job #145137180576 completed/success，并核验 manifest、source SHA、workflow run、module sums 与 public API snapshot。**这些产物属于 15f SHA，不是当前 252 SHA。**
+- 中间失败记录：Passport wire test 在 `c7a308f` / `98a50e7` 阶段触发过 gofmt-only 失败，随后 `15f2369` 修正；Multi terminality 测试在 `7352f40` 阶段也触发 gofmt-only 失败，`2525486` 已修复。相应失败 run 不作为测试通过证据；最新 252 SHA Go CI 全套成功。
+- 本地 Go 为 1.23.2，低于仓库要求的 Go 1.26+；本轮未声称本地 gofmt、test、race、vet 或 build 通过。
+
+## 本轮实现复查与兼容性事实
+
+- `V103PlaybackProtocol.apiOrigins()` 的默认顺序为 host B、host A；Single/Multi/no-scene Multi/Dynamic 选择配置主 host A，VideoTab 单独使用 B → A fallback。未发现此前疑问所述 Single/Multi host 顺序错误。
+- V5 query 的 `rom_version` 来自 `profile.Device.PlaybackROMVersion()`：优先显式 `ROMVersion`，否则按既有 Build convention 推导。该项已在实现中，不再作为待办。
+- Passport 注册 query/header/body 字段按当前构造器与 deterministic contract test 逐项核查；未发现本轮检查字段中的缺项或类型差异。此结论是 Code-inspected / Unit-tested，不等于真实上游接受或抓包 parity。
+- 只读参考：OpenHongguo main `d4080728a1ee077ac776314e3a33b9d9b39b1146` 声明 Apache-2.0；lvguo-core main `faa878c3c781b830c0781114751e5bb0f8dbbcdc` 声明 GPL-3.0。这里只参考可观察行为和字段，不复制 GPL 源码、不新增运行时依赖，也未修改参考仓库。
+- 本轮复查 M2 历史 carry-forward：当前 `device.go` 已对 registration/activation request body 使用 close guard；`TestM2DeviceProtocolRequestBodyClosedExactlyOnce` 覆盖 builder 返回 request+error、校验失败、构造后取消、slot/budget 拒绝、RoundTripper 与 legacy Transport 成功/失败，并断言恰好关闭一次。当前 `TestM2SafeGetAndHeadCanFollowSameOriginRedirect` 已覆盖 GET/HEAD × 301/302/303/307/308。当前 `Transport` GoDoc 明确 signed redirect 全禁、cross-origin 全禁、除 GET/HEAD 以外的所有方法都禁，仅 unsigned GET/HEAD 可考虑 same-origin redirect。上述代码/测试现状已在精确 252 SHA 的 Go CI 通过；**仍需独立 Reviewer 对 M2-RR-P2-01/02/03 逐项复核并正式关闭 carry-forward**，开发会话不冒充独立审核。
+
+## 仍未完成 / 不能宣称通过
+
+- 真实 MiniReel 注册/激活服务端 acceptance、真实 playback route adapter 与脱敏线上响应 fixture。
+- Spade KeyMaterial unwrap / ContentKey、授权 DRM 解密、媒体持续播放。
+- Android / iOS / TV 实机验收、模拟器差异和旧 Android CPU/内存/请求成本实测。
+- 独立 M2/M3/M4 review；M5 Android 消费端集成。
+- Root LICENSE、依赖再分发和法律审批、维护者 owner sign-off。不得自行选择许可证，不创建 stable tag/Release。
+- Core 当前仍属持续开发中的 fixture-backed protocol/playback slice，不宣称 production-ready。
+
+## 下一轮最优先工作
+
+1. 重新检查当前 SHA `2525486...` 的 Mobile run #47361021907，完成 iOS XCFramework 和 exact-SHA artifact re-verification；若队列仍未启动，记录实况并继续其他开发，不等待。
+2. 组织当前代码快照的独立 M2 定向 re-review，重点核验 M2-RR-P2-01/02/03 的现有实现与测试，再由报告正式决定 carry-forward 关闭状态。
+3. 继续自动化 M3 route-specific integration/diagnostic coverage，并推进真实 adapter 所需的合法脱敏协议证据准备；不要将 synthetic fixtures 说成 live service proof。
+4. 推进 M5 消费端可自动化集成准备；真实服务、授权 DRM 和设备实测由维护者在可用环境验收。
+5. Root LICENSE 与法律边界保持为维护者决策，不擅自修改。
+
+---
+
+# 历史交接（2026-12-04：9484 SHA 的 MiniReel route matrix 与 Dynamic KeyMaterial 回归）
 
 > 本节以本次更新前的 main `75018ef68e87864d97a5233adb4a4046e5ea78d1` 为审查基线。最近代码/测试 SHA：`9484e202892ea432d559636f0fb0a61d54cfe761`。Go CI 在该精确 SHA 双版本通过；Mobile CI 仍 queued/partial，不能标记全绿。
 
