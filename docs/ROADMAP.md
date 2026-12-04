@@ -575,3 +575,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - 精确 SHA Go CI [run #47384206764](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206764) 已在 Go 1.26.x 与 1.27.x 完整 success，包含 guards、module verify、格式、vet、go test、race 和 build；Go 1.27 public API baseline success，Go 1.26 按策略 skipped。
 - 精确 SHA Mobile bindings CI [run #47384206869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206869)：Android AAR job #145220095187 已 success，并上传 artifact #15865039744（13,047,933 bytes）；iOS XCFramework job #145220094540 仍 queued，最终 artifact re-verification 尚未运行。不得标记 M4 双端验证完成。
 - 此测试证明的是 Core 本地 route state machine 的显式 404/405 降级行为，不代表真实 upstream 接口确实返回这些状态，也不构成协议 acceptance、独立 M3 review、DRM 或设备验收。
+
+## 2026-12-05 — Multi/no-scene Multi Passport refresh failure E2E
+
+- 当前代码/测试 SHA：[`e17bef9023695fc590cc598e7f1e41ab92019be8`](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。新增 `TestV103MultiRoutesPassportRefreshRegistrationHTTPFailureIsTerminal`，通过确定性的 TT-data Passport 注册响应和 fake RoundTripper，分别覆盖标准 Multi 与 no-scene Multi 因 110001 触发 refresh、随后 refresh registration HTTP 503 的终止行为。
+- 测试断言第二次 Passport registration 失败后不再 activation、不以旧身份 retry、不进行第三次 registration；原始设备拒绝错误、HTTP 503 / server 诊断、共享 request budget 和 catalog ProfileStore 不变均被固定检查。
+- 精确 SHA Go CI [run #47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) 查询时 Go 1.26.x / 1.27.x 已通过 guards、依赖校验、格式和 vet，普通测试正在执行；race/build 尚 pending。Mobile CI [run #47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 的 Android AAR job 正在 SDK/NDK setup，iOS job queued。无最终通过结论。
+- 以上均为 synthetic fake-transport 验证，不代表 Passport 线上服务接受、真实播放/DRM 或设备验收。
