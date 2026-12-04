@@ -33,3 +33,12 @@ All test fixtures are synthetic. The latest code SHA `7172b3b5c4483b16e27e53967f
 ## 2026-12-04 follow-up: series secondary metadata
 
 Core's shared V1.0.3 single/batch series parser now also maps `series_sub_title_list` to `Subtitles`, `episode_right_text` to `RightText`, and `secondary_infos` rows to `CatalogSecondaryInfo` (`Kind`, `Text`, `Schema`). Unknown `data_type` values are preserved. Public detail metadata also retains `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt`, and `digg_cnt`; string/numeric counter encodings are accepted. Bounded parser tests cover single and batch paths. Live service schema and physical-device verification remain pending.
+
+
+## 2026-12-04 follow-up: series secondary metadata validation
+
+- Core code commit: `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`.
+- Shared single/batch parser now maps `series_sub_title_list`, `episode_right_text`, `secondary_infos` (preserving unknown `data_type` values), `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt`, and `digg_cnt`.
+- Bounded synthetic fixture coverage includes single and batch parsing, unknown secondary-info kinds, string/numeric counters, negative counters, out-of-range age gate, excessive rows/subtitles, and control characters.
+- Exact SHA Go CI [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375) and Mobile bindings CI [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333) succeeded, including Android/iOS build and uploaded-artifact re-verification.
+- This validates Core's parser contract against synthetic data only. Live schema stability and physical-device behavior remain unverified.
