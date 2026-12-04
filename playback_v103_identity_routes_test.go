@@ -1625,7 +1625,6 @@ func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.
 	}
 }
 
-
 // TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack covers
 // the first Passport registration failing before a playback identity exists.
 // A sensitive synthetic response body must stay out of errors and diagnostics,
