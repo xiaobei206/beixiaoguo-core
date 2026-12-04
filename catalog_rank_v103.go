@@ -197,7 +197,7 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 			Title     string          `json:"book_name"`
 			Author    string          `json:"author"`
 			Cover     string          `json:"thumb_url"`
-			Score     string          `json:"rank_score"`
+			Score     json.RawMessage `json:"rank_score"`
 			Recommend json.RawMessage `json:"recommend_info"`
 		}
 		if err := json.Unmarshal(row, &wire); err != nil {
@@ -211,15 +211,19 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 		if id == "" || title == "" {
 			continue
 		}
+		score, err := v103WireString(wire.Score)
+		if err != nil {
+			return CatalogRankPage{}, errors.New("ranking book row contains an invalid score")
+		}
 		if hasControlChars(id) || len(id) > 64 || len(title) > 512 || hasControlChars(title) ||
 			len(wire.Author) > 256 || hasControlChars(wire.Author) || len(wire.Cover) > 4096 || hasControlChars(wire.Cover) ||
-			len(wire.Score) > 128 || hasControlChars(wire.Score) {
+			len(score) > 128 || hasControlChars(score) {
 			return CatalogRankPage{}, errors.New("ranking book row contains an invalid field")
 		}
 		rank := v103RankFromRecommendation(wire.Recommend)
 		items = append(items, CatalogRankItem{
 			ID: id, Title: title, Author: strings.TrimSpace(wire.Author),
-			CoverURL: wire.Cover, Rank: rank, RankScore: wire.Score,
+			CoverURL: wire.Cover, Rank: rank, RankScore: score,
 		})
 		if len(items) > maxCatalogRankItems {
 			return CatalogRankPage{}, errors.New("rank-rows response exceeds its item limit")

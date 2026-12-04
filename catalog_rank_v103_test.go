@@ -213,7 +213,7 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 		rowQueries[0].Get("offset") != "0" || rowQueries[1].Get("offset") != "20" {
 		t.Fatalf("rank row queries = %#v", rowQueries)
 	}
-	if len(paths) != 6 || strings.Join(paths, ",") != "POST /register,GET /activate,GET "+v103DiscoverTabPath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath {
+	if len(paths) != 5 || strings.Join(paths, ",") != "POST /register,GET /activate,GET "+v103DiscoverTabPath+",GET "+v103DiscoverCellChangePath+",GET "+v103DiscoverCellChangePath {
 		t.Fatalf("rank request sequence = %v", paths)
 	}
 }
