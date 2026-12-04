@@ -13,6 +13,10 @@ prepare_repo() {
   printf 'module example.invalid/release-test\n\ngo 1.26.0\n' > "$REPO/go.mod"
   printf '# test README\n' > "$REPO/README.md"
   printf '# test release readiness\n' > "$REPO/docs/M6_RELEASE_READINESS.md"
+  printf '# test roadmap\n' > "$REPO/docs/ROADMAP.md"
+  printf '# test toolchain\n' > "$REPO/docs/TOOLCHAIN.md"
+  printf '# test dependency license inventory\n' > "$REPO/docs/release/DEPENDENCY_LICENSES.md"
+  printf '# test public API baseline\n' > "$REPO/docs/release/PUBLIC_API.md"
   cat > "$REPO/docs/release/ACCEPTANCE.md" <<'EOF'
 ROOT_LICENSE=PASS
 DEPENDENCY_LICENSES=PASS
@@ -110,6 +114,13 @@ git -C "$REPO" add -u LICENSE
 git -C "$REPO" commit -qm "remove required root license"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "missing root license" "required release file is missing or empty: LICENSE" run_preflight "v1.2.3" "$SHA"
+
+prepare_repo missing-api-doc
+rm "$REPO/docs/release/PUBLIC_API.md"
+git -C "$REPO" add -u docs/release/PUBLIC_API.md
+git -C "$REPO" commit -qm "remove required API review document"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+expect_blocked "missing public API review document" "required release file is missing or empty: docs/release/PUBLIC_API.md" run_preflight "v1.2.3" "$SHA"
 
 prepare_repo positive
 run_preflight "v1.2.3" "$SHA"
