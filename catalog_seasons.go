@@ -21,6 +21,19 @@ type catalogSeriesSeasonsProtocol interface {
 // It returns an empty slice when the service does not include that cell. The
 // legacy SDK's album/search-based fallback discovery is intentionally separate.
 func (c *Client) GetSeriesSeasons(ctx context.Context, seriesID string) ([]CatalogAlbumSeason, error) {
+	var result []CatalogAlbumSeason
+	err := c.withClientOperation(ctx, "catalog.series_seasons", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.getSeriesSeasons(operationCtx, seriesID)
+		return innerErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *Client) getSeriesSeasons(ctx context.Context, seriesID string) ([]CatalogAlbumSeason, error) {
 	if c == nil || ctx == nil {
 		return nil, newCoreError(CodeInvalidArgument, "catalog.series_seasons", errors.New("client and context are required"))
 	}

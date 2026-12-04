@@ -119,6 +119,19 @@ func decodeCatalogNewReleasesCursor(token string) (catalogNewReleasesCursor, err
 // NewReleases loads one date from the public release calendar. A returned
 // cursor is bound to the selected date; pass it unchanged to continue paging.
 func (c *Client) NewReleases(ctx context.Context, options CatalogNewReleasesOptions) (CatalogNewReleasesPage, error) {
+	var result CatalogNewReleasesPage
+	err := c.withClientOperation(ctx, "catalog.new_releases", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.newReleases(operationCtx, options)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogNewReleasesPage{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) newReleases(ctx context.Context, options CatalogNewReleasesOptions) (CatalogNewReleasesPage, error) {
 	if c == nil || ctx == nil {
 		return CatalogNewReleasesPage{}, newCoreError(CodeInvalidArgument, "catalog.new_releases", errors.New("client and context are required"))
 	}

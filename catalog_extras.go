@@ -74,6 +74,19 @@ type CatalogExtrasProtocol interface {
 // SearchSuggestions returns the structured suggestions shown while typing.
 // The returned list is bounded and normalized but keeps the service order.
 func (c *Client) SearchSuggestions(ctx context.Context, prefix string) ([]CatalogSuggestion, error) {
+	var result []CatalogSuggestion
+	err := c.withClientOperation(ctx, "catalog.suggestions", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.searchSuggestions(operationCtx, prefix)
+		return innerErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *Client) searchSuggestions(ctx context.Context, prefix string) ([]CatalogSuggestion, error) {
 	if c == nil || ctx == nil {
 		return nil, newCoreError(CodeInvalidArgument, "catalog.suggestions", errors.New("client and context are required"))
 	}
@@ -128,6 +141,19 @@ func (c *Client) SearchSuggestions(ctx context.Context, prefix string) ([]Catalo
 
 // HotSearch loads the public search landing page with guesses and ranking boards.
 func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
+	var result CatalogHotSearch
+	err := c.withClientOperation(ctx, "catalog.hot_search", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.hotSearch(operationCtx)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogHotSearch{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) hotSearch(ctx context.Context) (CatalogHotSearch, error) {
 	if c == nil || ctx == nil {
 		return CatalogHotSearch{}, newCoreError(CodeInvalidArgument, "catalog.hot_search", errors.New("client and context are required"))
 	}
@@ -159,6 +185,19 @@ func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
 // SearchCues returns rotating prompt labels displayed in the search box.
 // These are prompts such as "书名" or "主角", not a hot-search ranking.
 func (c *Client) SearchCues(ctx context.Context) ([]string, error) {
+	var result []string
+	err := c.withClientOperation(ctx, "catalog.search_cues", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.searchCues(operationCtx)
+		return innerErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *Client) searchCues(ctx context.Context) ([]string, error) {
 	if c == nil || ctx == nil {
 		return nil, newCoreError(CodeInvalidArgument, "catalog.search_cues", errors.New("client and context are required"))
 	}
