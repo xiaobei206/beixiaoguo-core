@@ -1417,6 +1417,39 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 	}
 }
 
+func TestPassportRegistrationFailureDiagnosticsPreserveHTTPAndResponseKinds(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   []byte
+		want   PlaybackFailureKind
+	}{
+		{name: "401 authentication", status: http.StatusUnauthorized, body: []byte("unauthorized"), want: PlaybackFailureAuthentication},
+		{name: "403 authentication", status: http.StatusForbidden, body: []byte("forbidden"), want: PlaybackFailureAuthentication},
+		{name: "404 is HTTP status, not playback route unavailability", status: http.StatusNotFound, body: []byte("not found"), want: PlaybackFailureHTTPStatus},
+		{name: "429 rate limited", status: http.StatusTooManyRequests, body: []byte("rate limited"), want: PlaybackFailureRateLimited},
+		{name: "500 server", status: http.StatusInternalServerError, body: []byte("server error"), want: PlaybackFailureServer},
+		{name: "503 server", status: http.StatusServiceUnavailable, body: []byte("server error"), want: PlaybackFailureServer},
+		{name: "empty successful response", status: http.StatusOK, want: PlaybackFailureEmptyResponse},
+		{name: "malformed successful response", status: http.StatusOK, body: []byte("not-json"), want: PlaybackFailureInvalidResponse},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := parsePassportMiniReelRegistration(test.status, test.body)
+			if err == nil {
+				t.Fatal("invalid registration response unexpectedly accepted")
+			}
+			got := classifyPlaybackFailure(
+				context.Background(), err, "identity_refresh", 0,
+				NewV103PlaybackProtocol(), playbackRouteDynamicV5,
+			)
+			if got != test.want {
+				t.Fatalf("registration diagnostic = %q, want %q (status=%d)", got, test.want, test.status)
+			}
+		})
+	}
+}
+
 func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.T) {
 	const episodeID = "episode-dynamic-passport-refresh-http-failure"
 	now := time.Date(2026, 12, 5, 0, 30, 0, 0, time.UTC)
@@ -1561,12 +1594,12 @@ func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.
 	}
 	refreshFailureRecorded := false
 	for _, attempt := range resolution.Diagnostics.Attempts {
-		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureTransport {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureServer {
 			refreshFailureRecorded = true
 		}
 	}
 	if !refreshFailureRecorded {
-		t.Fatalf("Passport HTTP refresh failure missing from identity_refresh diagnostics: %+v",
+		t.Fatalf("Passport HTTP 503 refresh failure should be classified as a server response, not transport failure: %+v",
 			resolution.Diagnostics.Attempts)
 	}
 	if !bytes.Equal(store.profile.Data, stored.Data) {

@@ -1210,6 +1210,23 @@ func classifyPlaybackFailure(
 		}
 		err = routeErr.err
 	}
+	// Passport registration errors carry the HTTP status from a successfully
+	// completed exchange. Keep them distinct from transport failures and from
+	// route-unavailable heuristics that apply to playback endpoints.
+	var passportStatusErr *passportRegistrationHTTPStatusError
+	if errors.As(err, &passportStatusErr) {
+		switch {
+		case passportStatusErr.statusCode == http.StatusUnauthorized ||
+			passportStatusErr.statusCode == http.StatusForbidden:
+			return PlaybackFailureAuthentication
+		case passportStatusErr.statusCode == http.StatusTooManyRequests:
+			return PlaybackFailureRateLimited
+		case passportStatusErr.statusCode >= 500 && passportStatusErr.statusCode <= 599:
+			return PlaybackFailureServer
+		default:
+			return PlaybackFailureHTTPStatus
+		}
+	}
 	var protocolErr *PlaybackProtocolError
 	if errors.As(err, &protocolErr) {
 		return protocolErr.kind

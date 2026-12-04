@@ -294,21 +294,38 @@ func miniReelArgus(timestamp uint32) string {
 	return base64.StdEncoding.EncodeToString(raw)
 }
 
+type passportRegistrationHTTPStatusError struct {
+	statusCode int
+}
+
+func (e *passportRegistrationHTTPStatusError) Error() string {
+	if e == nil {
+		return "Passport registration returned an HTTP status"
+	}
+	return fmt.Sprintf("Passport registration returned HTTP status %d", e.statusCode)
+}
+
 func parsePassportMiniReelRegistration(statusCode int, body []byte) (passportMiniReelRegistration, error) {
-	if statusCode < 200 || statusCode >= 300 || len(body) == 0 {
-		return passportMiniReelRegistration{}, errors.New("Passport registration returned an unusable response")
+	if statusCode < 200 || statusCode >= 300 {
+		return passportMiniReelRegistration{}, &passportRegistrationHTTPStatusError{statusCode: statusCode}
+	}
+	if len(body) == 0 {
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureEmptyResponse, errors.New("Passport registration returned an empty response"))
 	}
 	plain := body
 	if bytes.HasPrefix(body, []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) {
 		decoded, err := passport.DecryptTTData(body)
 		if err != nil {
-			return passportMiniReelRegistration{}, errors.New("Passport registration response could not be decoded")
+			return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+				PlaybackFailureInvalidResponse, errors.New("Passport registration response could not be decoded"))
 		}
 		plain = decoded
 	}
 	var envelope map[string]json.RawMessage
 	if err := json.Unmarshal(plain, &envelope); err != nil {
-		return passportMiniReelRegistration{}, errors.New("Passport registration response is not valid JSON")
+		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+			PlaybackFailureInvalidResponse, errors.New("Passport registration response is not valid JSON"))
 	}
 	code, err := miniReelWireString(envelope["code"])
 	if err != nil || (code != "" && code != "0") {
