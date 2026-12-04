@@ -148,6 +148,20 @@ func (c *Client) SearchCues() (string, error) {
 	})
 }
 
+// SeriesBatch loads a bounded batch of series details from a JSON string array.
+func (c *Client) SeriesBatch(seriesIDsJSON string) (string, error) {
+	if len(seriesIDsJSON) > maxOptionsJSONBytes {
+		return "", errors.New("series ID JSON exceeds its size limit")
+	}
+	var seriesIDs []string
+	if err := json.Unmarshal([]byte(seriesIDsJSON), &seriesIDs); err != nil || seriesIDs == nil {
+		return "", errors.New("series IDs must be a JSON array of strings")
+	}
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetSeriesBatch(ctx, seriesIDs)
+	})
+}
+
 // SeriesRecommendations loads the related-work rows shown on a series detail page.
 func (c *Client) SeriesRecommendations(seriesID string) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {

@@ -42,6 +42,7 @@ type V103CatalogProtocol struct {
 
 var _ CatalogProtocol = V103CatalogProtocol{}
 var _ SeriesProtocol = V103CatalogProtocol{}
+var _ catalogSeriesBatchProtocol = V103CatalogProtocol{}
 
 // BuildSearchRequest preserves the query order recorded in the v1.0.3 source.
 // The injected Core Signer must perform the corresponding signing family.

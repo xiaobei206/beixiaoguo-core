@@ -10,6 +10,10 @@ This snapshot is a regression tripwire, not an approval. A match means the packa
 
 Go CI regenerates the snapshot with `GOOS=linux GOARCH=amd64 go doc` (on the Go 1.27.x job); Android and iOS packaging jobs compare their generated `build/PUBLIC-API.txt` against the same file before hashing/upload. The same checker is also invoked by `scripts/release-preflight.sh` after dependency inventory validation. A change fails Go CI and both mobile packaging jobs until a reviewer classifies the diff and intentionally updates the baseline with matching release notes and acceptance evidence. The release-preflight script also runs the same baseline checker before `go mod verify`, vet, tests, race tests or builds, so a changed API cannot pass the local release gate simply because ordinary Go tests still pass.
 
+## Root catalog operations
+
+The root `core.Client` exposes `GetSeriesBatch(ctx, seriesIDs)`, which accepts up to ten unique decimal series IDs, omits unavailable IDs, and returns available details in request order. It uses the dedicated signed multi-series endpoint and preserves the existing exported `SeriesProtocol` contract through an internal optional capability. Related catalog APIs include `GetSeriesRecommendations`, `GetSeriesSeasons`, and `GetCatalogAlbum`.
+
 ## Mobile binding facade
 
 The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.Client` method names and exact Go signatures, plus the constructor signature.
@@ -37,6 +41,7 @@ The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.
 | `SearchCatalog` | `func(*Client, string, string, int32) (string, error)` |
 | `SearchCues` | `func(*Client) (string, error)` |
 | `SearchSuggestions` | `func(*Client, string) (string, error)` |
+| `SeriesBatch` | `func(*Client, string) (string, error)` |
 | `SeriesRecommendations` | `func(*Client, string) (string, error)` |
 | `SeriesSeasons` | `func(*Client, string) (string, error)` |
 | `ShortFilter` | `func(*Client, string, string) (string, error)` |

@@ -1,0 +1,185 @@
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestV103SeriesBatchRequestParserAndSigning(t *testing.T) {
+	profile := v103TestProfile(t)
+	protocol := v103Protocol()
+	now := time.Date(2026, 12, 4, 13, 14, 15, 456000000, time.UTC)
+	ids := []string{"7100000000000901", "7100000000000902"}
+	request, err := protocol.BuildSeriesBatchRequest(profile, ids, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.Method != http.MethodPost || request.URL.Path != v103SeriesBatchPath {
+		t.Fatalf("series batch request = %s %s", request.Method, request.URL)
+	}
+	if request.Header.Get("x-ss-stub") == "" || request.Header.Get("Content-Type") == "" {
+		t.Fatalf("series batch headers = %v", request.Header)
+	}
+	var body map[string]any
+	if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	_ = request.Body.Close()
+	if body["series_id"] != strings.Join(ids, ",") || body["dr_scene"] != "player" {
+		t.Fatalf("series batch body = %#v", body)
+	}
+	biz, ok := body["biz_param"].(map[string]any)
+	if !ok || biz["source"] != float64(7) || biz["detail_page_version"] != float64(0) ||
+		biz["need_all_video_definition"] != false || biz["need_mp4_align"] != false ||
+		biz["use_os_player"] != false || biz["use_server_dns"] != false {
+		t.Fatalf("series batch biz_param = %#v", body["biz_param"])
+	}
+	request, err = protocol.BuildSeriesBatchRequest(profile, ids, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := io.ReadAll(request.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = request.Body.Close()
+	signed, err := NewV103Signer().Sign(context.Background(), SigningInput{
+		Method: request.Method, URL: request.URL.String(), Body: encoded, Profile: profile,
+	})
+	if err != nil {
+		t.Fatalf("series batch signer: %v", err)
+	}
+	if signed.Headers.Get("x-medusa") == "" || request.Header.Get("x-ss-stub") == "" {
+		t.Fatalf("signature headers = %v; request headers = %v", signed.Headers, request.Header)
+	}
+
+	payload := []byte(`{"code":"0","data":{
+		"7100000000000901":{"video_data":{"series_id_str":"7100000000000901","series_title":"First Batch Series","episode_cnt":1,"video_list":[{"vid":"7200000000000901","vid_index":0,"title":"Episode 1","disable_play":false}]}},
+		"7100000000000902":{"video_data":{"series_id":7100000000000902,"series_title":"Second Batch Series","episode_cnt":0,"video_list":[]}}
+	}}`)
+	parsed, err := protocol.ParseSeriesBatchResponse(http.StatusOK, payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parsed) != 2 || parsed[ids[0]].Title != "First Batch Series" ||
+		len(parsed[ids[0]].Episodes) != 1 || parsed[ids[0]].Episodes[0].Number != 1 ||
+		parsed[ids[1]].Title != "Second Batch Series" {
+		t.Fatalf("parsed series batch = %#v", parsed)
+	}
+}
+
+func TestV103SeriesBatchRejectsMalformedAndOversizedResponses(t *testing.T) {
+	protocol := v103Protocol()
+	for _, sample := range []struct {
+		status int
+		body   string
+	}{
+		{http.StatusBadGateway, `{}`},
+		{http.StatusOK, "not-json"},
+		{http.StatusOK, `{"code":10001,"data":{}}`},
+		{http.StatusOK, `{"code":0,"data":{"bad":{"video_data":{}}}}`},
+		{http.StatusOK, `{"code":0,"data":{"7100000000000901":{"video_data":{"series_id":"7100000000000999","series_title":"Mismatch"}}}}`},
+	} {
+		if _, err := protocol.ParseSeriesBatchResponse(sample.status, []byte(sample.body)); err == nil {
+			t.Errorf("accepted batch sample %q", sample.body)
+		}
+	}
+	rows := make(map[string]any, maxCatalogSeriesBatchIDs+1)
+	for index := 0; index < maxCatalogSeriesBatchIDs+1; index++ {
+		id := fmt.Sprintf("71000000000009%02d", index)
+		rows[id] = map[string]any{"video_data": map[string]any{"series_id": id, "series_title": "Series"}}
+	}
+	oversized, err := json.Marshal(map[string]any{"code": 0, "data": rows})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := protocol.ParseSeriesBatchResponse(http.StatusOK, oversized); err == nil {
+		t.Fatal("oversized batch response was accepted")
+	}
+	if _, err := protocol.BuildSeriesBatchRequest(v103TestProfile(t), []string{"bad"}, time.Now()); err == nil {
+		t.Fatal("invalid series batch ID was accepted")
+	}
+	if _, err := protocol.BuildSeriesBatchRequest(v103TestProfile(t), []string{"7100000000000901", "7100000000000901"}, time.Now()); err == nil {
+		t.Fatal("duplicate series batch IDs were accepted")
+	}
+}
+
+func TestGetSeriesBatchUsesCoreLifecycleAndReturnsInputOrder(t *testing.T) {
+	const firstID = "7100000000000901"
+	const secondID = "7100000000000902"
+	var receivedIDs string
+	var requests []string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/register":
+			_, _ = w.Write([]byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`))
+		case "/activate":
+			w.WriteHeader(http.StatusNoContent)
+		case v103SeriesBatchPath:
+			var body struct {
+				SeriesIDs string `json:"series_id"`
+				Scene     string `json:"dr_scene"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode batch request: %v", err)
+			}
+			receivedIDs = body.SeriesIDs
+			if r.Method != http.MethodPost || body.Scene != "player" ||
+				r.Header.Get("x-medusa") == "" || r.Header.Get("x-ss-stub") == "" {
+				t.Errorf("unexpected signed batch request: %s headers=%v body=%#v", r.URL, r.Header, body)
+			}
+			_, _ = w.Write([]byte(`{"code":0,"data":{
+				"7100000000000901":{"video_data":{"series_id":"7100000000000901","series_title":"First","video_list":[]}},
+				"7100000000000902":{"video_data":{"series_id":"7100000000000902","series_title":"Second","video_list":[]}}
+			}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	protocol := V103CatalogProtocol{
+		APIOrigin: server.URL,
+		RandomInt31: func() (int32, error) { return 9, nil },
+	}
+	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
+	client, err := NewClient(Options{
+		RoundTripper:          server.Client().Transport,
+		ProfileStore:          &memoryProfileStore{},
+		Device:                testDevice(),
+		DeviceProtocol:        deviceProtocol,
+		SeriesProtocol:        protocol,
+		Signer:                NewV103Signer(),
+		RequestBudget:         3,
+		MaxConcurrentRequests: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if _, err := client.GetSeriesBatch(context.Background(), []string{"bad"}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("invalid ID error = %v", err)
+	}
+	if empty, err := client.GetSeriesBatch(context.Background(), nil); err != nil || len(empty) != 0 {
+		t.Fatalf("empty batch = %#v err=%v", empty, err)
+	}
+	got, err := client.GetSeriesBatch(context.Background(), []string{secondID, firstID, secondID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if receivedIDs != secondID+","+firstID || len(got) != 2 ||
+		got[0].ID != secondID || got[0].Title != "Second" || got[1].ID != firstID || got[1].Title != "First" {
+		t.Fatalf("requested IDs = %q, details = %#v", receivedIDs, got)
+	}
+	want := "POST /register,GET /activate,POST " + v103SeriesBatchPath
+	if actual := strings.Join(requests, ","); actual != want {
+		t.Fatalf("request sequence = %s, want %s", actual, want)
+	}
+}
