@@ -15,7 +15,7 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103media"
 )
 
-const defaultPlaybackRequestBudget = 17
+const defaultPlaybackRequestBudget = 21
 const maxPlaybackRequestBudget = 64
 
 // PlaybackRoute identifies one protocol family in the v1.0.3 compatibility order.
@@ -488,6 +488,27 @@ func (c *Client) resolvePlaybackBudgeted(
 		return resolution, playbackPreflightPublicError(kind, "playback.device", err)
 	}
 
+	// Keep the persisted catalog identity immutable. MiniReel receives a
+	// request-local overlay with its own short-lived playback identity.
+	catalogProfile := profile
+	identityGeneration := uint64(0)
+	identityRefreshed := false
+	if c.playbackIdentityProvider != nil {
+		identity, generation, identityErr := c.getPlaybackIdentity(budgeted, false)
+		if identityErr == nil {
+			profile = overlayPlaybackIdentity(catalogProfile, identity)
+			identityGeneration = generation
+		} else {
+			kind := classifyPlaybackFailure(budgeted, identityErr, "identity", 0, c.playbackProtocol, PlaybackRouteVideoTab)
+			resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
+				Route: PlaybackRouteVideoTab, Stage: "identity", Failure: kind,
+			})
+			if playbackIdentityRefreshFatal(identityErr) {
+				return resolution, playbackPublicError(kind, "playback.identity", identityErr)
+			}
+		}
+	}
+
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
 	multiEndpointUnavailable := false
 	for _, route := range playbackRouteOrder {
@@ -502,8 +523,46 @@ func (c *Client) resolvePlaybackBudgeted(
 		if c.playbackProtocol.MaxRouteAttempts(route) == 0 {
 			continue
 		}
+		// Another concurrent resolution may already have replaced the rejected
+		// identity generation. Reuse that cache entry instead of rotating again.
+		if identity, generation, ok := c.cachedPlaybackIdentity(); ok && generation > identityGeneration {
+			profile = overlayPlaybackIdentity(catalogProfile, identity)
+			identityGeneration = generation
+		}
 		candidate, routeAttempts, routeErr := c.resolvePlaybackRoute(budgeted, route, episodeID, profile)
 		resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, routeAttempts...)
+		if routeErr != nil {
+			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
+			// MiniReel's playback identity is independent from the catalog profile.
+			// Empty 2xx bodies and the explicit anonymous-limit code 110001 are
+			// the only route failures that trigger one generation-aware refresh.
+			if identityGeneration > 0 && !identityRefreshed &&
+				(kind == PlaybackFailureEmptyResponse || kind == PlaybackFailureDeviceRejected) {
+				identityRefreshed = true
+				refreshed, nextGeneration, refreshErr := c.getPlaybackIdentityAfterFailure(budgeted, identityGeneration)
+				if refreshErr != nil {
+					refreshKind := classifyPlaybackFailure(budgeted, refreshErr, "identity_refresh", 0, c.playbackProtocol, route)
+					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
+						Route: route, Stage: "identity_refresh", Failure: refreshKind,
+					})
+					if playbackIdentityRefreshFatal(refreshErr) {
+						return resolution, playbackPublicError(refreshKind, "playback.identity_refresh", refreshErr)
+					}
+				} else if nextGeneration > identityGeneration {
+					profile = overlayPlaybackIdentity(catalogProfile, refreshed)
+					identityGeneration = nextGeneration
+					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
+						Route: route, Stage: "identity_refresh",
+					})
+					retriedCandidate, retriedAttempts, retriedErr := c.resolvePlaybackRoute(budgeted, route, episodeID, profile)
+					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, retriedAttempts...)
+					candidate, routeErr = retriedCandidate, retriedErr
+					if routeErr != nil {
+						kind = classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
+					}
+				}
+			}
+		}
 		if routeErr != nil {
 			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
 			if route == PlaybackRouteMultiV5 && kind == PlaybackFailureRouteUnavailable {
@@ -592,6 +651,19 @@ func (c *Client) resolvePlaybackBudgeted(
 	return resolution, newCoreError(CodeProtocol, "playback.resolve", errors.New("no route returned a usable playback stream"))
 }
 
+func playbackIdentityRefreshFatal(err error) bool {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	switch ErrorCodeOf(err) {
+	case CodeCanceled, CodeTimeout, CodeRequestBudgetExceeded, CodeConcurrencyLimit,
+		CodeResponseTooLarge, CodeSignerUnavailable, CodeSignatureInvalid, CodeRedirectRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 func (c *Client) withPlaybackRequestBudget(ctx context.Context) (context.Context, *requestBudget) {
 	if existing, ok := ctx.Value(requestBudgetKey{}).(*requestBudget); ok && existing != nil {
 		return ctx, existing
@@ -616,17 +688,22 @@ func validatePlaybackOptions(options PlaybackOptions) error {
 }
 
 func (c *Client) resolvePlaybackRoute(ctx context.Context, route PlaybackRoute, episodeID string, profile DeviceProfile) (PlaybackCandidate, []PlaybackAttempt, *playbackRouteError) {
-	maxAttempts := c.playbackProtocol.MaxRouteAttempts(route)
+	declaredAttempts := c.playbackProtocol.MaxRouteAttempts(route)
+	maxAttempts := declaredAttempts
+	miniReelProfile := c.isPlaybackIdentityProfile(profile)
+	if miniReelProfile && route != PlaybackRouteVideoTab && maxAttempts > 1 {
+		maxAttempts = 1
+	}
 	validAttempts := false
 	switch route {
 	case PlaybackRouteSingleV5, PlaybackRouteMultiV5:
-		validAttempts = maxAttempts == 2
+		validAttempts = declaredAttempts == 2 && (maxAttempts == 2 || miniReelProfile && maxAttempts == 1)
 	case PlaybackRouteVideoTab:
 		validAttempts = maxAttempts == 1 || maxAttempts == 2
 	case playbackRouteDynamicV5, playbackRouteNoSceneMultiV5:
-		validAttempts = maxAttempts == 1
+		validAttempts = declaredAttempts == 1 && maxAttempts == 1
 	case PlaybackRouteLegacy:
-		validAttempts = maxAttempts == 1
+		validAttempts = declaredAttempts == 1 && maxAttempts == 1
 	}
 	if !validAttempts {
 		err := newCoreError(CodeProtocol, "playback.build", errors.New("route attempt limit must be one or two; legacy must be one"))

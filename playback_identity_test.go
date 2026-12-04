@@ -11,7 +11,8 @@ import (
 func testPlaybackIdentity(suffix string) playbackIdentity {
 	return playbackIdentity{
 		DeviceID: "device-" + suffix, InstallID: "install-" + suffix,
-		CDID: "cdid-" + suffix, OpenUDID: "openudid-" + suffix, EGDI: "egdi-" + suffix,
+		CDID: "cdid-" + suffix, OpenUDID: "openudid-" + suffix,
+		ClientUDID: "clientudid-" + suffix, EGDI: "egdi-" + suffix,
 	}
 }
 
@@ -41,6 +42,36 @@ func TestPlaybackIdentityCacheTTLAndForcedGeneration(t *testing.T) {
 	expired, expiredGeneration, err := cache.get(context.Background(), false, now.Add(2*time.Hour), refresh)
 	if err != nil || expiredGeneration != 3 || expired.DeviceID != "device-3" || calls.Load() != 3 {
 		t.Fatalf("expired refresh = (%+v, %d, %v), calls=%d", expired, expiredGeneration, err, calls.Load())
+	}
+}
+
+func TestPlaybackIdentityCacheRefreshesOnlyTheRejectedGeneration(t *testing.T) {
+	cache, err := newPlaybackIdentityCache(time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(100, 0)
+	first, generation, err := cache.get(context.Background(), false, now, func(context.Context) (playbackIdentity, error) {
+		return testPlaybackIdentity("first"), nil
+	})
+	if err != nil || generation != 1 || first.DeviceID != "device-first" {
+		t.Fatalf("initial identity = (%+v, %d, %v)", first, generation, err)
+	}
+	refreshCalls := 0
+	second, secondGeneration, err := cache.refreshIfGeneration(context.Background(), generation, now.Add(time.Minute), func(context.Context) (playbackIdentity, error) {
+		refreshCalls++
+		return testPlaybackIdentity("second"), nil
+	})
+	if err != nil || secondGeneration != 2 || second.DeviceID != "device-second" || refreshCalls != 1 {
+		t.Fatalf("rotated identity = (%+v, %d, %v), refresh calls=%d", second, secondGeneration, err, refreshCalls)
+	}
+	concurrent, concurrentGeneration, err := cache.refreshIfGeneration(context.Background(), generation, now.Add(2*time.Minute), func(context.Context) (playbackIdentity, error) {
+		refreshCalls++
+		return testPlaybackIdentity("unexpected-third"), nil
+	})
+	if err != nil || concurrentGeneration != secondGeneration || concurrent != second || refreshCalls != 1 {
+		t.Fatalf("stale generation did not reuse the concurrent rotation: (%+v, %d, %v), calls=%d",
+			concurrent, concurrentGeneration, err, refreshCalls)
 	}
 }
 

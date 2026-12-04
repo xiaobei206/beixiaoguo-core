@@ -29,7 +29,7 @@ type playbackIdentityExchange func(request *http.Request) (statusCode int, body 
 // It receives no Transport, Client, or caller context; exchanges are possible
 // only through the bounded callback supplied by Core.
 type playbackIdentityProvider interface {
-	RefreshPlaybackIdentity(now time.Time, exchange playbackIdentityExchange) (playbackIdentity, error)
+	RefreshPlaybackIdentity(now time.Time, device DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error)
 }
 
 // playbackIdentity is deliberately separate from DeviceProfile. Its fields are
@@ -38,17 +38,18 @@ type playbackIdentity struct {
 	DeviceID  string
 	InstallID string
 	CDID      string
-	OpenUDID  string
-	EGDI      string
+	OpenUDID   string
+	ClientUDID string
+	EGDI       string
 }
 
 func (i playbackIdentity) valid() bool {
-	for _, value := range []string{i.DeviceID, i.InstallID, i.CDID, i.OpenUDID, i.EGDI} {
+	for _, value := range []string{i.DeviceID, i.InstallID, i.CDID, i.OpenUDID, i.ClientUDID} {
 		if value == "" || len(value) > 256 || strings.ContainsAny(value, "\r\n\x00") {
 			return false
 		}
 	}
-	return true
+	return len(i.EGDI) <= 4096 && !strings.ContainsAny(i.EGDI, "\r\n\x00") && !strings.Contains(i.EGDI, ";")
 }
 
 type playbackIdentityRefresh struct {
@@ -88,6 +89,28 @@ func (c *playbackIdentityCache) get(
 	now time.Time,
 	refresh func(context.Context) (playbackIdentity, error),
 ) (playbackIdentity, uint64, error) {
+	return c.getInternal(ctx, force, 0, false, now, refresh)
+}
+
+// refreshIfGeneration avoids a second rotation when another resolve operation
+// has already replaced the identity rejected by this route.
+func (c *playbackIdentityCache) refreshIfGeneration(
+	ctx context.Context,
+	failedGeneration uint64,
+	now time.Time,
+	refresh func(context.Context) (playbackIdentity, error),
+) (playbackIdentity, uint64, error) {
+	return c.getInternal(ctx, true, failedGeneration, true, now, refresh)
+}
+
+func (c *playbackIdentityCache) getInternal(
+	ctx context.Context,
+	force bool,
+	expectedGeneration uint64,
+	checkGeneration bool,
+	now time.Time,
+	refresh func(context.Context) (playbackIdentity, error),
+) (playbackIdentity, uint64, error) {
 	if c == nil || ctx == nil || refresh == nil {
 		return playbackIdentity{}, 0, errors.New("cache, context and refresh function are required")
 	}
@@ -99,6 +122,11 @@ func (c *playbackIdentityCache) get(
 	if c.closed {
 		c.mu.Unlock()
 		return playbackIdentity{}, 0, errPlaybackIdentityCacheClosed
+	}
+	if checkGeneration && c.hasValue && c.generation != expectedGeneration && now.Before(c.expiresAt) {
+		value, generation := c.value, c.generation
+		c.mu.Unlock()
+		return value, generation, nil
 	}
 	if !force && c.hasValue && now.Before(c.expiresAt) {
 		value, generation := c.value, c.generation
@@ -163,7 +191,6 @@ func (c *playbackIdentityCache) get(
 	}
 	return value, flight.generation, nil
 }
-
 // close invalidates cached state, cancels an in-progress refresh, and wakes all
 // waiters immediately. A late provider completion cannot publish or close twice.
 func (c *playbackIdentityCache) close() {
@@ -186,6 +213,14 @@ func (c *playbackIdentityCache) close() {
 }
 
 func (c *Client) getPlaybackIdentity(ctx context.Context, force bool) (playbackIdentity, uint64, error) {
+	return c.getPlaybackIdentityForGeneration(ctx, force, 0, false)
+}
+
+func (c *Client) getPlaybackIdentityAfterFailure(ctx context.Context, failedGeneration uint64) (playbackIdentity, uint64, error) {
+	return c.getPlaybackIdentityForGeneration(ctx, true, failedGeneration, true)
+}
+
+func (c *Client) getPlaybackIdentityForGeneration(ctx context.Context, force bool, failedGeneration uint64, checkGeneration bool) (playbackIdentity, uint64, error) {
 	if c == nil || ctx == nil {
 		return playbackIdentity{}, 0, errors.New("client and context are required")
 	}
@@ -208,18 +243,55 @@ func (c *Client) getPlaybackIdentity(ctx context.Context, force bool) (playbackI
 	if cache == nil || provider == nil {
 		return playbackIdentity{}, 0, errPlaybackIdentityProviderUnavailable
 	}
-
-	return cache.get(ctx, force, c.clock(), func(refreshCtx context.Context) (playbackIdentity, error) {
+	refresh := func(refreshCtx context.Context) (playbackIdentity, error) {
 		exchange := func(request *http.Request) (int, []byte, error) {
-			return c.doPlaybackIdentityExchange(refreshCtx, request)
+			exchangeCtx := refreshCtx
+			var cancel context.CancelFunc
+			if request != nil && request.Context() != nil && request.Context().Done() != nil {
+				exchangeCtx, cancel = context.WithCancel(refreshCtx)
+				stop := context.AfterFunc(request.Context(), cancel)
+				defer stop()
+				defer cancel()
+			}
+			return c.doPlaybackIdentityExchange(exchangeCtx, request)
 		}
-		return provider.RefreshPlaybackIdentity(c.clock(), exchange)
-	})
+		return provider.RefreshPlaybackIdentity(c.clock(), c.device, exchange)
+	}
+	if checkGeneration {
+		return cache.refreshIfGeneration(ctx, failedGeneration, c.clock(), refresh)
+	}
+	return cache.get(ctx, force, c.clock(), refresh)
 }
 
-// doPlaybackIdentityExchange owns the adapter request body and sends a
-// pre-signed HTTPS registration request through the shared Client safeguards.
-// Passport encoding/signing is intentionally not implemented by this seam.
+func (c *Client) cachedPlaybackIdentity() (playbackIdentity, uint64, bool) {
+	if c == nil || c.playbackIdentityCache == nil {
+		return playbackIdentity{}, 0, false
+	}
+	cache := c.playbackIdentityCache
+	cache.mu.Lock()
+	defer cache.mu.Unlock()
+	if cache.closed || !cache.hasValue || !c.clock().Before(cache.expiresAt) {
+		return playbackIdentity{}, 0, false
+	}
+	return cache.value, cache.generation, true
+}
+
+func overlayPlaybackIdentity(profile DeviceProfile, identity playbackIdentity) DeviceProfile {
+	profile.DeviceID = identity.DeviceID
+	profile.InstallID = identity.InstallID
+	profile.CDID = identity.CDID
+	profile.OpenUDID = identity.OpenUDID
+	profile.ClientUDID = identity.ClientUDID
+	profile.KlinkEGDI = identity.EGDI
+	return profile
+}
+
+func (c *Client) isPlaybackIdentityProfile(profile DeviceProfile) bool {
+	identity, _, ok := c.cachedPlaybackIdentity()
+	return ok && identity.DeviceID == profile.DeviceID && identity.InstallID == profile.InstallID
+}
+// doPlaybackIdentityExchange owns the request body and sends pre-signed HTTPS
+// Passport registration/activation exchanges through shared Client safeguards.
 func (c *Client) doPlaybackIdentityExchange(ctx context.Context, request *http.Request) (statusCode int, body []byte, err error) {
 	if c == nil || ctx == nil || request == nil || request.URL == nil {
 		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("client, context, request and URL are required"))
@@ -237,12 +309,15 @@ func (c *Client) doPlaybackIdentityExchange(ctx context.Context, request *http.R
 	if c.transport != nil {
 		return 0, nil, newCoreError(CodeProtocol, "playback_identity.exchange", errPlaybackIdentityTransportUnsupported)
 	}
-	if request.Method != http.MethodPost ||
+	if (request.Method != http.MethodPost && request.Method != http.MethodGet) ||
 		!strings.EqualFold(request.URL.Scheme, "https") ||
 		request.URL.Host == "" || request.URL.User != nil ||
 		request.URL.Fragment != "" ||
 		(request.Host != "" && request.Host != request.URL.Host) {
-		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity exchange request must be a pre-signed HTTPS POST without authority overrides"))
+		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity exchange request must be a pre-signed HTTPS GET or POST without authority overrides"))
+	}
+	if request.Method == http.MethodGet && request.Body != nil && request.Body != http.NoBody {
+		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity GET must not contain a request body"))
 	}
 
 	guardRequestBodyClose(request)

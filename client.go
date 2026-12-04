@@ -65,8 +65,8 @@ type Options struct {
 	PersonWorksRequestBudget int
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
-	// PlaybackRequestBudget bounds device preflight, route attempts and fallback
-	// variants. Zero selects 17 exchanges, the v1.0.3 worst-case route budget;
+	// PlaybackRequestBudget bounds device preflight, route attempts, fallback
+	// variants and one MiniReel identity rotation. Zero selects 21 exchanges;
 	// non-playback operations retain their separate default 4-exchange budget.
 	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.
@@ -210,6 +210,10 @@ func NewClient(options Options) (*Client, error) {
 		} else {
 			client.transport = options.Transport
 		}
+	}
+	if options.RoundTripper == nil && options.Transport == nil &&
+		defaultPassportIdentityPlaybackProtocol(options.PlaybackProtocol) {
+		client.playbackIdentityProvider = passportMiniReelIdentityProvider{}
 	}
 	return client, nil
 }

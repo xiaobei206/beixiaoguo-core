@@ -11,10 +11,10 @@ import (
 	"time"
 )
 
-type playbackIdentityProviderFunc func(time.Time, playbackIdentityExchange) (playbackIdentity, error)
+type playbackIdentityProviderFunc func(time.Time, DeviceDescriptor, playbackIdentityExchange) (playbackIdentity, error)
 
-func (f playbackIdentityProviderFunc) RefreshPlaybackIdentity(now time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
-	return f(now, exchange)
+func (f playbackIdentityProviderFunc) RefreshPlaybackIdentity(now time.Time, device DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
+	return f(now, device, exchange)
 }
 
 type playbackIdentityRoundTripperFunc func(*http.Request) (*http.Response, error)
@@ -67,7 +67,7 @@ func TestPlaybackIdentityExchangeSharesOneOperationBudget(t *testing.T) {
 		return playbackResponse(request, http.StatusOK, "registered"), nil
 	}), nil, 2, 128)
 
-	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 		if _, body, err := exchange(playbackIdentityTestRequest("registration")); err != nil || string(body) != "registered" {
 			return playbackIdentity{}, errors.Join(err, errors.New("unexpected registration response"))
 		}
@@ -84,6 +84,42 @@ func TestPlaybackIdentityExchangeSharesOneOperationBudget(t *testing.T) {
 	}
 }
 
+func TestPlaybackIdentityExchangeAllowsBodylessActivationGETWithinSameBudget(t *testing.T) {
+	var methods []string
+	client := newPlaybackIdentityTestClient(t, playbackIdentityRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		methods = append(methods, request.Method)
+		if request.URL.Scheme != "https" || request.URL.Host != "identity.fixture.invalid" {
+			t.Errorf("unexpected identity exchange URL: %s", request.URL)
+		}
+		if request.Method == http.MethodGet && request.Body != http.NoBody {
+			t.Errorf("activation GET body = %#v, want http.NoBody", request.Body)
+		}
+		return playbackResponse(request, http.StatusOK, "ok"), nil
+	}), nil, 2, 128)
+
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
+		if _, _, err := exchange(playbackIdentityTestRequest("registration")); err != nil {
+			return playbackIdentity{}, err
+		}
+		request, err := http.NewRequest(http.MethodGet, "https://identity.fixture.invalid/activate", nil)
+		if err != nil {
+			return playbackIdentity{}, err
+		}
+		if _, _, err := exchange(request); err != nil {
+			return playbackIdentity{}, err
+		}
+		return testPlaybackIdentity("get"), nil
+	})
+
+	value, generation, err := runPlaybackIdentityForTest(client, context.Background(), 2)
+	if err != nil || generation != 1 || value.DeviceID != "device-get" {
+		t.Fatalf("identity exchange result = (%+v, %d, %v)", value, generation, err)
+	}
+	if got, want := strings.Join(methods, ","), "POST,GET"; got != want {
+		t.Fatalf("identity exchange methods = %q, want %q", got, want)
+	}
+}
+
 func TestPlaybackIdentityExchangeEnforcesRequestBodyBoundAndRedirectPolicy(t *testing.T) {
 	t.Run("request body bound before transport", func(t *testing.T) {
 		var calls atomic.Int32
@@ -91,7 +127,7 @@ func TestPlaybackIdentityExchangeEnforcesRequestBodyBoundAndRedirectPolicy(t *te
 			calls.Add(1)
 			return playbackResponse(request, http.StatusOK, "unexpected"), nil
 		}), nil, 1, 4)
-		client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+		client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 			_, _, err := exchange(playbackIdentityTestRequest("payload exceeds bound"))
 			return playbackIdentity{}, err
 		})
@@ -116,7 +152,7 @@ func TestPlaybackIdentityExchangeEnforcesRequestBodyBoundAndRedirectPolicy(t *te
 				Request:    request,
 			}, nil
 		}), nil, 2, 128)
-		client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+		client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 			_, _, err := exchange(playbackIdentityTestRequest("registration"))
 			return playbackIdentity{}, err
 		})
@@ -142,7 +178,7 @@ func TestPlaybackIdentityExchangeSharesRequestSlotLimit(t *testing.T) {
 		return playbackResponse(request, http.StatusOK, "registered"), nil
 	}), nil, 1, 128)
 
-	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 		type exchangeResult struct {
 			body []byte
 			err  error
@@ -188,7 +224,7 @@ func TestPlaybackIdentitySingleFlightDoesNotTouchCatalogProfileStore(t *testing.
 		transportCalls.Add(1)
 		return playbackResponse(request, http.StatusOK, "ok"), nil
 	}), store, 2, 128)
-	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 		providerCalls.Add(1)
 		if _, _, err := exchange(playbackIdentityTestRequest("register")); err != nil {
 			return playbackIdentity{}, err
@@ -262,7 +298,7 @@ func TestPlaybackIdentityExchangeIsCanceledByCallerAndClientClose(t *testing.T) 
 				<-request.Context().Done()
 				return nil, request.Context().Err()
 			}), nil, 1, 128)
-			client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, exchange playbackIdentityExchange) (playbackIdentity, error) {
+			client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
 				_, _, err := exchange(playbackIdentityTestRequest("registration"))
 				return playbackIdentity{}, err
 			})
@@ -310,7 +346,7 @@ func TestPlaybackIdentityRequiresBoundClientOperationAndBudget(t *testing.T) {
 	client := newPlaybackIdentityTestClient(t, playbackIdentityRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
 		return playbackResponse(request, http.StatusOK, "unused"), nil
 	}), nil, 1, 128)
-	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ playbackIdentityExchange) (playbackIdentity, error) {
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
 		return testPlaybackIdentity("unused"), nil
 	})
 	if _, _, err := client.getPlaybackIdentity(context.Background(), false); !errors.Is(err, errPlaybackIdentityOperationRequired) {

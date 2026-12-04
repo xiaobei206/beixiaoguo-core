@@ -753,7 +753,11 @@ func v103PlaybackEntry(raw []byte, episodeID string) (map[string]json.RawMessage
 	if code, err := v103WireString(envelope["code"]); err != nil {
 		return nil, nil, err
 	} else if code != "" && code != "0" {
-		return nil, nil, NewPlaybackProtocolError(PlaybackFailureProtocol, fmt.Errorf("playback service returned code %s", code))
+		kind := PlaybackFailureProtocol
+		if code == "110001" {
+			kind = PlaybackFailureDeviceRejected
+		}
+		return nil, nil, NewPlaybackProtocolError(kind, fmt.Errorf("playback service returned code %s", code))
 	}
 	var data map[string]json.RawMessage
 	if err := json.Unmarshal(envelope["data"], &data); err != nil || len(data) == 0 {

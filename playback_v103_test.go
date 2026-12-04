@@ -824,6 +824,19 @@ func TestV103PlaybackAdapterParsesVideoTabKeyedListAndFallbackEnvelope(t *testin
 	}
 }
 
+func TestV103PlaybackAdapterClassifiesAnonymousLimitAsDeviceRejected(t *testing.T) {
+	_, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteVideoTab, http.StatusOK, []byte(`{"code":110001,"data":{}}`), "episode",
+	)
+	if err == nil {
+		t.Fatal("anonymous-limit response was accepted")
+	}
+	protocolErr, ok := err.(*PlaybackProtocolError)
+	if !ok || protocolErr.kind != PlaybackFailureDeviceRejected {
+		t.Fatalf("110001 error = %v, want typed DeviceRejected", err)
+	}
+}
+
 func TestV103PlaybackAdapterRejectsBadBusinessAndDRMMetadata(t *testing.T) {
 	protocol := NewV103PlaybackProtocol()
 	if _, err := protocol.ParsePlaybackResponse(PlaybackRouteSingleV5, http.StatusOK,
@@ -1038,6 +1051,250 @@ func TestV103PlaybackClientUsesFallbackAPIAfterOnlyByteVC2PrimaryModel(t *testin
 	}
 	if resolution.Diagnostics.Requests != 5 {
 		t.Fatalf("Core counted %d requests, want activation + two VideoTab hosts + primary + fallback = 5", resolution.Diagnostics.Requests)
+	}
+}
+
+func TestV103PlaybackRefreshesMiniReelIdentityOnceOn110001WithoutMutatingCatalogProfile(t *testing.T) {
+	const episodeID = "episode-minireel-refresh"
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: stored}
+
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-minireel-refresh",
+		"media_type":     "video",
+		"video_duration": 45,
+		"video_list": map[string]any{
+			"0": map[string]any{
+				"main_url": "https://media.invalid/minireel-refresh.mp4",
+				"video_meta": map[string]any{
+					"definition": "720p", "quality": "normal", "codec_type": "h264",
+					"vwidth": 720, "vheight": 1280, "bitrate": 800000,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	videoResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"video_model_data": map[string]any{
+				episodeID: map[string]any{"video_model": string(videoModel)},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	identities := []playbackIdentity{
+		{DeviceID: "123456789", InstallID: "123456780", CDID: "cdid-first", OpenUDID: "open-first", ClientUDID: "client-first"},
+		{DeviceID: "223456789", InstallID: "223456780", CDID: "cdid-second", OpenUDID: "open-second", ClientUDID: "client-second"},
+	}
+	providerCalls := 0
+	var videoTabIDs []string
+	var calls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusNoContent
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("device activation method = %s, want GET", request.Method)
+			}
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet {
+				t.Errorf("VideoTab method = %s, want GET", request.Method)
+			}
+			deviceID := request.URL.Query().Get("device_id")
+			videoTabIDs = append(videoTabIDs, deviceID)
+			status = http.StatusOK
+			if deviceID == identities[0].DeviceID {
+				body = []byte(`{"code":110001,"data":{}}`)
+			} else if deviceID == identities[1].DeviceID {
+				body = videoResponse
+			} else {
+				t.Errorf("VideoTab used unexpected device_id %q", deviceID)
+				body = []byte(`{"code":110001,"data":{}}`)
+			}
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called %d times; refresh must be operation-bounded", providerCalls+1)
+		}
+		value := identities[providerCalls]
+		providerCalls++
+		return value, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteVideoTab ||
+		resolution.Selection.Stream.URL != "https://media.invalid/minireel-refresh.mp4" {
+		t.Fatalf("resolution = route %q stream %+v", resolution.Diagnostics.SelectedRoute, resolution.Selection.Stream)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want initial registration + one refresh", providerCalls)
+	}
+	if got, want := fmt.Sprint(videoTabIDs), fmt.Sprint([]string{identities[0].DeviceID, identities[1].DeviceID}); got != want {
+		t.Fatalf("VideoTab identity sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{"GET /activate", "GET " + v103PlaybackVideoTabPath, "GET " + v103PlaybackVideoTabPath}); got != want {
+		t.Fatalf("network sequence = %s, want %s", got, want)
+	}
+	foundRefresh := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureNone {
+			foundRefresh = true
+		}
+	}
+	if !foundRefresh {
+		t.Fatalf("successful identity refresh missing from diagnostics: %+v", resolution.Diagnostics.Attempts)
+	}
+
+	persisted, err := decodeDeviceProfile(store.profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.DeviceID != profile.DeviceID || persisted.InstallID != profile.InstallID ||
+		persisted.CDID != profile.CDID || persisted.OpenUDID != profile.OpenUDID ||
+		persisted.ClientUDID != profile.ClientUDID {
+		t.Fatalf("catalog ProfileStore was mutated by playback identity overlay: %+v", persisted)
+	}
+}
+
+func TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse(t *testing.T) {
+	const episodeID = "episode-minireel-empty-refresh"
+	now := time.Date(2026, 12, 4, 13, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: stored}
+
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id": "video-minireel-empty-refresh", "media_type": "video", "video_duration": 30,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/minireel-empty-refresh.mp4",
+			"video_meta": map[string]any{"definition": "720p", "quality": "normal", "codec_type": "h264"},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	responseBody, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(videoModel)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identities := []playbackIdentity{
+		{DeviceID: "323456789", InstallID: "323456780", CDID: "empty-first", OpenUDID: "empty-open-first", ClientUDID: "empty-client-first"},
+		{DeviceID: "423456789", InstallID: "423456780", CDID: "empty-second", OpenUDID: "empty-open-second", ClientUDID: "empty-client-second"},
+	}
+	providerCalls := 0
+	var singleIDs []string
+	var calls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusNoContent
+		var body []byte
+		switch request.URL.Path {
+		case "/activate":
+		case v103PlaybackVideoTabPath:
+			status = http.StatusNotFound
+			body = []byte("route unavailable")
+		case v103PlaybackSinglePath:
+			status = http.StatusOK
+			deviceID := request.URL.Query().Get("device_id")
+			singleIDs = append(singleIDs, deviceID)
+			if deviceID == identities[1].DeviceID {
+				body = responseBody
+			}
+			// The first identity deliberately receives an empty 2xx response.
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+	client, err := NewClient(Options{
+		RoundTripper: roundTrip, ProfileStore: store, Device: testDevice(),
+		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer: NewV103Signer(), RequestTimeout: 2 * time.Second,
+		PlaybackRequestBudget: 12, Clock: func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called more than once for a rejected generation")
+		}
+		value := identities[providerCalls]
+		providerCalls++
+		return value, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 ||
+		resolution.Selection.Stream.URL != "https://media.invalid/minireel-empty-refresh.mp4" {
+		t.Fatalf("resolution = route %q stream %+v", resolution.Diagnostics.SelectedRoute, resolution.Selection.Stream)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want exactly one refresh", providerCalls)
+	}
+	if got, want := fmt.Sprint(singleIDs), fmt.Sprint([]string{identities[0].DeviceID, identities[1].DeviceID}); got != want {
+		t.Fatalf("Single V5 identity sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{"GET /activate", "GET " + v103PlaybackVideoTabPath, "POST " + v103PlaybackSinglePath, "POST " + v103PlaybackSinglePath}); got != want {
+		t.Fatalf("network sequence = %s, want %s", got, want)
 	}
 }
 
