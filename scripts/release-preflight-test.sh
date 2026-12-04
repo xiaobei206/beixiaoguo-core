@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp_root"' EXIT
 
 prepare_repo() {
   REPO="$tmp_root/$1"
-  mkdir -p "$REPO/scripts" "$REPO/docs/release" "$REPO/bin"
+  mkdir -p "$REPO/scripts" "$REPO/docs/release/api-baselines" "$REPO/bin"
   cp "$source_root/scripts/release-preflight.sh" "$REPO/scripts/release-preflight.sh"
   cat > "$REPO/scripts/check-dependency-license-inventory.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -15,6 +15,13 @@ set -euo pipefail
 printf 'dependency inventory\n' >> "$GO_LOG"
 EOF
   chmod +x "$REPO/scripts/check-dependency-license-inventory.sh"
+  cat > "$REPO/scripts/check-public-api-baseline.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'public API baseline\n' >> "$GO_LOG"
+EOF
+  chmod +x "$REPO/scripts/check-public-api-baseline.sh"
+  printf '# test API baseline\n' > "$REPO/docs/release/api-baselines/PUBLIC-API.txt"
   printf 'test-only license placeholder\n' > "$REPO/LICENSE"
   printf 'module example.invalid/release-test\n\ngo 1.26.0\n' > "$REPO/go.mod"
   printf '# test README\n' > "$REPO/README.md"
@@ -128,6 +135,13 @@ git -C "$REPO" commit -qm "remove required API review document"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "missing public API review document" "required release file is missing or empty: docs/release/PUBLIC_API.md" run_preflight "v1.2.3" "$SHA"
 
+prepare_repo missing-api-baseline
+rm "$REPO/docs/release/api-baselines/PUBLIC-API.txt"
+git -C "$REPO" add -u docs/release/api-baselines/PUBLIC-API.txt
+git -C "$REPO" commit -qm "remove required public API baseline"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+expect_blocked "missing public API baseline" "required release file is missing or empty: docs/release/api-baselines/PUBLIC-API.txt" run_preflight "v1.2.3" "$SHA"
+
 prepare_repo dependency-inventory-failure
 cat > "$REPO/scripts/check-dependency-license-inventory.sh" <<'EOF'
 #!/usr/bin/env bash
@@ -146,9 +160,28 @@ if [[ -s "$LOG" ]]; then
   exit 1
 fi
 
+prepare_repo public-api-baseline-failure
+cat > "$REPO/scripts/check-public-api-baseline.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf 'ERROR: public Go/mobile API differs from the committed compatibility baseline.\n' >&2
+exit 1
+EOF
+chmod +x "$REPO/scripts/check-public-api-baseline.sh"
+git -C "$REPO" add scripts/check-public-api-baseline.sh
+git -C "$REPO" commit -qm "replace API checker with failing fixture"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+expect_blocked "public API baseline mismatch" "public Go/mobile API differs from the committed compatibility baseline" run_preflight "v1.2.3" "$SHA"
+expected_before_api="$(printf '%s\n' 'dependency inventory')"
+actual_before_api="$(cat "$LOG")"
+if [[ "$actual_before_api" != "$expected_before_api" ]]; then
+  printf 'FAIL: preflight continued beyond the API gate\nexpected:\n%s\nactual:\n%s\n' "$expected_before_api" "$actual_before_api" >&2
+  exit 1
+fi
+
 prepare_repo positive
 run_preflight "v1.2.3" "$SHA"
-expected_commands="$(printf '%s\n' 'dependency inventory' 'mod verify' 'vet ./...' 'test ./...' 'test -race ./...' 'build ./...')"
+expected_commands="$(printf '%s\n' 'dependency inventory' 'public API baseline' 'mod verify' 'vet ./...' 'test ./...' 'test -race ./...' 'build ./...')"
 actual_commands="$(cat "$LOG")"
 if [[ "$actual_commands" != "$expected_commands" ]]; then
   printf 'FAIL: successful preflight ran unexpected Go commands\nexpected:\n%s\nactual:\n%s\n' "$expected_commands" "$actual_commands" >&2

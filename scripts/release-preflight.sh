@@ -35,7 +35,7 @@ if git show-ref --verify --quiet "$tag"; then
   fail "tag $RELEASE_VERSION already exists; preflight will not overwrite it"
 fi
 
-for file in LICENSE go.mod README.md docs/M6_RELEASE_READINESS.md docs/ROADMAP.md docs/TOOLCHAIN.md docs/release/ACCEPTANCE.md docs/release/DEPENDENCY_LICENSES.md docs/release/PUBLIC_API.md; do
+for file in LICENSE go.mod README.md docs/M6_RELEASE_READINESS.md docs/ROADMAP.md docs/TOOLCHAIN.md docs/release/ACCEPTANCE.md docs/release/DEPENDENCY_LICENSES.md docs/release/PUBLIC_API.md docs/release/api-baselines/PUBLIC-API.txt scripts/check-dependency-license-inventory.sh scripts/check-public-api-baseline.sh; do
   if [[ ! -s "$file" ]]; then
     fail "required release file is missing or empty: $file"
   fi
@@ -76,6 +76,7 @@ fi
 
 printf 'Release preflight for %s at %s\n' "$RELEASE_VERSION" "$head_sha"
 bash scripts/check-dependency-license-inventory.sh
+bash scripts/check-public-api-baseline.sh
 go mod verify
 
 unformatted="$(find . -type f -name '*.go' -not -path './vendor/*' -not -path './.git/*' -exec gofmt -l {} +)"
