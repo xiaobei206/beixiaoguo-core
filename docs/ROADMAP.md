@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新确认通过的 Go + 双平台构建和上传后复验对应 SHA `86c0517`（Go CI #47238916260、Mobile CI #47238916200）。随后 `ef0a23b` 将 13 项模块/许可证清单检查纳入 release preflight，`59b3527` 增加漂移时 fail-closed 的回归测试，`38b3eae` 添加 Go/mobile 公开 API 基线与 CI 漂移门禁。当前 API 门禁 commit `38b3eaeac092e3e8fb9db2ecf170542c14900595` 尚无已确认的精确 SHA CI 结果，不能套用 `86c0517` 的绿灯。M2/M3 真实上游/授权媒体验收、M4 实机、M5 消费端集成、独立审核仍开放；根 `LICENSE` 缺失，所有发布验收门禁保持 PENDING，不创建 stable tag/release。最后人工验证流程见 `docs/release/FINAL_MANUAL_ACCEPTANCE.md`。
+**当前状态（2026-12-04）：** 最新代码/测试 SHA `e406597ef1a7ca4f964734de961ccb786b18b7e9` 的 Go CI #47244495645 与 Mobile CI #47244495684 正在验证。API 基线门禁由 `38b3eae` 加入。最近的 Go CI 真实找出发布预检测试夹具的两个问题：先是模拟依赖检查脚本未提交导致 clean-tree 检查抢先拦截，随后是正向用例日志换行被双重转义；`eb32754` 和 `e406597` 分别修正。当前精确 SHA 需在新 CI 通过后才能认定门禁健康。上一笔完整绿灯仍是 `86c0517` 的 Go + Android/iOS + 上传后产物复验。根 `LICENSE`、许可证/再分发通知复核、独立 M2/M3/M4 审核、真实协议/授权媒体、M5 应用集成和 Android/iOS/TV 实机仍未通过；所有验收值保持 PENDING，不创建 stable tag/release。最后人工验收流程见 `docs/release/FINAL_MANUAL_ACCEPTANCE.md`。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览

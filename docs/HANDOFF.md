@@ -4,6 +4,14 @@
 
 
 
+## 2026-12-04 M6 update — current main and CI
+
+- Latest source/test SHA is `e406597ef1a7ca4f964734de961ccb786b18b7e9`; its Go run #47244495645 and Mobile run #47244495684 were in progress on the latest check.
+- The preceding Go CI for `eb32754` caught a bad positive-path command log in `scripts/release-preflight-test.sh`. The first defect (dirty temp repository) is fixed in `eb32754`; the remaining doubled-backslash log fixture is fixed in `e406597`. Do not mark these runs green until the exact current SHA reports success.
+- Last full green package checkpoint is still `86c0517` (Go run #47238916260; Mobile run #47238916200 including artifact re-verification). Artifacts from that SHA are not artifacts from the latest code.
+- API drift gate (`38b3eae`) and the final manual runbook (`27f6377`) are committed. Root LICENSE, legal/redistribution notices, independent M2/M3/M4 reviews, live protocol/media validation, M5 app integration, and physical devices remain pending.
+
+
 ## 2026-12-04 M6 update — final device acceptance runbook
 
 - Added `docs/release/FINAL_MANUAL_ACCEPTANCE.md` covering exact-SHA artifact selection, AAR/XCFramework SHA-256 and provenance checks, Android/iOS physical-device checks, M5/TV checks, sanitized evidence and explicit mapping to the acceptance manifest.
