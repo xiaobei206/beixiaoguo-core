@@ -1,6 +1,6 @@
 # 当前交接（2026-12-04：MiniReel identity concurrency / Passport wire contract / Multi refresh terminality）
 
-> **当前 main HEAD / 代码与测试 SHA：** `25254860883047de857ba8caf0dc8d39aff1aa9e`。本节优先于下方历史交接。文档提交之后如 main 仅发生文档变更，仍须分别记录 doc HEAD 与本节所指向的代码/测试 SHA；不要把其他 SHA 的构建产物冒充为本 SHA 的精确来源证明。
+> **当前代码/测试基线 SHA：** `25254860883047de857ba8caf0dc8d39aff1aa9e`。当前 main 可在该代码/测试提交之后包含仅文档变更的交接提交；因此应区分当前分支 doc HEAD 与本节对应的代码/测试 SHA，不要把其他 SHA 的构建产物冒充为本 SHA 的精确来源证明。
 
 ## 本轮开发摘要
 
