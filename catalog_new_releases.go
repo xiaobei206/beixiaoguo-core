@@ -13,13 +13,13 @@ import (
 )
 
 const (
-	maxCatalogNewReleaseItems       = 50
-	maxCatalogNewReleaseDays        = 31
-	maxCatalogNewReleaseCategories = 20
-	maxCatalogNewReleaseTextBytes   = 512
-	maxCatalogNewReleaseCursorBytes = 4096
+	maxCatalogNewReleaseItems        = 50
+	maxCatalogNewReleaseDays         = 31
+	maxCatalogNewReleaseCategories   = 20
+	maxCatalogNewReleaseTextBytes    = 512
+	maxCatalogNewReleaseCursorBytes  = 4096
 	maxCatalogNewReleaseSessionBytes = 256
-	maxCatalogNewReleaseOffset      = 100000
+	maxCatalogNewReleaseOffset       = 100000
 )
 
 // CatalogNewRelease is one public release-calendar entry. Online entries
@@ -150,7 +150,9 @@ func (c *Client) NewReleases(ctx context.Context, options CatalogNewReleasesOpti
 	if err != nil {
 		return CatalogNewReleasesPage{}, newCoreError(CodeProtocol, "catalog.new_releases.parse", err)
 	}
-	if page.Date == "" {
+	if date != "" {
+		// calendar_schema.default_date is the home calendar default, not
+		// necessarily the date selected by target_date.
 		page.Date = date
 	}
 	if err := validateCatalogNewReleasesPage(&page); err != nil {

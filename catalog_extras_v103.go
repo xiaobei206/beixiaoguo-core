@@ -251,7 +251,6 @@ func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, conten
 	return request, nil
 }
 
-
 // BuildNewReleasesRequest constructs the signed public release-calendar query.
 // The selected date and session are carried forward by Core's opaque cursor.
 func (p V103CatalogProtocol) BuildNewReleasesRequest(profile DeviceProfile, date string, offset int, session string, now time.Time) (*http.Request, error) {
@@ -369,9 +368,9 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar response exceeds its item limit")
 	}
 	result := CatalogNewReleasesPage{
-		Date: envelope.Data.Calendar.Default,
-		Dates: append([]string{}, envelope.Data.Calendar.Dates...),
-		Items: []CatalogNewRelease{},
+		Date:    envelope.Data.Calendar.Default,
+		Dates:   append([]string{}, envelope.Data.Calendar.Dates...),
+		Items:   []CatalogNewRelease{},
 		HasMore: envelope.Data.HasMore,
 	}
 	if result.Date != "" && !validCatalogDate(result.Date) {
