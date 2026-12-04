@@ -259,7 +259,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			VideoData  json.RawMessage `json:"video_data"`
+			VideoData   json.RawMessage `json:"video_data"`
 			RelatedBook json.RawMessage `json:"video_relate_book"`
 		} `json:"data"`
 	}
@@ -490,6 +490,9 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 		}
 	}
 	showAt := 0
+	if len(wire.ShowAt) > 64 {
+		return nil, errors.New("related novel display episode list exceeds its limit")
+	}
 	if len(wire.ShowAt) > 0 {
 		showAt = wire.ShowAt[0]
 	}
