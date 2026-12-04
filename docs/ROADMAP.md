@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新 code-bearing SHA `805594ce44cf0a562e1337fc88cd9672244740fa` 的 Go CI [#47261116175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261116175) 已通过 Go 1.26.x/1.27.x 的 preflight、gofmt、vet、tests、race tests 和 build。Mobile CI [#47261115930](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261115930) 尚未完成：Android AAR job #144800620972 成功并上传 artifact #15807700389，iOS job #144800620253 当时仍 queued，双平台 artifact re-verification 未运行。M2 已接入上新日历、小说分类 front/landing、Person/PersonWorks 和 ShortFilter panel/content；ShortFilter 使用独立 DistributionOrigin、签名 POST 与有界游标。真实上游/匿名设备/授权媒体/消费端和 Android/iOS/TV 实机仍未验证；根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、M5 集成和维护者签署继续保持 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** Core 最新代码 SHA `9c7306a3d713aaf3f42e999491192bfa739069c7` 已修复 SeriesBatch 两处 gofmt 门禁，Go CI [#47265535031](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47265535031) 已通过；Mobile bindings CI [#47265535055](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47265535055) 在本次更新时仍运行中，不能写为双平台全绿。OpenHongguo 的 Dynamic 路线已按 lvguo 契约实现并进入 main，Core 自身适配尚未迁移；专门 builder/parser/route/failure/DRM 测试和跨仓引用见 [Dynamic 迁移报告](compatibility/2026-12-04-lvguo-dynamic-playback.md)、[OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。OpenHongguo 当前代码 SHA `3dede0df6f0922c677a1d3070de82f645676ab17` 的 CI [#47265703671](https://github.com/xiaobei206/openhongguo/actions/runs/47265703671) 正在运行；之前 gofmt 和无清晰度 fixture 失败均有独立修复提交，但不能在新 SHA run 结束前声称 Dynamic CI 已通过。Core M2 当前 SeriesBatch 和旧项目 parity 仍按独立 fixture/CI 验收。真实上游/匿名设备/授权媒体/消费端和 Android/iOS/TV 实机仍未验证；根 `LICENSE`、法律/再分发审查、当前 SHA 独立 M2/M3/M4 评审、M5 集成和维护者签署继续保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -10,7 +10,7 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter panel/content 已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons 等系列周边 parity、真实服务协议/设备验收仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | Core 已有 playback coordinator、fallback/DRM/per-stream KeyMaterial、动态 DASH video/audio parser 与资源预算；OpenHongguo 已落地独立 Dynamic 路线作为下一步参考，Core 的 Dynamic adapter/parser group/route tests 尚未迁移（见专项报告）；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `805594ce` 的 Go 双版本 CI 通过（#47261116175）；Android AAR 在 Mobile #47261115930 成功（artifact #15807700389），iOS job 当时 queued，双平台复验未完成；独立 M4 审核和真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
 | M6 | 首个稳定 Release 和后续维护机制 | SHA `805594ce` 的 Go CI 通过、Android AAR 已构建；iOS 与上传后双平台复验仍待完成。preflight 已校验模块/许可证清单和 API 基线。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
