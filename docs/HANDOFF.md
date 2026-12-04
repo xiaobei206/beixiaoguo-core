@@ -11,7 +11,7 @@
 
 ## 本轮提交与下一步
 
-- 本轮接手复核本身未修改运行时代码。将更新本文件以纠正上一交接中 Mobile CI 仍 queued 的过期状态；更新后的提交为 docs-only，不声称该提交执行过代码 CI。
+- 本轮接手复核本身未修改运行时代码。先行纠正上一交接中 Mobile CI 仍 queued 的过期状态，HANDOFF 原子提交：`d79907aefda160edb27e81e6e7b4dd9dd9dffea1`（docs-only）。随后本次记录该提交 SHA 的补充提交同样为 docs-only；代码验证 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`，没有把文档提交冒充代码 CI。
 - 下一轮优先完成可验证的私有 provider/exchange 注入边界：复核 `withPlaybackRequestBudget`、`requestBudget.consume`、`doWithPolicy`、`requestSlots` 与 `ResolvePlayback` 的完整调用链；设计 provider 只接收受控 exchange callback/operation context，避免嵌套预算或旁路并发槽。用 fake provider/transport 验证预算耗尽、取消、Close、失败回滚和 ProfileStore 字节隔离。先保持默认现有 catalog profile 行为，Passport adapter 与 empty-200/`110001` 刷新仍等待独立确定性协议证据。
 - 后续继续 M2 series 附属字段 Mobile JSON parity、M3 Dynamic terminal/error/DRM-KeyMaterial 覆盖及 no-scene Multi fallback 的独立契约核查；不重复实现已有 Novel、multi-season、secondary_infos、subtitles/right-text。
 - 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实服务/授权媒体/DRM 与 Android/iOS/TV 实机验收继续 PENDING；不创建 stable Release/tag。
