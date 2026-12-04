@@ -1,27 +1,27 @@
-# 当前接力摘要 — 2026-12-05（本轮更新）
+# 当前接力摘要 — 2026-12-05（CI 状态复核）
 
-**当前代码/测试 SHA：** [`9629d3c5e52c433a5e73474663cf1689608501b8`](https://github.com/xiaobei206/beixiaoguo-core/commit/9629d3c5e52c433a5e73474663cf1689608501b8)（`style: normalize Passport failure test spacing`）。本轮实际代码改动在前一原子提交 [`2e4a1abd6858cdf02d5f042c7bc19778a1f5395f`](https://github.com/xiaobei206/beixiaoguo-core/commit/2e4a1abd6858cdf02d5f042c7bc19778a1f5395f)；后续提交只修复该测试文件中多余的空行。当前 main 之后如再有 docs-only commit，仍以代码/测试 SHA 单独记账。
+**当前代码/测试 SHA：** [`9629d3c5e52c433a5e73474663cf1689608501b8`](https://github.com/xiaobei206/beixiaoguo-core/commit/9629d3c5e52c433a5e73474663cf1689608501b8)。实际代码与 E2E 测试在 [`2e4a1abd6858cdf02d5f042c7bc19778a1f5395f`](https://github.com/xiaobei206/beixiaoguo-core/commit/2e4a1abd6858cdf02d5f042c7bc19778a1f5395f)；其后 [`9629d3c5...`](https://github.com/xiaobei206/beixiaoguo-core/commit/9629d3c5e52c433a5e73474663cf1689608501b8) 只修复测试文件的多余空行。当前 main 头部可能因后续 docs-only commit 前进；代码/测试 SHA 以此处记录为准。
 
 ## 本轮实际开发与审查
 
-- 本轮开始重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 README、PROJECT_CHARTER、REVIEW_PROCESS、M6_RELEASE_READINESS、Makefile、Go/Mobile workflows、当前 main、最近 commit 和精确 SHA Actions。
-- 在 `playback.go` 的初次 MiniReel Passport identity 失败诊断中新增 `HTTPStatus: playbackFailureHTTPStatus(identityErr)`，与已有的 `identity_refresh` 诊断状态提取保持一致；不改变分类、路由顺序、重试条件或 fallback 策略。
-- 新增 `TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack`，使用离线 fake RoundTripper 覆盖初次注册 HTTP 503（区别于已有的 refresh 注册 503）：断言 `Stage=identity`、HTTP status 503、failure kind 为 Server；注册失败不触发 Passport activation/重复注册；原 catalog identity 仍能进入既有 route fallback；请求预算/计数与 ProfileStore 不被意外改写；唯一敏感响应 body 哨兵不进入返回错误或诊断。
-- 第一次源/测试提交 `2e4a1abd...` 的 Go CI 两个版本都在 `make fmt-check` 失败。已读取精确 job 日志，确认失败只由新测试函数前的多余空行导致，并以 `9629d3c5...` 修复；这次失败 SHA 没有运行 vet/test/race/build，不能算测试失败于逻辑，也不能算通过。
-- 最新代码/测试 SHA `9629d3c5...` 的 Go CI [#47382732396](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732396) 在本次状态查询时为 in progress；Go 1.26.x 与 1.27.x 都已通过格式检查并处于 vet 步骤，test/race/build 尚未全部结束。
-- 同 SHA Mobile bindings CI [#47382732371](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732371) 在本次状态查询时总体 queued；Android AAR job #145214984302 已在安装 SDK，iOS XCFramework job #145214983575 queued，双平台 artifact re-verification 尚未开始。因此当前 Mobile、iOS 和双端 artifact verification 都仍 PENDING。
-- 前一个完整基线 SHA `b2e0f0c21eea21e8acbebddea8572608c53f536f` 的 Go CI [#47380109083](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380109083) 与 Mobile CI [#47380108986](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380108986) 均 completed/success；它们不替代新代码 SHA `9629d3c5...` 的 CI。
-- 本轮没有在本地运行 Go 工具链；没有声称本地 gofmt/vet/test/race/build 通过。未运行真实 upstream、获授权媒体/DRM 解密、消费端集成、低端设备测量或 Android/iOS/TV 实机测试。开发者自查不等于独立 reviewer 审核。
+- 重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 README、PROJECT_CHARTER、REVIEW_PROCESS、M6_RELEASE_READINESS、Makefile、Go/Mobile workflows、当前 main、近期提交及对应精确 SHA Actions。
+- 在 `playback.go` 初次 MiniReel Passport identity 失败诊断中补 `HTTPStatus: playbackFailureHTTPStatus(identityErr)`，与已有 `identity_refresh` 诊断保持一致；没有修改错误分类、请求顺序、重试门槛或 fallback 策略。
+- 新增 `TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack`：首次 Passport 注册 HTTP 503、HTTP status 与 Server 分类、失败注册不触发 Passport activation/重复注册、使用原 catalog identity 进入路线 fallback、请求预算与 ProfileStore 不变，并检查敏感响应 body sentinel 不进入 error 或 diagnostics。
+- 源码/测试初始提交 `2e4a1abd...` 的 Go CI [#47382653011](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382653011) 在 Go 1.26.x 与 1.27.x 均于 `make fmt-check` 失败。已检查两个精确 job 日志，唯一问题是测试函数前多余空行；提交 `9629d3c5...` 已修复。该失败 SHA 未执行 vet/test/race/build，不记为逻辑测试结果。
+- 最新代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Go CI [#47382732396](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732396) 已 completed/success。Go 1.27.x job #145214864406 与 Go 1.26.x job #145214864650 均通过脚本/依赖/许可证/API guard、module verify、gofmt、vet、go test、race 与 build；API baseline 按 workflow policy 在 Go 1.27 通过、Go 1.26 跳过。
+- 同 SHA Mobile bindings CI [#47382732371](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732371) 最近核查仍未完成：Android AAR job #145214984302 正在安装 pinned gomobile tools；iOS XCFramework job #145214983575 queued；artifact re-verification 依赖两端完成后再运行。不能宣称 Mobile workflow、iOS 或双端产物已通过。
+- 旧完整基线 `b2e0f0c21eea21e8acbebddea8572608c53f536f` 的 Go [#47380109083](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380109083) 和 Mobile [#47380108986](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380108986) 均 success；该状态仅作为前一 SHA 证据，不代替本轮 SHA 的移动产物验证。
+- 本环境未运行本地 Go 工具链；不声称本地 gofmt/vet/test/race/build 通过。未执行真实 upstream、获授权媒体/DRM 解密、消费端集成、低端设备测量或 Android/iOS/TV 实机测试。开发者自查不等于独立 Reviewer 审核。
 
 ## 下一轮最高优先级
 
-1. 继续查询当前代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 artifact verifier；对失败 job 读取实际日志，最小修复，并重新确认新 SHA。
-2. CI 完成后继续 M3 自动化审计，重点检查 Dynamic terminal HTTP / cancel / request-budget 的终止语义、Passport identity refresh terminality、跨路线 protected stream 与 KeyMaterial 所属关系。先核对既有覆盖，再只补真实缺口。
-3. 在固定且相关 CI 全绿的 SHA 上安排独立 M2 carry-forward / M3/M4 targeted review；reviewer 必须针对该 SHA，不能把旧审核结果自动套用到新代码。
+1. 继续查询精确代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Android AAR、iOS XCFramework 和 artifact verifier；读取任何失败 job 的真实日志并做最小修复。
+2. Mobile 完整成功后继续 M3 自动化审计：Dynamic terminal HTTP/cancel/request-budget、Passport identity refresh terminality、受保护 stream 的跨路线 KeyMaterial 所属关系；先审查既有测试，防止重复覆盖。
+3. 固定与目标范围匹配的 SHA，安排独立 M2 carry-forward / M3/M4 targeted review。旧报告不能自动覆盖后续 SHA。
 
 ## 仍开放的门禁
 
-根 `LICENSE` 与法律/再分发确认、当前代码 SHA 的独立 M2/M3/M4 review、M5 consumer-app 集成、真实 upstream 接受、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署仍为 PENDING。不创建 stable tag/Release。Fake transport 与 CI 不证明线上签名接受、真实 DRM 解密或实机播放。
+根 `LICENSE` 和法律/再分发确认、当前 SHA 独立 M2/M3/M4 review、M5 consumer-app 集成、真实 upstream 接受、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署仍为 PENDING。不创建 stable tag/Release；fixture 和 CI 不证明线上签名接受、真实 DRM 解密或实机播放。
 
 
 # Mobile CI 状态更新（2026-12-05 00:28 +0800：396f11c）
