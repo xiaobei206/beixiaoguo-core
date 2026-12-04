@@ -1337,3 +1337,23 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 下一轮首先针对 `client.go`、所有公开 operation 入口及 response-body 生命周期，设计 Client Close 的并发状态机与兼容语义；用 fake RoundTripper 覆盖 Close 前后新 operation、in-flight 请求取消、并发 Close、body close/request slot 释放、调用方取消竞争。需要时先追加 ADR，再实现最小代码切片。
 - Client lifecycle 测试闭环后，才允许继续实现受控、非导出的 identity provider exchange seam；禁止独立 Transport、绕开 `doWithPolicy`、另起请求预算或引入无界后台任务。Passport wire adapter 继续等待可审计协议证据。
 - 其后继续 M2 series 附属字段类型/边界与 Mobile JSON parity，以及 M3 Dynamic terminal/error/DRM-KeyMaterial/no-scene Multi fallback 自动化审查。根 LICENSE、M2/M3/M4 独立审核、M5、真实 upstream/授权媒体/DRM 和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+
+---
+
+# 当前交接（2026-12-04 19:13 +0800，Client Close 生命周期审计）
+
+## 本轮接手事实与验证边界
+
+- 本轮先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`。仅操作 `xiaobei206/beixiaoguo-core`；OpenHongguo/lvguo 保持只读。
+- GitHub 最近提交检索显示最新 main 文档提交为 `3f2df0129654f1405d3c4f280e0a0ceef69e4087`（`docs: correct lifecycle CI handoff checkpoint`）。该提交仅更新 HANDOFF；其内容明确指出此前代码/测试 checkpoint 为 `0199422b86b6129eabe41522d030d5af8b613083`。
+- 重新查询精确代码 SHA `0199422b86b6129eabe41522d030d5af8b613083` 的 push Actions：Go CI run `47316477262` completed/success；Mobile bindings run `47316477415` completed/success。上一交接记录的 Go 1.26.x/1.27.x 两个 job、Android AAR、iOS XCFramework 与 artifact re-verification 均成功。该证据只绑定代码 SHA `0199422...`，不代表 docs-only HEAD `3f2df01...` 自身执行了 Go 测试。
+- 审查当前 `client.go`：`Client.Close()` 仅调用底层 `CloseIdleConnections()`，没有 closed 状态；公开 `Do`、`DoSigned`、ProfileStore 操作与目录/播放操作也没有统一的 Client 生命周期拒绝/取消机制。当前 `doWithPolicy` 在 response body 关闭或 context 取消前持有 request slot，并通过 request timeout / `context.AfterFunc` 管理 body 生命周期。若要让 Close 取消 in-flight operation，必须同时考虑 response body 收尾、slot 恰好释放一次、请求体所有权、并发 Close 和已经返回给调用方的 response body，不能只加一个 bool 或仅关闭 idle connections。
+- 本轮工具环境只有 GitHub 远程读写 connector，没有本地 checkout/Go toolchain；未执行本地 `go test`、`go test -race`、`go vet`、`gofmt`、`go build` 或 gomobile。未修改运行时代码，也没有将源码审查描述为测试通过。
+
+## 本轮结论与下一步
+
+- 本轮确认 Client Close 是可执行的生命周期缺口，但它跨越所有公开 operation 与 response-body ownership，需先形成状态机和回归矩阵，再做最小实现。避免在没有本地工具链、无法快速迭代 race 测试的情况下直接改动高风险并发代码。
+- 下一轮最高优先级：阅读所有公开 operation 入口与现有 `client_test.go` 生命周期测试，设计 Client lifecycle 状态机（Open → Closing/Closed）；明确 Close 对新 operation、in-flight request、已返回 response body、ProfileStore callback 的语义。优先采用 Client 根 context + cancel、operation admission 同步和 once-only slot/body cleanup；补 fake RoundTripper 测试覆盖 Close 前后新请求、in-flight 请求取消、并发 Close、body read/close 竞争、调用方取消竞争及 request slot 复用。若 Close 语义改变需新增 ADR；实现后必须以精确 SHA 的 Go 双版本、race、Android AAR、iOS XCFramework 和 artifact re-verification CI 验证。
+- Client lifecycle 闭环后，再实现受控 identity provider exchange seam；provider 不能持有 Transport、嵌套 budget 或绕过 `doWithPolicy`/`requestSlots`。Passport wire adapter 继续等待可审计协议证据。随后继续 M2 series 附属字段 Mobile JSON parity 与 M3 Dynamic terminal/error/DRM-KeyMaterial/no-scene Multi fallback 自动化审计。
+- 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable tag/Release。
