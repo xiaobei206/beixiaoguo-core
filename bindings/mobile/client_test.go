@@ -936,3 +936,145 @@ func TestCancelStopsAnInFlightMobileOperation(t *testing.T) {
 	}
 	close(release)
 }
+
+func TestMobileNovelCategoryFacadeReturnsPagesAndUpdatedProfile(t *testing.T) {
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		requests = append(requests, request.Method+" "+request.URL.Path)
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte("{}"))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case "/reading/bookapi/new_category/front/v1/":
+			if request.Header.Get("X-Test-Signature") == "" || request.URL.Query().Get("category_id") != "68" {
+				t.Errorf("unexpected category-front request: %s headers=%v", request.URL, request.Header)
+			}
+			_, _ = writer.Write([]byte(`{
+				"code":0,
+				"data":{"category_tab_config":{
+					"default_tab":8,
+					"tab_name_list":["全部","男生","女生"],
+					"tab_type_list":[8,1,0]
+				}}
+			}`))
+		case "/reading/bookapi/new_category/landing/v1/":
+			if request.Header.Get("X-Test-Signature") == "" {
+				t.Error("category landing request is not signed")
+			}
+			query := request.URL.Query()
+			for key, want := range map[string]string{
+				"category_id": "68", "query_gender": "1",
+				"book_status": "0", "sort_by": "76",
+			} {
+				if query.Get(key) != want {
+					t.Errorf("category landing %s = %q, want %q", key, query.Get(key), want)
+				}
+			}
+			switch query.Get("offset") {
+			case "0":
+				_, _ = writer.Write([]byte(`{
+					"code":0,"data":{
+						"offset":20,"has_more":true,
+						"book_info":[{"book_id":"7100000000000101","book_name":"First Novel"}],
+						"category":{"id":68,"name":"东方玄幻"}
+					}
+				}`))
+			case "20":
+				_, _ = writer.Write([]byte(`{
+					"code":0,"data":{
+						"offset":40,"has_more":false,
+						"book_info":[{"book_id":"7100000000000102","book_name":"Second Novel"}],
+						"category":{"id":68,"name":"东方玄幻"}
+					}
+				}`))
+			default:
+				t.Errorf("unexpected category landing offset %q", query.Get("offset"))
+				http.Error(writer, "unexpected offset", http.StatusBadRequest)
+			}
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	inner, err := core.NewClient(core.Options{
+		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+			return server.Client().Transport.RoundTrip(request)
+		}),
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        fakeDeviceProtocol{origin: server.URL},
+		CatalogExtrasProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
+		Signer:                fakeSigner{},
+		RequestTimeout:        2 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := newClient(inner, store)
+	defer client.Close()
+
+	categoriesJSON, err := client.CatalogCategories("68")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var categories struct {
+		Data        core.CatalogCategories `json:"data"`
+		ProfileJSON string                 `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(categoriesJSON), &categories); err != nil {
+		t.Fatal(err)
+	}
+	if categories.Data.CategoryID != "68" || categories.Data.DefaultTab != 8 ||
+		len(categories.Data.Tabs) != 3 || categories.ProfileJSON == "" {
+		t.Fatalf("mobile category tabs = %#v", categories)
+	}
+
+	firstJSON, err := client.CatalogCategoryLanding("68", "1", `{"book_status":"0","sort_by":"76"}`, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var first struct {
+		Data        core.CatalogCategoryLandingPage `json:"data"`
+		ProfileJSON string                          `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(firstJSON), &first); err != nil {
+		t.Fatal(err)
+	}
+	if len(first.Data.Items) != 1 || first.Data.Items[0].ID != "7100000000000101" ||
+		first.Data.Cursor == "" || !first.Data.HasMore ||
+		first.ProfileJSON != categories.ProfileJSON {
+		t.Fatalf("first mobile category page = %#v", first)
+	}
+
+	secondJSON, err := client.CatalogCategoryLanding("68", "", "", first.Data.Cursor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var second struct {
+		Data        core.CatalogCategoryLandingPage `json:"data"`
+		ProfileJSON string                          `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(secondJSON), &second); err != nil {
+		t.Fatal(err)
+	}
+	if len(second.Data.Items) != 1 || second.Data.Items[0].ID != "7100000000000102" ||
+		second.Data.HasMore || second.Data.Cursor != "" ||
+		second.ProfileJSON != categories.ProfileJSON || client.ProfileJSON() != categories.ProfileJSON {
+		t.Fatalf("second mobile category page = %#v", second)
+	}
+
+	wantRequests := []string{
+		"POST /register",
+		"GET /activate",
+		"GET /reading/bookapi/new_category/front/v1/",
+		"GET /reading/bookapi/new_category/landing/v1/",
+		"GET /reading/bookapi/new_category/landing/v1/",
+	}
+	if !reflect.DeepEqual(requests, wantRequests) {
+		t.Fatalf("mobile category request sequence = %#v, want %#v", requests, wantRequests)
+	}
+}
+
