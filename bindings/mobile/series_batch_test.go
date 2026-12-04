@@ -26,7 +26,7 @@ func TestMobileSeriesBatchReturnsDataAndProfile(t *testing.T) {
 			if request.SeriesIDs != "7100000000000901" {
 				t.Errorf("series IDs = %q", request.SeriesIDs)
 			}
-			_, _ = w.Write([]byte(`{"code":0,"data":{"7100000000000901":{"video_data":{"series_id":"7100000000000901","series_title":"Mobile Batch"}}}}`))
+			_, _ = w.Write([]byte(`{"code":0,"data":{"7100000000000901":{"video_data":{"series_id":"7100000000000901","series_title":"Mobile Batch","series_sub_title_list":["  Platform exclusive  ","Special edition"],"episode_right_text":"  Updated through episode 6  ","secondary_infos":[{"data_type":"9876","content":"  Cast: Batch  ","schema":"douyin://cast/v2"},{"data_type":9999,"content":"Future metadata row"}]}}}}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -48,6 +48,17 @@ func TestMobileSeriesBatchReturnsDataAndProfile(t *testing.T) {
 	if len(envelope.Data) != 1 || envelope.Data[0].ID != "7100000000000901" ||
 		envelope.Data[0].Title != "Mobile Batch" || envelope.Profile == "" {
 		t.Fatalf("mobile batch envelope = %#v", envelope)
+	}
+	detail := envelope.Data[0]
+	if detail.RightText != "Updated through episode 6" ||
+		len(detail.Subtitles) != 2 || detail.Subtitles[0] != "Platform exclusive" ||
+		len(detail.SecondaryInfos) != 2 ||
+		detail.SecondaryInfos[0].Kind != 9876 ||
+		detail.SecondaryInfos[0].Text != "Cast: Batch" ||
+		detail.SecondaryInfos[0].Schema != "douyin://cast/v2" ||
+		detail.SecondaryInfos[1].Kind != 9999 ||
+		detail.SecondaryInfos[1].Text != "Future metadata row" {
+		t.Fatalf("mobile batch secondary metadata was not preserved: %#v", detail)
 	}
 	for _, invalid := range []string{"not-json", "null", "{}", `[1,2]`} {
 		if _, err := client.SeriesBatch(invalid); err == nil {
