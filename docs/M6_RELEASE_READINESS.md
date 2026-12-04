@@ -2,19 +2,18 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
-## 2026-12-04 M6 checkpoint — release preflight dependency gate
+## 2026-12-04 M6 checkpoint — public API drift guard
 
-- Last confirmed green Go + mobile artifact pipeline remains source SHA [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651): Go CI [#47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260) passed on Go 1.26.x/1.27.x; Mobile CI [#47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200) passed Android AAR, iOS XCFramework and post-upload re-download/checksum/API/module-sums verification.
-- Subsequent atomic commits: `b791591` updates readiness/roadmap/handoff to record that evidence; `ef0a23b` makes release preflight execute the dependency-license inventory drift checker before Go verification; `59b3527` adds a negative regression case proving preflight stops before Go checks when dependency inventory validation fails.
-- Current `main` HEAD is [`59b3527b798696b8d5cdc417e4353b0f7da43ebc`](https://github.com/xiaobei206/beixiaoguo-core/commit/59b3527b798696b8d5cdc417e4353b0f7da43ebc). GitHub Actions has not yet exposed a run/status for this SHA at the time of this note. Do not infer CI success from the earlier green SHA; the new preflight invocation and negative test need a fresh Go CI result.
-- Root `LICENSE` is still absent, and every gate in `docs/release/ACCEPTANCE.md` remains `PENDING`. The maintainer must select the root license; no stable tag/release is authorized. Physical-device, live protocol/media, independent M2/M3/M4 review and M5 app integration remain external acceptance gates.
+- Last confirmed green Go + Android/iOS artifact pipeline is source SHA [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651): Go CI [#47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260) passed both Go versions; Mobile CI [#47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200) passed Android AAR, iOS XCFramework, and post-upload hash/API/module-sums verification.
+- New release hardening commits since then: `ef0a23b` makes dependency inventory validation a blocking release-preflight step; `59b3527` tests fail-closed behavior on inventory drift; `38b3eae` adds a committed public API listing baseline with Go/mobile CI drift gates.
+- Current API-gate implementation commit: [`38b3eaeac092e3e8fb9db2ecf170542c14900595`](https://github.com/xiaobei206/beixiaoguo-core/commit/38b3eaeac092e3e8fb9db2ecf170542c14900595). A fresh CI result for this commit was not visible at the time of this update; do not infer success from the earlier green SHA.
+- `docs/release/api-baselines/PUBLIC-API.txt` was extracted from the previously verified artifact and is explicitly a regression baseline, not independent API approval. `API_FREEZE=PENDING` until the reviewer inspects the exact candidate SHA and any diff.
+- Root `LICENSE` remains absent. Dependency redistribution notices, independent M2/M3/M4 reviews, live protocol/authorized-media checks, M5 consumer app integration, and Android/iOS/TV physical acceptance remain open. Do not create a stable tag/release.
+
 
 ## 1. Exact implementation baseline
 
-- Source/test commit: `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`.
-- Go CI: [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962), Go 1.26.x and 1.27.x passed.
-- Mobile bindings: [run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491), Android AAR job passed (artifact #15768442236); iOS job #144556562364 was queued at the time of this note.
-- The previous complete Android+iOS package checkpoint is SHA `b4b9d4907ff60a671a2a4f39120f232b61ffb6f0` / Mobile run #17. That result is historical and does not cover the later sign_v3 change.
+- The last fully verified code/artifact checkpoint is `86c0517f53cbee3f985d0f5379ea913d8b12e651` (Go run #47238916260 and Mobile run #47238916200). The subsequent release preflight/API-baseline changes are committed separately and must be verified at their own SHA.
 
 ## 2. Blocking release gates
 
@@ -26,15 +25,15 @@
 | Current SHA independent M2/M3/M4 review | OPEN | Existing review outcomes apply only to their recorded earlier SHAs. A fresh reviewer must inspect the release candidate SHA. |
 | M2 live upstream protocol/device validation | OPEN | Local fixtures and Actions do not demonstrate live registration, heartbeat, catalog or signature acceptance. |
 | M3 authorized media/DRM and real playback validation | OPEN | Parser/route CI does not demonstrate device decryption or sustained playback. |
-| M4 current source two-platform artifacts | IN PROGRESS | Android passed; iOS run #47191051491 job #144556562364 was queued. Download both, validate their build provenance and checksums for the same source SHA. |
+| M4 current source two-platform artifacts | PASS at `86c0517`; latest release gate changes pending CI | Android/iOS artifacts and post-upload re-verification passed at `86c0517`. Later preflight/API baseline changes need their own green CI. Physical-device/API compatibility remains separately open. |
 | M5 consuming-app integration | OPEN | Belongs to the separate `xiaobei206/beixiaoguo-android` repository; this Core-only work must not silently modify it. |
 | Final maintainer physical-device acceptance | OPEN | Owner plans to perform this once development is finished; do not substitute fixture tests or CI for it. |
 | Version tag, release assets, checksums and notes | NOT STARTED | Do not create a stable tag until every blocking gate is closed. |
 
 ## 3. API freeze evidence
 
-- Every mobile build artifact carries a `PUBLIC-API.txt` snapshot from the exact build SHA and includes it in `SHA256SUMS`. `TestMobileFacadePublicAPIBaseline` freezes mobile method names and exact signatures; the existing supported-type test remains in force.
-- The root Go API still needs independent compatibility review against the generated snapshot. Producing a snapshot does not itself constitute API-freeze approval. See [PUBLIC_API.md](release/PUBLIC_API.md).
+- Every mobile build artifact carries a `PUBLIC-API.txt` snapshot from the exact build SHA and includes it in `SHA256SUMS`. `TestMobileFacadePublicAPIBaseline` freezes mobile method names and exact signatures; the existing supported-type test remains in force. Go CI and both mobile packaging jobs now compare generated output to `docs/release/api-baselines/PUBLIC-API.txt`.
+- The root Go API still needs independent compatibility review against the generated snapshot. The committed snapshot is a drift guard, not API-freeze approval; baseline commit `38b3eae` needs a fresh exact-SHA CI result. See [PUBLIC_API.md](release/PUBLIC_API.md).
 
 ## 4. Dependency inventory and automated coverage
 

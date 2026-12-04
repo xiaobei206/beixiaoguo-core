@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新确认通过的双平台构建及上传后复验对应 SHA `86c0517`（Go CI #47238916260、Mobile CI #47238916200）。随后新增 `ef0a23b`：release preflight 在 Go 检查前强制执行 13 项模块/许可证清单漂移检查；`59b3527`：新增清单漂移时必须 fail-closed 且不继续执行 Go 检查的回归测试。当前 HEAD 为 `59b3527b798696b8d5cdc417e4353b0f7da43ebc`，截至文档更新时尚无此 SHA 的新 CI 结果，不能沿用旧 SHA 绿灯。M2/M3 真实上游/授权媒体验收、M4 实机、M5 消费端集成、独立审核仍开放；根 `LICENSE` 缺失，所有发布验收门禁保持 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** 最新确认通过的 Go + 双平台构建和上传后复验对应 SHA `86c0517`（Go CI #47238916260、Mobile CI #47238916200）。随后 `ef0a23b` 将 13 项模块/许可证清单检查纳入 release preflight，`59b3527` 增加漂移时 fail-closed 的回归测试，`38b3eae` 添加 Go/mobile 公开 API 基线与 CI 漂移门禁。当前 API 门禁 commit `38b3eaeac092e3e8fb9db2ecf170542c14900595` 尚无已确认的精确 SHA CI 结果，不能套用 `86c0517` 的绿灯。M2/M3 真实上游/授权媒体验收、M4 实机、M5 消费端集成、独立审核仍开放；根 `LICENSE` 缺失，所有发布验收门禁保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览

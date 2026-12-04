@@ -2,6 +2,14 @@
 
 **Status: PRELIMINARY; `API_FREEZE` remains PENDING until independent review.**
 
+## Committed compatibility baseline
+
+`api-baselines/PUBLIC-API.txt` is the first public package listing captured from Android artifact #15790186125 produced at source SHA `86c0517f53cbee3f985d0f5379ea913d8b12e651` in Mobile CI run #47238916200. The same workflow re-downloaded both platform artifacts, verified their hashes, and proved their `PUBLIC-API.txt` files identical.
+
+This snapshot is a regression tripwire, not an approval. A match means the package listing has not drifted from that captured build; it does not prove method-body compatibility or close the `API_FREEZE` gate. Independent review remains mandatory.
+
+Go CI regenerates the snapshot with `GOOS=linux GOARCH=amd64 go doc` (on the Go 1.27.x job); Android and iOS packaging jobs compare their generated `build/PUBLIC-API.txt` against the same file before hashing/upload. A change fails CI until a reviewer classifies the diff and intentionally updates the baseline with matching release notes and acceptance evidence.
+
 ## Mobile binding facade
 
 The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.Client` method names and exact Go signatures, plus the constructor signature.

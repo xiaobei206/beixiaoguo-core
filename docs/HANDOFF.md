@@ -4,12 +4,13 @@
 
 
 
-## 2026-12-04 M6 checkpoint — release preflight dependency gate
+## 2026-12-04 M6 checkpoint — public API drift guard
 
-- Last confirmed green Go + mobile artifact pipeline remains source SHA [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651): Go CI [#47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260) passed on Go 1.26.x/1.27.x; Mobile CI [#47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200) passed Android AAR, iOS XCFramework and post-upload re-download/checksum/API/module-sums verification.
-- Subsequent atomic commits: `b791591` updates readiness/roadmap/handoff to record that evidence; `ef0a23b` makes release preflight execute the dependency-license inventory drift checker before Go verification; `59b3527` adds a negative regression case proving preflight stops before Go checks when dependency inventory validation fails.
-- Current `main` HEAD is [`59b3527b798696b8d5cdc417e4353b0f7da43ebc`](https://github.com/xiaobei206/beixiaoguo-core/commit/59b3527b798696b8d5cdc417e4353b0f7da43ebc). GitHub Actions has not yet exposed a run/status for this SHA at the time of this note. Do not infer CI success from the earlier green SHA; the new preflight invocation and negative test need a fresh Go CI result.
-- Root `LICENSE` is still absent, and every gate in `docs/release/ACCEPTANCE.md` remains `PENDING`. The maintainer must select the root license; no stable tag/release is authorized. Physical-device, live protocol/media, independent M2/M3/M4 review and M5 app integration remain external acceptance gates.
+- Last confirmed green Go + Android/iOS artifact pipeline remains SHA `86c0517f53cbee3f985d0f5379ea913d8b12e651`: Go run #47238916260 passed on both versions; Mobile run #47238916200 passed Android AAR, iOS XCFramework, and post-upload artifact verification.
+- Latest API guard implementation is commit `38b3eaeac092e3e8fb9db2ecf170542c14900595`: committed baseline `docs/release/api-baselines/PUBLIC-API.txt`, checker/test scripts, Makefile targets, Go CI drift gate, and checks in both mobile build jobs. A fresh CI result for this SHA was not visible at the time of this update.
+- API baseline comes from the `86c0517` verified Android artifact #15790186125. It is a compatibility regression snapshot, not reviewer approval. Keep `API_FREEZE=PENDING` until independent review of the exact candidate SHA.
+- Root `LICENSE`, complete license/redistribution notice review, independent M2/M3/M4 reviews, live protocol and authorized-media verification, M5 consumer-app integration, and physical Android/iOS/TV acceptance remain open. Do not publish stable tags/releases.
+
 
 ## 2026-12-04 M6 接力更新（Go CI 已通过，移动构建核验中）
 
