@@ -1,3 +1,12 @@
+# CI 结果校正（2026-12-05 00:24 +0800：c8f1e3f 精确 SHA）
+
+- 对代码/测试 SHA [`c8f1e3f931cf6f2acee22965123b48713a0b6bb0`](https://github.com/xiaobei206/beixiaoguo-core/commit/c8f1e3f931cf6f2acee22965123b48713a0b6bb0)，Go CI [#47375426755](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426755) 已 completed/success。Go 1.26.x job #145189122670 与 Go 1.27.x job #145189123268 均 success；两个版本的依赖/许可证 guard、格式、vet、test、race、build 均成功。Go 1.26 public API baseline 按 workflow policy skipped；Go 1.27 baseline success。
+- 同 SHA Mobile bindings CI [#47375426793](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375426793) 截至本次复核仍 queued。Android AAR job #145189132573 已 completed/success；iOS XCFramework job #145189131685 仍 queued，artifact re-verification job 尚未出现。因此只可报告 Android AAR 成功，不能报告 Mobile workflow、iOS 或 artifact verifier 通过。
+- 本记录更正前一节在 Go CI 尚未最终完成时的快照；上一节作为其当时查询时间的历史记录保留。代码/测试 SHA 仍是 c8f1e3f，不以 docs-only 更新 SHA 冒充源码测试 SHA。
+- 下一步先持续核查同 SHA 的 iOS XCFramework 与 artifact verifier 最终结果；若队列未完成，可继续独立静态审计，但不要把排队或已有 Android 单端结果写成双端成功。随后继续 no-scene Multi parse-error/Legacy advancement 的针对性回归覆盖，并在固定代码 SHA 后请求独立 M2/M3/M4 targeted review。
+
+---
+
 # 本轮交接补充（2026-12-05 00:22 +0800：no-scene Multi KeyMaterial 隔离）
 
 ## 当前精确状态
