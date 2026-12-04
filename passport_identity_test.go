@@ -388,7 +388,7 @@ func TestPassportMiniReelRegistrationPreservesCompleteWireContract(t *testing.T)
 	for key, want := range map[string]string{
 		"req_id": profile.CDID, "hw_id_version_code": "0", "take_ms": "6",
 		"is_track_limited": "false", "query_times": "1", "id": profile.CDID,
-		"time": "1800000000123",
+		"time": "1799999999923",
 	} {
 		if got, ok := oaid[key].(string); !ok || got != want {
 			t.Errorf("registration OAID[%q] = %#v, want %q", key, oaid[key], want)
@@ -413,7 +413,7 @@ func TestPassportMiniReelRegistrationPreservesCompleteWireContract(t *testing.T)
 	}
 
 	bodyDigest := md5.Sum(encoded)
-	leTimestamp := []byte{0x00, 0x10, 0x5e, 0x5a}
+	leTimestamp := []byte{0x00, 0xd2, 0x49, 0x6b}
 	wantHeaders := map[string]string{
 		"User-Agent":                miniReelUserAgent(device),
 		"Content-Type":              "application/octet-stream;tt-data=a",
