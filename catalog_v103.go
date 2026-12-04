@@ -409,6 +409,8 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		Cover        string          `json:"cover"`
 		EpisodeCover string          `json:"episode_cover"`
 		ContentType  int             `json:"content_type"`
+		CommentCount json.RawMessage `json:"comment_count"`
+		DiggCount    json.RawMessage `json:"digged_count"`
 	}
 	parsed := make([]episodeWire, len(rawEpisodes))
 	minNumber := 0
@@ -449,10 +451,19 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		if cover == "" {
 			cover = item.Cover
 		}
+		commentCount, err := parseV103NonNegativeInt64(item.CommentCount, "episode comment count")
+		if err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("episode %d: %w", i+1, err)
+		}
+		diggCount, err := parseV103NonNegativeInt64(item.DiggCount, "episode digg count")
+		if err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("episode %d: %w", i+1, err)
+		}
 		episodes = append(episodes, CatalogEpisode{
 			ID: episodeID, SeriesID: episodeSeriesID, Number: number, Title: strings.TrimSpace(item.Title),
 			DurationSeconds: item.Duration, Playable: playable, PlayabilityKnown: known,
 			Vertical: item.Vertical, IsNew: item.IsNew, CoverURL: cover, ContentType: item.ContentType,
+			CommentCount: commentCount, DiggCount: diggCount,
 		})
 	}
 	if wire.Count == 0 {

@@ -24,6 +24,8 @@ type CatalogEpisode struct {
 	IsNew            bool   `json:"is_new,omitempty"`
 	CoverURL         string `json:"cover_url,omitempty"`
 	ContentType      int    `json:"content_type,omitempty"`
+	CommentCount     int64  `json:"comment_count,omitempty"`
+	DiggCount        int64  `json:"digg_count,omitempty"`
 }
 
 // CatalogNovel contains public metadata for the novel associated with a series.
@@ -237,6 +239,9 @@ func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail
 		}
 		if episode.SeriesID != requestedID {
 			return fmt.Errorf("episode %d belongs to a different series", index+1)
+		}
+		if episode.CommentCount < 0 || episode.DiggCount < 0 {
+			return fmt.Errorf("episode %d has negative engagement counters", index+1)
 		}
 	}
 	return nil

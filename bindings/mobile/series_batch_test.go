@@ -26,7 +26,7 @@ func TestMobileSeriesBatchReturnsDataAndProfile(t *testing.T) {
 			if request.SeriesIDs != "7100000000000901" {
 				t.Errorf("series IDs = %q", request.SeriesIDs)
 			}
-			_, _ = w.Write([]byte(`{"code":0,"data":{"7100000000000901":{"video_data":{"series_id":"7100000000000901","series_title":"Mobile Batch","series_sub_title_list":["  Platform exclusive  ","Special edition"],"episode_right_text":"  Updated through episode 6  ","secondary_infos":[{"data_type":"9876","content":"  Cast: Batch  ","schema":"douyin://cast/v2"},{"data_type":9999,"content":"Future metadata row"}]}}}}`))
+			_, _ = w.Write([]byte(`{"code":0,"data":{"7100000000000901":{"video_data":{"series_id":"7100000000000901","series_title":"Mobile Batch","series_sub_title_list":["  Platform exclusive  ","Special edition"],"episode_right_text":"  Updated through episode 6  ","secondary_infos":[{"data_type":"9876","content":"  Cast: Batch  ","schema":"douyin://cast/v2"},{"data_type":9999,"content":"Future metadata row"}],"video_list":[{"vid":"7200000000000901","vid_index":1,"comment_count":"123","digged_count":456}]}}}}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -52,6 +52,7 @@ func TestMobileSeriesBatchReturnsDataAndProfile(t *testing.T) {
 	detail := envelope.Data[0]
 	if detail.RightText != "Updated through episode 6" ||
 		len(detail.Subtitles) != 2 || detail.Subtitles[0] != "Platform exclusive" ||
+		len(detail.Episodes) != 1 || detail.Episodes[0].CommentCount != 123 || detail.Episodes[0].DiggCount != 456 ||
 		len(detail.SecondaryInfos) != 2 ||
 		detail.SecondaryInfos[0].Kind != 9876 ||
 		detail.SecondaryInfos[0].Text != "Cast: Batch" ||

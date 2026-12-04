@@ -191,11 +191,13 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	first, second := detail.Episodes[0], detail.Episodes[1]
 	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
-		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 {
+		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 ||
+		first.CommentCount != 12 || first.DiggCount != 34 {
 		t.Fatalf("unexpected first episode: %#v", first)
 	}
 	if second.Number != 2 || second.ID != "7200000000000102" || second.Playable || !second.PlayabilityKnown ||
-		second.CoverURL != "https://media.invalid/episode-two.jpg" {
+		second.CoverURL != "https://media.invalid/episode-two.jpg" ||
+		second.CommentCount != 5 || second.DiggCount != 6 {
 		t.Fatalf("unexpected second episode: %#v", second)
 	}
 	unknown := []byte("{\"code\":0,\"data\":{\"video_data\":{\"series_id_str\":\"7100000000000101\",\"series_title\":\"Unknown playability\",\"video_list\":[{\"vid\":\"7200000000000101\",\"vid_index\":1}]}}}")
@@ -205,6 +207,65 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
 		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+func TestV103EpisodeEngagementCountersAcceptIntegerAndStringWireValues(t *testing.T) {
+	const seriesID = "7100000000000101"
+	const episodeID = "7200000000000101"
+	protocol := v103Protocol()
+	cases := []struct {
+		name         string
+		fields       string
+		wantComments int64
+		wantDiggs    int64
+		wantError    bool
+	}{
+		{name: "numeric counters", fields: `"comment_count":12,"digged_count":34`, wantComments: 12, wantDiggs: 34},
+		{name: "decimal string counters", fields: `"comment_count":"56","digged_count":"78"`, wantComments: 56, wantDiggs: 78},
+		{name: "missing counters default to zero", fields: `"title":"Episode"`},
+		{name: "null counters default to zero", fields: `"comment_count":null,"digged_count":null`},
+		{name: "negative comment count rejected", fields: `"comment_count":-1`, wantError: true},
+		{name: "negative digg count rejected", fields: `"digged_count":"-1"`, wantError: true},
+		{name: "fractional comment count rejected", fields: `"comment_count":1.5`, wantError: true},
+		{name: "boolean digg count rejected", fields: `"digged_count":true`, wantError: true},
+		{name: "overflowing digg count rejected", fields: `"digged_count":9223372036854775808`, wantError: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"` + seriesID + `","series_title":"Fixture","video_list":[{"vid":"` + episodeID + `","vid_index":1,` + tc.fields + `}]}}}`)
+			detail, err := protocol.ParseSeriesDetailResponse(http.StatusOK, body)
+			if tc.wantError {
+				if err == nil {
+					t.Fatal("invalid episode engagement counters were accepted")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(detail.Episodes) != 1 || detail.Episodes[0].CommentCount != tc.wantComments ||
+				detail.Episodes[0].DiggCount != tc.wantDiggs {
+				t.Fatalf("episode counters = %#v, want comments=%d diggs=%d",
+					detail.Episodes, tc.wantComments, tc.wantDiggs)
+			}
+		})
+	}
+}
+
+func TestValidateCatalogSeriesDetailRejectsNegativeEpisodeEngagementCounters(t *testing.T) {
+	const seriesID = "7100000000000101"
+	for _, episode := range []CatalogEpisode{
+		{ID: "7200000000000101", Number: 1, CommentCount: -1},
+		{ID: "7200000000000101", Number: 1, DiggCount: -1},
+	} {
+		detail := CatalogSeriesDetail{
+			CatalogItem: CatalogItem{ID: seriesID, Title: "Fixture"},
+			Episodes:    []CatalogEpisode{episode},
+		}
+		if err := validateCatalogSeriesDetail(seriesID, &detail); err == nil {
+			t.Fatalf("negative episode counters were accepted: %#v", episode)
+		}
 	}
 }
 
