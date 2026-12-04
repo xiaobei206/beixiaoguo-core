@@ -17,6 +17,8 @@ const (
 	v103RankCellsPath     = "/reading/bookapi/bookmall/cell/change/v1/"
 	v103ShortRankCell     = "7470092475068071998"
 	v103SubscribeListPath = "/reading/user/subscribe/list/v1/"
+	v103CategoryFrontPath = "/reading/bookapi/new_category/front/v1/"
+	v103CategoryLandingPath = "/reading/bookapi/new_category/landing/v1/"
 )
 
 var _ CatalogExtrasProtocol = V103CatalogProtocol{}
@@ -470,4 +472,243 @@ func v103ReleaseCalendarInt64(raw json.RawMessage) (int64, error) {
 		return 0, errors.New("value is not an integer")
 	}
 	return parsed, nil
+}
+
+
+// BuildCategoryFrontRequest builds the signed category-tab shell query.
+func (p V103CatalogProtocol) BuildCategoryFrontRequest(profile DeviceProfile, categoryID string, now time.Time) (*http.Request, error) {
+	categoryID = strings.TrimSpace(categoryID)
+	if !validCatalogCategoryID(categoryID) || now.IsZero() {
+		return nil, errors.New("category front request ID or timestamp is invalid")
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	pairs = append(pairs,
+		[2]string{"category_id", categoryID},
+		[2]string{"count", "20"},
+		[2]string{"offset", "0"},
+		[2]string{"user_is_login", "0"},
+	)
+	requestURL, err := p.buildURL(v103CategoryFrontPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+		return nil, err
+	}
+	return request, nil
+}
+
+// ParseCategoryFrontResponse returns the audience tabs advertised by the API.
+func (p V103CatalogProtocol) ParseCategoryFrontResponse(statusCode int, body []byte) (CatalogCategories, error) {
+	if statusCode < 200 || statusCode >= 300 {
+		return CatalogCategories{}, fmt.Errorf("unexpected category-front HTTP status %d", statusCode)
+	}
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Data struct {
+			Config struct {
+				DefaultTab json.RawMessage   `json:"default_tab"`
+				Names      []string          `json:"tab_name_list"`
+				Tabs       []json.RawMessage `json:"tab_type_list"`
+			} `json:"category_tab_config"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogCategories{}, fmt.Errorf("decode category-front response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil || (code != "" && code != "0") {
+		return CatalogCategories{}, fmt.Errorf("category front returned invalid service code %q", code)
+	}
+	defaultTab, err := v103CategoryInt(envelope.Data.Config.DefaultTab, 1000)
+	if err != nil {
+		return CatalogCategories{}, fmt.Errorf("decode category default tab: %w", err)
+	}
+	if len(envelope.Data.Config.Tabs) > maxCatalogCategoryTabs || len(envelope.Data.Config.Names) > maxCatalogCategoryTabs {
+		return CatalogCategories{}, errors.New("category front returned too many tabs")
+	}
+	result := CatalogCategories{
+		DefaultTab: int(defaultTab),
+		Tabs:       make([]CatalogCategoryFilterOption, 0, len(envelope.Data.Config.Tabs)),
+	}
+	for index, rawTab := range envelope.Data.Config.Tabs {
+		tab, err := v103WireString(rawTab)
+		if err != nil || tab == "" || len(tab) > 16 {
+			return CatalogCategories{}, fmt.Errorf("category tab %d has an invalid value", index+1)
+		}
+		name := ""
+		if index < len(envelope.Data.Config.Names) {
+			name = envelope.Data.Config.Names[index]
+		}
+		result.Tabs = append(result.Tabs, CatalogCategoryFilterOption{Name: name, Value: tab})
+	}
+	return result, nil
+}
+
+// BuildCategoryLandingRequest constructs one page query for the selected
+// audience tab and the four observed category-filter groups.
+func (p V103CatalogProtocol) BuildCategoryLandingRequest(profile DeviceProfile, categoryID, tab string, filters map[string]string, offset int, now time.Time) (*http.Request, error) {
+	categoryID = strings.TrimSpace(categoryID)
+	if !validCatalogCategoryID(categoryID) || offset < 0 || offset > maxCatalogCategoryOffset || now.IsZero() {
+		return nil, errors.New("category landing request ID, offset or timestamp is invalid")
+	}
+	tab, err := normalizeCatalogCategoryTab(tab)
+	if err != nil {
+		return nil, err
+	}
+	normalizedFilters, err := normalizeCatalogCategoryFilters(filters)
+	if err != nil {
+		return nil, err
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	pairs = append(pairs, [2]string{"category_id", categoryID})
+	if tab != "8" {
+		pairs = append(pairs, [2]string{"query_gender", tab})
+	}
+	for _, key := range catalogCategoryFilterKeys {
+		if value := normalizedFilters[key]; value != "" {
+			pairs = append(pairs, [2]string{catalogCategoryFilterParams[key], value})
+		}
+	}
+	pairs = append(pairs,
+		[2]string{"count", "20"},
+		[2]string{"offset", strconv.Itoa(offset)},
+		[2]string{"user_is_login", "0"},
+	)
+	requestURL, err := p.buildURL(v103CategoryLandingPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+		return nil, err
+	}
+	return request, nil
+}
+
+// ParseCategoryLandingResponse parses filter metadata and category book rows.
+// The service's next offset is returned separately for Core cursor construction.
+func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body []byte) (CatalogCategoryLandingPage, int, error) {
+	if statusCode < 200 || statusCode >= 300 {
+		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("unexpected category-landing HTTP status %d", statusCode)
+	}
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Data struct {
+			Offset  json.RawMessage `json:"offset"`
+			HasMore bool            `json:"has_more"`
+			Rule    json.RawMessage `json:"rule"`
+			Books   []struct {
+				ID       json.RawMessage `json:"book_id"`
+				Title    string          `json:"book_name"`
+				Author   string          `json:"author"`
+				Abstract string          `json:"abstract"`
+				Cover    string          `json:"thumb_url"`
+				Category string          `json:"category"`
+				Words    json.RawMessage `json:"word_number"`
+				Score    json.RawMessage `json:"score"`
+			} `json:"book_info"`
+			Category struct {
+				ID   json.RawMessage `json:"id"`
+				Name string          `json:"name"`
+				Desc string          `json:"description"`
+			} `json:"category"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category-landing response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil || (code != "" && code != "0") {
+		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category landing returned invalid service code %q", code)
+	}
+	offset, err := v103CategoryInt(envelope.Data.Offset, maxCatalogCategoryOffset)
+	if err != nil {
+		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category next offset: %w", err)
+	}
+	categoryID, err := v103WireString(envelope.Data.Category.ID)
+	if err != nil {
+		return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category ID: %w", err)
+	}
+	result := CatalogCategoryLandingPage{
+		CategoryID: categoryID,
+		CategoryName: strings.TrimSpace(envelope.Data.Category.Name),
+		Description: strings.TrimSpace(envelope.Data.Category.Desc),
+		Filters: []CatalogCategoryFilterGroup{},
+		Items: []CatalogCategoryBook{},
+		HasMore: envelope.Data.HasMore,
+	}
+	if len(envelope.Data.Books) > maxCatalogCategoryItems {
+		return CatalogCategoryLandingPage{}, 0, errors.New("category landing returned too many books")
+	}
+	ruleText := strings.TrimSpace(string(envelope.Data.Rule))
+	if ruleText != "" && ruleText != "null" {
+		var rules map[string]json.RawMessage
+		if err := json.Unmarshal(envelope.Data.Rule, &rules); err != nil {
+			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter rules: %w", err)
+		}
+		for _, key := range catalogCategoryFilterKeys {
+			rawOptions, ok := rules[key]
+			if !ok {
+				continue
+			}
+			var options []struct {
+				Name  string          `json:"name"`
+				Value json.RawMessage `json:"value"`
+			}
+			if err := json.Unmarshal(rawOptions, &options); err != nil {
+				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter %s: %w", key, err)
+			}
+			if len(options) > maxCatalogCategoryFilterOptions {
+				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category filter %s exceeds its option limit", key)
+			}
+			group := CatalogCategoryFilterGroup{Key: key, Options: []CatalogCategoryFilterOption{}}
+			for index, option := range options {
+				value, err := v103WireString(option.Value)
+				if err != nil {
+					return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category filter %s option %d has an invalid value", key, index+1)
+				}
+				group.Options = append(group.Options, CatalogCategoryFilterOption{Name: option.Name, Value: value})
+			}
+			result.Filters = append(result.Filters, group)
+		}
+	}
+	for index, book := range envelope.Data.Books {
+		id, err := v103WireString(book.ID)
+		if err != nil {
+			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category book %d ID: %w", index+1, err)
+		}
+		words, err := v103CategoryInt(book.Words, 100000000000)
+		if err != nil {
+			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category book %d word count: %w", index+1, err)
+		}
+		score, err := v103WireString(book.Score)
+		if err != nil {
+			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category book %d score: %w", index+1, err)
+		}
+		result.Items = append(result.Items, CatalogCategoryBook{
+			ID: id,
+			Title: strings.TrimSpace(book.Title),
+			Description: categoryOneLineText(book.Abstract),
+			Author: strings.TrimSpace(book.Author),
+			CoverURL: strings.TrimSpace(book.Cover),
+			Category: strings.TrimSpace(book.Category),
+			Words: words,
+			Score: strings.TrimSpace(score),
+		})
+	}
+	return result, int(offset), nil
 }

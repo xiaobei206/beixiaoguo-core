@@ -242,7 +242,7 @@ func splitV103SigningQuery(raw string) ([][2]string, int64, error) {
 // because it belongs to the same host or shares the same query shape.
 func isV103CatalogGETPath(path string) bool {
 	switch path {
-	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath, v103SearchPlanPath, v103RankCellsPath, v103DiscoverTabPath, v103SubscribeListPath:
+	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath, v103SearchPlanPath, v103RankCellsPath, v103DiscoverTabPath, v103SubscribeListPath, v103CategoryFrontPath, v103CategoryLandingPath:
 		return true
 	default:
 		return false

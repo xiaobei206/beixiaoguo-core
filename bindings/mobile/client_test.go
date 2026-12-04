@@ -225,6 +225,8 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		signature reflect.Type
 	}{
 		{name: "Cancel", signature: reflect.TypeOf((*Client).Cancel)},
+		{name: "CatalogCategories", signature: reflect.TypeOf((*Client).CatalogCategories)},
+		{name: "CatalogCategoryLanding", signature: reflect.TypeOf((*Client).CatalogCategoryLanding)},
 		{name: "CatalogRankGroups", signature: reflect.TypeOf((*Client).CatalogRankGroups)},
 		{name: "CatalogRankRows", signature: reflect.TypeOf((*Client).CatalogRankRows)},
 		{name: "Close", signature: reflect.TypeOf((*Client).Close)},

@@ -192,3 +192,12 @@ This change is implemented and its Go CI matrix passes at exact SHA `7d214ffba69
 - 业务字段按旧 SDK v1.0.3 `SignedNewReleasePairs` 的顺序和取值迁移：`order_experiment=descend`、`offset`、可选 `target_date`、`active_panel=5`、`session_id`、`version=0`、`gender_type=2`、`tab_type=5`、`filter_type=gender`、`subscribe_list_opt=0`、`tab_style=2`、`need_calendar_schema=true`、`user_is_login=0`。
 - 解析器兼容数字/字符串 ID、`subscribe_data` 已上线作品和外层预约作品、日历日期、热度文案及预计发布时间。Core 采用有界 `nr1.` cursor，并将分页日期与 session 固定在 cursor 内。
 - Fixture/CI 仅证明本地适配器、签名入口和分页状态机的结构行为；没有声称线上服务接受、真实日历数据完整或物理设备验收通过。协议基线来源：`xiaobei206/openhongguo` v1.0.3 对应提交 `c38e6e063173845b3f65f8f294981a38d41321ba` 的 `sdk/catalog.go`、`internal/protocol/request.go`、`internal/protocol/parse.go` 与 `internal/protocol/app.go`。
+
+
+## 14. 小说分类 front 与 landing（source-informed v1.0.3）
+
+- Core 提供 `GetCatalogCategories` 读取分类页 audience tabs，并由 `GetCatalogCategoryLanding` 加载分类小说列表、分类元信息和筛选面板。
+- 两个 GET 路径分别为 `/reading/bookapi/new_category/front/v1/` 与 `/reading/bookapi/new_category/landing/v1/`；均由现有设备生命周期、v1.0.3 GET signer、超时、并发槽位、响应体上限和 operation request budget 执行。
+- Landing tab 只允许旧协议观察到的 `8`（全部）、`1`（男生）、`0`（女生）；筛选组限 `book_status`、`sort_by`、`sub_category`、`word_type`，wire 参数依次映射到 `book_status`、`sort_by`、`sub_category_id`、`word_number`。
+- Core 用 `cat1.` bounded cursor 绑定 category ID、tab、filters 和 offset，避免翻页时切换过滤条件；解析书籍作者、字数、评分、封面、分类与短描述，且将其与可播放短剧的 `CatalogItem` 分开建模。
+- 参考基线为 `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba` 的 `sdk/books.go`、`internal/protocol/request.go`、`internal/protocol/parse.go`、`internal/protocol/app.go`。Fixture/CI 不证明线上分类 ID 或筛选值仍未变化，也不证明真实服务接受与设备验收通过。

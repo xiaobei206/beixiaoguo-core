@@ -172,6 +172,32 @@ func (c *Client) NewReleases(date string, cursor string) (string, error) {
 	})
 }
 
+// CatalogCategories loads the available audience tabs for one novel category.
+func (c *Client) CatalogCategories(categoryID string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetCatalogCategories(ctx, categoryID)
+	})
+}
+
+// CatalogCategoryLanding loads one page of novels and filter metadata.
+// filtersJSON is a JSON object keyed by book_status, sort_by, sub_category or word_type.
+func (c *Client) CatalogCategoryLanding(categoryID string, tab string, filtersJSON string, cursor string) (string, error) {
+	if len(filtersJSON) > maxOptionsJSONBytes {
+		return "", errors.New("category filters JSON exceeds its size limit")
+	}
+	var filters map[string]string
+	if filtersJSON != "" {
+		if err := json.Unmarshal([]byte(filtersJSON), &filters); err != nil {
+			return "", err
+		}
+	}
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetCatalogCategoryLanding(ctx, categoryID, core.CatalogCategoryLandingOptions{
+			Tab: tab, Filters: filters, Cursor: cursor,
+		})
+	})
+}
+
 // DiscoverCatalog loads one bookmall discovery page. Pass the returned cursor
 // unchanged to fetch the next page; an empty channel resumes the cursor's channel.
 func (c *Client) DiscoverCatalog(channel string, cursor string) (string, error) {

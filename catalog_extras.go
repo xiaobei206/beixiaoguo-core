@@ -65,6 +65,10 @@ type CatalogExtrasProtocol interface {
 	ParseShortRankResponse(statusCode int, body []byte) (CatalogShortRankResponse, error)
 	BuildNewReleasesRequest(profile DeviceProfile, date string, offset int, session string, now time.Time) (*http.Request, error)
 	ParseNewReleasesResponse(statusCode int, body []byte) (CatalogNewReleasesPage, int, string, error)
+	BuildCategoryFrontRequest(profile DeviceProfile, categoryID string, now time.Time) (*http.Request, error)
+	ParseCategoryFrontResponse(statusCode int, body []byte) (CatalogCategories, error)
+	BuildCategoryLandingRequest(profile DeviceProfile, categoryID, tab string, filters map[string]string, offset int, now time.Time) (*http.Request, error)
+	ParseCategoryLandingResponse(statusCode int, body []byte) (CatalogCategoryLandingPage, int, error)
 }
 
 // SearchSuggestions returns the structured suggestions shown while typing.
