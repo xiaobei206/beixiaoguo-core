@@ -179,6 +179,16 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 		len(detail.Novel.Tags) != 3 || detail.Novel.Tags[0] != "古风" || detail.Novel.Tags[2] != "复仇" {
 		t.Fatalf("unexpected related novel: %#v", detail.Novel)
 	}
+	if detail.RightText != "更新至12集" || len(detail.Subtitles) != 2 ||
+		detail.Subtitles[0] != "全网独播" || detail.Subtitles[1] != "高燃短剧" ||
+		len(detail.SecondaryInfos) != 3 || detail.SecondaryInfos[0].Kind != 0 ||
+		detail.SecondaryInfos[0].Text != "三季全" ||
+		detail.SecondaryInfos[2].Kind != 9001 ||
+		detail.SecondaryInfos[2].Schema != "douyin://unknown/schema" ||
+		detail.Platform != 2 || detail.AgeGate != 12 || detail.Heat != 1234567 ||
+		detail.PlayCount != 987654321 || detail.FollowCount != 43210 || detail.DiggCount != 7654 {
+		t.Fatalf("unexpected series secondary metadata: %#v", detail)
+	}
 	first, second := detail.Episodes[0], detail.Episodes[1]
 	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
 		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 {
@@ -195,6 +205,35 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
 		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+
+func TestV103SeriesSecondaryMetadataBounds(t *testing.T) {
+	makeBody := func(video map[string]any) []byte {
+		encoded, err := json.Marshal(video)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append(append([]byte(`{"code":0,"data":{"video_data":`), encoded...), []byte(`}}`)...)
+	}
+	cases := []struct {
+		name  string
+		video map[string]any
+	}{
+		{name: "negative play count", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","series_play_cnt":-1}},
+		{name: "age gate above limit", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","age_gate_info":map[string]any{"age_gate":256}}},
+		{name: "too many subtitles", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","series_sub_title_list":make([]string,17)}},
+		{name: "right text with control character", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","episode_right_text":"bad\ntext"}},
+		{name: "too many rows", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","secondary_infos":make([]any,65)}},
+		{name: "invalid row kind", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","secondary_infos":[]any{map[string]any{"data_type":-1,"content":"row"}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, makeBody(tc.video)); err == nil {
+				t.Fatal("invalid series secondary metadata was accepted")
+			}
+		})
 	}
 }
 

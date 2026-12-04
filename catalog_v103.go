@@ -298,7 +298,22 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		SeasonIndex        json.RawMessage `json:"season_index"`
 		RelatedAlbumID     json.RawMessage `json:"related_album_id"`
 		RelatedNovelBookID json.RawMessage `json:"related_novel_book_id"`
-		Episodes           json.RawMessage `json:"video_list"`
+		Subtitles          []string        `json:"series_sub_title_list"`
+		RightText          string          `json:"episode_right_text"`
+		SecondaryInfos     []struct {
+			Content  string `json:"content"`
+			DataType int    `json:"data_type"`
+			Schema   string `json:"schema"`
+		} `json:"secondary_infos"`
+		HotScore      json.RawMessage `json:"hot_score"`
+		SeriesPlayCnt json.RawMessage `json:"series_play_cnt"`
+		FollowedCnt   json.RawMessage `json:"followed_cnt"`
+		DiggCnt       json.RawMessage `json:"digg_cnt"`
+		VideoPlatform json.RawMessage `json:"video_platform"`
+		AgeGateInfo   struct {
+			AgeGate json.RawMessage `json:"age_gate"`
+		} `json:"age_gate_info"`
+		Episodes json.RawMessage `json:"video_list"`
 	}
 	if err := json.Unmarshal(rows[0], &wire); err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data fields: %w", err)
@@ -340,6 +355,42 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	novel, err := parseV103RelatedNovel(envelope.Data.RelatedBook)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode related novel: %w", err)
+	}
+	heat, err := parseV103NonNegativeInt64(wire.HotScore, "series hot score")
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	playCount, err := parseV103NonNegativeInt64(wire.SeriesPlayCnt, "series play count")
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	followCount, err := parseV103NonNegativeInt64(wire.FollowedCnt, "series follow count")
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	diggCount, err := parseV103NonNegativeInt64(wire.DiggCnt, "series digg count")
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	platform, err := parseV103SeasonInt(wire.VideoPlatform, "video platform", 255)
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	ageGate, err := parseV103SeasonInt(wire.AgeGateInfo.AgeGate, "age gate", 255)
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	subtitles, err := parseV103SeriesSubtitles(wire.Subtitles)
+	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	rightText := strings.TrimSpace(wire.RightText)
+	if len(rightText) > 512 || hasControlChars(rightText) {
+		return CatalogSeriesDetail{}, errors.New("series right text is invalid")
+	}
+	secondaryInfos, err := parseV103SecondaryInfos(wire.SecondaryInfos)
+	if err != nil {
+		return CatalogSeriesDetail{}, err
 	}
 	rawEpisodes, err := v103ObjectList(wire.Episodes)
 	if err != nil {
@@ -413,8 +464,69 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		Status: wire.Status, PayType: wire.PayInfo.PayType, ContentType: wire.ContentType,
 		CreatedAtUnix: wire.CreateTime, IsMultiSeason: wire.IsMultiSeason,
 		SeasonIndex: seasonIndex, RelatedAlbumID: relatedAlbumID,
-		RelatedNovelBookID: relatedNovelBookID, Novel: novel, Episodes: episodes,
+		RelatedNovelBookID: relatedNovelBookID, Novel: novel,
+		RightText: rightText, Subtitles: subtitles, SecondaryInfos: secondaryInfos,
+		Platform: platform, AgeGate: ageGate, Heat: heat, PlayCount: playCount,
+		FollowCount: followCount, DiggCount: diggCount, Episodes: episodes,
 	}, nil
+}
+
+func parseV103NonNegativeInt64(raw json.RawMessage, field string) (int64, error) {
+	value, err := v103WireString(raw)
+	if err != nil {
+		return 0, fmt.Errorf("decode %s: %w", field, err)
+	}
+	if value == "" {
+		return 0, nil
+	}
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || parsed < 0 {
+		return 0, fmt.Errorf("%s is outside its limit", field)
+	}
+	return parsed, nil
+}
+
+func parseV103SeriesSubtitles(values []string) ([]string, error) {
+	if len(values) > 16 {
+		return nil, errors.New("series subtitle count exceeds its limit")
+	}
+	out := make([]string, 0, len(values))
+	for index, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			continue
+		}
+		if len(value) > 512 || hasControlChars(value) {
+			return nil, fmt.Errorf("series subtitle %d is invalid", index+1)
+		}
+		out = append(out, value)
+	}
+	return out, nil
+}
+
+func parseV103SecondaryInfos(values []struct {
+	Content  string `json:"content"`
+	DataType int    `json:"data_type"`
+	Schema   string `json:"schema"`
+}) ([]CatalogSecondaryInfo, error) {
+	if len(values) > 64 {
+		return nil, errors.New("series secondary info count exceeds its limit")
+	}
+	out := make([]CatalogSecondaryInfo, 0, len(values))
+	for index, value := range values {
+		content := strings.TrimSpace(value.Content)
+		schema := strings.TrimSpace(value.Schema)
+		if content == "" {
+			continue
+		}
+		if value.DataType < 0 || value.DataType > 10000 ||
+			len(content) > 512 || hasControlChars(content) ||
+			len(schema) > 2048 || hasControlChars(schema) {
+			return nil, fmt.Errorf("series secondary info %d is invalid", index+1)
+		}
+		out = append(out, CatalogSecondaryInfo{Kind: value.DataType, Text: content, Schema: schema})
+	}
+	return out, nil
 }
 
 func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {

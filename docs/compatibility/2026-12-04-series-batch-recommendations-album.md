@@ -29,3 +29,7 @@ All test fixtures are synthetic. The latest code SHA `7172b3b5c4483b16e27e53967f
 - Continue series-detail parity review for `secondary_infos`, subtitles/right-text and any other documented secondary detail metadata; the nested `video_relate_book` / `CatalogNovel` model is now implemented, but live schema stability remains unverified.
 - Add sanitized live success/error captures for anonymous and ordinary account paths.
 - Complete independent security review, root License decision, M5 consumer integration, physical Android/iOS/TV gates and release acceptance before any stable tag.
+
+## 2026-12-04 follow-up: series secondary metadata
+
+Core's shared V1.0.3 single/batch series parser now also maps `series_sub_title_list` to `Subtitles`, `episode_right_text` to `RightText`, and `secondary_infos` rows to `CatalogSecondaryInfo` (`Kind`, `Text`, `Schema`). Unknown `data_type` values are preserved. Public detail metadata also retains `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt`, and `digg_cnt`; string/numeric counter encodings are accepted. Bounded parser tests cover single and batch paths. Live service schema and physical-device verification remain pending.

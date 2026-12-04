@@ -40,6 +40,14 @@ type CatalogNovel struct {
 	ShowAtEpisode  int       `json:"show_at_episode,omitempty"`
 }
 
+// CatalogSecondaryInfo is one labeled metadata row from the series detail.
+// Kind preserves the upstream data_type integer, including unknown future values.
+type CatalogSecondaryInfo struct {
+	Kind   int    `json:"kind"`
+	Text   string `json:"text"`
+	Schema string `json:"schema,omitempty"`
+}
+
 // CatalogSeriesDetail contains public metadata and ordered episodes. It
 // intentionally excludes playback URLs, credentials and key material.
 type CatalogSeriesDetail struct {
@@ -52,8 +60,17 @@ type CatalogSeriesDetail struct {
 	SeasonIndex        int              `json:"season_index,omitempty"`
 	RelatedAlbumID     string           `json:"related_album_id,omitempty"`
 	RelatedNovelBookID string           `json:"related_novel_book_id,omitempty"`
-	Novel              *CatalogNovel    `json:"novel,omitempty"`
-	Episodes           []CatalogEpisode `json:"episodes"`
+	Novel              *CatalogNovel          `json:"novel,omitempty"`
+	RightText          string                 `json:"right_text,omitempty"`
+	Subtitles          []string               `json:"subtitles,omitempty"`
+	SecondaryInfos     []CatalogSecondaryInfo `json:"secondary_infos,omitempty"`
+	Platform           int                    `json:"platform,omitempty"`
+	AgeGate            int                    `json:"age_gate,omitempty"`
+	Heat               int64                  `json:"heat,omitempty"`
+	PlayCount          int64                  `json:"play_count,omitempty"`
+	FollowCount        int64                  `json:"follow_count,omitempty"`
+	DiggCount          int64                  `json:"digg_count,omitempty"`
+	Episodes           []CatalogEpisode       `json:"episodes"`
 }
 
 // SeriesProtocol builds and parses a single series-detail request.
@@ -172,6 +189,34 @@ func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail
 	}
 	if err := validateCatalogNovel(detail.Novel); err != nil {
 		return fmt.Errorf("series novel is invalid: %w", err)
+	}
+	if len(detail.RightText) > 512 || hasControlChars(detail.RightText) {
+		return errors.New("series right text is invalid")
+	}
+	if len(detail.Subtitles) > 16 {
+		return errors.New("series subtitle count exceeds its limit")
+	}
+	for index, subtitle := range detail.Subtitles {
+		if strings.TrimSpace(subtitle) == "" || len(subtitle) > 512 || hasControlChars(subtitle) {
+			return fmt.Errorf("series subtitle %d is invalid", index+1)
+		}
+		detail.Subtitles[index] = strings.TrimSpace(subtitle)
+	}
+	if len(detail.SecondaryInfos) > 64 {
+		return errors.New("series secondary info count exceeds its limit")
+	}
+	for index, row := range detail.SecondaryInfos {
+		if row.Kind < 0 || row.Kind > 10000 || strings.TrimSpace(row.Text) == "" ||
+			len(row.Text) > 512 || hasControlChars(row.Text) ||
+			len(row.Schema) > 2048 || hasControlChars(row.Schema) {
+			return fmt.Errorf("series secondary info %d is invalid", index+1)
+		}
+		detail.SecondaryInfos[index].Text = strings.TrimSpace(row.Text)
+		detail.SecondaryInfos[index].Schema = strings.TrimSpace(row.Schema)
+	}
+	if detail.Platform < 0 || detail.Platform > 255 || detail.AgeGate < 0 || detail.AgeGate > 255 ||
+		detail.Heat < 0 || detail.PlayCount < 0 || detail.FollowCount < 0 || detail.DiggCount < 0 {
+		return errors.New("series platform, age gate or metrics are outside their limits")
 	}
 	if detail.Episodes == nil {
 		detail.Episodes = []CatalogEpisode{}
