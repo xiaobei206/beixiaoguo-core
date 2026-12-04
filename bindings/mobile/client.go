@@ -148,6 +148,13 @@ func (c *Client) SearchCues() (string, error) {
 	})
 }
 
+// SeriesRecommendations loads the related-work rows shown on a series detail page.
+func (c *Client) SeriesRecommendations(seriesID string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.GetSeriesRecommendations(ctx, seriesID)
+	})
+}
+
 // ShortRank loads one short-drama ranking page. Cursor is an opaque Core token.
 func (c *Client) ShortRank(content string, board string, cursor string) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {

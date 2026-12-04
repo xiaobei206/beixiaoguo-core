@@ -69,7 +69,9 @@ type CatalogExtrasProtocol interface {
 	ParseCategoryFrontResponse(statusCode int, body []byte) (CatalogCategories, error)
 	BuildCategoryLandingRequest(profile DeviceProfile, categoryID, tab string, filters map[string]string, offset int, now time.Time) (*http.Request, error)
 	ParseCategoryLandingResponse(statusCode int, body []byte) (CatalogCategoryLandingPage, int, error)
-}
+	BuildSeriesRecommendationsRequest(profile DeviceProfile, seriesID, sessionID string, now time.Time) (*http.Request, error)
+	ParseSeriesRecommendationsResponse(statusCode int, body []byte) (CatalogSeriesRecommendations, error)
+
 
 // SearchSuggestions returns the structured suggestions shown while typing.
 // The returned list is bounded and normalized but keeps the service order.
