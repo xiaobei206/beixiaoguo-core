@@ -969,3 +969,11 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 路线图同步提交：`f460ebee963c1e3a8906e60e1d6267fc3ab0c2b5`，记录私有播放身份 cache 已实现但尚未接入 Client，以及最新 SHA CI 尚在运行。
 - 本 HANDOFF 最终校准提交由本次 GitHub 返回值确定；提交后需再次核验 main HEAD。代码/测试 SHA 仍为 `b30909bc5418e42051a51ddbec86e5515d6d2040`，不因 docs-only 提交改变。
 - 最近一次 job 复查：Go CI #47315524555 的 Go 1.26.x success、Go 1.27.x in_progress；Mobile bindings #47315524720 的 Android AAR success、iOS XCFramework in_progress。两条 workflow 总体仍 in_progress；尚无完整 Go 双版本与双平台绑定成功结论。
+
+
+### 最终 CI 结果补记（2026-12-04 18:25 +0800）
+
+- 精确代码 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go CI run [#47315524555](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47315524555) 已 completed/success：Go 1.26.x、Go 1.27.x 两个 job 均 success，实际执行 dependency/license/API guards、module verify、gofmt、vet、tests、race tests 与 build。
+- 同一 SHA 的 Mobile bindings CI run [#47315524720](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47315524720) 已 completed/success：Android AAR、iOS XCFramework、上传产物 checksum/source SHA/API snapshot re-verification 三个 job 均 success。
+- 因后续提交已触发新 CI，早期 SHA `0134ea9` 的 run #47315461990/#47315461998 被取消/替代，不作为最终结论。最终证据仅绑定 `b30909b`。
+- 本轮最终文档链：HANDOFF 首次提交 `52ebb27077a78be73dd204fc0ba111bc28efb14a`；ROADMAP 状态提交 `f460ebee963c1e3a8906e60e1d6267fc3ab0c2b5`，CI 成功状态校准 `8d655bed2a91cecb4005eb4ac53a378b77b1477c`；本段 HANDOFF 最终校准 SHA 以 GitHub 返回值为准。代码测试 SHA 不变。
