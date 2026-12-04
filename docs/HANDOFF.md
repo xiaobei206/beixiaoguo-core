@@ -2150,3 +2150,12 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 
 - 本节仅为 HANDOFF 文档追加；提交 SHA 由 GitHub update_file 返回值记录于本次会话交付。没有运行时代码提交或新增测试结果。
 - 当前 main HEAD（更新本节之前）：`49034d377c7641abd24990c05a4ea452ae65547a`；最新代码/测试 SHA：`1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`；其 Go CI `47293194375` 与 Mobile bindings CI `47293194333` 均 completed/success。
+
+
+## 2026-12-05 自动化代码审查补充（Passport refresh E2E 后续审计）
+
+- 当前代码/测试 SHA 仍为 `0a9beaef12d933fa0d60ba755a009216d6b07455`；本次未改运行时代码。
+- 对 `playback_v103_identity_routes_test.go` 做定向源码审查：现有测试已覆盖标准 Multi 与 no-scene Multi 在 110001 / empty-200 后仅刷新一次并以新身份重试；Dynamic protected-stream 测试验证 1080p/720p 各 representation 的 KeyMaterial 不串用、所选 Stream 的 KeyMaterial 一致、JSON 不泄露 wrapped material，并确认 catalog ProfileStore 不变。上述为 code-inspected；测试未在本环境本地执行。
+- 精确 SHA `0a9beaef...` 的 Go CI #47370391262 completed/success（Go 1.26.x/1.27.x，含 verify/fmt/vet/test/race/build）；Mobile CI #47370391280 中 Android AAR job #145171437092 completed/success（Bind、archive verify、provenance/checksum、upload），iOS XCFramework job #145171437599 在本次复查时仍 queued，故 Mobile workflow 和 artifact verifier 仍不可标记整体通过。
+- 本次未发现应重复实现的 Multi refresh 或 Dynamic KeyMaterial 基础覆盖；后续应审计 refresh 失败/终止语义在 Multi 与 no-scene Multi 路线上的覆盖，以及 protected-stream 在 fallback/route 失败边界中的 KeyMaterial 保留。只补确有缺口的最小 fixture，不复制已有成功路径测试。
+- 下一步：继续轮询 #47370391280 的 iOS 与 verifier；随后针对上述失败边界做测试缺口审查，并对新增代码 SHA 核验 Go/Mobile 精确 CI。独立 M2/M3/M4 review、真实 upstream/授权 DRM/媒体、M5、LICENSE/legal 与实机门禁仍 PENDING；不创建 stable tag/Release。
