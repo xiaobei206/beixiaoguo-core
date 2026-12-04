@@ -141,6 +141,11 @@ func TestV103PlaybackAdapterBuildsSingleAndMultiV5Requests(t *testing.T) {
 				len(mixed["1"]) != 1 || mixed["1"][0] != "episode-123" {
 				t.Fatalf("multi payload = %s (err=%v)", plain, err)
 			}
+			var biz map[string]json.RawMessage
+			if err := json.Unmarshal(payload["biz_param"], &biz); err != nil ||
+				string(biz["caller_scene"]) != `"player"` {
+				t.Fatalf("multi caller_scene = %s (err=%v)", biz["caller_scene"], err)
+			}
 		}
 	}
 }
