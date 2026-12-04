@@ -1,3 +1,12 @@
+# CI 最终进度（2026-12-05 00:27 +0800：396f11c 精确 SHA）
+
+- 精确代码/测试 SHA [`396f11c3ea5a3840828f83a4ded64c6f372c5352`](https://github.com/xiaobei206/beixiaoguo-core/commit/396f11c3ea5a3840828f83a4ded64c6f372c5352) 的 Go CI [#47375887138](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887138) 已 completed/success。Go 1.27.x job #145190736652 与 Go 1.26.x job #145190737201 均 success，guards、依赖/许可证检查、module verify、gofmt、vet、go test、race、build 均成功；Go 1.27 public API baseline success，Go 1.26 按 workflow policy skipped。
+- 同 SHA Mobile bindings CI [#47375887130](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887130) 仍 queued。Android AAR job #145190744291 最近一次检查正在 Bind Android AAR，iOS XCFramework job #145190745054 queued，artifact verifier 尚未最终执行。因此此时只可声称 Go 双版本全绿，不能声称 Mobile/双平台产物通过。
+- `docs/HANDOFF.md` / `docs/ROADMAP.md` 只通过文档路径更新；这两类 Markdown 文件不匹配 Go 与 Mobile workflows 的 `paths` filter，因此不会以 docs-only commit 取消精确 SHA 的运行。
+- 下一步继续核对 396f 的 Android、iOS 和 artifact verifier；完成后再继续下一次源码/测试提交，尽量避免用新 push 中断正在执行的移动绑定任务。若绑定队列/runner 长期延迟，可继续只读代码审计，但不虚报状态。
+
+---
+
 # 本轮交接补充（2026-12-05 00:26 +0800：no-scene Multi 解析失败降级）
 
 ## 当前代码与变更
