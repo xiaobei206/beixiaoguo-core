@@ -1,3 +1,25 @@
+# 当前交接（2026-12-04 18:36 +0800，补充 identity cache Close 竞态回归）
+
+## 本轮接手核验
+
+- 已先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并复核 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 与 `Makefile`。本轮明确的持续开发指令覆盖历史暂停文字；OpenHongguo 仍为只读参考，未触碰其他仓库。
+- 接手时 main HEAD 为 `24a4b55c6ca54fe23fa4943c9eabf22d7b3c25bb`（docs-only）。最近运行时代码 SHA `0199422b86b6129eabe41522d030d5af8b613083` 的 Go CI #47316477262 与 Mobile bindings CI #47316477415 均 completed/success；Go 双版本、Android AAR、iOS XCFramework 与上传产物复验均成功。其父代码 SHA `b30909bc5418e42051a51ddbec86e5515d6d2040` 的 Go #47315524555、Mobile #47315524720 也均 success。
+- 复核发现当前 `playbackIdentityCache.close()` 已将 refresh 标记 finished、取消 provider context 并唤醒等待者；leader provider 若忽略取消并晚到返回，`get()` 的 finished 分支应拒绝发布结果。既有 Close 测试只覆盖 provider 响应取消，没有覆盖“忽略取消的迟到成功”竞态。
+- 新增 `playback_identity_close_race_test.go`：模拟 provider 忽略取消，在 `close()` 后返回有效 identity；断言 leader 收到 `errPlaybackIdentityCacheClosed`，且缓存值与 generation 均未被回填。该测试不引入 Passport wire format、网络请求或公共 API 变化。
+- 原子提交：`5449448ec0e61a5c712827e84b29b7e8148ddfc8` — `test: reject late playback identity refresh after close`。
+- 精确 SHA CI：Go run #47317694004 查询时 in_progress；Mobile bindings run #47317694046 查询时 queued。**本 SHA 的 CI 尚未完成，不能记录为通过。** 本执行环境使用 GitHub 远程 connector，无本地 checkout/toolchain；本轮未执行本地 go test、race、vet 或 mobile bind。
+- 当前 playback identity cache 仍是私有、进程内独立状态组件，尚未接入 Client/Playback routes；没有 Passport 注册/签名 wire adapter，也没有真实服务端协议证据。本轮不把缓存单元测试描述为 MiniReel 播放链路完成。
+
+## 本轮交付与下一步
+
+- 本轮只增加一项并发关闭竞态回归测试；无运行时代码、公共 API、依赖、许可证、Release/tag 变化。
+- 首先继续核实 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go #47317694004 与 Mobile #47317694046；若失败，读取失败 job/log 并修复。
+- 下一最高优先级：在不臆造 Passport 协议的前提下，继续设计 identity provider 与 Client playback operation budget/requestSlots 的可证明连接点；所有潜在网络 exchange 必须复用同一 playback operation context 和 `doWithPolicy`，不得另起预算或绕过并发槽位。先补 fake provider / budget exhaustion / cancellation 测试，再决定是否接入。
+- 后续继续补 M2 series 字段 Mobile JSON parity 与 M3 empty-200/`110001` route-local 错误矩阵。没有可审计协议向量时，Passport wire adapter、真实上游验证保持 PENDING。
+- 根 LICENSE/依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实授权媒体/DRM 与 Android/iOS/TV 实机验收仍 PENDING；不得创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 18:06 +0800，核验最新 main 与 MiniReel 前置条件）
 
 ## 当前事实与精确验证
