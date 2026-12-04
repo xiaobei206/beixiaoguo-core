@@ -1097,7 +1097,6 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 	}
 }
 
-
 // TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable exercises
 // the Dynamic route through the real V103 adapter, Mobile V5 signer, Core
 // request budget/transport and per-stream DRM model.
