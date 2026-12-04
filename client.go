@@ -461,6 +461,9 @@ func (c *Client) LoadProfile(ctx context.Context) (profile Profile, err error) {
 			}
 			return newCoreError(CodeProfileStore, "client.profile.load", loadErr)
 		}
+		if ctxErr := operationCtx.Err(); ctxErr != nil {
+			return contextError(ctxErr, "client.profile.load")
+		}
 		if int64(len(loaded.Data)) > c.maxProfileBytes {
 			return newCoreError(CodeProfileTooLarge, "client.profile.load", errResponseTooLarge)
 		}
@@ -485,6 +488,9 @@ func (c *Client) SaveProfile(ctx context.Context, profile Profile) error {
 			}
 			return newCoreError(CodeProfileStore, "client.profile.save", err)
 		}
+		if ctxErr := operationCtx.Err(); ctxErr != nil {
+			return contextError(ctxErr, "client.profile.save")
+		}
 		return nil
 	})
 }
@@ -506,6 +512,9 @@ func (c *Client) DeleteProfile(ctx context.Context) error {
 				return contextError(ctxErr, "client.profile.delete")
 			}
 			return newCoreError(CodeProfileStore, "client.profile.delete", err)
+		}
+		if ctxErr := operationCtx.Err(); ctxErr != nil {
+			return contextError(ctxErr, "client.profile.delete")
 		}
 		// Activation is cached per DeviceID on the Client. Removing the profile
 		// invalidates that cache even if a subsequent registration receives
