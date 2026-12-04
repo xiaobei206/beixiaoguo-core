@@ -1,5 +1,10 @@
 # Beixiaoguo Core — GPT 持续开发与会话接力规程
 
+## 0. 维护者暂停指令优先级（2026-12-04 更新）
+
+维护者已明确暂停 Beixiaoguo Core 的开发。除非维护者在后续对话中明确恢复，否则本规程中“持续推进路线图”的默认任务循环暂时冻结：只做用户明确要求的只读研究和交接文档维护，不进行 Core 功能编码、不推进里程碑、不创建 Release/tag。每轮仍须核对仓库状态，但不要用 Rotator 自动触发制造无意义开发。OpenHongguo 是只读参考仓库；其 Dynamic 已有精确 SHA CI 证据，MiniReel 当前进展需查该仓库最新 main 与真实 Actions，不得仅凭本文把未通过 CI 的实现标为稳定。
+
+
 > 本文是 `xiaobei206/beixiaoguo-core` 的长期接力开发说明。GPT Session Rotator 只需保存本文末尾的短启动提示词；完整规则以本文件和仓库中的工程文档为准。
 >
 > 仓库：<https://github.com/xiaobei206/beixiaoguo-core>  
@@ -52,7 +57,7 @@
 - 不为修复一个兼容问题而破坏已经验证的行为；证据不足时标注假设，不要伪称已知根因。
 - `openhongguo` 是稳定参考项目，不得修改、强制同步或作为 Core 运行时依赖。
 - `lvguo-core` 等外部项目仅作为行为/修复情报。不得整仓照搬；吸收修复前记录来源、版本/commit、许可证、证据和本项目自己的验证。
-- **M3 播放工作必须先阅读跨仓档案**：[Core Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md) 与 [OpenHongguo 长期吸收/实现记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，并重新核对两边 main 的实际 HEAD。OpenHongguo 仅只读，不得把它作为运行时依赖或自动同步源；其已实现行为可作为 Core 的兼容参照。
+- **M3 播放工作必须先阅读跨仓档案**：[Core Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md) 与 [OpenHongguo 长期吸收/实现记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，并重新核对两边 main 的实际 HEAD。 新增还必须读 [OpenHongguo/lvguo 吸收状态与后续观察清单](compatibility/2026-12-04-openhongguo-lvguo-absorption-status.md) 和 [MiniReel 身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md)，以识别已吸收、部分吸收和仍待验证的机制。OpenHongguo 仅只读，不得把它作为运行时依赖或自动同步源；其已实现行为可作为 Core 的兼容参照。
 - 仅在合法授权的测试环境和自有/获授权媒体上开展协议及媒体验证；不得开发用于未授权访问、绕过访问控制或获取未授权内容的功能。
 - 当前阶段以 Core 仓库为范围。安卓版 UI 和其他产品仓库属于后续独立阶段，除非维护者明确要求，不要擅自跨仓库修改。
 
