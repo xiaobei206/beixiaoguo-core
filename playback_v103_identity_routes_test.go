@@ -95,7 +95,7 @@ func TestV103MultiRoutesRefreshMiniReelIdentityOnce(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				store := &playbackMemoryStore{profile: append([]byte(nil), stored...)}
+				store := &playbackMemoryStore{profile: cloneProfile(stored)}
 				now := time.Date(2026, 12, 4, 17, 0, 0, 0, time.UTC)
 				identities := []playbackIdentity{
 					{
@@ -243,7 +243,7 @@ func TestV103MultiRoutesRefreshMiniReelIdentityOnce(t *testing.T) {
 				if resolution.Diagnostics.RequestBudget != 12 {
 					t.Fatalf("diagnostic request budget = %d, want 12", resolution.Diagnostics.RequestBudget)
 				}
-				if !bytes.Equal(store.profile, stored) {
+				if !bytes.Equal(store.profile.Data, stored.Data) {
 					t.Fatal("playback identity refresh mutated the catalog ProfileStore bytes")
 				}
 				refreshCount := 0
