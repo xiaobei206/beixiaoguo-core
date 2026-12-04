@@ -815,7 +815,6 @@ func TestV103PlaybackIdentityRefreshStopsAtRequestBudget(t *testing.T) {
 	}
 }
 
-
 func TestV103MultiRoutesDoNotRefreshIdentityTwiceWhenRetryIsRejected(t *testing.T) {
 	const episodeID = "episode-multi-identity-rejected-after-refresh"
 	routes := []struct {
