@@ -193,3 +193,12 @@
 - **原因：** 上游 `lvguo-core core-v1.1.10` 的 sign_v3 更新明确将真实 Argus/Ladon 引入普通请求，并收紧 ticket branch 选择。Core 原通用路径的短 Argus/Ladon 占位头与播放 V5 代码不能被视为同一签名版本。逐项核对源码后发现 Medusa 虽然接收绝对 URL，但只摘要 query 与 body；origin/path 不参与 Medusa hash。
 - **实现边界：** 行为研究来源为 [release](https://github.com/Amor5207/lvguo-core/releases/tag/core-v1.1.10)、[source commit](https://github.com/Amor5207/lvguo-core/commit/870e8f7bd479dec711bc9fe689fc00b3e03398af)。该上游为 GPL-3.0；本项目未复制其源码，也未增加依赖。实现复用本仓库既有签名 primitive，并保留真实请求 host/path。不得把 source review 或本地 CI 结果表述为线上协议已验证。
 - **影响：** 新测试覆盖 branch/ticket、签名包络、POST body 和 nonce 共享；变更仅影响 V103 catalog/detail 签名路径。若将来确认真实请求特定端点使用不同 sign profile，应新增显式 profile 和 fixture，而不是把播放 V5 行为改写成通用规则。
+
+
+## ADR-0023：Client.Close 统一取消已接纳 operation 与未关闭响应体
+
+- **状态：** Accepted（实现与自动化验证以对应 commit/CI 为准；真实设备行为不适用）。
+- **日期：** 2026-12-04
+- **决策：** Client 在构造时创建私有生命周期 context。每个公开 operation 在同一生命周期锁下完成 admission；Close 将 Client 置为 closed 并取消生命周期 context。新 operation 返回稳定 CodeCanceled；已接纳 operation、ProfileStore callback 与仍由调用方持有的 response body 通过同一 context 链取消。operation 生命周期使用引用计数：operation callback 返回后，若 response body 尚未关闭，则 body 保留生命周期引用；EOF、显式 Close、请求 deadline 或 Client.Close 都通过 boundedResponseBody.finish() 一次性关闭 body、取消 request context 并释放 request slot/operation 引用。
+- **原因：** 仅调用 CloseIdleConnections() 不会终止正在执行的 HTTP exchange 或尚未读取完的 response body，也不会阻止 Close 后继续调用。把 body 的占用时间纳入 operation 生命周期，可在不提前取消刚返回给调用方的响应体的前提下实现 Client.Close 取消，并避免 requestSlots 重复释放。
+- **影响：** Close 幂等且不等待忽略 context 的自定义 Transport/ProfileStore callback 返回；注入实现必须遵守接口契约并及时响应 context cancellation。Close 不创建后台 worker，也不增加依赖。已运行 operation 在 Close 后以 CodeCanceled 结束；新 operation 同样以 CodeCanceled 被拒绝。此为生命周期取消，不代表物理连接或第三方 callback 在违反 context 契约时可被强制中止。

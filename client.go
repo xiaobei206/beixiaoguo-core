@@ -103,6 +103,10 @@ type Client struct {
 	signer                   Signer
 	clock                    func() time.Time
 	activatedDeviceID        string
+	lifecycleMu              sync.Mutex
+	closed                   bool
+	lifecycleCtx             context.Context
+	lifecycleCancel          context.CancelFunc
 }
 
 // NewClient creates a Client without doing network or storage I/O and without
@@ -163,6 +167,7 @@ func NewClient(options Options) (*Client, error) {
 	if clock == nil {
 		clock = time.Now
 	}
+	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
 
 	client := &Client{
 		profileStore:             options.ProfileStore,
@@ -187,6 +192,8 @@ func NewClient(options Options) (*Client, error) {
 		personWorksRequestBudget: personWorksBudget,
 		signer:                   options.Signer,
 		clock:                    clock,
+		lifecycleCtx:             lifecycleCtx,
+		lifecycleCancel:          lifecycleCancel,
 	}
 	client.deviceLock <- struct{}{}
 
@@ -415,11 +422,19 @@ func forbiddenSignatureHeader(name string) bool {
 	}
 }
 
-// Close releases idle connections owned by the underlying HTTP client.
+// Close cancels active Client operations and any response bodies they still own.
+// It is idempotent. New operations after Close fail with CodeCanceled.
 func (c *Client) Close() error {
 	if c == nil {
 		return nil
 	}
+	c.lifecycleMu.Lock()
+	if !c.closed {
+		c.closed = true
+		c.lifecycleCancel()
+	}
+	c.lifecycleMu.Unlock()
+
 	if c.httpClient != nil {
 		c.httpClient.CloseIdleConnections()
 	}
@@ -431,65 +446,73 @@ func (c *Client) Close() error {
 
 // LoadProfile returns a defensive, caller-owned snapshot. The ProfileStore
 // itself is contractually required to return independent snapshots as well.
-func (c *Client) LoadProfile(ctx context.Context) (Profile, error) {
-	if err := c.checkProfileStore(ctx, "client.profile.load"); err != nil {
-		return Profile{}, err
-	}
-	profile, err := c.profileStore.Load(ctx)
-	if err != nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return Profile{}, contextError(ctxErr, "client.profile.load")
+func (c *Client) LoadProfile(ctx context.Context) (profile Profile, err error) {
+	err = c.withClientOperation(ctx, "client.profile.load", func(operationCtx context.Context) error {
+		if err := c.checkProfileStore(operationCtx, "client.profile.load"); err != nil {
+			return err
 		}
-		if errors.Is(err, ErrProfileNotFound) {
-			return Profile{}, newCoreError(CodeProfileNotFound, "client.profile.load", err)
+		loaded, loadErr := c.profileStore.Load(operationCtx)
+		if loadErr != nil {
+			if ctxErr := operationCtx.Err(); ctxErr != nil {
+				return contextError(ctxErr, "client.profile.load")
+			}
+			if errors.Is(loadErr, ErrProfileNotFound) {
+				return newCoreError(CodeProfileNotFound, "client.profile.load", loadErr)
+			}
+			return newCoreError(CodeProfileStore, "client.profile.load", loadErr)
 		}
-		return Profile{}, newCoreError(CodeProfileStore, "client.profile.load", err)
-	}
-	if int64(len(profile.Data)) > c.maxProfileBytes {
-		return Profile{}, newCoreError(CodeProfileTooLarge, "client.profile.load", errResponseTooLarge)
-	}
-	return cloneProfile(profile), nil
+		if int64(len(loaded.Data)) > c.maxProfileBytes {
+			return newCoreError(CodeProfileTooLarge, "client.profile.load", errResponseTooLarge)
+		}
+		profile = cloneProfile(loaded)
+		return nil
+	})
+	return profile, err
 }
 
 // SaveProfile atomically stores a defensive copy of the supplied snapshot.
 func (c *Client) SaveProfile(ctx context.Context, profile Profile) error {
-	if err := c.checkProfileStore(ctx, "client.profile.save"); err != nil {
-		return err
-	}
-	if int64(len(profile.Data)) > c.maxProfileBytes {
-		return newCoreError(CodeProfileTooLarge, "client.profile.save", errResponseTooLarge)
-	}
-	if err := c.profileStore.Save(ctx, cloneProfile(profile)); err != nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return contextError(ctxErr, "client.profile.save")
+	return c.withClientOperation(ctx, "client.profile.save", func(operationCtx context.Context) error {
+		if err := c.checkProfileStore(operationCtx, "client.profile.save"); err != nil {
+			return err
 		}
-		return newCoreError(CodeProfileStore, "client.profile.save", err)
-	}
-	return nil
+		if int64(len(profile.Data)) > c.maxProfileBytes {
+			return newCoreError(CodeProfileTooLarge, "client.profile.save", errResponseTooLarge)
+		}
+		if err := c.profileStore.Save(operationCtx, cloneProfile(profile)); err != nil {
+			if ctxErr := operationCtx.Err(); ctxErr != nil {
+				return contextError(ctxErr, "client.profile.save")
+			}
+			return newCoreError(CodeProfileStore, "client.profile.save", err)
+		}
+		return nil
+	})
 }
 
 // DeleteProfile removes the active profile. Deleting an absent profile should
 // be idempotent for Store implementations.
 func (c *Client) DeleteProfile(ctx context.Context) error {
-	if err := c.checkProfileStore(ctx, "client.profile.delete"); err != nil {
-		return err
-	}
-	if err := c.acquireDeviceLock(ctx); err != nil {
-		return err
-	}
-	defer c.releaseDeviceLock()
-
-	if err := c.profileStore.Delete(ctx); err != nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return contextError(ctxErr, "client.profile.delete")
+	return c.withClientOperation(ctx, "client.profile.delete", func(operationCtx context.Context) error {
+		if err := c.checkProfileStore(operationCtx, "client.profile.delete"); err != nil {
+			return err
 		}
-		return newCoreError(CodeProfileStore, "client.profile.delete", err)
-	}
-	// Activation is cached per DeviceID on the Client. Removing the profile
-	// invalidates that cache even if a subsequent registration receives the
-	// same server-side DeviceID.
-	c.activatedDeviceID = ""
-	return nil
+		if err := c.acquireDeviceLock(operationCtx); err != nil {
+			return err
+		}
+		defer c.releaseDeviceLock()
+
+		if err := c.profileStore.Delete(operationCtx); err != nil {
+			if ctxErr := operationCtx.Err(); ctxErr != nil {
+				return contextError(ctxErr, "client.profile.delete")
+			}
+			return newCoreError(CodeProfileStore, "client.profile.delete", err)
+		}
+		// Activation is cached per DeviceID on the Client. Removing the profile
+		// invalidates that cache even if a subsequent registration receives
+		// the same server-side DeviceID.
+		c.activatedDeviceID = ""
+		return nil
+	})
 }
 
 func (c *Client) checkProfileStore(ctx context.Context, op string) error {
@@ -518,20 +541,83 @@ func (c *Client) withOperationBudget(ctx context.Context, operation func(context
 // withOperationBudgetLimit applies an operation-specific exchange cap while
 // preserving any parent budget already attached to the context.
 func (c *Client) withOperationBudgetLimit(ctx context.Context, limit int, operation func(context.Context) error) error {
+	return c.withClientOperation(ctx, "client.operation", func(operationCtx context.Context) error {
+		if _, ok := operationCtx.Value(requestBudgetKey{}).(*requestBudget); ok {
+			return operation(operationCtx)
+		}
+		budget := &requestBudget{limit: int64(limit)}
+		return operation(context.WithValue(operationCtx, requestBudgetKey{}, budget))
+	})
+}
+
+type clientOperationKey struct{}
+
+type clientOperation struct {
+	client     *Client
+	cancel     context.CancelFunc
+	stopClient func() bool
+	refs       atomic.Int64
+}
+
+func (operation *clientOperation) retain() {
+	if operation != nil {
+		operation.refs.Add(1)
+	}
+}
+
+func (operation *clientOperation) release() {
+	if operation == nil {
+		return
+	}
+	if operation.refs.Add(-1) == 0 {
+		if operation.stopClient != nil {
+			operation.stopClient()
+		}
+		operation.cancel()
+	}
+}
+
+// withClientOperation gives every public operation a context canceled by either
+// its caller or Client.Close. A response body retains the operation until it
+// is closed or its request deadline expires.
+func (c *Client) withClientOperation(ctx context.Context, op string, operation func(context.Context) error) error {
 	if c == nil {
-		return newCoreError(CodeInvalidArgument, "client.operation", errors.New("nil client"))
+		return newCoreError(CodeInvalidArgument, op, errors.New("nil client"))
 	}
 	if ctx == nil {
-		return newCoreError(CodeInvalidArgument, "client.operation", errors.New("nil context"))
+		return newCoreError(CodeInvalidArgument, op, errors.New("nil context"))
 	}
-	if ctx.Err() != nil {
-		return contextError(ctx.Err(), "client.operation")
+	if err := ctx.Err(); err != nil {
+		return contextError(err, op)
 	}
-	if _, ok := ctx.Value(requestBudgetKey{}).(*requestBudget); ok {
+	if lifetime, ok := ctx.Value(clientOperationKey{}).(*clientOperation); ok && lifetime.client == c {
+		c.lifecycleMu.Lock()
+		closed := c.closed
+		c.lifecycleMu.Unlock()
+		if closed {
+			return newCoreError(CodeCanceled, op, context.Canceled)
+		}
 		return operation(ctx)
 	}
-	budget := &requestBudget{limit: int64(limit)}
-	return operation(context.WithValue(ctx, requestBudgetKey{}, budget))
+
+	c.lifecycleMu.Lock()
+	if c.closed {
+		c.lifecycleMu.Unlock()
+		return newCoreError(CodeCanceled, op, context.Canceled)
+	}
+	operationCtx, cancel := context.WithCancel(ctx)
+	lifetime := &clientOperation{client: c, cancel: cancel}
+	lifetime.refs.Store(1)
+	lifetime.stopClient = context.AfterFunc(c.lifecycleCtx, cancel)
+	c.lifecycleMu.Unlock()
+
+	if err := operationCtx.Err(); err != nil {
+		lifetime.release()
+		return contextError(err, op)
+	}
+	operationCtx = context.WithValue(operationCtx, clientOperationKey{}, lifetime)
+	defer lifetime.release()
+	return operation(operationCtx)
 }
 
 type requestBudget struct {
@@ -580,7 +666,7 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 	default:
 		return nil, newCoreError(CodeConcurrencyLimit, "client.do", nil)
 	}
-	release := func() { <-c.requestSlots }
+	releaseSlot := func() { <-c.requestSlots }
 	requestCtx, cancel := context.WithTimeout(ctx, c.requestTimeout)
 	requestCtx = context.WithValue(requestCtx, requestBudgetKey{}, budget)
 	requestCtx = context.WithValue(requestCtx, requestPolicyKey{}, policy)
@@ -599,7 +685,7 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 			_ = response.Body.Close()
 		}
 		cancel()
-		release()
+		releaseSlot()
 		if ctxErr != nil {
 			return nil, contextError(ctxErr, "client.do")
 		}
@@ -610,12 +696,12 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 			_ = response.Body.Close()
 		}
 		cancel()
-		release()
+		releaseSlot()
 		return nil, contextError(ctxErr, "client.do")
 	}
 	if response == nil {
 		cancel()
-		release()
+		releaseSlot()
 		return nil, newCoreError(CodeTransport, "client.do", errors.New("transport returned a nil response"))
 	}
 	if response.Body == nil {
@@ -623,8 +709,19 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 	}
 	if response.Body == http.NoBody {
 		cancel()
-		release()
+		releaseSlot()
 		return response, nil
+	}
+	var lifetime *clientOperation
+	if candidate, ok := ctx.Value(clientOperationKey{}).(*clientOperation); ok && candidate.client == c {
+		lifetime = candidate
+		lifetime.retain()
+	}
+	release := func() {
+		releaseSlot()
+		if lifetime != nil {
+			lifetime.release()
+		}
 	}
 	body := &boundedResponseBody{ReadCloser: response.Body, cancel: cancel, release: release, ctx: requestCtx, op: "client.do", limit: c.maxResponseBodyBytes}
 	_ = context.AfterFunc(requestCtx, body.finish)
