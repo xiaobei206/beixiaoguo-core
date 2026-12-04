@@ -1250,3 +1250,36 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 最终复核前的 main HEAD 为 `67c2a1f7f0e10b62f114cdcf70bf5df6c85dc3b0`（ROADMAP chronology docs-only 校准）；本条 HANDOFF 追加提交后以该新提交作为 main HEAD。
 - 最新代码/测试 checkpoint 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`，其 Go CI `47317694004` 和 Mobile bindings CI `47317694046` 均 completed/success；Mobile artifact re-verification job `144994832249` completed/success。docs-only 后续提交没有触发或冒充代码测试。
 - 后续工作应从当前 main 最新 HANDOFF/ROADMAP 继续，先检查 Client 生命周期/Close 与 operation context 的完整实现，再决定 provider seam 是否能在统一预算和并发槽位内安全落地。
+
+
+---
+
+# 当前交接（2026-12-04 19:04 +0800，identity provider 接入前生命周期审查）
+
+## 本轮接手核验与 CI
+
+- 重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并复核 `README.md`、`docs/PROJECT_CHARTER.md`、MiniReel identity audit、`client.go`、`playback_identity.go` 与对应测试。
+- GitHub branch API 确认本轮接手时 `main` HEAD 为 `d83762439fdaf248af89577505a8eb689bfa7923`，最近提交为 docs-only handoff refresh。最近代码/测试 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 精确 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI run `47317694004` completed/success（Go 1.26.x、1.27.x）；Mobile bindings CI run `47317694046` completed/success（Android AAR、iOS XCFramework、artifact re-verification job `144994832249` 均 success）。这两条 CI 只覆盖该代码 SHA，不覆盖当前 docs-only HEAD 的新代码（当前无新代码）。
+- 当前工具执行环境只有 GitHub 远程文件/提交/Actions 能力；本轮未执行本地 gofmt、go test、race、vet、build 或 gomobile。没有将远程 CI 冒充成本地测试。
+
+## 本轮源码审查结论
+
+- `playback_identity_cache` 仍是私有、独立于 catalog `DeviceProfile/ProfileStore` 的进程内状态组件；TTL、single-flight、generation、失败保留旧值、等待者取消、Close 取消刷新与唤醒等待者、拒绝迟到 provider 发布均已有代码/测试覆盖。
+- 进一步检查 `Client.Close()`（`client.go`）发现它目前只调用底层 HTTP client/transport 的 `CloseIdleConnections`；它没有 Client closed 状态，也不取消正在执行的 operation context。Client 的请求预算通过 context 传递，`doWithPolicy` 统一扣预算并获取 `requestSlots`，响应 body close 负责释放槽位。
+- 因此，前一交接提出的 provider seam 尚不能直接安全接入：仅把 callback 绑定当前 playback context 可以复用预算/并发/超时/响应体策略，但不能让 `Client.Close()` 终止已在运行的 provider/播放 operation。若 provider 接入后需要保证 Client 生命周期终止语义，必须先设计并测试 Client 级 operation cancellation/Close 协议；不能误以为现有 Close 已具备该能力。
+- Passport registration/signing wire contract 仍缺少可审计确定性向量。本轮未添加猜测 endpoint、payload、签名或 `110001` 轮换规则；HTTP 200 empty 与业务码 `110001` 仍须分别建模。未改公共 API、依赖、LICENSE、其他仓库或 Release/tag。
+
+## 本轮交付与测试声明
+
+- 本轮完成精确 main/CI 复核及 Client Close/operation 生命周期审查；未发现可在现有 Close 语义下安全接入 provider 的最小运行时代码改动，因此没有提交未经测试的 seam。
+- 本轮没有运行时代码提交，也没有新增测试结果。最近代码/测试 SHA 及其 Go/Mobile CI 证据仍为上文所列的 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 本 HANDOFF 更新为 docs-only 提交；提交 SHA 以本次 GitHub API 返回值为准。
+
+## 下一轮最高优先级
+
+1. 设计 Client 生命周期关闭语义：对新 operation 拒绝接收；对已开始 operation 派生可取消 context；Close 幂等并取消活动 operation；不破坏调用方 context 取消、请求预算和 response body/request slot 释放语义。
+2. 先为 Client Close 增加并发/取消回归测试：Close 前后 operation、新请求拒绝、in-flight RoundTripper/provider 取消、Close 并发调用、response body 清理、普通调用方取消与 Close 竞态。若无法安全改变现有公共语义，先写 ADR 并保持 provider 未接入。
+3. 生命周期具备确定测试后，再实现非导出 provider seam；provider 只能通过 Client 提供的受控 exchange callback 使用现有 signer、`doWithPolicy`、同一 playback operation budget、requestSlots、timeout、response-size 与 redirect policy。禁止独立 Transport、第二套预算或后台 goroutine。
+4. Passport wire evidence 不足时只使用 fake provider/transport；不猜测协议，不让 empty-200、`110001` 或其他普通错误触发身份轮换。
+5. 继续 M2 附属字段与 M2/M3/M4 自动化工作。根 LICENSE、独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
