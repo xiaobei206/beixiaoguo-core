@@ -2,9 +2,9 @@
 
 > **开发状态（2026-12-04）：Core 持续开发已恢复。** 维护者本轮明确要求持续审查、修复、开发、自动化测试、原子提交和交接；历史“暂停”标记仅保留作档案，不再约束当前任务。继续优先补齐可自动化 M2/M3/M4，不等待人工实机测试才推进。发布仍受 LICENSE、独立审核、M5、真实服务/授权媒体与实机验收门禁约束，不提前创建 stable tag/Release。
 
-**当前代码验证 checkpoint：** `7172b3b5c4483b16e27e53967f505f5157cb8027`（PR #10 squash merge）。Go CI [#47290965500](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500) success：Go 1.27.x job #144899003121、Go 1.26.x job #144899003327 均完成 API/dependency/release guards、module verify、gofmt、vet、tests、race 与 package build。Mobile CI [#47290965508](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965508) success：Android AAR #144899002459、iOS XCFramework #144899002673、artifact re-verification #144899769937 均 success；Artifacts #15819133107 / #15819663225（均未过期）。本轮在单条与批量 series detail 中加入 `CatalogNovel`，解析 `video_relate_book` 的书籍元数据；API baseline 有更新，但独立 API freeze 与独立 M2 review 仍 pending。fixtures 均合成，不证明线上服务或实机行为。
+**当前代码验证 checkpoint：** `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`（PR #10 squash merge）。Go CI [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500) success：Go 1.27.x job #144899003121、Go 1.26.x job #144899003327 均完成 API/dependency/release guards、module verify、gofmt、vet、tests、race 与 package build。Mobile CI [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965508) success：Android AAR #144899002459、iOS XCFramework #144899002673、artifact re-verification #144899769937 均 success；Artifacts #15819133107 / #15819663225（均未过期）。本轮在单条与批量 series detail 中加入 `CatalogNovel`，解析 `video_relate_book` 的书籍元数据；API baseline 有更新，但独立 API freeze 与独立 M2 review 仍 pending。fixtures 均合成，不证明线上服务或实机行为。
 
-**当前路线判断：** M2 仍推进中。SeriesBatch、Recommendations、Album、Seasons、多季/关联 ID 和 related Novel model 已有实现及合成 fixtures；下一个目录工作是审计 `secondary_infos`、subtitles/right-text 等详情附属字段，确认是否进入稳定公共模型。M3 的 Dynamic/现有路线自动化覆盖已建立；Core MiniReel 独立身份、no-scene Multi fallback、Spade 完整解密和真实授权媒体链仍未完成。M4 当前代码 SHA 的 Android/iOS bindings 与上传产物复验均通过，但 M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 与 owner sign-off 仍 PENDING。
+**当前路线判断：** M2 仍推进中。SeriesBatch、Recommendations、Album、Seasons、多季/关联 ID 和 related Novel model 已有实现及合成 fixtures；下一个目录工作是对已映射的系列附属字段继续做类型错配、极端边界和 Mobile JSON 兼容性审查；仅新增有稳定消费者价值的字段。M3 的 Dynamic/现有路线自动化覆盖已建立；Core MiniReel 独立身份、no-scene Multi fallback、Spade 完整解密和真实授权媒体链仍未完成。M4 当前代码 SHA 的 Android/iOS bindings 与上传产物复验均通过，但 M5 消费端集成、旧设备性能及实机验收未完成。根 LICENSE、独立 M2/M3/M4 review 与 owner sign-off 仍 PENDING。
 
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
@@ -14,7 +14,7 @@
 |---|---|---|
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
-| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter、SeriesBatch、Recommendations、Album、Seasons、多季/关联 ID 和 `CatalogNovel` 已实现；`7172b3b` 补齐 `video_relate_book` nested metadata。详情附属字段、脱敏线上证据与独立 M2 review 仍开放 |
+| M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter、SeriesBatch、Recommendations、Album、Seasons、多季/关联 ID 和 `CatalogNovel` 与系列附属元数据已实现；`7172b3b` 补齐 `video_relate_book` nested metadata；`1cbe5c9` 增加 subtitles/right-text/secondary_infos/platform/age-gate/counters。详情附属字段、脱敏线上证据与独立 M2 review 仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Dynamic 与现有路线拥有 fake-transport/client/signer 回归、terminal matrix、fallback、cancel/timeout 和统一 budget 测试；MultiV5 caller_scene 已对齐。MiniReel 独立身份 clean-room 实现、lvguo no-scene multi fallback、真实 upstream/授权媒体/持续播放、设备实测、Spade 完整解密链与独立 M3 review 仍开放 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 当前代码 SHA `7172b3b` 的 Mobile CI #47290965508：Android AAR #144899002459、iOS XCFramework #144899002673、artifact re-verification #144899769937 均 success。独立 M4 review、消费端 App 集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
