@@ -208,7 +208,6 @@ func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
 			t.Fatalf("raw=%s produced unexpected novel: %#v", raw, detail.Novel)
 		}
 	}
-}
 
 	body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":{"book_info":{"book_id":"7500000000000101","book_name":"Untyped status"}}}}`)
 	detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body)
@@ -218,6 +217,7 @@ func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
 	if detail.Novel == nil || detail.Novel.Status != -1 {
 		t.Fatalf("missing creation status should remain unknown (-1): %#v", detail.Novel)
 	}
+}
 
 func TestV103RelatedNovelRejectsInvalidMetadata(t *testing.T) {
 	base := `{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":{"book_info":{"book_id":"7500000000000101"}}}}`
