@@ -1,0 +1,97 @@
+# Root Go Core API
+
+package core // import "github.com/xiaobei206/beixiaoguo-core"
+
+const ShortRankActors = "ranklist_celebrity" ...
+var ErrProfileNotFound = errors.New("profile not found")
+func NewPlaybackProtocolError(kind PlaybackFailureKind, cause error) error
+type CatalogDiscoverChange struct{ ... }
+type CatalogDiscoverChannel struct{ ... }
+type CatalogDiscoverContinuation struct{ ... }
+type CatalogDiscoverOptions struct{ ... }
+type CatalogDiscoverTab struct{ ... }
+type CatalogDiscoveryProtocol interface{ ... }
+type CatalogEpisode struct{ ... }
+type CatalogExtrasProtocol interface{ ... }
+type CatalogHotBoard struct{ ... }
+type CatalogHotItem struct{ ... }
+type CatalogHotSearch struct{ ... }
+type CatalogHotTopic struct{ ... }
+type CatalogItem struct{ ... }
+type CatalogPage struct{ ... }
+type CatalogProtocol interface{ ... }
+type CatalogRankBoard struct{ ... }
+type CatalogRankChange struct{ ... }
+type CatalogRankContent struct{ ... }
+type CatalogRankGroup struct{ ... }
+type CatalogRankItem struct{ ... }
+type CatalogRankPage struct{ ... }
+type CatalogRankRowsOptions struct{ ... }
+type CatalogRankingProtocol interface{ ... }
+type CatalogSearchOptions struct{ ... }
+type CatalogSeriesDetail struct{ ... }
+type CatalogShortRankItem struct{ ... }
+type CatalogShortRankOptions struct{ ... }
+type CatalogShortRankPage struct{ ... }
+type CatalogShortRankResponse struct{ ... }
+type CatalogSuggestion struct{ ... }
+type Client struct{ ... }
+    func NewClient(options Options) (*Client, error)
+type CoreError struct{ ... }
+type DeviceDescriptor struct{ ... }
+type DeviceHeartbeatProtocol interface{ ... }
+type DeviceProfile struct{ ... }
+    func NewAnonymousDeviceProfile(device DeviceDescriptor, entropy io.Reader, clock func() time.Time) (DeviceProfile, error)
+type DeviceProtocol interface{ ... }
+type ErrorCode string
+    const CodeUnknown ErrorCode = "unknown" ...
+    func ErrorCodeOf(err error) ErrorCode
+type Options struct{ ... }
+type Playback struct{ ... }
+type PlaybackAttempt struct{ ... }
+type PlaybackCandidate struct{ ... }
+type PlaybackCapabilities struct{ ... }
+type PlaybackDerivedKey struct{ ... }
+type PlaybackDiagnostics struct{ ... }
+type PlaybackFailureKind string
+    const PlaybackFailureNone PlaybackFailureKind = "" ...
+type PlaybackKeyMaterial struct{ ... }
+    func NewPlaybackKeyMaterial(encoded string) (PlaybackKeyMaterial, error)
+type PlaybackOptions struct{ ... }
+type PlaybackProtocol interface{ ... }
+type PlaybackProtocolError struct{ ... }
+type PlaybackRequest struct{ ... }
+type PlaybackResolution struct{ ... }
+type PlaybackRoute string
+    const PlaybackRouteSingleV5 PlaybackRoute = "single_v5" ...
+type PlaybackSelection struct{ ... }
+type PlaybackSigningMode uint8
+    const PlaybackSigningUnspecified PlaybackSigningMode = iota ...
+type PlaybackStream struct{ ... }
+type PlaybackStreamCandidate struct{ ... }
+type Profile struct{ ... }
+type ProfileStore interface{ ... }
+type RegistrationResult struct{ ... }
+type RoundTripper interface{ ... }
+type SeriesProtocol interface{ ... }
+type Signature struct{ ... }
+type Signer interface{ ... }
+type SigningInput struct{ ... }
+type Transport interface{ ... }
+type V103CatalogProtocol struct{ ... }
+type V103DeviceProtocol struct{ ... }
+type V103PlaybackProtocol struct{ ... }
+    func NewV103PlaybackProtocol() V103PlaybackProtocol
+type V103Signer struct{ ... }
+    func NewV103Signer() *V103Signer
+
+# Mobile bindings API
+
+package mobile // import "github.com/xiaobei206/beixiaoguo-core/bindings/mobile"
+
+Package mobile exposes the deliberately small gomobile-compatible API.
+It converts platform calls into the Go-native core.Client API without exporting
+context, net/http, ProfileStore, or other unsupported Go types.
+
+type Client struct{ ... }
+    func NewClient(deviceJSON string, profileJSON string) (*Client, error)

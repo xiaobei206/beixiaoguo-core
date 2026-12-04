@@ -10,6 +10,8 @@ on:
       - "Makefile"
       - "scripts/**"
       - "docs/release/DEPENDENCY_LICENSES.md"
+      - "docs/release/api-baselines/**"
+      - "docs/release/PUBLIC_API.md"
       - ".github/workflows/go.yml"
       - ".github/workflows/mobile-bindings.yml"
   pull_request:
@@ -20,6 +22,8 @@ on:
       - "Makefile"
       - "scripts/**"
       - "docs/release/DEPENDENCY_LICENSES.md"
+      - "docs/release/api-baselines/**"
+      - "docs/release/PUBLIC_API.md"
       - ".github/workflows/go.yml"
       - ".github/workflows/mobile-bindings.yml"
   workflow_dispatch:
@@ -43,12 +47,14 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Check release and dependency-inventory script syntax
-        run: bash -n scripts/release-preflight.sh scripts/release-preflight-test.sh scripts/check-dependency-license-inventory.sh scripts/check-dependency-license-inventory-test.sh
+      - name: Check release, dependency-inventory, and API-baseline script syntax
+        run: bash -n scripts/release-preflight.sh scripts/release-preflight-test.sh scripts/check-dependency-license-inventory.sh scripts/check-dependency-license-inventory-test.sh scripts/check-public-api-baseline.sh scripts/check-public-api-baseline-test.sh
       - name: Test release preflight fail-closed gates
         run: make test-release-preflight
       - name: Test dependency-license inventory drift guard
         run: make test-dependency-license-inventory
+      - name: Test public API baseline drift guard
+        run: make test-public-api-baseline
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
@@ -58,6 +64,9 @@ jobs:
         run: go mod download
       - name: Check dependency license inventory
         run: make check-dependency-license-inventory
+      - name: Check public Go/mobile API baseline
+        if: matrix.go == '1.27.x'
+        run: make check-public-api-baseline
       - name: Verify module dependencies
         run: go mod verify
       - name: Check formatting

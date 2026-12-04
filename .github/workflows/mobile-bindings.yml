@@ -10,6 +10,8 @@ on:
       - "Makefile"
       - "scripts/**"
       - "docs/release/DEPENDENCY_LICENSES.md"
+      - "docs/release/api-baselines/**"
+      - "docs/release/PUBLIC_API.md"
       - "bindings/mobile/**"
       - ".github/workflows/mobile-bindings.yml"
   pull_request:
@@ -20,6 +22,8 @@ on:
       - "Makefile"
       - "scripts/**"
       - "docs/release/DEPENDENCY_LICENSES.md"
+      - "docs/release/api-baselines/**"
+      - "docs/release/PUBLIC_API.md"
       - "bindings/mobile/**"
       - ".github/workflows/mobile-bindings.yml"
   workflow_dispatch:
@@ -94,6 +98,7 @@ jobs:
             printf '\n# Mobile bindings API\n\n'
             GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
           } > build/PUBLIC-API.txt
+          make check-public-api-baseline API_FILE=build/PUBLIC-API.txt
           (
             cd build
             sha256sum beixiaoguo-core.aar BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt > SHA256SUMS
@@ -159,6 +164,7 @@ jobs:
             printf '\n# Mobile bindings API\n\n'
             GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
           } > build/PUBLIC-API.txt
+          make check-public-api-baseline API_FILE=build/PUBLIC-API.txt
           (
             cd build
             find BeixiaoguoCore.xcframework -type f -print | LC_ALL=C sort | while IFS= read -r file; do
