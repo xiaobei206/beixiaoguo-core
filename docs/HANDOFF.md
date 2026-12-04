@@ -4,7 +4,7 @@
 
 ## 本轮实际审查与开发
 
-- 本轮开始重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md)，并检查 `README.md`、`docs/PROJECT_CHARTER.md`、`docs/TESTING.md`、Makefile、Go/Mobile workflows、main、近期提交与精确 SHA Actions。
+- 本轮开始重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 `README.md`、`docs/PROJECT_CHARTER.md`、`docs/TESTING.md`、Makefile、Go/Mobile workflows、main、近期提交与精确 SHA Actions。
 - 代码提交 [`08d67ffa23ef5b450558bda0dbd042117fa447df`](https://github.com/xiaobei206/beixiaoguo-core/commit/08d67ffa23ef5b450558bda0dbd042117fa447df) 新增 `TestV103DynamicRouteUnavailableHTTPAdvancesToMulti`，对 Dynamic HTTP 404/405 做 table-driven fake transport 测试，断言 adapter 显式 endpoint-unavailable 分类、HTTP status、VideoTab → Single → Dynamic → Multi 路线顺序、Multi H.264 stream 选择及共享请求数。
 - 检查发现 Passport refresh registration HTTP 503 E2E 此前覆盖 Dynamic；Multi/no-scene Multi 的第二次 110001 与“最多刷新一次”有 fake provider 覆盖，但缺少真实 Passport provider + fake RoundTripper 在这两个路线上的注册失败场景。新增 `TestV103MultiRoutesPassportRefreshRegistrationHTTPFailureIsTerminal`，分别覆盖普通 Multi 和 no-scene Multi：初次 TT-data 注册/激活成功，路线以 110001 拒绝身份，refresh 注册返回 HTTP 503；校验不做第二次 Passport activation、不带旧身份重试、不触发第三次注册或后续路线，保留原始 `CodeDeviceRejected`，诊断记载 HTTP 503 / `PlaybackFailureServer`，请求预算受限且 catalog ProfileStore 字节不变。
 - 上述 Passport E2E 使用确定性 synthetic TT-data response 与 fake RoundTripper；它只验证 Core 的请求生命周期和失败语义，不是线上服务 acceptance。现有 Dynamic terminal HTTP、empty/malformed fallthrough、cancel/timeout、request budget、110001 retry、KeyMaterial 所属关系等矩阵已经检查，避免重复新增。
