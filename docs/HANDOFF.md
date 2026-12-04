@@ -962,3 +962,10 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. 增加 Client 私有 provider 注入与统一 budget 的 fake-provider 测试：证明 catalog ProfileStore 字节完全不变；provider 任何网络 exchange 只能经现有 Client `doWithPolicy` 消耗同一播放预算与并发槽位，且无第二套 Transport/预算/后台 goroutine。
 4. 在 Passport 协议证据充分前只完成状态层与 fake transport 契约，不伪造线上兼容；之后再做 route-local empty-200 / `110001` 单次 refresh/retry 与禁止轮换错误矩阵。
 5. 继续 M2/M3/M4 自动化工作；独立审核、真实服务/授权媒体、设备实测与 M6 发布门禁保持 PENDING，不创建 stable tag/Release。
+
+
+### 本轮交接校准（2026-12-04 18:24 +0800）
+
+- 路线图同步提交：`f460ebee963c1e3a8906e60e1d6267fc3ab0c2b5`，记录私有播放身份 cache 已实现但尚未接入 Client，以及最新 SHA CI 尚在运行。
+- 本 HANDOFF 最终校准提交由本次 GitHub 返回值确定；提交后需再次核验 main HEAD。代码/测试 SHA 仍为 `b30909bc5418e42051a51ddbec86e5515d6d2040`，不因 docs-only 提交改变。
+- 最近一次 job 复查：Go CI #47315524555 的 Go 1.26.x success、Go 1.27.x in_progress；Mobile bindings #47315524720 的 Android AAR success、iOS XCFramework in_progress。两条 workflow 总体仍 in_progress；尚无完整 Go 双版本与双平台绑定成功结论。
