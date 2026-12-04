@@ -98,7 +98,7 @@ func TestV103ShortFilterUsesIndependentDistributionOrigin(t *testing.T) {
 		APIOrigin:          "https://regional-api.example.test",
 		DistributionOrigin: "https://distribution.example.test",
 	}
-	request, err := protocol.BuildShortFilterPanelRequest(profile, "default", now)
+	request, err := protocol.BuildShortFilterPanelRequest(profile, "", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestV103ShortFilterUsesIndependentDistributionOrigin(t *testing.T) {
 	// The pinned v1.0.3 defaults share APIHost, but explicit API routing must
 	// not silently change the independently configured distribution route.
 	protocol.DistributionOrigin = ""
-	request, err = protocol.BuildShortFilterPanelRequest(profile, "default", now)
+	request, err = protocol.BuildShortFilterPanelRequest(profile, "", now)
 	if err != nil {
 		t.Fatal(err)
 	}
