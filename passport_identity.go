@@ -338,20 +338,28 @@ func parsePassportMiniReelRegistration(statusCode int, body []byte) (passportMin
 			PlaybackFailureDeviceRejected, errors.New("Passport registration was rejected by the service"))
 	}
 	deviceID, err := miniReelWireString(envelope["device_id_str"])
-	if err != nil || deviceID == "" {
-		deviceID, err = miniReelWireString(envelope["device_id"])
-	}
 	if err != nil {
 		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
 			PlaybackFailureInvalidResponse, errors.New("Passport registration device identity is invalid"))
 	}
-	installID, err := miniReelWireString(envelope["install_id_str"])
-	if err != nil || installID == "" {
-		installID, err = miniReelWireString(envelope["install_id"])
+	if deviceID == "" {
+		deviceID, err = miniReelWireString(envelope["device_id"])
+		if err != nil {
+			return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+				PlaybackFailureInvalidResponse, errors.New("Passport registration device identity is invalid"))
+		}
 	}
+	installID, err := miniReelWireString(envelope["install_id_str"])
 	if err != nil {
 		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
 			PlaybackFailureInvalidResponse, errors.New("Passport registration install identity is invalid"))
+	}
+	if installID == "" {
+		installID, err = miniReelWireString(envelope["install_id"])
+		if err != nil {
+			return passportMiniReelRegistration{}, NewPlaybackProtocolError(
+				PlaybackFailureInvalidResponse, errors.New("Passport registration install identity is invalid"))
+		}
 	}
 	if !validV103SeriesID(deviceID) || !validV103SeriesID(installID) {
 		return passportMiniReelRegistration{}, NewPlaybackProtocolError(
