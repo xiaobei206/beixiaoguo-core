@@ -841,3 +841,29 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - `13a30017af9483efcec2feee0694e94bb5efa621` — 更新 README 当前验证状态。
 - `13bb06430ff5b882c70a199b6a86c6592de10e46` — 补充系列附属元数据兼容档案和测试证据。
 - 上述均为 GitHub main 上已创建的 docs commit；本段更新后的 HANDOFF commit 将成为本轮最后一个文档提交。文档变更不改变代码验证 SHA。
+
+
+---
+
+# 当前交接（2026-12-04 18:10 +0800，本轮重新核验 main 与 series/MiniReel 工作边界）
+
+## 接手核验
+
+- 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 Dynamic migration、OpenHongguo/lvguo absorption status、MiniReel identity audit。维护者本轮明确要求持续开发，覆盖历史暂停标记；OpenHongguo 继续只读，lvguo-core 仅行为参考且不复制 GPL-3.0 源码。
+- GitHub main 最新提交经 commit search 核实为 `d1528ff02928e32a27a1b8555cff7ad5621ad19e`（docs-only，`docs: record handoff commit SHA`）。最近的代码/测试 checkpoint 为 `daf2f8d0765db112e0705142f957633291dd1f60`；其前序功能提交 `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9` 已将字幕、right-text、secondary_infos、platform、age gate 和公开计数映射到单条/批量 series detail，共用 parser。
+- 精确代码 SHA `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run [#47311472274](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472274) 与 Mobile bindings CI run [#47311472282](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472282) 均为 completed/success。Go CI 双版本 job 成功；Mobile workflow Android AAR、iOS XCFramework、artifact re-verification 均成功（以 Actions run 的实际结论为准）。测试证据只绑定该精确代码 SHA，不把 docs-only main HEAD 冒充代码测试 SHA。
+- 本轮使用 GitHub connector 远程读取/写入，没有本地 checkout/toolchain；未执行本地 go test、race、vet 或 gomobile bind。没有真实 upstream、授权媒体、DRM 解密或 Android/iOS/TV 实机验证。
+
+## 本轮审查结论与提交
+
+- 复核了最近的 series secondary metadata 代码差异：未知 `secondary_infos.data_type` 作为原始 Kind 保留；subtitle、right-text、secondary row、schema、计数器、platform/age gate 均有显式边界；单条与批量详情复用 parser。最近的额外回归覆盖 subtitle/right-text 512 bytes 接受、513 bytes 拒绝。没有从 synthetic fixtures 推导线上 schema 已稳定。
+- MiniReel 身份仍未实现：现有播放预检使用 catalog `DeviceProfile`，没有独立 playback identity provider/cache；Passport TT/Gorgon wire contract 与确定性向量仍不足。不能把 catalog profile 伪装成 MiniReel identity，也不能因空响应或 `110001` 盲目轮换。
+- 本轮未发现有充分协议证据可安全接入 Passport registration/signing 的代码切片；没有提交未经证实的运行时代码。本轮交接文档提交为本 commit，未改运行时代码、公共 API、依赖、LICENSE、Release/tag。
+
+## 下一轮最高优先级（必须继续可自动化开发）
+
+1. 先从 Core 自身源码审计 Client 初始化/关闭、`withOperationBudget`、in-flight semaphore、playback preflight 与 `ResolvePlayback` 调用链，建立一份具体调用图；在明确所有网络 exchange 如何消耗同一个 operation budget 前，不接入身份网络请求。
+2. 在此基础上实现最小私有 playback identity provider/cache（默认行为保持现有 V103/catalog profile 路径不变），用 fake provider/clock/transport 覆盖 catalog `ProfileStore` 字节隔离、TTL、generation-aware single-flight、并发等待者取消、刷新失败回滚与关闭行为；所有测试必须证明无 budget bypass、无额外无界 goroutine。
+3. 单独审查 series secondary metadata 的 Mobile JSON 序列化与 additive API baseline guard；确认未知 Kind、空数组、omitempty 与零值在 Go/Mobile JSON 两侧语义稳定。若现有 façade 自动序列化已足够，则用测试证明而非增加重复 API。
+4. Passport wire contract、route-local empty-200/`110001` 精确刷新条件缺少证据时保持 PENDING；401/403、429、5xx、cancel、timeout、malformed response 不得触发身份轮换。
+5. M2/M3/M4 独立 review、根 LICENSE/依赖再分发法律确认、M5 App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机与低端设备性能验收仍为 PENDING；不得创建 stable tag/Release。
