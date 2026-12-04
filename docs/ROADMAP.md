@@ -429,3 +429,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - 代码/测试 SHA：`380b9ce434de4447008b19a6380e946b6bd0f8f2`。新增真实 Passport provider 的 Dynamic 第二次 110001 终止性端到端 fake-transport 覆盖：刷新身份再次被拒绝后只进行两次注册/激活和两次 Dynamic 请求，不发生第三次注册。
 - 前一 SHA `4883209` 的 Go CI vet 因测试将值类型 `PlaybackResolution` 与 nil 比较而失败；`380b9ce` 已移除该错误断言。修复 SHA 的 Go CI #47366903076、Mobile bindings CI #47366902957 已触发；记录时 Go 两个版本与 Android/iOS 构建均进行中，尚无通过结论。
 - 继续任务：核验精确 SHA CI，补 Passport 刷新注册失败的真实 provider fake-transport 覆盖，再请求独立 M2/M3/M4 targeted review。真实 upstream、授权 DRM、实机、M5、LICENSE/legal 门禁保持开放。
+
+
+## 2026-12-04 当前代码/测试快照更新
+
+- 当前代码/测试 SHA：`e4a97646f188c567fecc7a8ca35ffdb6bd998786`。Dynamic 第二次 110001 终止性测试已修复两次 vet 问题；前两个 SHA 的 vet 失败分别是值类型与 nil 比较、未使用 successBody，均已记录且不计通过。
+- 精确 SHA Go CI #47367066193（Go 1.26/1.27）运行中；Mobile bindings CI #47367066019 已创建，等待 job 状态。当前没有该 SHA 的 CI 通过结论。
+- 下一步先完成精确 SHA CI 复核，再继续 Passport provider refresh failure 端到端覆盖；独立审核、真实服务、授权 DRM、M5、实机及 LICENSE/legal 门禁不变。
