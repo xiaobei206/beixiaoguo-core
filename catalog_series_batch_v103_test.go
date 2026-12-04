@@ -61,7 +61,7 @@ func TestV103SeriesBatchRequestParserAndSigning(t *testing.T) {
 	}
 
 	payload := []byte(`{"code":"0","data":{
-		"7100000000000901":{"video_data":{"series_id_str":"7100000000000901","series_title":"First Batch Series","episode_cnt":1,"video_list":[{"vid":"7200000000000901","vid_index":0,"title":"Episode 1","disable_play":false}]}},
+		"7100000000000901":{"video_data":{"series_id_str":"7100000000000901","series_title":"First Batch Series","episode_cnt":1,"is_multi_season":true,"season_index":"3","related_album_id":"7300000000000901","related_novel_book_id":7400000000000901,"video_list":[{"vid":"7200000000000901","vid_index":0,"title":"Episode 1","disable_play":false}]}},
 		"7100000000000902":{"video_data":{"series_id":7100000000000902,"series_title":"Second Batch Series","episode_cnt":0,"video_list":[]}}
 	}}`)
 	parsed, err := protocol.ParseSeriesBatchResponse(http.StatusOK, payload)
@@ -70,6 +70,9 @@ func TestV103SeriesBatchRequestParserAndSigning(t *testing.T) {
 	}
 	if len(parsed) != 2 || parsed[ids[0]].Title != "First Batch Series" ||
 		len(parsed[ids[0]].Episodes) != 1 || parsed[ids[0]].Episodes[0].Number != 1 ||
+		!parsed[ids[0]].IsMultiSeason || parsed[ids[0]].SeasonIndex != 3 ||
+		parsed[ids[0]].RelatedAlbumID != "7300000000000901" ||
+		parsed[ids[0]].RelatedNovelBookID != "7400000000000901" ||
 		parsed[ids[1]].Title != "Second Batch Series" {
 		t.Fatalf("parsed series batch = %#v", parsed)
 	}
