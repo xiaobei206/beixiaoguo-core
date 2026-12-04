@@ -399,7 +399,7 @@ func TestV103PlaybackAdapterParsesDynamicEpisodeGroup(t *testing.T) {
 		"video_id": "dynamic-video",
 		"video_list": []any{
 			map[string]any{
-				"main_url": "https://media.invalid/dynamic.mp4",
+				"main_url":   "https://media.invalid/dynamic.mp4",
 				"video_meta": map[string]any{"definition": "1080p", "codec_type": "h264"},
 			},
 		},
@@ -415,7 +415,7 @@ func TestV103PlaybackAdapterParsesDynamicEpisodeGroup(t *testing.T) {
 		"video_id": "legacy-video",
 		"video_list": []any{
 			map[string]any{
-				"main_url": "https://media.invalid/legacy.mp4",
+				"main_url":   "https://media.invalid/legacy.mp4",
 				"video_meta": map[string]any{"definition": "720p", "codec_type": "h264"},
 			},
 		},
