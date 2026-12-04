@@ -213,7 +213,7 @@ func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
 func TestV103RelatedNovelRejectsInvalidMetadata(t *testing.T) {
 	base := `{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":{"book_info":{"book_id":"7500000000000101"}}}}`
 	cases := []struct {
-		name string
+		name  string
 		patch string
 	}{
 		{name: "invalid book ID", patch: `"book_id":"bad"`},
@@ -230,14 +230,12 @@ func TestV103RelatedNovelRejectsInvalidMetadata(t *testing.T) {
 			}
 		})
 	}
-}
-
 	badShowAt := strings.Replace(base, `"video_relate_book":{`,
 		`"video_relate_book":{"ShowInEpisodeIndex":[-1],`, 1)
 	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, []byte(badShowAt)); err == nil {
 		t.Fatal("negative related novel display episode was accepted")
 	}
-
+}
 
 func TestV103SeriesDetailRelationshipZeroSentinelsAreEmpty(t *testing.T) {
 	body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Single season","related_album_id":0,"related_novel_book_id":"0"}}}`)
