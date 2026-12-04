@@ -207,7 +207,7 @@ func (c *Client) ShortFilter(selectionsJSON string, cursor string) (string, erro
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.ShortFilter(ctx, core.CatalogShortFilterOptions{
 			Selections: selections,
-			Cursor: cursor,
+			Cursor:     cursor,
 		})
 	})
 }
