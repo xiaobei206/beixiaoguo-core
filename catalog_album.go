@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -144,7 +145,7 @@ func validateCatalogAlbum(requestedID string, album *CatalogAlbum) error {
 }
 
 func decodeV103AlbumObject(raw json.RawMessage) ([]byte, error) {
-	raw = bytesTrimSpace(raw)
+	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil, errors.New("album_data is missing")
 	}
