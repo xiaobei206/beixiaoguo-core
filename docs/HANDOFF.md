@@ -3,7 +3,7 @@
 ## 本轮接手事实与审查
 
 - 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`；同时检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile`，以及 MiniReel identity audit、Dynamic migration 和 OpenHongguo/lvguo absorption status。历史暂停档案与本轮维护者明确恢复开发的指令冲突，以较新的恢复指令为准；OpenHongguo 仍只读。
-- 当前远程 main HEAD：`7e579cd381e625dbcf2fe5f58e390825d27a2f49`（docs-only，提交信息 `docs: track pending series text bounds CI`）；其代码父链最新测试 SHA：`daf2f8d0765db112e0705142f957633291dd1f60`。
+- 接手时远程 main HEAD：`7e579cd381e625dbcf2fe5f58e390825d27a2f49`（docs-only，提交信息 `docs: track pending series text bounds CI`）；本轮先后提交 HANDOFF `b65b36508f4212044d76f77c3464978329ae7c72` 与 ROADMAP `64e1625e5e85e1f4c65579f71cf7008c92ab4c3d`，最终 main HEAD 随后更新；其代码父链最新测试 SHA：`daf2f8d0765db112e0705142f957633291dd1f60`。
 - 已核实 SHA `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run `47311472274`：completed/success，Go 1.27.x 与 Go 1.26.x 两个 job 均 success；Mobile bindings CI run `47311472282`：completed/success，Android AAR (armv7 + arm64)、iOS XCFramework (device + simulator)、上传后 artifact re-verification 三个 job 均 success。此证据只绑定该精确测试 SHA；本轮未在当前执行环境 checkout 仓库或本地运行 Go 命令。
 - 该 SHA 新增 subtitle 与 episode right-text 的 512-byte 接受、513-byte 拒绝回归测试。测试使用合成输入；不构成真实上游响应、授权媒体或实机验收证据。
 - 复核 M3 档案后确认：Core Dynamic 路线已具备 client/signer、terminal HTTP、空/畸形响应 fallback、cancel/timeout、shared request budget 等自动化覆盖；MiniReel 独立播放身份仍只是研究审计，尚未实现。现有 `V103PlaybackProtocol` 的播放请求仍直接接收 catalog `DeviceProfile`，因此不能声称播放身份隔离已经存在。
@@ -12,7 +12,7 @@
 ## 本轮提交与测试
 
 - 本轮未修改运行时代码、公共 API、依赖或 OpenHongguo；未创建 Release/tag。
-- 本轮文档事实更新提交见本段之后的 Git 历史；代码测试证据仍为 `daf2f8d0765db112e0705142f957633291dd1f60` 及上述两个精确 SHA Actions run。
+- 本轮文档原子提交：`b65b36508f4212044d76f77c3464978329ae7c72`（HANDOFF）与 `64e1625e5e85e1f4c65579f71cf7008c92ab4c3d`（ROADMAP）。第二次更新后本段中的接手时 main SHA 不代表最终 main HEAD；最终 HEAD 以最新 GitHub ref 为准。代码测试证据仍为 `daf2f8d0765db112e0705142f957633291dd1f60` 及上述两个精确 SHA Actions run。
 - 本轮未执行本地 `go test`、`go test -race`、`go vet`、mobile bind；原因是当前会话使用 GitHub connector 进行远程仓库操作，没有本地仓库 checkout/toolchain。不得将远程 CI 描述为本地测试。
 
 ## 下一轮最高优先级（继续自动化开发）
