@@ -2271,3 +2271,29 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - Go CI `47373425436`：Go 1.26.11 与 1.27.4 的 module/license/API guards、module verify、gofmt、vet、普通 `go test` 均 success；两版本 race tests 正在运行，build 尚 pending。
 - Mobile CI `47373425550`：Android AAR job `145182358525` 正在安装 Android SDK/NDK，iOS XCFramework job `145182357890` queued；artifact re-verification 尚 pending。
 - 因 race/build 与双平台产物验证未结束，当前精确代码 SHA `7c782cc5222a111472f00a15dad475a283ef50b9` 的整体 Go/Mobile CI 均保持 pending，不作全绿声明。
+
+
+## 2026-12-05 — fallback selection miss KeyMaterial 隔离回归
+
+### 本轮事实与变更
+- 本轮重新读取了持续开发规程、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS，并复核当前 main 的播放 resolver 与 fallback 测试。
+- 前一代码 SHA `7c782cc5222a111472f00a15dad475a283ef50b9` 的 Go CI run #47373425436 最终 completed/success（Go 1.26.x/1.27.x，含依赖/许可证/API guard、module verify、gofmt、vet、test、race、build）；其 Mobile CI #47373425550 因后续提交而 cancelled，不能视为双平台通过。
+- 在已有 invalid fallback candidate（build/validation failure）隔离测试基础上，新增 `TestPlaybackFallbackSelectionMissDoesNotLeakKeyMaterialIntoLaterRoute`：fallback candidate 结构合法但 codec 不受支持，导致 fallback selection miss；后续 Dynamic route 成功时，断言最终 Playback/Selection 仅携带后续 route 的 Stream 与 KeyMaterial，fallback 记录全部为 selection miss 且没有 fallback_complete。
+- 本次仅增加测试，不改运行时代码、公共 API、依赖或绑定。
+
+### 精确提交与 CI
+- 代码/测试提交：`0d30cc6edb63e57799efc68d1876e752799cb871`（`test: isolate key material after fallback selection miss`）。
+- 精确 SHA Go CI run #47374147601：已创建；截至本次记录，Go 1.26.x 与 1.27.x 均已通过 dependency/license/API guard、module verify、gofmt，正在 vet；test/race/build 尚未完成。**Go CI 保持 in_progress，不宣称通过。**
+- 精确 SHA Mobile bindings CI run #47374147669：已创建；Android AAR job #145184655627 正在 setup Android SDK，iOS XCFramework job 尚 queued，artifact re-verification 尚未开始。**Mobile CI 保持 in_progress，不宣称通过。**
+- 前一 SHA #47373425550 的 Mobile workflow 被本次新 push 取消；其 Android AAR 曾 success，但不能代替新 SHA 的 Android/iOS 产物验证。
+- 本环境未执行本地 Go 工具链；本地 gofmt、vet、test、race、build、gomobile 均未执行。新增测试目前只有源码提交与 CI 运行中的证据，尚无测试通过结论。
+
+### 下一轮最高优先级
+1. 轮询精确 SHA `0d30cc6edb63e57799efc68d1876e752799cb871` 的 Go 双版本及 Mobile Android/iOS/artifact verifier，读取任何失败 job 的日志并按证据修复。
+2. 若 CI 通过，继续审计 no-scene Multi 与 Multi 的 selection failure / fallback parser error / candidate validation failure 组合是否有独有状态差异；只补缺失的最小测试，不重复已有 route refresh、invalid candidate 与 selection miss 覆盖。
+3. 固定代码 SHA 后请求独立 Reviewer 对 M2 carry-forward、M3/M4 范围复审；开发者自审不代替独立审核。
+4. Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+### 交接指针
+- 本 HANDOFF 更新前 main HEAD / 本轮代码测试 SHA：`0d30cc6edb63e57799efc68d1876e752799cb871`。
+- 本次 HANDOFF 文档提交 SHA 以 GitHub 返回值为准；代码/测试 SHA 不因 docs-only 更新改变。
