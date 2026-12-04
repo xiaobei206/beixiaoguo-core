@@ -198,7 +198,7 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 }
 
 func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
-	for _, raw := range []string{ `null`, `{}`, `{"book_info":{"book_id":"0"}}` } {
+	for _, raw := range []string{`null`, `{}`, `{"book_info":{"book_id":"0"}}`} {
 		detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK,
 			[]byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":`+raw+`}}`))
 		if err != nil {
