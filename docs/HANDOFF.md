@@ -737,3 +737,11 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 4. Keep M3/M4 independent reviews, M5 consumer app integration and final physical-device tests open.
 5. Continue M6 preparation, but do not create a stable tag until root LICENSE, dependency licensing, API freeze, independent reviews, consumer app and manual device gates are closed.
 
+
+## 本轮文档原子提交链（2026-12-04）
+
+- `e313325bd942b4485f83e2077ac1a0e62164f895` — 更新本交接，记录代码 SHA `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9` 与精确 CI 结果。
+- `b1d9f5479d49aec2be6c7a0c22dec75a3ea9b163` — 同步路线图当前代码/CI checkpoint 与后续任务。
+- `13a30017af9483efcec2feee0694e94bb5efa621` — 更新 README 当前验证状态。
+- `13bb06430ff5b882c70a199b6a86c6592de10e46` — 补充系列附属元数据兼容档案和测试证据。
+- 上述均为 GitHub main 上已创建的 docs commit；本段更新后的 HANDOFF commit 将成为本轮最后一个文档提交。文档变更不改变代码验证 SHA。
