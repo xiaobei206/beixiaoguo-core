@@ -36,6 +36,6 @@ Core 中的 `PlaybackRouteMultiV5`、Core 的 `PlaybackRouteLegacy`，以及 lvg
 
 - 保留当前 Core MultiV5 和 Argus/Ladon Legacy 的语义，不为追求名字一致而改写。
 - 若要吸收 lvguo 的 no-scene multi-model body，应新增私有独立 route 与 builder，不覆盖现有 MultiV5/Legacy；先验证具体 ContentType、字段组合、fallback 条件及与当前 Dynamic 路线的优先顺序。
-- 需用 Core 自己的 determinisitic body/signature tests 与可脱敏授权的 wire evidence 验证，不复制 GPL-3.0 实现；lvguo 为只读行为参考，不是 Core 的代码依赖。
+- 需用 Core 自己的 deterministic body/signature tests 与可脱敏授权的 wire evidence 验证，不复制 GPL-3.0 实现；lvguo 为只读行为参考，不是 Core 的代码依赖。
 
 **状态：差异审计完成；新增 lvguo no-scene multi fallback 尚未实现。**

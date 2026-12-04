@@ -16,10 +16,25 @@
 - 对照 OpenHongguo 当前 main `a2b21a97757ba5da0d2ec7a348ddbf0dbc4dd689` 的 `PlaybackV5BodyFor`，Core 的既有 MultiV5 body 补齐 `biz_param.caller_scene="player"`，并新增 body regression assertion。Dynamic 与 MultiV5 是不同请求契约；未将旧 Multi 路线替换成 Dynamic。
 - 播放身份研究见 [MiniReel 播放身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md)；请求体/路线差异见 [Legacy Multi 契约审计](compatibility/2026-12-04-legacy-multi-contract-audit.md)。结论：值得借鉴独立 playback identity 生命周期，但不要复制 GPL-3.0 的 lvguo 实现；`110001` 根因尚无证据确认。
 
+## 本轮原子提交链（每个 SHA 均为 GitHub main 上的实际 commit）
+
+| Commit | 变更 |
+|---|---|
+| `cbe72b6a7f21520ba92efbe0d283410ea938d305` | 修复 V103 Signer 对 Dynamic POST path 的 allowlist，并加入 Dynamic client E2E/terminal HTTP 测试 |
+| `d8e4c187417ccd1cdcd2f85dfe512e4fb878e401` | 修正首批 Dynamic 测试 gofmt |
+| `76b2214aed7d8fa2c26f2eed618f4b622f69779d` | 补充 Dynamic empty/malformed fallback 和 shared request-budget 测试 |
+| `e81528f0b44bb8611e370fdad37685e41d277607` | 修正 fallback 测试 gofmt |
+| `950dfa2acfe21ac4539fb02c72923a1a5b2d4e6a` | 将播放预算从 14 提到 15（后由下一个 commit 证明仍少算首次 heartbeat） |
+| `a57c33d627444dd03da7f03b21c271b8ef838803` | 修正最坏情况预算为 16，覆盖 registration + initial heartbeat + activation |
+| `96fe4c46868831586eba830247e3b4c8da93ff04` | 增加 Dynamic cancellation/timeout 终止行为测试（该 SHA 仅因多余空行未通过 gofmt） |
+| `cd2566e433f679b08db944a4c0782dc03a6894f9` | 修正 gofmt；随后 CI vet 发现测试引用未导入的 `errors` |
+| `76ce7132b5c04908746416032bbcc7f235d5f421` | 将测试错误构造改为已导入的 `fmt.Errorf`；Go CI 双版本 success |
+| `98b2f49276686d6ace2a00eaea645fda9e2844af` | MultiV5 `biz_param.caller_scene="player"` 补齐，并加入 request-body regression test；当前代码 CI 基线 |
+
 ## 当前 SHA 的精确 CI 与失败历史
 
 - Go CI [run #47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412)，精确 SHA `98b2f49276686d6ace2a00eaea645fda9e2844af`：**success**。Go 1.27.x job #144830725720、Go 1.26.x job #144830725983 均通过 release/dependency/API preflight、module verify、gofmt、vet、unit tests、race tests、package build。
-- Mobile bindings CI [run #47270217456](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217456)：当前记录状态为 **运行中**；Android AAR job #144830813170 正在执行，iOS XCFramework job #144830812750 queued；上传后 artifact re-verification 尚未完成。需下一轮再次核验最终结论，不得把此前 SHA 的绿色当成当前 SHA 的绿色。
+- Mobile bindings CI [run #47270217456](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217456)：当前 workflow 状态为 **queued**，Android AAR job #144830813170 已 **success** 并上传 artifact #15810728935（12,861,733 bytes）；iOS XCFramework job #144830812750 仍 **queued**，artifact re-verification 尚未完成。需继续核验，不得把 Android 单项成功描述为 M4 全绿。
 - 作为历史对照：SHA `950dfa2acfe21ac4539fb02c72923a1a5b2d4e6a` 的 Go run #47269224547 和 Mobile run #47269224551 全绿；Android artifact #15810097004、iOS artifact #15810930037，re-verification job #144828085617 成功。该 SHA 后续还有预算修正和测试/契约提交，因此不是当前 main 的最终验证证据。
 - 本轮真实修复过的 CI 失败均保留记录：`cbe72b6`、`76b2214` 曾只因 gofmt 失败；`d8e4c18`、`e81528f` 的后续 Go run 全绿。`96fe4c4` 在 gofmt 失败；`cd2566e` 通过格式但 vet 报告新增测试引用未导入的 `errors`，因此 tests/race/build 未执行；`76ce713` 修正为已导入的 `fmt.Errorf`，精确 Go CI run #47270050903 双版本 success。`98b2f49` 再次触发最新完整 Go 与 Mobile workflows。
 - 未在本执行环境本地运行 Go 命令；本轮自动化测试结论来自上述 GitHub Actions 的精确 SHA。CI fixture/fake transport 不等于真实 upstream 接受、授权媒体播放、真实 DRM 解密或 Android/iOS/TV 实机验收。
