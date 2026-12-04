@@ -243,9 +243,9 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "SearchCatalog", signature: reflect.TypeOf((*Client).SearchCatalog)},
 		{name: "SearchCues", signature: reflect.TypeOf((*Client).SearchCues)},
 		{name: "SearchSuggestions", signature: reflect.TypeOf((*Client).SearchSuggestions)},
+		{name: "SetOperationTimeoutMillis", signature: reflect.TypeOf((*Client).SetOperationTimeoutMillis)},
 		{name: "ShortFilter", signature: reflect.TypeOf((*Client).ShortFilter)},
 		{name: "ShortFilterPanel", signature: reflect.TypeOf((*Client).ShortFilterPanel)},
-		{name: "SetOperationTimeoutMillis", signature: reflect.TypeOf((*Client).SetOperationTimeoutMillis)},
 		{name: "ShortRank", signature: reflect.TypeOf((*Client).ShortRank)},
 	}
 	if clientType.NumMethod() != len(want) {
