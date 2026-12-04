@@ -31,9 +31,11 @@ func (i playbackIdentity) valid() bool {
 
 type playbackIdentityRefresh struct {
 	done       chan struct{}
+	cancel     context.CancelFunc
 	value      playbackIdentity
 	generation uint64
 	err        error
+	finished   bool
 }
 
 // playbackIdentityCache owns only process-local playback identity state. It
@@ -93,11 +95,12 @@ func (c *playbackIdentityCache) get(
 			return flight.value, flight.generation, nil
 		}
 	}
-	flight := &playbackIdentityRefresh{done: make(chan struct{}), generation: c.generation}
+	refreshCtx, cancelRefresh := context.WithCancel(ctx)
+	flight := &playbackIdentityRefresh{done: make(chan struct{}), cancel: cancelRefresh, generation: c.generation}
 	c.refresh = flight
 	c.mu.Unlock()
 
-	value, err := refresh(ctx)
+	value, err := refresh(refreshCtx)
 	if err == nil && ctx.Err() != nil {
 		err = ctx.Err()
 	}
@@ -106,6 +109,13 @@ func (c *playbackIdentityCache) get(
 	}
 
 	c.mu.Lock()
+	if flight.finished {
+		err = flight.err
+		generation := flight.generation
+		c.mu.Unlock()
+		cancelRefresh()
+		return playbackIdentity{}, generation, err
+	}
 	if c.closed {
 		err = errPlaybackIdentityCacheClosed
 	}
@@ -120,9 +130,11 @@ func (c *playbackIdentityCache) get(
 		flight.generation = c.generation
 	}
 	flight.err = err
+	flight.finished = true
 	c.refresh = nil
 	close(flight.done)
 	c.mu.Unlock()
+	cancelRefresh()
 
 	if err != nil {
 		return playbackIdentity{}, flight.generation, err
@@ -130,8 +142,8 @@ func (c *playbackIdentityCache) get(
 	return value, flight.generation, nil
 }
 
-// close invalidates cached state. An in-progress refresh cannot publish after
-// close; its completion wakes any waiters with errPlaybackIdentityCacheClosed.
+// close invalidates cached state, cancels an in-progress refresh, and wakes all
+// waiters immediately. A late provider completion cannot publish or close twice.
 func (c *playbackIdentityCache) close() {
 	if c == nil {
 		return
@@ -141,5 +153,12 @@ func (c *playbackIdentityCache) close() {
 	c.value = playbackIdentity{}
 	c.hasValue = false
 	c.expiresAt = time.Time{}
+	if flight := c.refresh; flight != nil && !flight.finished {
+		flight.err = errPlaybackIdentityCacheClosed
+		flight.finished = true
+		c.refresh = nil
+		flight.cancel()
+		close(flight.done)
+	}
 	c.mu.Unlock()
 }
