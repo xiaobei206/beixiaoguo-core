@@ -1,3 +1,56 @@
+# 当前交接（2026-12-04，Client.Close 迟到结果保护与目录解析生命周期覆盖）
+
+## 本轮接手与当前代码状态
+
+- 本轮开始先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/DECISIONS.md`、`Makefile` 和相关 M2/M3 兼容档案。仅写入 `xiaobei206/beixiaoguo-core` 的 `main`；OpenHongguo 与 lvguo 均只读。
+- 接手时 main HEAD 为 docs-only `cefc7e7d787ce8344a06af4d5b262f084df4af61`，前序代码/测试 checkpoint 为 `19212fafbc1e7647d6718f87f0f49b3ae6276271`。前序 SHA 的 Go CI #47330416255 与 Mobile CI #47330416313 均 success；该证据只作为本轮起点，不替代本轮 SHA 的验证。
+- 本轮发现并修复两类同源生命周期缺口：同步 protocol/parser 忽略 context 时，`Client.Close()` 后可能返回迟到成功；部分目录辅助方法在 HTTP helper 返回后才同步解析/校验，解析阶段原先不在已登记的 Client operation 内。
+- 当前代码/测试 checkpoint：`15f3b29814c8770c972ade989b47c616ab895998`。没有改变导出 Go API、Mobile façade 或依赖。
+
+## 本轮代码与原子提交
+
+1. [22a8739b3e5269f358a869f42da4b8e0da2a2dea](https://github.com/xiaobei206/beixiaoguo-core/commit/22a8739b3e5269f358a869f42da4b8e0da2a2dea) — `fix: reject late success after client close`
+   - `withClientOperation` 在同步 callback 返回后再次检查 operation context；如果 caller cancel、deadline 或 `Client.Close()` 已取消本次 operation，拒绝发布 callback 的迟到成功/结果。
+   - 新增 `TestClientCloseRejectsLateSynchronousOperationSuccess`，用阻塞 callback 复现 Close 与同步 callback 竞态，要求最终返回 `CodeCanceled`。
+
+2. [b7f328cd0a12efde176d1dbaf516da9f2e82e174](https://github.com/xiaobei206/beixiaoguo-core/commit/b7f328cd0a12efde176d1dbaf516da9f2e82e174) — `fix: keep auxiliary catalog parsing in client lifecycle`
+   - 首批将 `SearchSuggestions`、`HotSearch`、`SearchCues`、`NewReleases`、`GetSeriesSeasons` 的完整同步调用放入一个 `withClientOperation`。
+   - 该中间 SHA 的 Go CI 因 gofmt 失败；后续格式修复后又在另一个中间提交发现测试表语法问题。两次失败均未记为通过，已在后续提交修复。
+
+3. [d09ad11cc7688d41ead4e3e60b0342b94a5d9c7e](https://github.com/xiaobei206/beixiaoguo-core/commit/d09ad11cc7688d41ead4e3e60b0342b94a5d9c7e) — `style: format lifecycle regression tests`
+   - 修复 gofmt 报告的对齐/空行。
+   - 该 SHA 的 Go CI 随后指出 `catalog_auxiliary_lifecycle_test.go` 测试表缺少一个复合字面量闭合；该 SHA 不记为通过。
+
+4. [37859164f4d2ddaccee66923470f960afd31a176](https://github.com/xiaobei206/beixiaoguo-core/commit/37859164f4d2ddaccee66923470f960afd31a176) — `fix: repair catalog lifecycle test table`
+   - 修复测试表语法。该 SHA 的 Go CI #47335372115 和 Mobile bindings CI #47335372108 均 completed/success；作为首批 5 个辅助方法与通用生命周期修复的完整验证 checkpoint。
+
+5. [15f3b29814c8770c972ade989b47c616ab895998](https://github.com/xiaobei206/beixiaoguo-core/commit/15f3b29814c8770c972ade989b47c616ab895998) — `fix: keep remaining catalog parsers in client lifecycle`
+   - 同样包裹 `GetCatalogCategories`、`GetCatalogCategoryLanding`、`GetSeriesRecommendations`、`ShortFilterPanel`、`ShortFilter`。
+   - 扩展 `TestAuxiliaryCatalogMethodsStayWithinClientLifecycle`：在 fake Transport 和会阻塞的同步 parser 下，覆盖上述 5 个入口及前一提交的 5 个入口。调用 `Client.Close()` 后释放 parser，十个调用都必须以 `CodeCanceled` 结束。
+   - 变更只增加私有实现包装和测试，不改变公开函数签名。
+
+## 精确 SHA 的真实自动化结果
+
+- Go CI [#47335774229](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47335774229) 对精确代码 SHA `15f3b29814c8770c972ade989b47c616ab895998` completed/success。Go 1.27.x job `145050619973` 与 Go 1.26.x job `145050620192` 均 success；gofmt、vet、`go test ./...`、`go test -race ./...`、build 和相应 guard 均通过。
+- Mobile bindings CI [#47335774361](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47335774361) 对同一 SHA completed/success：Android AAR job `145050620206`、iOS device+simulator XCFramework job `145050620632`、上传产物复验 job `145051912256` 全部 success。产物构建/复验通过不等于 Android/iOS 实机运行或真实服务播放通过。
+- 本地未执行 gofmt/vet/test/race/build：当前执行环境的 Go 为 1.23.2，低于仓库要求的 Go 1.26+。本轮 PASS 只来自上述精确 SHA 的 GitHub Actions。
+- 中间失败结果如上如实记录，不把失败 SHA 的结果合并到最终 SHA。当前已验证源代码 SHA 是 `15f3b29814c8770c972ade989b47c616ab895998`；本交接文档更新提交本身是 docs-only，不应冒充该代码 SHA 的 CI 结果。
+
+## 审查结论与范围
+
+- `withClientOperation` 的 callback 完成检查补齐了同步 callback 不响应取消时的迟到结果保护；这与既有 operation admission、Close cancel registry、response body 引用计数和 ProfileStore 结果检查共同构成 lifecycle 语义。
+- 受 `fetchCatalogExtrasGET` / `fetchCatalogShortFilterPOST` 影响的十个公开目录方法，现已把请求、同步解析与结果验证统一纳入单次 Client operation。其他主要解析路径已在 `withOperationBudget` callback 中同步完成；本轮没有发现需要再加第二层 wrapper 的同类调用。
+- 没有新增公开 Go/mobile API、依赖、后台 worker、重试或无界缓存。Fake Transport 结果不证明真实上游签名接受、真实媒体/DRM 或物理设备行为。
+
+## 剩余任务与下一轮工作顺序
+
+1. 继续 M3 no-scene Multi 的独立请求合同审计：只在 method/content-type/body/signing/route placement/fallback 条件有可审计证据和独立 fixture 时实现新的私有 route；不覆盖现有 Multi V5，也不从 GPL-3.0 源码复制实现。
+2. 继续 MiniReel/Passport clean-room wire-contract 证据和确定性测试向量；现有 identity cache/exchange seam 尚无生产 Passport provider、注册/激活 wire adapter 或经证实的 empty-200/110001 refresh policy，不臆造协议字段。
+3. 继续 M2 目录/详情 schema 与 Go/Mobile JSON parity 审查；仅修复能由现有契约或证据支持的问题。
+4. 根 LICENSE 决策、独立 M2/M3/M4 review、M5 消费端集成、真实上游/授权媒体/DRM 及 Android/iOS/TV 实机验收仍 PENDING。不得创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04，系列附属元数据类型/字节边界与 Mobile JSON 回归）
 
 ## 本轮接手检查
