@@ -98,6 +98,9 @@ func (c *playbackIdentityCache) get(
 	c.mu.Unlock()
 
 	value, err := refresh(ctx)
+	if err == nil && ctx.Err() != nil {
+		err = ctx.Err()
+	}
 	if err == nil && !value.valid() {
 		err = errors.New("refreshed playback identity is invalid")
 	}
