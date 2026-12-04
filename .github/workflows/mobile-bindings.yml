@@ -74,14 +74,25 @@ jobs:
           {
             printf 'core_commit=%s\n' "$GITHUB_SHA"
             printf 'workflow_run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'runner_image=ubuntu-latest\n'
             printf 'go_version=%s\n' "$(go version)"
             printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'java_version=%s\n' "$(java -version 2>&1 | head -n 1)"
+            printf 'android_sdk_root=%s\n' "$ANDROID_HOME"
+            printf 'android_sdk_platform=35\n'
+            printf 'android_ndk_version=27.2.12479018\n'
             printf 'target=android/arm,android/arm64\n'
             printf 'android_api=21\n'
           } > build/BUILD-INFO.txt
+          {
+            printf '# Root Go Core API\n\n'
+            go doc github.com/xiaobei206/beixiaoguo-core
+            printf '\n# Mobile bindings API\n\n'
+            go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
+          } > build/PUBLIC-API.txt
           (
             cd build
-            sha256sum beixiaoguo-core.aar BUILD-INFO.txt GO-SUMS.txt > SHA256SUMS
+            sha256sum beixiaoguo-core.aar BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt > SHA256SUMS
             sha256sum -c SHA256SUMS
           )
       - name: Upload Android AAR
@@ -92,6 +103,7 @@ jobs:
             build/beixiaoguo-core.aar
             build/BUILD-INFO.txt
             build/GO-SUMS.txt
+            build/PUBLIC-API.txt
             build/SHA256SUMS
           if-no-files-found: error
 
@@ -128,17 +140,27 @@ jobs:
           {
             printf 'core_commit=%s\n' "$GITHUB_SHA"
             printf 'workflow_run_id=%s\n' "$GITHUB_RUN_ID"
+            printf 'runner_image=macos-15\n'
             printf 'go_version=%s\n' "$(go version)"
             printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'xcode_version=%s\n' "$(xcodebuild -version | tr '\n' ' ')"
+            printf 'ios_device_sdk=%s\n' "$(xcrun --sdk iphoneos --show-sdk-version)"
+            printf 'ios_simulator_sdk=%s\n' "$(xcrun --sdk iphonesimulator --show-sdk-version)"
             printf 'target=ios-device-and-simulator\n'
             printf 'ios_min_version=13.0\n'
           } > build/BUILD-INFO.txt
+          {
+            printf '# Root Go Core API\n\n'
+            go doc github.com/xiaobei206/beixiaoguo-core
+            printf '\n# Mobile bindings API\n\n'
+            go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
+          } > build/PUBLIC-API.txt
           (
             cd build
             find BeixiaoguoCore.xcframework -type f -print | LC_ALL=C sort | while IFS= read -r file; do
               shasum -a 256 "$file"
             done > SHA256SUMS
-            shasum -a 256 BUILD-INFO.txt GO-SUMS.txt >> SHA256SUMS
+            shasum -a 256 BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt >> SHA256SUMS
             shasum -a 256 -c SHA256SUMS
           )
       - name: Upload iOS XCFramework
@@ -149,5 +171,6 @@ jobs:
             build/BeixiaoguoCore.xcframework
             build/BUILD-INFO.txt
             build/GO-SUMS.txt
+            build/PUBLIC-API.txt
             build/SHA256SUMS
           if-no-files-found: error

@@ -218,6 +218,48 @@ func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 	}
 }
 
+func TestMobileFacadePublicAPIBaseline(t *testing.T) {
+	clientType := reflect.TypeOf((*Client)(nil))
+	want := []struct {
+		name      string
+		signature reflect.Type
+	}{
+		{name: "Cancel", signature: reflect.TypeOf((*Client).Cancel)},
+		{name: "CatalogRankGroups", signature: reflect.TypeOf((*Client).CatalogRankGroups)},
+		{name: "CatalogRankRows", signature: reflect.TypeOf((*Client).CatalogRankRows)},
+		{name: "Close", signature: reflect.TypeOf((*Client).Close)},
+		{name: "DiscoverCatalog", signature: reflect.TypeOf((*Client).DiscoverCatalog)},
+		{name: "EnsureActiveDevice", signature: reflect.TypeOf((*Client).EnsureActiveDevice)},
+		{name: "GetSeriesDetail", signature: reflect.TypeOf((*Client).GetSeriesDetail)},
+		{name: "HotSearch", signature: reflect.TypeOf((*Client).HotSearch)},
+		{name: "ProfileJSON", signature: reflect.TypeOf((*Client).ProfileJSON)},
+		{name: "ResetProfile", signature: reflect.TypeOf((*Client).ResetProfile)},
+		{name: "ResolvePlayback", signature: reflect.TypeOf((*Client).ResolvePlayback)},
+		{name: "SearchCatalog", signature: reflect.TypeOf((*Client).SearchCatalog)},
+		{name: "SearchCues", signature: reflect.TypeOf((*Client).SearchCues)},
+		{name: "SearchSuggestions", signature: reflect.TypeOf((*Client).SearchSuggestions)},
+		{name: "SetOperationTimeoutMillis", signature: reflect.TypeOf((*Client).SetOperationTimeoutMillis)},
+		{name: "ShortRank", signature: reflect.TypeOf((*Client).ShortRank)},
+	}
+	if clientType.NumMethod() != len(want) {
+		t.Fatalf("mobile Client exposes %d methods, want frozen allowlist of %d", clientType.NumMethod(), len(want))
+	}
+	for index, expected := range want {
+		method := clientType.Method(index)
+		if method.Name != expected.name {
+			t.Errorf("mobile public method %d = %q, want %q", index, method.Name, expected.name)
+		}
+		if method.Type != expected.signature {
+			t.Errorf("mobile public signature %s = %s, want %s", method.Name, method.Type, expected.signature)
+		}
+	}
+	constructor := reflect.TypeOf(NewClient)
+	expectedConstructor := reflect.TypeOf(func(string, string) (*Client, error) { return nil, nil })
+	if constructor != expectedConstructor {
+		t.Fatalf("NewClient public signature = %s, want %s", constructor, expectedConstructor)
+	}
+}
+
 func TestMobileFacadeExportedSignaturesUseOnlySupportedTypes(t *testing.T) {
 	clientType := reflect.TypeOf((*Client)(nil))
 	allowed := func(value reflect.Type) bool {

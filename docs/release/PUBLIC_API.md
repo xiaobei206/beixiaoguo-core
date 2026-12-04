@@ -1,0 +1,43 @@
+# Public API Freeze Notes
+
+**Status: PRELIMINARY; `API_FREEZE` remains PENDING until independent review.**
+
+## Mobile binding facade
+
+The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.Client` method names and exact Go signatures, plus the constructor signature.
+
+| Export | Signature |
+|---|---|
+| `NewClient` | `func(string, string) (*Client, error)` |
+| `Cancel` | `func(*Client)` |
+| `CatalogRankGroups` | `func(*Client) (string, error)` |
+| `CatalogRankRows` | `func(*Client, string, int32) (string, error)` |
+| `Close` | `func(*Client)` |
+| `DiscoverCatalog` | `func(*Client, string, string) (string, error)` |
+| `EnsureActiveDevice` | `func(*Client) (string, error)` |
+| `GetSeriesDetail` | `func(*Client, string) (string, error)` |
+| `HotSearch` | `func(*Client) (string, error)` |
+| `ProfileJSON` | `func(*Client) string` |
+| `ResetProfile` | `func(*Client) (string, error)` |
+| `ResolvePlayback` | `func(*Client, string, string) (string, error)` |
+| `SearchCatalog` | `func(*Client, string, string, int32) (string, error)` |
+| `SearchCues` | `func(*Client) (string, error)` |
+| `SearchSuggestions` | `func(*Client, string) (string, error)` |
+| `SetOperationTimeoutMillis` | `func(*Client, int64) error` |
+| `ShortRank` | `func(*Client, string, string, string) (string, error)` |
+
+The existing `TestMobileFacadeExportedSignaturesUseOnlySupportedTypes` continues to reject gomobile-incompatible argument/result types and exported struct fields. The allowlist is deliberately strict: changing it must be a conscious compatibility decision accompanied by updating the consumer-app contract and release notes.
+
+## Root Go API
+
+The root package is a broader Go-native surface and is not fully frozen by the mobile allowlist. Both Android and iOS binding artifacts contain `PUBLIC-API.txt`, generated from the exact build checkout with `go doc` for the root package and mobile package, and included in `SHA256SUMS`.
+
+For the first stable release, an independent reviewer must inspect this snapshot at the exact release-candidate SHA and record approval in `docs/release/ACCEPTANCE.md`. For later releases, compare the candidate snapshot with the last approved/released snapshot and explicitly classify each exported addition, removal, and signature change. An artifact existing, or the allowlist test passing, is not approval by itself.
+
+## Release procedure
+
+1. Download the Android and iOS artifacts generated from the same candidate SHA.
+2. Verify every listed checksum and confirm `core_commit` and `workflow_run_id` in each `BUILD-INFO.txt`.
+3. Compare the included `PUBLIC-API.txt` snapshots; the same API report should be produced by both workflows for the same SHA.
+4. Review Go API documentation and consumer-app compatibility before changing `API_FREEZE=PENDING`.
+5. Keep the gate pending if any exported changes or toolchain/API behavior remain unexplained.
