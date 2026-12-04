@@ -750,6 +750,81 @@ func TestPlaybackNoSceneMultiSelectionDoesNotLeakKeyMaterialFromMulti(t *testing
 	}
 }
 
+func TestPlaybackNoSceneMultiParseFailureAdvancesToLegacy(t *testing.T) {
+	episodeID := "episode-no-scene-parse-fallback"
+	multiKey := playbackKey(t, "multi-before-no-scene-parse-error")
+	legacyKey := playbackKey(t, "legacy-after-no-scene-parse-error")
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			PlaybackRouteMultiV5: playbackCandidate(
+				episodeID,
+				playbackProtectedStream("1080p", "hevc", "multi-before-no-scene-parse-error", multiKey),
+			),
+			PlaybackRouteLegacy: playbackCandidate(
+				episodeID,
+				playbackProtectedStream("720p", "h264", "legacy-after-no-scene-parse-error", legacyKey),
+			),
+		},
+		parseErrors: map[PlaybackRoute]error{
+			playbackRouteNoSceneMultiV5: NewPlaybackProtocolError(PlaybackFailureInvalidResponse, errors.New("malformed no-scene Multi response")),
+		},
+		unavailable: map[PlaybackRoute]bool{
+			PlaybackRouteVideoTab:  true,
+			PlaybackRouteSingleV5:  true,
+			playbackRouteDynamicV5: true,
+		},
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/video_tab"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/video_tab_alt"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/dynamic_v5"] = playbackFixtureResponse{status: http.StatusNotFound, body: "route unavailable"}
+	server.responses["/multi_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "multi"}
+	server.responses["/no_scene_multi_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "malformed"}
+	server.responses["/legacy"] = playbackFixtureResponse{status: http.StatusOK, body: "legacy"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{
+		Capabilities: PlaybackCapabilities{SupportedCodecs: []string{"h264"}},
+	})
+	if err != nil {
+		t.Fatalf("Legacy should recover after no-scene Multi parse failure: %v; attempts=%+v",
+			err, resolution.Diagnostics.Attempts)
+	}
+	if resolution.Diagnostics.SelectedRoute != PlaybackRouteLegacy ||
+		resolution.Selection.Stream.URL != "https://media.invalid/legacy-after-no-scene-parse-error.mp4" {
+		t.Fatalf("selected result = route %q, stream %q; want the Legacy candidate",
+			resolution.Diagnostics.SelectedRoute, resolution.Selection.Stream.URL)
+	}
+	selectedKey, ok := resolution.Selection.KeyMaterial()
+	if !ok || selectedKey.Encoded() != legacyKey.Encoded() || selectedKey.Encoded() == multiKey.Encoded() {
+		t.Fatal("Legacy selection inherited or lost KeyMaterial across the no-scene Multi parse failure")
+	}
+	if len(resolution.Playback.Streams) != 1 ||
+		resolution.Playback.Streams[0].URL != "https://media.invalid/legacy-after-no-scene-parse-error.mp4" ||
+		resolution.Playback.Streams[0].keyMaterial.Encoded() != legacyKey.Encoded() {
+		t.Fatalf("final playback retained a stream/key from an earlier route: %+v", resolution.Playback)
+	}
+	noSceneParseFailureRecorded := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == playbackRouteNoSceneMultiV5 && attempt.Stage == "parse" &&
+			attempt.Failure == PlaybackFailureInvalidResponse {
+			noSceneParseFailureRecorded = true
+			break
+		}
+	}
+	if !noSceneParseFailureRecorded {
+		t.Fatalf("no-scene Multi parse failure was not recorded: %+v", resolution.Diagnostics.Attempts)
+	}
+	wantCalls := []string{
+		"/activate", "/video_tab", "/video_tab_alt", "/single_v5",
+		"/dynamic_v5", "/multi_v5", "/no_scene_multi_v5", "/legacy",
+	}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
+		t.Fatalf("route calls = %v, want %v", got, wantCalls)
+	}
+}
+
 func TestPlaybackDistinguishesMixedClearAndProtectedStreams(t *testing.T) {
 	clear := playbackClearStream("720p", "h264", "clear")
 	protectedKey := playbackKey(t, "mixed")
