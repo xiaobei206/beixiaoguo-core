@@ -2,14 +2,12 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
-## 2026-12-04 M6 checkpoint — verified current commit
+## 2026-12-04 M6 checkpoint — release preflight dependency gate
 
-- Current verified `main` HEAD: [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651), `docs: refresh M6 status and release gates`.
-- Exact-SHA Go CI [run #47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260): **success** on both Go 1.26.x and Go 1.27.x.
-- Exact-SHA Mobile bindings CI [run #47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200): **success** for Android AAR (armv7 + arm64), iOS XCFramework (device + simulator), and the post-upload re-verification job.
-- Post-upload verification re-downloaded both artifacts and passed SHA-256 manifest checks, exact `core_commit` / `workflow_run_id` checks, and byte-for-byte comparisons of `GO-SUMS.txt` and `PUBLIC-API.txt` across Android/iOS. This is the first confirmed green evidence for the new artifact re-verification job.
-- Latest mainline work since the previous checkpoint is committed atomically; no long-lived feature branch was used. The current HEAD is a documentation checkpoint and does not change Go source/API or artifact contents.
-- M6 remains **release preparation, not stable-release approval**. Root `LICENSE` is absent and must be selected by the maintainer; the 12 entries in `docs/release/ACCEPTANCE.md` remain `PENDING`. Automated CI is not evidence of live upstream protocol parity, authorized-media playback, physical Android/iOS/TV acceptance, independent M2/M3/M4 review, or M5 app integration. Do not create a stable tag or GitHub Release.
+- Last confirmed green Go + mobile artifact pipeline remains source SHA [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651): Go CI [#47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260) passed on Go 1.26.x/1.27.x; Mobile CI [#47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200) passed Android AAR, iOS XCFramework and post-upload re-download/checksum/API/module-sums verification.
+- Subsequent atomic commits: `b791591` updates readiness/roadmap/handoff to record that evidence; `ef0a23b` makes release preflight execute the dependency-license inventory drift checker before Go verification; `59b3527` adds a negative regression case proving preflight stops before Go checks when dependency inventory validation fails.
+- Current `main` HEAD is [`59b3527b798696b8d5cdc417e4353b0f7da43ebc`](https://github.com/xiaobei206/beixiaoguo-core/commit/59b3527b798696b8d5cdc417e4353b0f7da43ebc). GitHub Actions has not yet exposed a run/status for this SHA at the time of this note. Do not infer CI success from the earlier green SHA; the new preflight invocation and negative test need a fresh Go CI result.
+- Root `LICENSE` is still absent, and every gate in `docs/release/ACCEPTANCE.md` remains `PENDING`. The maintainer must select the root license; no stable tag/release is authorized. Physical-device, live protocol/media, independent M2/M3/M4 review and M5 app integration remain external acceptance gates.
 
 ## 1. Exact implementation baseline
 
