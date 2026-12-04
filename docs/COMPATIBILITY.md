@@ -91,7 +91,7 @@
 |---|---|---|---|
 | 2026-12-03 | M3 播放路线 / fallback / DRM 安全边界研究 | openhongguo v1.0.3 + Amor5207/lvguo-core commits `59c02cc`, `1b02b38`, `98e13a6` | 自主 Core fixture slice；真实 adapter/DRM/设备未验证；未复制外部代码 |
 | 2026-12-04 | 通用目录/详情 sign_v3 完整签名头族 | lvguo-core `core-v1.1.10` / commit `870e8f7bd479dec711bc9fe689fc00b3e03398af` | 本地实现与双版本 Go CI 通过；真实上游/设备未验证；未复制 GPL 代码；见 [报告](compatibility/2026-12-04-sign-v3-true-headers.md) |
-| 2026-12-04 | lvguo Dynamic 播放路线与 OpenHongguo 跨仓迁移 | lvguo-core main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`；OpenHongguo commits `b978dad`–`b77982b` | OpenHongguo 已实现独立 Dynamic 请求/解析/路线与 fixture 测试；Core 迁移尚未实现；见 [Core 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md) 和 [OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md) |
+| 2026-12-04 | lvguo Dynamic 播放路线与 OpenHongguo 跨仓迁移 | lvguo-core main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`；OpenHongguo Dynamic commits `b978dad`–`baf1f95` | OpenHongguo 独立 Dynamic 请求/解析/route-order fake-server tests 已通过 Go/Node CI [#47266548019](https://github.com/xiaobei206/openhongguo/actions/runs/47266548019)；Core 迁移尚未实现；见 [Core 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md) 和 [OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md) |
 
 ## 7. OpenHongguo 与 Core 的跨仓库协议档案
 
