@@ -5,7 +5,8 @@
 M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 共用的窄 API，不直接绑定仓库根包。当前暴露的入口为：
 
 - `NewClient(deviceJSON, profileJSON)`：从设备描述创建客户端，或从应用保存的 profile JSON 恢复。
-- `SearchCatalog(query, cursor, pageSize)`、`GetSeriesDetail(seriesID)`：目录查询。
+- `SearchCatalog(query, cursor, pageSize)`、`GetSeriesDetail(seriesID)`：目录查询与作品详情。
+- `CatalogAlbum(albumID)`、`SeriesRecommendations(seriesID)`、`SeriesSeasons(seriesID)`：专辑季列表、详情页相关推荐和系列剧季列表。
 - `EnsureActiveDevice()`：显式执行设备生命周期预检。
 - `ResolvePlayback(episodeID, optionsJSON)`：返回播放模型、所选流元数据和诊断。
 - `ProfileJSON()`、`ResetProfile()`：保存快照和用户显式重置匿名档案。

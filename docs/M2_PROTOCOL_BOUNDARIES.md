@@ -201,3 +201,12 @@ This change is implemented and its Go CI matrix passes at exact SHA `7d214ffba69
 - Landing tab 只允许旧协议观察到的 `8`（全部）、`1`（男生）、`0`（女生）；筛选组限 `book_status`、`sort_by`、`sub_category`、`word_type`，wire 参数依次映射到 `book_status`、`sort_by`、`sub_category_id`、`word_number`。
 - Core 用 `cat1.` bounded cursor 绑定 category ID、tab、filters 和 offset，避免翻页时切换过滤条件；解析书籍作者、字数、评分、封面、分类与短描述，且将其与可播放短剧的 `CatalogItem` 分开建模。
 - 参考基线为 `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba` 的 `sdk/books.go`、`internal/protocol/request.go`、`internal/protocol/parse.go`、`internal/protocol/app.go`。Fixture/CI 不证明线上分类 ID 或筛选值仍未变化，也不证明真实服务接受与设备验收通过。
+
+
+## 15. Series seasons plan cell（source-informed v1.0.6）
+
+Core exposes `GetSeriesSeasons` and the equivalent mobile `SeriesSeasons` facade. The V1.0.6 reference contract builds a signed GET to `/reading/bookapi/plan/v1/` with `book_id=<seriesID>`, `from=single_col_same_ip_series`, `scene=10`, a per-call `session_uuid`, `user_is_login=0`, then `filter_ids=<seriesID>`. The parser selects only `show_type=547` and reads `video_data` rows as season ID, title, cover, episode count and season index. Results are deduplicated and sorted by season index, then series ID.
+
+The current Core API intentionally implements the explicit plan-cell read only. It returns an empty list when the service omits that cell; it does not yet reproduce the old SDK's fallback chain through the album endpoint, shortened-title search and multi-series detail. The old fallback depends on related-album metadata not yet present in `CatalogSeriesDetail`, and multi-video-detail remains a separate V5-signed capability. Do not report full legacy `Seasons()` parity.
+
+Reference: `xiaobei206/openhongguo@v1.0.6`, immutable commit `f64f149b4a8dbd46f74a6879d52d14c3ebf207ba`, `sdk/series.go` (`Seasons`, `seriesSeasons`, `sortSeasons`, `seasonBaseTitle`) and `internal/protocol/request.go` (`PlanFromSeriesSeasons`, `SignedSeasonPairs`); the reference repository was read-only and remains unchanged. Evidence is source-inspected plus synthetic parser/httptest CI only; live protocol and physical-device acceptance remain unverified.

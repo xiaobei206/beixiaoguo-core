@@ -245,6 +245,7 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "SearchCues", signature: reflect.TypeOf((*Client).SearchCues)},
 		{name: "SearchSuggestions", signature: reflect.TypeOf((*Client).SearchSuggestions)},
 		{name: "SeriesRecommendations", signature: reflect.TypeOf((*Client).SeriesRecommendations)},
+		{name: "SeriesSeasons", signature: reflect.TypeOf((*Client).SeriesSeasons)},
 		{name: "SetOperationTimeoutMillis", signature: reflect.TypeOf((*Client).SetOperationTimeoutMillis)},
 		{name: "ShortFilter", signature: reflect.TypeOf((*Client).ShortFilter)},
 		{name: "ShortFilterPanel", signature: reflect.TypeOf((*Client).ShortFilterPanel)},
