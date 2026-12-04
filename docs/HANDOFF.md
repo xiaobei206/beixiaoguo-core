@@ -1357,3 +1357,10 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 下一轮最高优先级：阅读所有公开 operation 入口与现有 `client_test.go` 生命周期测试，设计 Client lifecycle 状态机（Open → Closing/Closed）；明确 Close 对新 operation、in-flight request、已返回 response body、ProfileStore callback 的语义。优先采用 Client 根 context + cancel、operation admission 同步和 once-only slot/body cleanup；补 fake RoundTripper 测试覆盖 Close 前后新请求、in-flight 请求取消、并发 Close、body read/close 竞争、调用方取消竞争及 request slot 复用。若 Close 语义改变需新增 ADR；实现后必须以精确 SHA 的 Go 双版本、race、Android AAR、iOS XCFramework 和 artifact re-verification CI 验证。
 - Client lifecycle 闭环后，再实现受控 identity provider exchange seam；provider 不能持有 Transport、嵌套 budget 或绕过 `doWithPolicy`/`requestSlots`。Passport wire adapter 继续等待可审计协议证据。随后继续 M2 series 附属字段 Mobile JSON parity 与 M3 Dynamic terminal/error/DRM-KeyMaterial/no-scene Multi fallback 自动化审计。
 - 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable tag/Release。
+
+
+## 本轮交接提交指针
+
+- HANDOFF 本轮记录提交：`fe380fb15fb686fedd05b6ce0cc71db6934fb4d4`。
+- ROADMAP 同步提交：`91423280865096b4fd9dab539ee99b4be4be7d42`。
+- 上述均为 docs-only 提交；最新运行时代码/测试 SHA 仍为 `0199422b86b6129eabe41522d030d5af8b613083`，其 Go CI `47316477262` 与 Mobile bindings CI `47316477415` 已 success。文档提交未触发/未查询到可用的代码验证 workflow，不把 docs-only 提交标为测试通过。
