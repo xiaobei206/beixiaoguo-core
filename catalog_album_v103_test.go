@@ -151,14 +151,14 @@ func TestGetCatalogAlbumUsesLifecycleAndSignedTransport(t *testing.T) {
 	}
 	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
 	client, err := NewClient(Options{
-		RoundTripper:           server.Client().Transport,
-		ProfileStore:           &memoryProfileStore{},
-		Device:                 testDevice(),
-		DeviceProtocol:         deviceProtocol,
-		CatalogExtrasProtocol:  protocol,
-		Signer:                 NewV103Signer(),
-		RequestBudget:          3,
-		MaxConcurrentRequests:  1,
+		RoundTripper:          server.Client().Transport,
+		ProfileStore:          &memoryProfileStore{},
+		Device:                testDevice(),
+		DeviceProtocol:        deviceProtocol,
+		CatalogExtrasProtocol: protocol,
+		Signer:                NewV103Signer(),
+		RequestBudget:         3,
+		MaxConcurrentRequests: 1,
 	})
 	if err != nil {
 		t.Fatal(err)
