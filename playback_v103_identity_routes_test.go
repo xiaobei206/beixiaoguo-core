@@ -262,7 +262,6 @@ func TestV103MultiRoutesRefreshMiniReelIdentityOnce(t *testing.T) {
 	}
 }
 
-
 func TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh(t *testing.T) {
 	const episodeID = "episode-dynamic-protected-identity-refresh"
 	now := time.Date(2026, 12, 4, 18, 0, 0, 0, time.UTC)
