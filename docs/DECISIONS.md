@@ -225,3 +225,14 @@
 - 后续补齐 Multi/no-scene refresh matrix、第二次 110001 时 no-third-refresh，以及 identity refresh 后 protected representations 的 KeyMaterial 绑定验证；当前 SHA 独立 review、root LICENSE 与 M5/设备/线上验收仍 open。
 
 **最新完整验证 checkpoint：** 2ea5a87d0276a142d55366021466cf6b47d38b02。
+
+## ADR-0025：MiniReel identity refresh 的路由与受保护流回归边界
+
+**日期：** 2026-12-04  
+**状态：** Accepted（回归测试已入主线；CI 状态按精确 SHA 单独确认）
+
+- identity refresh 不得因 Multi→no-scene Multi route fallback 再次触发身份注册；单次播放操作的 refresh 上限为一次。
+- Dynamic/DASH 多表示和独立音轨在身份刷新后必须保留各自的 Stream KeyMaterial，禁止跨表示共享或覆盖。
+- 上述规则由 fake-transport/synthetic encrypted fixture 验证；不构成真实 DRM 授权、线上服务接受或设备播放证明。
+
+**测试代码 checkpoint：** `9484e202892ea432d559636f0fb0a61d54cfe761`。

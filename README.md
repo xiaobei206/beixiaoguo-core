@@ -10,7 +10,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** Latest code/test SHA `9484e202892ea432d559636f0fb0a61d54cfe761`; exact-SHA Go CI passed. Its Mobile workflow is not yet complete; the latest fully re-verified AAR/XCFramework artifacts correspond to `2d50e36649d8f079c471661bb29cb19fc159467d`. The latest production code-bearing Passport checkpoint remains `2ecf296192badc1a4b20f32a8af1483d3736c00e`; no public Go/mobile API or dependencies changed in the current test-only slice. Local Go 1.23.2 is below the project Go 1.26+ requirement, so no local Go checks are claimed. CI/fixtures do not prove live upstream acceptance, authorized DRM, continuous playback or physical-device success. See [HANDOFF](docs/HANDOFF.md), [ROADMAP](docs/ROADMAP.md), [MiniReel audit](docs/compatibility/2026-12-04-minireel-playback-identity-audit.md), and [M6 release readiness](docs/M6_RELEASE_READINESS.md).
+**Status:** Latest code/test SHA is 9484e202892ea432d559636f0fb0a61d54cfe761. Exact-SHA workflow status: Mobile bindings CI: queued/pending (#47350886195); Go CI: completed/success (#47350886121).
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.

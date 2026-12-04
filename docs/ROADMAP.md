@@ -1,3 +1,10 @@
+## 2026-12-04 自动化进度补充（以当前 main 为准）
+
+最近代码/测试提交：`9484e202892ea432d559636f0fb0a61d54cfe761`。已增加 Multi/no-scene Multi 的 identity refresh route matrix、刷新后新身份再次收到 `110001` 不得第三次注册的测试，以及 Dynamic protected streams 的 KeyMaterial 独立性刷新回归（测试函数：`TestV103MultiRoutesRefreshMiniReelIdentityOnce`、`TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh`、`TestV103PlaybackRefreshesMiniReelIdentityOnceOn110001WithoutMutatingCatalogProfile`、`TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse`、`TestV103PlaybackDoesNotRefreshMiniReelIdentityTwiceWhenNewIdentityIsRejected`、`TestV103NoSceneMultiUsesRefreshedIdentityAfterMultiEmptyResponse`、`TestV103PlaybackDoesNotRefreshMiniReelIdentityForUnrelatedFailures`、`TestV103DynamicPlaybackRefreshesMiniReelIdentityOnceOn110001`）。
+
+当前 Go CI 必须以该精确 SHA 的 workflow 结果为准；`2ea5a87` 的 Go/Mobile/artifact 全绿仅是上一完整验证基线。Go 1.23.2 本地环境低于仓库 Go 1.26+ 门槛，不计本地测试通过。
+
+后续自动化优先：Multi/no-scene 的 refresh failure、并发竞争与 request-budget 边界；Passport wire 字段逐项证据复核；当前 SHA 独立 M2/M3/M4 review。live service/DRM/实机、M5、root LICENSE 与 owner sign-off 仍未完成。
 # 路线规划（Roadmap）
 
 > **开发状态（2026-12-04）：Core 持续开发已恢复。** 持续审查、修复、自动化测试、原子提交和交接；不等待人工实机测试才继续可自动化 M2/M3/M4。发布仍受根 LICENSE、独立审核、M5、真实服务/授权媒体和实机验收门禁约束，不提前创建 stable tag/Release。
