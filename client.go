@@ -612,7 +612,11 @@ func (c *Client) withClientOperation(ctx context.Context, op string, operation f
 		if closed {
 			return newCoreError(CodeCanceled, op, context.Canceled)
 		}
-		return operation(ctx)
+		operationErr := operation(ctx)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return contextError(ctxErr, op)
+		}
+		return operationErr
 	}
 
 	c.lifecycleMu.Lock()
@@ -635,7 +639,11 @@ func (c *Client) withClientOperation(ctx context.Context, op string, operation f
 	}
 	operationCtx = context.WithValue(operationCtx, clientOperationKey{}, lifetime)
 	defer lifetime.release()
-	return operation(operationCtx)
+	operationErr := operation(operationCtx)
+	if ctxErr := operationCtx.Err(); ctxErr != nil {
+		return contextError(ctxErr, op)
+	}
+	return operationErr
 }
 
 type requestBudget struct {

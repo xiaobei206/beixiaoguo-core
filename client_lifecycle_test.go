@@ -320,3 +320,43 @@ func TestClientCloseIsConcurrentAndIdempotent(t *testing.T) {
 		t.Fatalf("second Close: %v", err)
 	}
 }
+
+
+// A synchronous protocol adapter may not accept a context. If Client.Close
+// races with such a callback, its late success must not escape the operation.
+func TestClientCloseRejectsLateSynchronousOperationSuccess(t *testing.T) {
+	client, err := NewClient(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	started := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan error, 1)
+
+	go func() {
+		done <- client.withClientOperation(context.Background(), "test.lifecycle", func(context.Context) error {
+			close(started)
+			<-release
+			return nil
+		})
+	}()
+
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("operation callback did not start")
+	}
+	if err := client.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	close(release)
+
+	select {
+	case operationErr := <-done:
+		if got := ErrorCodeOf(operationErr); got != CodeCanceled {
+			t.Fatalf("late synchronous operation error code = %q, want %q (err=%v)", got, CodeCanceled, operationErr)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("late synchronous operation did not finish")
+	}
+}
