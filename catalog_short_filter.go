@@ -13,14 +13,14 @@ import (
 )
 
 const (
-	maxCatalogShortFilterCursorBytes = 4096
-	maxCatalogShortFilterOffset      = 100000
-	maxCatalogShortFilterSeenIDs     = 64
-	maxCatalogShortFilterItems       = 18
-	maxCatalogShortFilterRows        = 20
-	maxCatalogShortFilterOptions     = 100
-	maxCatalogShortFilterSelections  = 8
-	maxCatalogShortFilterValueBytes  = 128
+	maxCatalogShortFilterCursorBytes  = 4096
+	maxCatalogShortFilterOffset       = 100000
+	maxCatalogShortFilterSeenIDs      = 64
+	maxCatalogShortFilterItems        = 18
+	maxCatalogShortFilterRows         = 20
+	maxCatalogShortFilterOptions      = 100
+	maxCatalogShortFilterSelections   = 8
+	maxCatalogShortFilterValueBytes   = 128
 	maxCatalogShortFilterSessionBytes = 256
 )
 
@@ -44,9 +44,9 @@ type CatalogShortFilterOption struct {
 
 // CatalogShortFilterRow is one selector row for the short-drama filter page.
 type CatalogShortFilterRow struct {
-	Key     string                       `json:"key"`
-	Name    string                       `json:"name"`
-	Options []CatalogShortFilterOption   `json:"options"`
+	Key     string                     `json:"key"`
+	Name    string                     `json:"name"`
+	Options []CatalogShortFilterOption `json:"options"`
 }
 
 // CatalogShortFilterResult is the protocol adapter's parsed panel or content response.
