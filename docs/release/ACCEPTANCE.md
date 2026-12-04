@@ -19,6 +19,10 @@ TV_DEVICE=PENDING
 OWNER_SIGNOFF=PENDING
 ```
 
+## Final manual acceptance runbook
+
+Follow [FINAL_MANUAL_ACCEPTANCE.md](FINAL_MANUAL_ACCEPTANCE.md) to select one exact candidate SHA, re-verify matching artifacts, run Android/iOS/TV checks, and record redacted evidence. Keep each gate PENDING until that evidence has been reviewed.
+
 ## Evidence to record before sign-off
 
 - Root repository license selected by the maintainer, with required notices and

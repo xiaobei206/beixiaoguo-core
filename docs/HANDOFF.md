@@ -4,6 +4,12 @@
 
 
 
+## 2026-12-04 M6 update — final device acceptance runbook
+
+- Added `docs/release/FINAL_MANUAL_ACCEPTANCE.md` covering exact-SHA artifact selection, AAR/XCFramework SHA-256 and provenance checks, Android/iOS physical-device checks, M5/TV checks, sanitized evidence and explicit mapping to the acceptance manifest.
+- Linked the runbook from `docs/release/ACCEPTANCE.md` and `docs/M6_RELEASE_READINESS.md`. All acceptance values remain PENDING; the runbook intentionally does not auto-approve live protocol, device or owner gates.
+- Current code-bearing API-baseline implementation is `38b3eae`; the newest workflow runs for SHA `8f693e1` were pending at the latest check. This commit is documentation-only and does not change Go source or workflows.
+
 ## 2026-12-04 M6 checkpoint — public API drift guard
 
 - Last confirmed green Go + Android/iOS artifact pipeline remains SHA `86c0517f53cbee3f985d0f5379ea913d8b12e651`: Go run #47238916260 passed on both versions; Mobile run #47238916200 passed Android AAR, iOS XCFramework, and post-upload artifact verification.
