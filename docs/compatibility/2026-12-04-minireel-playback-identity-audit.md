@@ -20,11 +20,11 @@
 
 | 维度 | lvguo MiniReel 行为 | Core 当前行为 |
 |---|---|---|
-| 身份边界 | 单独的 `MiniReelDevice`（device_id、install_id、cdid、openudid、egdi），不直接把 catalog 的设备身份当作唯一播放身份 | 播放通过 `ensureActiveDevice` 取得 catalog `DeviceProfile`，再将该 profile 传给所有 V103 playback routes |
-| 缓存 | playback identity 由 mutex 串行获取，缓存约 7200 秒 | 已有 Client-owned、process-local 2h playback identity cache 与私有 bounded exchange seam；无 Passport provider，默认未接入 routes |
-| 失败刷新 | 多个 V5 playback handler 在第一次 HTTP 200 空 body 后 force-refresh playback identity，并对同一路线重试一次 | Single/Multi 的空响应重试沿用同一 profile；Dynamic 当前单次尝试，不做身份刷新 |
-| 注册协议 | 单独 MiniReel 注册请求，生成新的 CDID/ClientUDID/OpenUDID，并使用 Passport TT 加密与 Passport 签名头 | 现有 `V103DeviceProtocol` 使用 Core 自己的 v1.0.3 注册 envelope；播放签名走 Core V5 signer，二者协议目的和 wire format 不能视为等价 |
-| 激活语义 | 参考实现对 playback identity activation 做 best-effort 处理 | Core 设备 activation 是 preflight 的强制 2xx 门禁；没有线上证据前不应弱化 |
+| 身份边界 | 单独的 `MiniReelDevice`（device_id、install_id、cdid、openudid、egdi），不直接把 catalog 的设备身份当作唯一播放身份 | 已迁移为独立 Passport playback identity；只在默认 V103 phone + ContentType=1 + 内建 HTTP transport 时自动启用，其他/custom 配置不自动启用 |
+| 缓存 | playback identity 由 mutex 串行获取，缓存约 7200 秒 | Client-owned、process-local 2h cache；generation-aware single-flight refresh，并通过共享 request budget/slot 发送注册与激活请求 |
+| 失败刷新 | 多个 V5 playback handler 在第一次 HTTP 200 空 body 后 force-refresh playback identity，并对同一路线重试一次 | Resolver 在 EmptyResponse 或精确业务码 110001（DeviceRejected）时最多 refresh 一次，并只重试当前 route；其他失败不轮换 |
+| 注册协议 | 单独 MiniReel 注册请求，生成新的 CDID/ClientUDID/OpenUDID，并使用 Passport TT 加密与 Passport 签名头 | 新增 `internal/passport` TT-data envelope + endpoint-specific Gorgon，注册/响应使用 Passport 加/解密；播放 route 本身仍使用 Core V5 signer |
+| 激活语义 | 参考实现对 playback identity activation 做 best-effort 处理 | Passport playback identity 的 app_alert_check 为 best-effort，并在 Client 的 bounded exchange 内；catalog device activation 仍维持原有强制 preflight 语义 |
 | 路线策略 | 默认 videotab → single → dynamic → legacy，并缓存最近成功 route 一段时间以调整顺序 | Core 固定 VideoTab → SingleV5 → Dynamic → MultiV5 → Legacy；额外保留既有 MultiV5 兼容路由，不采用未经验证的动态排序 |
 
 补充：lvguo 与 Core 的 MiniReel 注册 endpoint 都落在 `log5-applog-lq.fqnovel.com/service/2/device_register/`；activation 使用 `log5-applog-lf.fqnovel.com/service/2/app_alert_check/`。关键差异不只是 host，而是注册 payload、加密、签名和身份缓存生命周期。Core 的 heartbeat 是另一条既有机制，不能把 heartbeat 当作 MiniReel identity refresh。
@@ -53,5 +53,19 @@
 - catalog ProfileStore 前后字节一致；播放身份过期/刷新不修改 catalog identity。
 - 注册、播放、retry 与 fallback 的 request count 始终落在单一总预算中。
 - 每个 Stream 的 DRM KeyMaterial 仍与其 representation 绑定，不因身份刷新丢失或串用。
+
+
+## Core 实施进展（2026-12-04，独立实现；线上仍待验证）
+
+Core 已把上述架构从“待实现”推进到自动化实现。以下是代码状态，不把 CI 或 fixture 误当作真实服务验收：
+
+- `internal/passport` 独立实现 Passport TT-data envelope 与 endpoint-specific Gorgon。TT-data 测试固定 envelope 向量、确定性 gzip header、往返解密、seed/篡改拒绝、解压膨胀上限；Gorgon 固定向量跟随 OpenHongguo 已审计的 legacy permutation（参考修正 commit `fdbb9e31a9a53d92d26276d9a43c9731c6955d57`），不是常见 KSA swap 版本。
+- `passportMiniReelIdentityProvider` 只在默认 V103 phone / ContentType=1 / 内建 transport 配置自动启用；使用独立匿名身份生成，POST 注册、解密并校验响应，随后 best-effort GET activation。自定义 transport/round-tripper 不会触发自动 Passport 网络请求。
+- 注册/激活通过 Core 内部 bounded exchange 发送，要求 HTTPS，阻止 redirect，计入单一 playback request budget、并发槽、request/response body 限制和 Client operation 生命周期。
+- Client-owned 2h generation-aware cache 承载 playback identity，不写回 catalog `ProfileStore`。Resolver 对 `PlaybackFailureEmptyResponse` 与明确的 `110001` / `PlaybackFailureDeviceRejected` 最多 refresh 一次，并以新身份重试相同 route；401/403、429、5xx、malformed response 和其他业务码不会触发身份轮换。
+- 自动化验证包含注册/激活 request contract、PassPort response parsing、仅默认配置启用条件、RoundTripper fail-closed、2h TTL/single-flight/失败回滚/Close、body/redirect/budget/cancellation、catalog ProfileStore 隔离，以及 VideoTab(110001)、Single(empty-200) 和 Dynamic(110001) route refresh 的 fake-transport 测试。全部是合成请求与响应，不是线上抓包或服务端 acceptance。
+- 当前生产实现/修复的最新 code-bearing checkpoint 为 `2ecf296192badc1a4b20f32a8af1483d3736c00e`；该 SHA 的 Go CI [#47346316191](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316191) 与 Mobile CI [#47346316195](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47346316195) 均 completed/success，含 Android AAR、iOS XCFramework 与上传产物复验。后续新增 Dynamic route refresh 回归测试提交 `cdd991fd96daaca36324f6fd38bd6d7a1493bd20`，只因多一个空行使该 SHA Go CI #47347014288 在 gofmt 门禁失败；格式修复 SHA `a80c9525aa28bd9b636b6b9be00b2ac3103fde9a` 的 Go CI #47347203372 已 completed/success，Mobile CI #47347203418 在本档案更新时仍 queued/in progress，尚未宣称当前 SHA 双端全绿。
+- 仍未验证真实 MiniReel registration/activation 被服务端接受、线上 playback continuity、Spade/DRM 授权解密或 Android/iOS/TV 实机播放。协议字段需在获得可合法使用的脱敏线上证据后继续核对；不得以模拟 fixture 代替。
+
 
 **状态更新（2026-12-04）：** 研究审计完成；Core 已实现 Client-owned、process-local 2h identity cache 与受限 exchange seam，并通过 fake provider/transport 的预算、并发槽、body size、redirect、取消、Close、single-flight 和 catalog ProfileStore 隔离测试。生产 Passport TT/Gorgon provider、注册/激活 wire contract、V103 route 集成与 empty-200/110001 精确刷新策略仍未实现；没有可审计 deterministic request/response vectors 前不得猜测协议。最终实机测试不是继续开发的前置条件，但生产 wire 实现的协议证据是。
