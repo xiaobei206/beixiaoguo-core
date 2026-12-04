@@ -14,7 +14,7 @@ import (
 )
 
 // V103Signer applies the v1.0.3 request-signature family to allowlisted catalog
-// GETs, the series-detail POST and the explicit V5 playback routes. The request
+// GETs, person-works and series-detail POSTs, and the explicit V5 playback routes. The request
 // origin and escaped path are always retained;
 // the reference's reading.snssdk.com host is used only inside Medusa's hash.
 type V103Signer struct {
@@ -77,6 +77,14 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		if err != nil {
 			return Signature{}, fmt.Errorf("v1.0.3 catalog GET signing failed: %w", err)
 		}
+	case input.Method == http.MethodPost && isV103PersonWorksPath(u.Path):
+		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
+		if err != nil { return Signature{}, err }
+		body := append([]byte{}, input.Body...)
+		query, upstreamHeaders, err = v103sign.SignRequestV3(
+			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
+		)
+		if err != nil { return Signature{}, fmt.Errorf("v1.0.3 person-works signing failed: %w", err) }
 	case input.Method == http.MethodPost && u.Path == v103SeriesPath:
 		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
 		if err != nil {
@@ -242,9 +250,17 @@ func splitV103SigningQuery(raw string) ([][2]string, int64, error) {
 // because it belongs to the same host or shares the same query shape.
 func isV103CatalogGETPath(path string) bool {
 	switch path {
-	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath, v103SearchPlanPath, v103RankCellsPath, v103DiscoverTabPath, v103SubscribeListPath, v103CategoryFrontPath, v103CategoryLandingPath:
+	case v103SearchPath, v103SearchSuggestPath, v103SearchCuePath, v103SearchPlanPath, v103RankCellsPath, v103DiscoverTabPath, v103SubscribeListPath, v103CategoryFrontPath, v103CategoryLandingPath, v103PersonProfilePath:
 		return true
 	default:
 		return false
 	}
+}
+
+func isV103PersonWorksPath(path string) bool {
+	const prefix = "/novel/commentapi/user/profile/"
+	const suffix = "/v1"
+	if !strings.HasPrefix(path, prefix) || !strings.HasSuffix(path, suffix) { return false }
+	userID := strings.TrimSuffix(strings.TrimPrefix(path, prefix), suffix)
+	return validCatalogPersonID(userID)
 }

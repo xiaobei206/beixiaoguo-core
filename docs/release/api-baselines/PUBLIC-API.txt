@@ -28,6 +28,11 @@ type CatalogNewRelease struct{ ... }
 type CatalogNewReleasesOptions struct{ ... }
 type CatalogNewReleasesPage struct{ ... }
 type CatalogPage struct{ ... }
+type CatalogPerson struct{ ... }
+type CatalogPersonWork struct{ ... }
+type CatalogPersonWorksPage struct{ ... }
+type CatalogPersonWorksResult struct{ ... }
+type CatalogPersonWorksTab struct{ ... }
 type CatalogProtocol interface{ ... }
 type CatalogRankBoard struct{ ... }
 type CatalogRankChange struct{ ... }
@@ -56,6 +61,7 @@ type ErrorCode string
     const CodeUnknown ErrorCode = "unknown" ...
     func ErrorCodeOf(err error) ErrorCode
 type Options struct{ ... }
+type PersonProtocol interface{ ... }
 type Playback struct{ ... }
 type PlaybackAttempt struct{ ... }
 type PlaybackCandidate struct{ ... }

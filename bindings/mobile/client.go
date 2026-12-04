@@ -101,6 +101,7 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 		CatalogExtrasProtocol:    core.V103CatalogProtocol{},
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{},
 		CatalogRankingProtocol:   core.V103CatalogProtocol{},
+		PersonProtocol:           core.V103CatalogProtocol{},
 		SeriesProtocol:           core.V103CatalogProtocol{},
 		PlaybackProtocol:         core.NewV103PlaybackProtocol(),
 		Signer:                   core.NewV103Signer(),
@@ -170,6 +171,17 @@ func (c *Client) NewReleases(date string, cursor string) (string, error) {
 			Date: date, Cursor: cursor,
 		})
 	})
+}
+
+// Person loads the public profile for an actor or character user ID.
+func (c *Client) Person(userID string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) { return c.inner.Person(ctx, userID) })
+}
+
+// PersonWorks loads one page of short dramas associated with a public profile.
+// Pass the returned cursor unchanged to continue the same person's works list.
+func (c *Client) PersonWorks(userID string, cursor string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) { return c.inner.PersonWorks(ctx, userID, cursor) })
 }
 
 // CatalogCategories loads the available audience tabs for one novel category.

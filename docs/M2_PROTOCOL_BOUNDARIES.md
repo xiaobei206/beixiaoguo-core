@@ -1,7 +1,7 @@
 # M2 协议与请求边界
 
 **状态：** 本文最初记录 M2 第一版边界；后续 v1.0.3 搜索/详情、签名和设备注册/激活/heartbeat 已由主线提交吸收。当前代码实现不代表线上 Protocol-Verified 或 Device-Verified。  
-**范围：** 设备档案、匿名注册/激活/heartbeat、Transport、Signer、搜索、发现/榜单、上新日历、单作品详情与 episode list。  
+**范围：** 设备档案、匿名注册/激活/heartbeat、Transport、Signer、搜索、发现/榜单、上新日历、Person profile/works、小说分类、单作品详情与 episode list。  
 **阶段边界：** Playback/DRM 属于 M3；gomobile/Android/iOS 绑定属于 M4；Android UI 属于 M5。
 
 ## 1. 分层规则
@@ -106,7 +106,7 @@ Client.SearchCatalog 的调用顺序：
 
 默认 page size 20，允许 1..50；query 最长 256 字节；cursor 最长 1024 字节。HasMore=true 必须返回非空 Cursor。
 
-`Client.GetSeriesDetail` 复用相同 profile/register/heartbeat/activate、request budget、Signer 和 bounded Transport 生命周期，通过 `V103CatalogProtocol` 构造 `video_detail` POST 并校验 series ID 与每个 episode 的归属。`disable_play` 缺失时用 `PlayabilityKnown=false` 表达未知，不猜测成 true。
+`Client.Person` 通过 `GET /reading/user/profile/get/v1/` 读取公开主页；`Client.PersonWorks` 首屏先 POST `/novel/commentapi/user/profile/{userID}/v1` 发现设备专属“剧作”tab，再 POST 同一路径读取 count=18 的作品页。Core 的 `pw1.` cursor 绑定 person 与发现的 tab，续页不重复发现 tab。两者复用相同 profile/register/heartbeat/activate、request budget、Signer 和 bounded Transport 生命周期。`Client.GetSeriesDetail` 同样复用该生命周期，通过 `V103CatalogProtocol` 构造 `video_detail` POST 并校验 series ID 与每个 episode 的归属。`disable_play` 缺失时用 `PlayabilityKnown=false` 表达未知，不猜测成 true。
 
 当前仓库已包含 source-informed `V103DeviceProtocol`、`V103Signer`、`V103CatalogProtocol` 和本地 fixture/httptest 回放；这些测试不代表真实上游 endpoint、签名接受、注册 envelope 或 JSON schema 已在红果线上得到验证。
 

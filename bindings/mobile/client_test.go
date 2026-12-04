@@ -235,6 +235,8 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "GetSeriesDetail", signature: reflect.TypeOf((*Client).GetSeriesDetail)},
 		{name: "HotSearch", signature: reflect.TypeOf((*Client).HotSearch)},
 		{name: "NewReleases", signature: reflect.TypeOf((*Client).NewReleases)},
+		{name: "Person", signature: reflect.TypeOf((*Client).Person)},
+		{name: "PersonWorks", signature: reflect.TypeOf((*Client).PersonWorks)},
 		{name: "ProfileJSON", signature: reflect.TypeOf((*Client).ProfileJSON)},
 		{name: "ResetProfile", signature: reflect.TypeOf((*Client).ResetProfile)},
 		{name: "ResolvePlayback", signature: reflect.TypeOf((*Client).ResolvePlayback)},
@@ -394,6 +396,7 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
 		CatalogDiscoveryProtocol: core.V103CatalogProtocol{APIOrigin: server.URL},
 		CatalogRankingProtocol:   core.V103CatalogProtocol{APIOrigin: server.URL},
+		PersonProtocol:           core.V103CatalogProtocol{APIOrigin: server.URL},
 		Signer:                   fakeSigner{},
 		RequestTimeout:           2 * time.Second,
 	})
@@ -1076,4 +1079,30 @@ func TestMobileNovelCategoryFacadeReturnsPagesAndUpdatedProfile(t *testing.T) {
 	if !reflect.DeepEqual(requests, wantRequests) {
 		t.Fatalf("mobile category request sequence = %#v, want %#v", requests, wantRequests)
 	}
+}
+
+
+func TestMobilePersonFacadeRoundTripsProfileAndWorks(t *testing.T){
+ server:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+  switch r.URL.Path{
+  case "/register":_,_=w.Write([]byte("{}"))
+  case "/activate":w.WriteHeader(http.StatusNoContent)
+  case "/reading/user/profile/get/v1/":_,_=w.Write([]byte(`{"code":0,"data":{"ugc_user":{"user_id":"7100000000000301","base_info":{"user_name":"Mobile Actor"}}}}`))
+  case "/novel/commentapi/user/profile/7100000000000301/v1":
+   var body map[string]any;_ = json.NewDecoder(r.Body).Decode(&body)
+   if body["aid"]==float64(8662){_,_=w.Write([]byte(`{"code":0,"data":{"tabs":[{"name":"剧作","tab_type":8,"sub_tabs":[{"name":"全部","tab_type":100}]}]}}`))
+   }else{_,_=w.Write([]byte(`{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000401","common":{"title":"Mobile Work"}}}],"common_list_info":{"cursor":"","has_more":false}}}`))}
+  default:http.NotFound(w,r)
+  }
+ }))
+ defer server.Close()
+ c:=newTestMobileClient(t,server,&memoryProfileStore{});defer c.Close()
+ personJSON,err:=c.Person("7100000000000301");if err!=nil{t.Fatal(err)}
+ var person struct{Data core.CatalogPerson `json:"data"`;Profile string `json:"profile_json"`}
+ if err:=json.Unmarshal([]byte(personJSON),&person);err!=nil{t.Fatal(err)}
+ if person.Data.Name!="Mobile Actor"||person.Profile==""{t.Fatalf("person=%+v",person)}
+ worksJSON,err:=c.PersonWorks("7100000000000301","");if err!=nil{t.Fatal(err)}
+ var page struct{Data core.CatalogPersonWorksPage `json:"data"`;Profile string `json:"profile_json"`}
+ if err:=json.Unmarshal([]byte(worksJSON),&page);err!=nil{t.Fatal(err)}
+ if len(page.Data.Items)!=1||page.Data.Items[0].SeriesID!="7100000000000401"||page.Profile!=person.Profile{t.Fatalf("page=%+v",page)}
 }

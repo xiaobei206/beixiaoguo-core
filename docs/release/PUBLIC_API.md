@@ -28,6 +28,8 @@ The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.
 | `GetSeriesDetail` | `func(*Client, string) (string, error)` |
 | `HotSearch` | `func(*Client) (string, error)` |
 | `NewReleases` | `func(*Client, string, string) (string, error)` |
+| `Person` | `func(*Client, string) (string, error)` |
+| `PersonWorks` | `func(*Client, string, string) (string, error)` |
 | `ProfileJSON` | `func(*Client) string` |
 | `ResetProfile` | `func(*Client) (string, error)` |
 | `ResolvePlayback` | `func(*Client, string, string) (string, error)` |
