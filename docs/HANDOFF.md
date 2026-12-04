@@ -1,3 +1,42 @@
+# 最新交接补充（2026-12-04 23:50 +0800：Dynamic terminality 与 CI 复核）
+
+> 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。本段优先于下方历史记录；文档 HEAD 以本次追加提交为准。
+
+## 本轮事实复核
+
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/REVIEW_PROCESS.md`，并核对 Client 生命周期实现、ADR-0023、Passport identity provider/cache 与 Dynamic route 测试。
+- 最新可确认的代码/测试 checkpoint 为 `445eb026606e9b5493ecd9537f4831718be1b34e`（`test: assert Dynamic rejection terminality`）。该提交修正第二次 Dynamic 110001 终止性测试的自相矛盾断言，明确要求返回 `CodeDeviceRejected`，并断言最多两次 Passport 注册/激活。
+- 对精确 SHA `445eb026606e9b5493ecd9537f4831718be1b34e` 查询实际 Actions：
+  - Go CI run `47368019606` completed/success；Go 1.26.x job `145163021863` 与 Go 1.27.x job `145163021484` 均成功，release/dependency/API guard、module verify、gofmt、vet、test、race、build 均通过。
+  - Mobile bindings CI run `47368019643` 在本轮查询时仍 in_progress；Android AAR job `145163022014` completed/success；iOS XCFramework job `145163021424` 正在执行，artifact re-verification 尚未完成。**当前不能宣称该 SHA 的 Mobile CI、iOS 产物或 artifact verifier 全部通过。**
+- 较早代码 SHA `5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06` 的 Go CI `47364996655` 与 Mobile CI `47364996705`（Android、iOS、artifact verifier）确实全部 success，但它们不替代 `445eb026...` 的精确 SHA 结果。
+- 源码复核确认 Client lifecycle 已有实现与 ADR-0023：Client.Close 幂等关闭、取消已接纳 operation、拒绝新 operation；operation context 延续到未关闭 response body；body EOF/Close/timeout/Client.Close 共用一次性 cleanup。此项不再作为“尚未实现”的任务。真实服务、设备行为仍不由单测/CI证明。
+- 本轮没有本地 Go 1.26+ 工具链；未执行本地 gofmt、go test、race、vet、build 或 gomobile。没有把 GitHub Actions 结果冒充本地测试，也没有修改运行时代码。
+- MiniReel Passport 测试使用合成 TT-data 加密响应和 fake RoundTripper；不证明 live registration/activation、真实 110001 根因、授权 DRM/Spade 解密或持续媒体播放。
+
+## 当前代码审查结论
+
+- Dynamic 路线首次 110001 后使用真实 Core Passport provider 进行一次身份刷新并同路线重试的 E2E fixture 已覆盖；第二次 110001 后不再第三次注册的终止性测试已修复。
+- 最新下一项自动化缺口仍是：Passport provider 在 Dynamic route 触发刷新后，**刷新注册请求本身返回非 2xx/失败**时的端到端覆盖。应验证不使用已拒绝身份再次请求、不执行不应发生的激活/第三次注册、保留原始稳定错误码并记录 `identity_refresh` diagnostics，且 catalog `ProfileStore` 不变。先检查当前测试是否已有等价覆盖，避免重复。
+- Client lifecycle 已在 `client.go`、`client_lifecycle_test.go` 与 ADR-0023 中实现；后续仅在发现明确测试缺口时补强，不重复设计/实现。
+- 系列详情 `secondary_infos`、subtitles/right-text、platform、age gate、counters 与 `CatalogNovel` 已有共用单条/批量 parser 和边界测试，不重复建模。
+
+## 下一轮最高优先级
+
+1. 先重新查询精确 SHA `445eb026606e9b5493ecd9537f4831718be1b34e` 的 Mobile bindings run `47368019643`，直到 Android、iOS XCFramework、artifact re-verification jobs 都有最终状态；若失败，读取 job logs 并修复。
+2. 检查 Passport refresh-registration failure 是否已被现有 `playback_v103_identity_routes_test.go` 覆盖；若没有，新增独立 fake-transport E2E 测试，覆盖刷新注册非 2xx、错误码保留、diagnostic、请求次数与 ProfileStore 隔离。
+3. 该测试切片完成后，对新精确 SHA 查询 Go 双版本与 Mobile 双平台/产物复验；任何失败按真实日志修复，保留失败记录。
+4. 固定当前 SHA 请求独立 Reviewer 定向复核 M2 carry-forward 与 M3/M4 范围；开发者自审不替代独立审核。
+5. Root LICENSE/依赖法律确认、独立审核、M5 consumer integration、live upstream/授权媒体/DRM、Android/iOS/TV 实机与旧设备资源测量继续 PENDING；不创建 stable tag/Release。
+
+## 本轮交付边界
+
+- 本轮完成当前代码 SHA、Go/Mobile Actions job 状态与 Client lifecycle 已实现事实的复核。
+- 无运行时代码改动；本 HANDOFF 更新为 docs-only 原子提交。文档提交 SHA 以 GitHub update_file 返回值为准。
+- 不将精确 SHA `445eb026...` 的 Mobile workflow 进行中状态写成通过；待下一轮继续核验。
+
+---
+
 # 最新交接补充（2026-12-04：Dynamic second-rejection test assertion fix）
 
 > 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。
