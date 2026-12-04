@@ -1,3 +1,23 @@
+# 当前交接（2026-12-04 18:06 +0800，核验最新 main 与 MiniReel 前置条件）
+
+## 当前事实与精确验证
+
+- 接手时 GitHub main HEAD：`ee0397135a331c57881e323b5ce6ce1475f9fc67`（docs-only，`docs: record MiniReel identity audit handoff`）。其父链最近代码/测试 SHA：`daf2f8d0765db112e0705142f957633291dd1f60`；compare 确认 HEAD 相对该 SHA 仅前进 6 个文档提交、无落后提交，改动文件仅 `docs/HANDOFF.md`、`docs/ROADMAP.md`。
+- 精确代码 SHA `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run [47311472274](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472274)：查询时 completed/success；Go 1.26.x、1.27.x 两个 job 成功。Mobile bindings CI run [47311472282](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472282)：completed/success；Android AAR、iOS XCFramework、上传产物复验三个 job 成功。证据只绑定该 SHA，不将 docs-only HEAD 误写为已跑过代码 CI。
+- 已按持续开发要求重新阅读 `GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`PROJECT_CHARTER.md`、`HANDOFF.md`、`ROADMAP.md`，并复核 MiniReel identity audit、Dynamic migration 与 OpenHongguo/lvguo absorption status。
+- 源码检查确认 `ResolvePlayback` 仍通过 catalog `ensureActiveDevice` 获取 `DeviceProfile`；`V103PlaybackProtocol.BuildPlaybackRequest` 仍以该 profile 构造播放 query/header。Core 尚无独立 playback identity provider/cache。
+- MiniReel audit 明确 Passport TT 注册/签名与现有 V103 catalog 注册协议不等价；当前 Core 仓库未发现可审计的独立 Passport 确定性向量。本轮不伪造协议字段、不把随机身份注入现有 V103 builder，也不复制 GPL-3.0 lvguo 源码。身份缓存/状态机代码若未与预算和真实 request lifecycle 接通，会成为无效孤岛，因此本轮没有提交未接入的占位实现。
+- 当前执行环境通过 GitHub connector 远程读取/写入，没有本地 checkout/toolchain；本轮未执行本地 go test、race、vet 或 mobile bind。没有进行线上服务、授权媒体、DRM 解密或设备实测。
+
+## 本轮工作与剩余任务
+
+- 本轮完成远程 main/CI 核验及 `device.go`、`client.go`、`playback.go`、`playback_v103.go` 的身份边界审查；未改变运行时代码、API、依赖、许可证、Release/tag。
+- 下一步应直接完成一个与现有 Client 请求生命周期相连的最小私有身份 provider 切片：先明确 provider 如何在 `withOperationBudget` / playback request slots 内执行，避免嵌套 budget 或绕过并发上限；以 fake provider 验证 catalog ProfileStore 字节隔离、TTL、generation-aware single-flight、取消与失败回滚。只有能证明每个网络 exchange 由统一预算计数时才接入 Passport adapter。
+- 随后补 route-local empty-200 / `110001` 的精确错误矩阵和一次性刷新测试；terminal HTTP、429、5xx、cancel、timeout、malformed response 不得轮换身份。Passport wire contract 缺少证据时保持协议接入 PENDING。
+- M2/M3/M4 独立审核、根 LICENSE 与依赖再分发确认、M5 集成、真实 upstream/授权媒体和 Android/iOS/TV 实机验收仍为 PENDING；不得创建 stable tag/Release。
+
+---
+
 # 当前交接（2026-12-04，复核 M3 MiniReel 身份边界与精确 CI）
 
 ## 本轮接手核验
