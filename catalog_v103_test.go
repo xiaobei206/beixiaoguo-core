@@ -197,7 +197,6 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 }
 
-
 func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
 	for _, raw := range []string{ `null`, `{}`, `{"book_info":{"book_id":"0"}}` } {
 		detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK,
