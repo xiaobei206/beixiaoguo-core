@@ -2399,3 +2399,31 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ### 本次交接指针
 - 本次交接更新前 main HEAD：`4585531e5bb7f631906183d21e316a14bf313359`。
 - 代码/测试 SHA：`0d30cc6edb63e57799efc68d1876e752799cb871`。
+
+---
+
+
+# 2026-12-05 本轮接手复核与 M3 诊断分类审计
+
+## 当前 main、代码 SHA 与 CI（按本轮实查）
+
+- 本轮开始时 GitHub `main` HEAD 为 `9283dc660b218ce072a096762af9d6a35cad8bb0`（docs-only commit）。Compare `396f11c3ea5a3840828f83a4ded64c6f372c5352...main` 显示 main 领先 6 个文档提交，变更文件仅 `docs/HANDOFF.md` 与 `docs/ROADMAP.md`；因此当前运行时代码/测试基线仍是 `396f11c3ea5a3840828f83a4ded64c6f372c5352`，不可把 docs SHA 当成测试 SHA。
+- 精确 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI [#47375887138](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887138) 已 completed/success。Go 1.26.x job `145190737201` 与 Go 1.27.x job `145190736652` 均通过本 workflow 的 guards、module verify、gofmt、vet、tests、race 与 build；Go 1.27 API baseline 通过，Go 1.26 按 workflow policy skip。
+- 同 SHA Mobile CI [#47375887130](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887130) 本轮最新状态为 in_progress。Android AAR job `145190744291` 已 success，artifact `15862127685` 已上传（13,042,425 bytes）；iOS XCFramework job `145190745054` 正在执行 Bind iOS XCFramework，notice / archive verification / provenance / upload 尚待执行；artifact verifier 尚无结果。不得报告 Mobile workflow 或双平台产物复验已通过。
+- 本执行环境没有仓库 checkout，系统 Go 为 1.23.2，低于 CI 的 Go 1.26.x/1.27.x；尝试获取 checkout 时 DNS 无法解析 github.com。因此本轮没有运行本地 Go 测试，测试证据只采用上述精确 SHA 的真实 Actions。未执行 live upstream、授权媒体/DRM、消费端集成或设备测试。
+
+## 本轮只读 M3 审计结论
+
+- no-scene Multi 当前已有针对 inapplicable route、Multi endpoint unavailable 时跳过共享 endpoint、普通 Multi selection miss 后 KeyMaterial 隔离，以及 no-scene parse failure 后继续到 Legacy 的测试；不重复增加相同成功/降级用例。
+- Dynamic 现有测试已覆盖实际 V103 HTTP 401/403/429/503 terminality、110001 身份刷新、刷新后再次被拒绝时不第三次注册、Passport refresh registration HTTP 503 terminality，以及刷新后受保护 DASH Stream 的 KeyMaterial 归属。
+- 发现一个明确但局限于诊断分类的缺口：`parsePassportMiniReelRegistration` 将非 2xx HTTP 状态与空响应合并为普通 `errors.New("Passport registration returned an unusable response")`。该错误进入 `classifyPlaybackFailure` 的 `identity_refresh` 阶段时没有可检查的状态码/稳定错误类型，最终被分类为 `PlaybackFailureTransport`。当前 `TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal` 对 HTTP 503 也断言为 Transport。HTTP 503 是已收到的 HTTP server response，不是网络传输失败；这会降低诊断精度，但本轮没有证据表明它会绕过单次刷新、重用被拒绝身份或推进后续路线。
+- 下一次允许运行时代码提交后，最小修复为在内部保留 Passport 注册 HTTP status（不暴露新公共 API），并让身份初始化/刷新诊断对 401/403、429、5xx 分别归类为 Authentication、RateLimited、Server；空 2xx 响应与无效 JSON 保持独立的响应/协议失败语义。新增 table-driven fake-RoundTripper 回归，保留“只刷新一次、注册失败后不 activation、不用旧身份重试、不请求后续 route、catalog ProfileStore 不变”的既有断言，再运行双版本 Go 与 Android/iOS/artifact verifier。
+- 遵循 workflow 的 `concurrency.cancel-in-progress: true` 和当前交接策略：在精确 SHA `396f11c...` 的 iOS job 与 artifact verifier 完成前，不推送会取消当前 Mobile workflow 的源码/测试 commit。期间可做只读审查和 docs-only 交接。
+
+## 下一轮顺序
+
+1. 先核查 Mobile run `47375887130` 的 iOS XCFramework 与最终 artifact verifier；只记录实际最终状态。
+2. 若当前 SHA 双平台验证完成，开发上述 Passport HTTP status-preserving diagnostic fix，补单元/E2E 回归并原子提交；若 Mobile 先失败，先读取真实 job log 并按证据处理。
+3. 新代码 SHA 必须重新通过 Go 1.26/1.27、Android AAR、iOS XCFramework 和 artifact re-verification；不能借用 `396f11c...` 的 CI 结果。
+4. 然后继续自动化 M3 审查；独立 M2/M3/M4 review、根 LICENSE/法律确认、M5、真实上游/授权媒体/DRM、低端设备测量和 Android/iOS/TV 实机验收仍保持 PENDING，不创建 stable tag/Release。
+
