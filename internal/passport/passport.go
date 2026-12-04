@@ -19,15 +19,15 @@ import (
 )
 
 const (
-	seedSize                   = 32
-	maxPlaintextBytes          = 8 << 20
-	maxCompressedPayloadBytes  = 15 << 20
-	maxEnvelopeBytes           = 16 << 20
-	passportTTSaltHex          = "4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58"
+	seedSize                  = 32
+	maxPlaintextBytes         = 8 << 20
+	maxCompressedPayloadBytes = 15 << 20
+	maxEnvelopeBytes          = 16 << 20
+	passportTTSaltHex         = "4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58"
 )
 
 var (
-	passportTTMagic = [6]byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}
+	passportTTMagic    = [6]byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}
 	errInvalidEnvelope = errors.New("invalid Passport TT-data envelope")
 )
 
