@@ -69,7 +69,6 @@ func TestV103SeriesSubtitleAndRightTextExactBounds(t *testing.T) {
 	})
 }
 
-
 func TestV103SecondaryInfoKindAcceptsIntegerStringsAndRequiresAValue(t *testing.T) {
 	protocol := v103Protocol()
 	parse := func(row string) (CatalogSeriesDetail, error) {
