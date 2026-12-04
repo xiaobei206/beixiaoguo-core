@@ -1,3 +1,28 @@
+# 最近跨仓兼容交接（2026-12-04）
+
+## lvguo Dynamic 已在 OpenHongguo 实现，Core 等待迁移
+
+- OpenHongguo 吸收记录：<https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md>。
+- Core 专项迁移说明：<https://github.com/xiaobei206/beixiaoguo-core/blob/main/docs/compatibility/2026-12-04-lvguo-dynamic-playback.md>。下一位接手 M3 时必须先读这两份文档，再核对两边 main 的当前 SHA。
+- lvguo 参考基线：`Amor5207/lvguo-core` main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。Dynamic 使用 `/novel/player/multi_video_model/player/v1/`、gzip + Mobile V5、`dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[vid]`，无顶层 `video_id/content_type`；响应需解包 `data["1"][vid]`。
+- OpenHongguo 当前实现路线：`VideoTab → Single → Dynamic → 原 Multi 兼容路线 → Legacy`。独立请求构造、parser 分组和回归测试已进入 main；最新代码提交 `3dede0df6f0922c677a1d3070de82f645676ab17` 修正 Dynamic parser fixture，精确 SHA CI 待查询。早期 CI #47265405791 因 gofmt 失败、#47265580752 因测试 fixture 没有任何清晰度而失败，均已按失败原因提交修正；不能将这些旧 run 说成通过。
+- Core 本身尚未接入 Dynamic endpoint adapter。已有 M3 coordinator、V5 signer、请求预算、FailureClassifier、per-Stream KeyMaterial 和 diagnostics；迁移需复用现有边界，不复制 lvguo Rust 架构。具体 builder/parser/route/failure/DRM 测试矩阵见专项报告。
+- 需额外审计但不要混进首个 Dynamic 切片：OpenHongguo 现有 Multi body 与 lvguo Legacy body 尚有契约差异；Green 的 MiniReelDevice 缓存/空响应刷新也与 OpenHongguo 当前共享匿名 DeviceProfile 不同。它们是独立兼容课题，当前不能声称是 110001 的已证实根因。
+- GPL-3.0 许可证边界：只实现独立的 wire-equivalent behavior，不复制 GPL 源码、不新增运行时依赖。
+
+## 本轮 Core 主线状态纠错
+
+- Core 代码提交 `a5f2b6bf121b1580aa081d2a773c1f53c89d288a` 的 Go CI #47265340727 在两个 Go 版本的 gofmt 检查失败，原因是两个 SeriesBatch 测试文件的字段对齐；已由 `9c7306a3d713aaf3f42e999491192bfa739069c7` 修正。精确 SHA 的 Go CI #47265535031 和 Mobile bindings CI #47265535055 在上次检查时仍 `in_progress`，必须查询实际结果后更新。
+- Core 仍以当前 main 与精确 CI 为准；不要沿用更早 handoff 的 `805594c` 作为最新代码 SHA。修正 gofmt 是质量恢复，不代表 M3 Dynamic 已实现。
+
+## 下一步
+
+1. 查询 OpenHongguo 精确 SHA `3dede0d` 的 Actions；如果仍失败，按实际 job/log 修复到绿。
+2. 查询 Core SHA `9c7306a` 的 Go + Mobile CI；补齐真实结果。
+3. 在 Core M3 中按专项迁移报告实现独立 Dynamic request builder、V5 path/body signing、`data["1"]` parser group 与 route order；补 exact-contract/fake-transport/error/DRM fixture 后原子提交。
+4. 后续单独审计 Legacy Multi body 差异和 playback identity lifecycle；保留真实线上/授权媒体/Android-iOS-TV 实机结果为独立验证等级。
+
+---
 # 最近交接（2026-12-04）
 
 ## 本轮代码基线
