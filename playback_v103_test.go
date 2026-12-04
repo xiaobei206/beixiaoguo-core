@@ -1298,6 +1298,111 @@ func TestV103PlaybackRefreshesMiniReelIdentityOnEmptySingleResponse(t *testing.T
 	}
 }
 
+func TestV103PlaybackDoesNotRefreshMiniReelIdentityForUnrelatedFailures(t *testing.T) {
+	cases := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{name: "unauthorized", status: http.StatusUnauthorized, body: `{}`},
+		{name: "forbidden", status: http.StatusForbidden, body: `{}`},
+		{name: "rate limited", status: http.StatusTooManyRequests, body: `{}`},
+		{name: "server error", status: http.StatusServiceUnavailable, body: `{}`},
+		{name: "malformed response", status: http.StatusOK, body: `not-json`},
+		{name: "other business error", status: http.StatusOK, body: `{"code":12345,"data":{}}`},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			store := &playbackMemoryStore{profile: stored}
+			now := time.Date(2026, 12, 4, 14, 0, 0, 0, time.UTC)
+			identity := playbackIdentity{
+				DeviceID: "523456789", InstallID: "523456780",
+				CDID: "no-refresh-cdid", OpenUDID: "no-refresh-openudid",
+				ClientUDID: "no-refresh-clientudid",
+			}
+			providerCalls := 0
+			var playbackDeviceIDs []string
+			var calls []string
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Path)
+				status := http.StatusNotFound
+				body := []byte("route unavailable")
+				switch request.URL.Path {
+				case "/activate":
+					status = http.StatusNoContent
+					body = nil
+				case v103PlaybackVideoTabPath:
+					status = testCase.status
+					body = []byte(testCase.body)
+				default:
+					// Every later route is deliberately unavailable. For malformed
+					// responses this proves fallback can advance without rotating
+					// the MiniReel identity.
+				}
+				if request.URL.Path != "/activate" {
+					deviceID := request.URL.Query().Get("device_id")
+					if deviceID != "" {
+						playbackDeviceIDs = append(playbackDeviceIDs, deviceID)
+						if deviceID != identity.DeviceID {
+							t.Errorf("route %s used unexpected device_id %q", request.URL.Path, deviceID)
+						}
+					}
+				}
+				return &http.Response{
+					StatusCode: status,
+					Header:     http.Header{"Content-Type": []string{"application/json"}},
+					Body:       io.NopCloser(bytes.NewReader(body)),
+					Request:    request,
+				}, nil
+			})
+
+			client, err := NewClient(Options{
+				RoundTripper:          roundTrip,
+				ProfileStore:          store,
+				Device:                testDevice(),
+				DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+				Signer:                NewV103Signer(),
+				RequestTimeout:        2 * time.Second,
+				PlaybackRequestBudget: 12,
+				Clock:                 func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+				providerCalls++
+				return identity, nil
+			})
+
+			_, err = client.ResolvePlayback(context.Background(), "episode-no-identity-refresh", PlaybackOptions{})
+			if err == nil {
+				t.Fatal("unrelated failure unexpectedly produced a playback result")
+			}
+			if providerCalls != 1 {
+				t.Fatalf("identity provider called %d times; unrelated failure must not rotate identity", providerCalls)
+			}
+			if len(playbackDeviceIDs) == 0 {
+				t.Fatalf("no playback request observed; calls=%v", calls)
+			}
+			for _, deviceID := range playbackDeviceIDs {
+				if deviceID != identity.DeviceID {
+					t.Fatalf("playback identity changed during %q case: %v", testCase.name, playbackDeviceIDs)
+				}
+			}
+			if calls[0] != "GET /activate" {
+				t.Fatalf("unexpected first request: %v", calls)
+			}
+		})
+	}
+}
+
 func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
 	profile := v103TestRegisteredProfile(t)
