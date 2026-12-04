@@ -1,3 +1,25 @@
+# 当前交接（2026-12-04 18:58 +0800，复核最新 main/CI 并审计 identity provider 接入边界）
+
+## 本轮接手复核
+
+- 按本轮启动规程重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 与 `Makefile`。本轮范围仅限 `xiaobei206/beixiaoguo-core`。
+- GitHub 当前 `main` HEAD 为 `c350f8ea069e4cb6c5cd9a1e4b31be0394e6020d`，提交标题 `docs: reconcile current main and exact CI evidence`；父提交 `8e842f33b6fa0fbcf4ae447f6001fdb860f3c329`。最近运行时代码/测试 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 重新读取 GitHub Actions 当前 runs：Go CI #47317694004 与 Mobile bindings CI #47317694046 均对应精确代码 SHA `5449448...`，status=completed、conclusion=success。HANDOFF 既有记录显示 Go 1.26.x/1.27.x、Android AAR、iOS XCFramework 和上传产物复验均通过；该证据不覆盖其后的 docs-only commits。
+- 最近的较新 SHA `0134ea92...` 的两条 workflow 为 cancelled；不能将取消状态描述为失败测试，也不能拿更早代码 SHA 的通过结果覆盖 `5449448...`。
+- 本轮审计 `playback_identity.go`、`playback_identity_test.go`、`client.go`、`playback.go`：identity cache 仍是独立私有状态层；`ResolvePlayback` 当前创建/复用 playback request budget，并先执行 `ensureActiveDevice`，然后执行固定 routes。所有现有网络交换通过 `doWithPolicy` 计入 context 中的 `requestBudget`，并占用 `requestSlots`。Client.Close 当前仅关闭 idle connections，不管理 identity cache 生命周期。
+- 关键接入约束得到源码确认：不能让 provider 自行创建 budget；不能在 `withOperationBudgetLimit` 内再包一层独立 budget；每次 provider HTTP exchange 必须走 `doWithPolicy`，以复用当前 operation context、同一个原子预算和 `requestSlots`。只把 context 传给任意 provider callback 并不能强制 callback 遵守这些限制。当前仓库没有足以定义 Passport wire adapter 的独立协议向量，因此本轮不实现猜测性的网络刷新。
+- 当前执行环境只有 GitHub 远程读取/写入能力，没有本地 checkout 与 Go toolchain。本轮未执行本地 `go test`、`go test -race`、`go vet`、`gofmt`、`go build` 或 gomobile；没有进行真实 upstream、授权媒体/DRM 或 Android/iOS/TV 实机验证。
+
+## 本轮代码审查结论与下一步
+
+- 未发现可证明的 identity cache 数据竞争或关闭后迟到写入缺陷；已有测试覆盖 TTL、forced generation、single-flight、等待者取消、失败回滚、Close 取消/拒绝复用与忽略取消后的迟到成功拒绝。当前最大缺口不是 cache 本身，而是缺少可证明地复用 `doWithPolicy` 的 provider exchange seam。
+- 本轮没有提交运行时代码：在缺少 provider wire contract 与本地可运行测试的情况下，贸然新增 Client 生命周期接线会把尚未约束的 callback 引入敏感身份路径，不能满足预算/并发门禁。此处是基于源码的风险判定，不代表 provider 接入已完成。
+- 下一轮最高优先级：设计一个私有的、由 Client 控制的 identity exchange seam，provider 只描述/构造请求或消费受限 exchange 函数，不得直接持有 Transport；由 Client 在既有 `ResolvePlayback` budget context 中调用 `doWithPolicy`，并验证请求槽位、预算耗尽、取消、Client.Close、single-flight 与 catalog ProfileStore 字节隔离。先用 fake protocol/provider/transport 建立测试，再接入真实协议；不得臆造 Passport 字段或刷新触发条件。
+- 随后继续 M2 已映射 series 附属字段的类型错配/极端边界与 Mobile JSON parity 审计，以及 M3 Dynamic terminal/error/DRM-KeyMaterial 和 no-scene Multi fallback 契约核查。
+- 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 18:56 +0800，复核精确 CI 并校准主线文档状态）
 
 ## 本轮接手复核
