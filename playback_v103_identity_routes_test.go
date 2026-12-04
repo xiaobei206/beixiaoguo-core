@@ -986,7 +986,6 @@ func TestV103MultiRoutesDoNotRefreshIdentityTwiceWhenRetryIsRejected(t *testing.
 	}
 }
 
-
 // TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001 exercises the
 // real Passport registration/activation provider, Core identity cache, V103
 // signer and Dynamic route retry together. The transport is entirely synthetic.
