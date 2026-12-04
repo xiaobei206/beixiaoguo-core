@@ -23,9 +23,13 @@ func TestV103ShortFilterRequestsSignerAndParser(t *testing.T) {
 		t.Fatalf("panel request = %s %s", panel.Method, panel.URL)
 	}
 	panelBody, err := readRequestBodyForV103Test(panel)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var panelInput map[string]any
-	if err := json.Unmarshal(panelBody, &panelInput); err != nil { t.Fatal(err) }
+	if err := json.Unmarshal(panelBody, &panelInput); err != nil {
+		t.Fatal(err)
+	}
 	if panelInput["req_scene"] != "comic_series" || panelInput["req_type"] != "only_panel" {
 		t.Fatalf("panel body = %s", panelBody)
 	}
@@ -38,11 +42,17 @@ func TestV103ShortFilterRequestsSignerAndParser(t *testing.T) {
 	selections := map[string][]string{"genre": {"comic_series"}, "online_time": {"recent"}}
 	content, err := protocol.BuildShortFilterRequest(profile, selections, 18,
 		[]string{"7100000000000101"}, "filter-session", now)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	contentBody, err := readRequestBodyForV103Test(content)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var input map[string]any
-	if err := json.Unmarshal(contentBody, &input); err != nil { t.Fatal(err) }
+	if err := json.Unmarshal(contentBody, &input); err != nil {
+		t.Fatal(err)
+	}
 	selectItems, ok := input["select_items"].(map[string]any)
 	if !ok || input["req_type"] != "only_content" || input["req_scene"] != "comic_series" ||
 		input["offset"] != float64(18) || input["limit"] != float64(18) ||
@@ -69,7 +79,9 @@ func TestV103ShortFilterRequestsSignerAndParser(t *testing.T) {
 			"next_offset":18,"has_more":true,"session_id":"filter-session"
 		}}
 	`))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(parsed.Rows) != 1 || parsed.Rows[0].Options[1].Value != "12" ||
 		len(parsed.Items) != 1 || parsed.Items[0].ID != "7100000000000201" ||
 		parsed.Items[0].EpisodeCount != 24 || parsed.NextOffset != 18 ||
@@ -85,7 +97,9 @@ func TestCatalogShortFilterCursorAndInvalidSelectionBounds(t *testing.T) {
 		Session: "session-1", Selections: selections,
 	}
 	token, err := encodeCatalogShortFilterCursor(cursor)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	decoded, err := decodeCatalogShortFilterCursor(token)
 	if err != nil || decoded.Version != cursor.Version || decoded.Offset != cursor.Offset ||
 		decoded.Session != cursor.Session || !containsString(decoded.Seen, cursor.Seen[0]) ||
@@ -132,20 +146,28 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 		}
 		switch input["req_type"] {
 		case "only_panel":
-			if input["req_scene"] != "default" { t.Errorf("panel scene = %#v", input["req_scene"]) }
+			if input["req_scene"] != "default" {
+				t.Errorf("panel scene = %#v", input["req_scene"])
+			}
 			_, _ = writer.Write([]byte(`{"code":0,"data":{"selector_rows":[
 				{"type":"genre","row_name":"类型","items":[{"show_name":"真人短剧","selector_item_id":"short_play"}]}
 			]}}`))
 		case "only_content":
-			if input["session_id"] != "session-1" { t.Errorf("session = %#v", input["session_id"]) }
+			if input["session_id"] != "session-1" {
+				t.Errorf("session = %#v", input["session_id"])
+			}
 			switch input["offset"] {
 			case float64(0):
-				if input["filter_ids"] != "" { t.Errorf("first filter_ids = %#v", input["filter_ids"]) }
+				if input["filter_ids"] != "" {
+					t.Errorf("first filter_ids = %#v", input["filter_ids"])
+				}
 				_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
 					{"series_id_str":"7100000000000101","series_title":"First"}
 				],"next_offset":18,"has_more":true,"session_id":"session-1"}}`))
 			case float64(18):
-				if input["filter_ids"] != "7100000000000101" { t.Errorf("next filter_ids = %#v", input["filter_ids"]) }
+				if input["filter_ids"] != "7100000000000101" {
+					t.Errorf("next filter_ids = %#v", input["filter_ids"])
+				}
 				_, _ = writer.Write([]byte(`{"code":0,"data":{"video_data":[
 					{"series_id_str":"7100000000000102","series_title":"Second"}
 				],"next_offset":36,"has_more":false,"session_id":"session-1"}}`))
@@ -160,14 +182,16 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 
 	signer := &fixtureSigner{}
 	client, err := NewClient(Options{
-		RoundTripper: server.Client().Transport,
-		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: server.URL},
+		RoundTripper:        server.Client().Transport,
+		ProfileStore:        &memoryProfileStore{},
+		Device:              testDevice(),
+		DeviceProtocol:      &fixtureDeviceProtocol{origin: server.URL},
 		ShortFilterProtocol: V103CatalogProtocol{APIOrigin: server.URL},
-		Signer: signer,
+		Signer:              signer,
 	})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer client.Close()
 
 	rows, err := client.ShortFilterPanel(context.Background(), "")
@@ -176,7 +200,9 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 	}
 	selections := map[string][]string{"genre": {"short_play"}}
 	first, err := client.ShortFilter(context.Background(), CatalogShortFilterOptions{Selections: selections})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(first.Items) != 1 || first.Items[0].ID != "7100000000000101" || !first.HasMore || first.Cursor == "" {
 		t.Fatalf("first page = %#v", first)
 	}
@@ -186,7 +212,9 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 		t.Fatalf("cursor accepted changed selections: %v", err)
 	}
 	second, err := client.ShortFilter(context.Background(), CatalogShortFilterOptions{Cursor: first.Cursor})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(second.Items) != 1 || second.Items[0].ID != "7100000000000102" || second.HasMore || second.Cursor != "" {
 		t.Fatalf("second page = %#v", second)
 	}
@@ -197,7 +225,9 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 
 func TestCatalogShortFilterRejectsInvalidArgumentsBeforeNetwork(t *testing.T) {
 	client, err := NewClient(Options{Device: testDevice(), ShortFilterProtocol: V103CatalogProtocol{}, Signer: NewV103Signer()})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer client.Close()
 	if _, err := client.ShortFilterPanel(context.Background(), "unknown"); ErrorCodeOf(err) != CodeInvalidArgument {
 		t.Fatalf("invalid panel genre error=%v", err)
