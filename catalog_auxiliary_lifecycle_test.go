@@ -49,6 +49,32 @@ func (p *blockingAuxiliaryCatalogProtocol) ParseSeriesSeasonsResponse(int, []byt
 	return []CatalogAlbumSeason{}, nil
 }
 
+func (p *blockingAuxiliaryCatalogProtocol) ParseCategoryFrontResponse(int, []byte) (CatalogCategories, error) {
+	p.block()
+	return CatalogCategories{Tabs: []CatalogCategoryFilterOption{}}, nil
+}
+
+func (p *blockingAuxiliaryCatalogProtocol) ParseCategoryLandingResponse(int, []byte) (CatalogCategoryLandingPage, int, error) {
+	p.block()
+	return CatalogCategoryLandingPage{Filters: []CatalogCategoryFilterGroup{}, Items: []CatalogCategoryBook{}}, 0, nil
+}
+
+func (p *blockingAuxiliaryCatalogProtocol) ParseSeriesRecommendationsResponse(int, []byte) (CatalogSeriesRecommendations, error) {
+	p.block()
+	return CatalogSeriesRecommendations{Items: []CatalogItem{{ID: "7100000000000002", Title: "Recommended"}}}, nil
+}
+
+func (p *blockingAuxiliaryCatalogProtocol) ParseShortFilterResponse(int, []byte) (CatalogShortFilterResult, error) {
+	p.block()
+	return CatalogShortFilterResult{
+		Rows: []CatalogShortFilterRow{{
+			Key: "genre", Name: "Genre",
+			Options: []CatalogShortFilterOption{{Name: "Short drama", Value: "short_play"}},
+		}},
+		Items: []CatalogItem{{ID: "7100000000000003", Title: "Short drama"}},
+	}, nil
+}
+
 func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -89,12 +115,47 @@ func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 				return err
 			},
 		},
+		{
+			name: "catalog_categories",
+			invoke: func(client *Client) error {
+				_, err := client.GetCatalogCategories(context.Background(), "1")
+				return err
+			},
+		},
+		{
+			name: "catalog_category_landing",
+			invoke: func(client *Client) error {
+				_, err := client.GetCatalogCategoryLanding(context.Background(), "1", CatalogCategoryLandingOptions{})
+				return err
+			},
+		},
+		{
+			name: "series_recommendations",
+			invoke: func(client *Client) error {
+				_, err := client.GetSeriesRecommendations(context.Background(), "7100000000000001")
+				return err
+			},
+		},
+		{
+			name: "short_filter_panel",
+			invoke: func(client *Client) error {
+				_, err := client.ShortFilterPanel(context.Background(), "")
+				return err
+			},
+		},
+		{
+			name: "short_filter",
+			invoke: func(client *Client) error {
+				_, err := client.ShortFilter(context.Background(), CatalogShortFilterOptions{})
+				return err
+			},
+		},
 	}
 
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			protocol := &blockingAuxiliaryCatalogProtocol{
-				V103CatalogProtocol: V103CatalogProtocol{APIOrigin: "https://fixture.invalid"},
+				V103CatalogProtocol: V103CatalogProtocol{APIOrigin: "https://fixture.invalid", DistributionOrigin: "https://fixture.invalid"},
 				started:             make(chan struct{}),
 				release:             make(chan struct{}),
 			}
@@ -120,6 +181,7 @@ func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 				Device:                testDevice(),
 				DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://fixture.invalid"},
 				CatalogExtrasProtocol: protocol,
+				ShortFilterProtocol:   protocol,
 				Signer:                NewV103Signer(),
 				RequestBudget:         4,
 				RequestTimeout:        time.Second,

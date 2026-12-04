@@ -83,6 +83,19 @@ type catalogShortFilterCursor struct {
 // ShortFilterPanel fetches the selector rows for a genre. An empty genre selects
 // the default short-play filter family.
 func (c *Client) ShortFilterPanel(ctx context.Context, genre string) ([]CatalogShortFilterRow, error) {
+	var result []CatalogShortFilterRow
+	err := c.withClientOperation(ctx, "catalog.short_filter.panel", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.shortFilterPanel(operationCtx, genre)
+		return innerErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *Client) shortFilterPanel(ctx context.Context, genre string) ([]CatalogShortFilterRow, error) {
 	const operation = "catalog.short_filter.panel"
 	if c == nil || ctx == nil {
 		return nil, newCoreError(CodeInvalidArgument, operation, errors.New("client and context are required"))
@@ -118,6 +131,19 @@ func (c *Client) ShortFilterPanel(ctx context.Context, genre string) ([]CatalogS
 // ShortFilter fetches one page and returns a cursor bound to the exact
 // selections, service session and IDs already shown to the caller.
 func (c *Client) ShortFilter(ctx context.Context, options CatalogShortFilterOptions) (CatalogShortFilterPage, error) {
+	var result CatalogShortFilterPage
+	err := c.withClientOperation(ctx, "catalog.short_filter", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.shortFilter(operationCtx, options)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogShortFilterPage{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) shortFilter(ctx context.Context, options CatalogShortFilterOptions) (CatalogShortFilterPage, error) {
 	const operation = "catalog.short_filter"
 	if c == nil || ctx == nil {
 		return CatalogShortFilterPage{}, newCoreError(CodeInvalidArgument, operation, errors.New("client and context are required"))

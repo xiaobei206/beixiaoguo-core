@@ -188,6 +188,19 @@ func decodeCatalogCategoryCursor(token string) (catalogCategoryCursor, error) {
 
 // GetCatalogCategories loads the audience tabs for one novel category.
 func (c *Client) GetCatalogCategories(ctx context.Context, categoryID string) (CatalogCategories, error) {
+	var result CatalogCategories
+	err := c.withClientOperation(ctx, "catalog.categories", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.getCatalogCategories(operationCtx, categoryID)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogCategories{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) getCatalogCategories(ctx context.Context, categoryID string) (CatalogCategories, error) {
 	const operation = "catalog.categories"
 	if c == nil || ctx == nil {
 		return CatalogCategories{}, newCoreError(CodeInvalidArgument, operation, errors.New("client and context are required"))
@@ -219,6 +232,19 @@ func (c *Client) GetCatalogCategories(ctx context.Context, categoryID string) (C
 // GetCatalogCategoryLanding loads one page of novels from a category. The
 // returned cursor owns category, tab and filters for all later pages.
 func (c *Client) GetCatalogCategoryLanding(ctx context.Context, categoryID string, options CatalogCategoryLandingOptions) (CatalogCategoryLandingPage, error) {
+	var result CatalogCategoryLandingPage
+	err := c.withClientOperation(ctx, "catalog.category_landing", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.getCatalogCategoryLanding(operationCtx, categoryID, options)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogCategoryLandingPage{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) getCatalogCategoryLanding(ctx context.Context, categoryID string, options CatalogCategoryLandingOptions) (CatalogCategoryLandingPage, error) {
 	const operation = "catalog.category_landing"
 	if c == nil || ctx == nil {
 		return CatalogCategoryLandingPage{}, newCoreError(CodeInvalidArgument, operation, errors.New("client and context are required"))

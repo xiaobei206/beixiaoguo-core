@@ -33,6 +33,19 @@ const maxCatalogSeriesRecommendations = 100
 // the protocol adapter prefers the related-video cell (show_type 160) and otherwise
 // falls back to the first non-empty cell, matching the v1.0.3 client behavior.
 func (c *Client) GetSeriesRecommendations(ctx context.Context, seriesID string) (CatalogSeriesRecommendations, error) {
+	var result CatalogSeriesRecommendations
+	err := c.withClientOperation(ctx, "catalog.series_recommendations", func(operationCtx context.Context) error {
+		var innerErr error
+		result, innerErr = c.getSeriesRecommendations(operationCtx, seriesID)
+		return innerErr
+	})
+	if err != nil {
+		return CatalogSeriesRecommendations{}, err
+	}
+	return result, nil
+}
+
+func (c *Client) getSeriesRecommendations(ctx context.Context, seriesID string) (CatalogSeriesRecommendations, error) {
 	if c == nil || ctx == nil {
 		return CatalogSeriesRecommendations{}, newCoreError(CodeInvalidArgument, "catalog.series_recommendations", errors.New("client and context are required"))
 	}
