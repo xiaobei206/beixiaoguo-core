@@ -1134,3 +1134,38 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 再补 route-local empty-200 与明确业务错误分类矩阵；只有有上游确定性证据的可恢复条件才允许同一路线单次刷新重试。401/403、429、5xx、cancel、timeout、malformed response 和普通业务错误必须禁止身份轮换。
 - 根 LICENSE/依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与设备验收仍 PENDING；不创建 stable tag/Release。
 
+
+
+
+---
+
+# 当前交接（2026-12-04 18:47 +0800，main/CI 复核与 provider seam 安全边界）
+
+## 本轮接手核验
+
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile` 与 `go.mod`；本轮范围仅限 `xiaobei206/beixiaoguo-core`。
+- GitHub main 当前 HEAD：`4be309d18f6472b4a4be4a92e1b7a72ed507bfa9`（本轮开始时已核对最近提交列表及提交 diff；该提交只更新 HANDOFF）。最近代码/测试 SHA：`5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 精确代码 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI run #313 / ID `47317694004`：completed/success；Go 1.26.x、Go 1.27.x jobs 均成功。
+- 同一 SHA 的 Mobile bindings CI run #190 / ID `47317694046`：Android AAR job `144988823142` completed/success，AAR 构建、third-party notices、archive verify、provenance/checksum 与 upload 步骤均成功；iOS XCFramework job `144988822932` 仍 in_progress，当前停留在 Bind iOS XCFramework，后续 notices、verify、provenance/checksum、upload 尚 pending。故双平台 Mobile CI 与 iOS artifact re-verification 均不得标记通过。
+- 本轮执行环境仅提供 GitHub 远程文件/提交/Actions 能力；未执行本地 gofmt、go test、go test -race、go vet、go build 或 gomobile bind。不得把远程 CI 结果写成本地测试结果。
+
+## 本轮审查与判断
+
+- 复核当前 `client.go`、`playback_identity.go`、`playback.go`、`transport.go`。Client 现有签名/Transport/redirect/response-size/requestSlots/requestBudget 约束统一落在 `doWithPolicy`；播放 operation budget 通过 context 传入 route/fallback。任何身份 provider 网络 I/O 都必须复用此入口，不能自建 HTTP client、绕过签名策略或另起预算。
+- `playbackIdentityCache` 仍是私有、进程内状态组件，未被 Client 持有，也未进入 `ResolvePlayback`；它不构成可用的身份 provider。cache 已覆盖 TTL、generation、single-flight、等待者取消、刷新失败保留旧值、Close 取消/唤醒和迟到 provider 结果拒绝发布。
+- Passport registration/signing 的 wire contract 目前没有足够可审计证据。没有新增猜测 endpoint、字段、签名或错误码映射。特别是 route-local HTTP 200 empty body 与业务码 `110001` 必须分开建模；不得仅凭空响应就触发身份轮换。
+- 当前可以安全推进的下一片是**不暴露公共 API 的内部 provider seam 设计/测试**：provider 只能拿到绑定当前 playback operation context 的受控 exchange callback；callback 必须强制走现有 `doWithPolicy`，并在 fake transport 下证明 request budget、并发槽位、cancel/timeout 与 Client close 生命周期约束。若现有 Client 生命周期没有可靠 Close 语义，先补齐/界定生命周期而不是接入 provider。此 seam 不得定义 Passport wire format。
+
+## 剩余任务与下一轮顺序
+
+1. 继续轮询 Mobile run `47317694046` 的 iOS job；若失败，读取实际 job/log 并按失败步骤修复。只有 iOS job 与 artifact re-verification 均成功后，才记录双平台产物通过。
+2. 读取 Client 生命周期、Close 及现有 operation budget 的完整实现与测试，明确 Client close 是否可安全取消正在进行的 playback operation；再实现最小非导出 provider seam 与 fake-transport 测试。
+3. 为 route-local empty response、HTTP 状态、协议业务错误、取消/超时建立显式分类回归矩阵；仅允许由确定性协议证据支持的单次刷新重试。
+4. 继续 M2 附属字段类型/边界与 Mobile JSON parity 审查；优先复用已有 Series/Novel 模型，不重复实现。
+5. 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 和 Android/iOS/TV 实机验收保持 PENDING；不创建 stable tag/Release。
+
+## 本轮交付边界
+
+- 本轮完成 main 精确 HEAD、最近提交、代码 SHA 对应 Go/Mobile Actions job 级状态复核，以及 Client request path 与 identity cache 接入边界审查。
+- 没有运行时代码改动：当前最高优先级 provider seam 需要先确认 Client Close/operation 生命周期，避免先造接口再发现无法保证取消与预算；本轮不以猜测实现冒充进展。
+- 本 HANDOFF 更新本身为 docs-only 原子提交；其 SHA 与代码测试 SHA 必须分别记录。
