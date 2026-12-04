@@ -2159,3 +2159,30 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 精确 SHA `0a9beaef...` 的 Go CI #47370391262 completed/success（Go 1.26.x/1.27.x，含 verify/fmt/vet/test/race/build）；Mobile CI #47370391280 中 Android AAR job #145171437092 completed/success（Bind、archive verify、provenance/checksum、upload），iOS XCFramework job #145171437599 在本次复查时仍 queued，故 Mobile workflow 和 artifact verifier 仍不可标记整体通过。
 - 本次未发现应重复实现的 Multi refresh 或 Dynamic KeyMaterial 基础覆盖；后续应审计 refresh 失败/终止语义在 Multi 与 no-scene Multi 路线上的覆盖，以及 protected-stream 在 fallback/route 失败边界中的 KeyMaterial 保留。只补确有缺口的最小 fixture，不复制已有成功路径测试。
 - 下一步：继续轮询 #47370391280 的 iOS 与 verifier；随后针对上述失败边界做测试缺口审查，并对新增代码 SHA 核验 Go/Mobile 精确 CI。独立 M2/M3/M4 review、真实 upstream/授权 DRM/媒体、M5、LICENSE/legal 与实机门禁仍 PENDING；不创建 stable tag/Release。
+
+
+## 2026-12-05 00:xx — Mainline 复核与 M3 失败边界审计
+
+### 本轮事实
+- 当前 main HEAD：`dd7522bcb98d46ed707158b921eeae0b7eb411ba`（`docs: record playback identity coverage audit`，docs-only）。当前运行时代码/测试 SHA：`0a9beaef12d933fa0d60ba755a009216d6b07455`。
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md` 与 `docs/PROJECT_CHARTER.md`；确认本轮继续只在 Core 仓库工作。
+- 精确代码 SHA `0a9beaef...` 的 Go CI #47370391262 已 completed/success，Go 1.26.x/1.27.x 的 dependency/module verify、gofmt、vet、test、race、build 均成功（1.26 API baseline 按 workflow policy skip）。
+- 同 SHA Mobile CI #47370391280：Android AAR job #145171437092 completed/success，Bind、archive verify、provenance/checksum 与 upload 成功；iOS XCFramework job #145171437599 在本轮复查时仍 queued，artifact re-verification 尚未完成。Mobile workflow 整体仍不可标记 success。
+
+### 本轮源码审查（code-inspected，未本地执行）
+- `playback_v103_identity_routes_test.go` 当前包含标准 Multi refresh、Dynamic protected-stream KeyMaterial 隔离、并发 refresh singleflight、注入式 refresh failure、request-budget exhaustion、Multi/no-scene Multi 第二次拒绝终止性，以及 Passport Dynamic 端到端与 refresh registration HTTP 503 终止性测试。
+- 已有覆盖证明 Dynamic Passport refresh registration HTTP 503 时只发出初始注册 + 一次失败刷新注册、只激活初始身份、Dynamic 不使用被拒绝身份重试、最终保留 `CodeDeviceRejected`、写入 `identity_refresh/PlaybackFailureTransport` diagnostics、请求预算精确且 catalog ProfileStore 不变。
+- 当前测试命名与内容没有发现 Multi/no-scene Multi 的 refresh-registration HTTP failure 同等 wire-level E2E；已有 Multi/no-scene 覆盖主要是成功刷新或重复拒绝终止性。下一项应评估将 HTTP 503 failure fixture 参数化到两条 Multi 路线是否能捕获独有状态机缺陷，避免复制 Dynamic 测试全文。
+- Dynamic KeyMaterial 现有测试验证 representation 间材料隔离与所选 stream 一致性；尚需定向检查主路线失败进入 fallback/其他 route 时，已解析 protected candidate 的 KeyMaterial 是否可能被丢弃、错配或泄漏。当前仅记录为待审计假设，不宣称已发现缺陷。
+- 本轮没有运行本地 Go 命令；上述代码结论是源码检查，不是新增测试结果。没有改运行时代码。
+
+### 下一轮最高优先级
+1. 继续轮询 Mobile CI #47370391280，确认 iOS XCFramework 与 artifact re-verification 的最终状态；若失败，读取对应 job logs。
+2. 审计 Multi 与 no-scene Multi 在 Passport refresh registration HTTP failure 下的状态机差异；若共享 resolver 已覆盖则补最小表驱动 E2E，否则记录具体差异，不为覆盖率复制测试。
+3. 审计 protected-stream KeyMaterial 在 route fallback、candidate 解析失败、route terminal error 与 selection 失败路径的保留/清理不变量；只在发现可复现缺口时补 fixture。
+4. 新代码提交后核验精确 SHA 的 Go 1.26/1.27、Android、iOS 与 artifact verifier；继续请求独立 Reviewer 固定 SHA 复审 M2 carry-forward 及 M3/M4 范围。
+5. Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+### 本轮交付边界
+- 本次未修改运行时代码、未新增测试、未执行本地 Go 测试；仅完成远程源码/CI 复核并更新本交接。
+- main HEAD（本次 HANDOFF 更新前）：`dd7522bcb98d46ed707158b921eeae0b7eb411ba`；代码/测试 SHA 仍为 `0a9beaef12d933fa0d60ba755a009216d6b07455`。
