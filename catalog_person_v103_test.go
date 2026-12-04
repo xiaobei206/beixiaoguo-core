@@ -208,3 +208,76 @@ func TestCatalogPersonLifecycleCursorBoundAndPaging(t *testing.T) {
 		t.Fatalf("requests=%v signer calls=%d", requests, signer.calls.Load())
 	}
 }
+
+ 
+type personHeartbeatDeviceProtocol struct {
+	*fixtureDeviceProtocol
+}
+
+func (p *personHeartbeatDeviceProtocol) BuildHeartbeatRequest(profile DeviceProfile, _ time.Time) (*http.Request, error) {
+	request, err := http.NewRequest(http.MethodPost, p.origin+"/heartbeat", strings.NewReader("fixture-heartbeat"))
+	if err == nil {
+		request.Header.Set("Content-Type", "application/octet-stream")
+	}
+	return request, err
+}
+
+func TestPersonWorksBudgetCoversFreshDeviceHeartbeatAndFirstPage(t *testing.T) {
+	var requests []string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		requests = append(requests, request.Method+" "+request.URL.Path)
+		switch request.URL.Path {
+		case "/register", "/heartbeat":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000001","install_id_str":"7200000000000002"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		case v103PersonWorksPathPrefix + "7100000000000301" + v103PersonWorksPathSuffix:
+			var body map[string]any
+			if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+				t.Errorf("decode works request: %v", err)
+			}
+			if body["aid"] == float64(8662) {
+				_, _ = writer.Write([]byte(`{"code":0,"data":{"tabs":[{"name":"剧作","tab_type":8,"sub_tabs":[{"name":"全部","tab_type":100}]}]}}`))
+				return
+			}
+			_, _ = writer.Write([]byte(`{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000401","common":{"title":"First Work"}}}],"common_list_info":{"cursor":"","has_more":false}}}`))
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	deviceProtocol := &personHeartbeatDeviceProtocol{fixtureDeviceProtocol: &fixtureDeviceProtocol{origin: server.URL}}
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: &memoryProfileStore{},
+		Device: testDevice(),
+		DeviceProtocol: deviceProtocol,
+		PersonProtocol: V103CatalogProtocol{APIOrigin: server.URL},
+		Signer: &fixtureSigner{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	if client.requestBudgetLimit != defaultRequestBudget || client.personWorksRequestBudget != defaultPersonWorksRequestBudget {
+		t.Fatalf("budgets standard=%d person-works=%d", client.requestBudgetLimit, client.personWorksRequestBudget)
+	}
+	page, err := client.PersonWorks(context.Background(), "7100000000000301", "")
+	if err != nil {
+		t.Fatalf("first page exceeded its default budget: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].Title != "First Work" {
+		t.Fatalf("person works page = %#v", page)
+	}
+	want := []string{
+		"POST /register",
+		"POST /heartbeat",
+		"GET /activate",
+		"POST " + v103PersonWorksPathPrefix + "7100000000000301" + v103PersonWorksPathSuffix,
+		"POST " + v103PersonWorksPathPrefix + "7100000000000301" + v103PersonWorksPathSuffix,
+	}
+	if strings.Join(requests, "|") != strings.Join(want, "|") {
+		t.Fatalf("request sequence = %#v, want %#v", requests, want)
+	}
+}

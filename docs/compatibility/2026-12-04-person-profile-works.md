@@ -15,6 +15,8 @@
 
 新增独立 `PersonProtocol`，避免扩展 `CatalogExtrasProtocol` 破坏现有自定义适配器。Core 负责 profile 生命周期、签名、受限 HTTP、分页游标及用户绑定。游标使用 Core 自有 `pw1.` 编码，绑定 user ID 与已发现 tab，并限制服务端 cursor 长度与控制字符。返回的仅是公开 profile 和作品元数据，不包含凭据、播放 URL 或 key material。
 
+首屏预算：PersonWorks 使用独立默认 5 次请求预算，覆盖首次注册、best-effort heartbeat、激活、tab 发现与作品列表；普通 operation 默认仍为 4 次。这个上限保持有界，且允许调用方显式覆盖。
+
 ## 3. 自动化测试
 
 新增 `catalog_person_v103_test.go` 覆盖 request shape、GET/POST signer allowlist、profile/works parser、tab 发现、边界输入、分页与完整注册/激活/请求编排；mobile regression 覆盖 JSON envelope 与 profile 持续性。Fixture/httptest 只证明本地代码路径，不证明真实服务端接受请求。精确 SHA 的 CI 结果以 HANDOFF 为准。

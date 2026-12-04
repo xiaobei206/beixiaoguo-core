@@ -39,8 +39,8 @@ type Options struct {
 	// MaxConcurrentRequests is a fail-fast cap on in-flight exchanges, including
 	// response-body reads. Zero selects 4. It is independent of HTTP/2 streams.
 	MaxConcurrentRequests int
-	// RequestBudget is the maximum exchanges per high-level operation, including
-	// followed redirects. Zero selects 4.
+	// RequestBudget is the maximum exchanges per standard high-level operation,
+	// including followed redirects. Zero selects 4; PersonWorks has its own budget.
 	RequestBudget int
 	// Device describes the anonymous device profile created on first use.
 	Device DeviceDescriptor
@@ -58,6 +58,9 @@ type Options struct {
 	PersonProtocol PersonProtocol
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
+	// PersonWorksRequestBudget bounds first-page tab discovery, works listing and
+	// device preflight. Zero selects 5 exchanges for a fresh identity with heartbeat.
+	PersonWorksRequestBudget int
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
 	// PlaybackRequestBudget bounds device preflight, route attempts and fallback
@@ -93,6 +96,7 @@ type Client struct {
 	seriesProtocol           SeriesProtocol
 	playbackProtocol         PlaybackProtocol
 	playbackRequestBudget    int
+	personWorksRequestBudget int
 	signer                   Signer
 	clock                    func() time.Time
 	activatedDeviceID        string
@@ -103,7 +107,7 @@ type Client struct {
 func NewClient(options Options) (*Client, error) {
 	if options.RequestTimeout < 0 || options.MaxResponseBodyBytes < 0 ||
 		options.MaxProfileBytes < 0 || options.MaxConcurrentRequests < 0 || options.RequestBudget < 0 ||
-		options.PlaybackRequestBudget < 0 {
+		options.PlaybackRequestBudget < 0 || options.PersonWorksRequestBudget < 0 {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("resource limits must not be negative"))
 	}
 	if options.PlaybackRequestBudget > maxPlaybackRequestBudget {
@@ -148,6 +152,10 @@ func NewClient(options Options) (*Client, error) {
 	if playbackBudget == 0 {
 		playbackBudget = defaultPlaybackRequestBudget
 	}
+	personWorksBudget := options.PersonWorksRequestBudget
+	if personWorksBudget == 0 {
+		personWorksBudget = defaultPersonWorksRequestBudget
+	}
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now
@@ -172,6 +180,7 @@ func NewClient(options Options) (*Client, error) {
 		seriesProtocol:           options.SeriesProtocol,
 		playbackProtocol:         options.PlaybackProtocol,
 		playbackRequestBudget:    playbackBudget,
+		personWorksRequestBudget: personWorksBudget,
 		signer:                   options.Signer,
 		clock:                    clock,
 	}
@@ -499,6 +508,15 @@ func (c *Client) withOperationBudget(ctx context.Context, operation func(context
 	if c == nil {
 		return newCoreError(CodeInvalidArgument, "client.operation", errors.New("nil client"))
 	}
+	return c.withOperationBudgetLimit(ctx, c.requestBudgetLimit, operation)
+}
+
+// withOperationBudgetLimit applies an operation-specific exchange cap while
+// preserving any parent budget already attached to the context.
+func (c *Client) withOperationBudgetLimit(ctx context.Context, limit int, operation func(context.Context) error) error {
+	if c == nil {
+		return newCoreError(CodeInvalidArgument, "client.operation", errors.New("nil client"))
+	}
 	if ctx == nil {
 		return newCoreError(CodeInvalidArgument, "client.operation", errors.New("nil context"))
 	}
@@ -508,7 +526,7 @@ func (c *Client) withOperationBudget(ctx context.Context, operation func(context
 	if _, ok := ctx.Value(requestBudgetKey{}).(*requestBudget); ok {
 		return operation(ctx)
 	}
-	budget := &requestBudget{limit: int64(c.requestBudgetLimit)}
+	budget := &requestBudget{limit: int64(limit)}
 	return operation(context.WithValue(ctx, requestBudgetKey{}, budget))
 }
 

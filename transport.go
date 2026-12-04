@@ -51,6 +51,7 @@ const (
 	maxConfigurableRequestBodyBytes = int64(8 << 20)
 	defaultMaxConcurrent            = 4
 	defaultRequestBudget            = 4
+	defaultPersonWorksRequestBudget = 5
 	maxRedirects                    = 10
 )
 

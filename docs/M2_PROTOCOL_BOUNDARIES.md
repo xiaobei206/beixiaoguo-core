@@ -87,7 +87,7 @@ DeviceProtocol 的 BuildRegistrationRequest / BuildActivationRequest 和 Catalog
 
 MaxResponseBodyBytes 在 NewClient 中拒绝负值；Read 不计算可能溢出的 `remaining+1`，包括 MaxInt64 与接近 MaxInt64 的配置也不会因此 panic。MaxConnsPerHost 只是连接池约束，不能代表 HTTP/2 stream 并发上限。Core 另外用有界 semaphore 控制请求数。当前策略为达到并发上限立即返回 CodeConcurrencyLimit，不会无限排队。
 
-请求预算通过 context 在单次调用内共享。目录搜索的注册、激活和搜索请求共享同一预算；超限返回 CodeRequestBudgetExceeded。请求的重试/fallback 尚未实现，不允许在 adapter 内自行重试。
+请求预算通过 context 在单次调用内共享。普通 operation 默认最多 4 次交换；PersonWorks 首屏有独立 5 次预算，以容纳新身份注册、best-effort heartbeat、激活、tab 发现和作品列表；播放有独立 14 次预算。超限返回 CodeRequestBudgetExceeded。请求的重试/fallback 尚未实现，不允许在 adapter 内自行重试。
 
 ## 6. 目录搜索与作品详情垂直切片
 
@@ -106,7 +106,7 @@ Client.SearchCatalog 的调用顺序：
 
 默认 page size 20，允许 1..50；query 最长 256 字节；cursor 最长 1024 字节。HasMore=true 必须返回非空 Cursor。
 
-`Client.Person` 通过 `GET /reading/user/profile/get/v1/` 读取公开主页；`Client.PersonWorks` 首屏先 POST `/novel/commentapi/user/profile/{userID}/v1` 发现设备专属“剧作”tab，再 POST 同一路径读取 count=18 的作品页。Core 的 `pw1.` cursor 绑定 person 与发现的 tab，续页不重复发现 tab。两者复用相同 profile/register/heartbeat/activate、request budget、Signer 和 bounded Transport 生命周期。`Client.GetSeriesDetail` 同样复用该生命周期，通过 `V103CatalogProtocol` 构造 `video_detail` POST 并校验 series ID 与每个 episode 的归属。`disable_play` 缺失时用 `PlayabilityKnown=false` 表达未知，不猜测成 true。
+`Client.Person` 通过 `GET /reading/user/profile/get/v1/` 读取公开主页；`Client.PersonWorks` 首屏先 POST `/novel/commentapi/user/profile/{userID}/v1` 发现设备专属“剧作”tab，再 POST 同一路径读取 count=18 的作品页。Core 的 `pw1.` cursor 绑定 person 与发现的 tab，续页不重复发现 tab。两者复用相同 profile/register/heartbeat/activate、Signer 和 bounded Transport 生命周期；PersonWorks 默认 5 次 operation budget，普通操作仍为 4 次。`Client.GetSeriesDetail` 同样复用该生命周期，通过 `V103CatalogProtocol` 构造 `video_detail` POST 并校验 series ID 与每个 episode 的归属。`disable_play` 缺失时用 `PlayabilityKnown=false` 表达未知，不猜测成 true。
 
 当前仓库已包含 source-informed `V103DeviceProtocol`、`V103Signer`、`V103CatalogProtocol` 和本地 fixture/httptest 回放；这些测试不代表真实上游 endpoint、签名接受、注册 envelope 或 JSON schema 已在红果线上得到验证。
 

@@ -209,7 +209,7 @@ func (c *Client) PersonWorks(ctx context.Context, userID, token string) (Catalog
 		return CatalogPersonWorksPage{}, newCoreError(CodeInvalidArgument, op+".cursor", errors.New("cursor belongs to a different person"))
 	}
 	var page CatalogPersonWorksPage
-	err = c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err = c.withOperationBudgetLimit(ctx, c.personWorksRequestBudget, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err
