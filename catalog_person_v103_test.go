@@ -166,7 +166,7 @@ func TestCatalogPersonLifecycleCursorBoundAndPaging(t *testing.T) {
 				t.Errorf("tab mismatch %#v", body)
 			}
 			if body["cursor"] == "" {
-				_, _ = w.Write([]byte(`{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000401","common":{"title":"first"}}}],"common_list_info":{"cursor":"next-1","has_more":true}} `))
+				_, _ = w.Write([]byte(`{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000401","common":{"title":"first"}}}],"common_list_info":{"cursor":"next-1","has_more":true}}} `))
 			} else {
 				_, _ = w.Write([]byte(`{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000402","common":{"title":"second"}}}],"common_list_info":{"cursor":"","has_more":false}}}`))
 			}
