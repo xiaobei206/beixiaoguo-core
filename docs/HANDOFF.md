@@ -1,3 +1,35 @@
+# 最新交接补充（2026-12-05 00:00 +0800：445 SHA 全部 CI 复核）
+
+> 当前 main 文档 HEAD（本次开始时）：d8bddf51f2805671e8493ed5dce78d806215ba8e。当前最新代码/测试 SHA：445eb026606e9b5493ecd9537f4831718be1b34e。两者不同：d8bddf 是 docs-only handoff checkpoint，其父提交为 c4fa822；代码/测试 SHA 仍为 445eb026。
+
+## 本轮重新核实
+
+- 重新读取 GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS；检查 main、最近提交和代码树。
+- 精确代码 SHA `445eb026606e9b5493ecd9537f4831718be1b34e` 的 Go CI run #47368019606：Go 1.26.x job #145163021863 与 Go 1.27.x job #145163021484 均 completed/success。
+- 同一精确 SHA 的 Mobile bindings CI run #47368019643：Android AAR job #145163022014、iOS XCFramework job #145163021424、artifact re-verification job #145167352889 均 completed/success。故该 SHA 的 Go/Mobile CI 全部通过；不将此前 pending 状态继续沿用。
+- 本轮没有修改运行时代码，也没有本地 Go 1.26+ 工具链，因此未执行本地 gofmt/vet/test/race/build；以上仅为精确 SHA GitHub Actions 证据。
+- 失败历史保留：前序 SHA `f106617...` 的 Go CI #47367430636 曾因测试断言逻辑矛盾失败，已由 445 SHA 修复；不计入当前通过结果。
+
+## 发现的交接描述差异
+
+- `playback_v103_identity_routes_test.go` 已有 `TestV103PlaybackKeepsRejectedIdentityFailureWhenRefreshFails`，覆盖注入式 provider 返回通用错误时的 refresh failure、原始 `CodeDeviceRejected`、不以旧身份重试、diagnostics 和 ProfileStore 隔离。
+- 但 HANDOFF 指定的下一项更窄：真实 `passportMiniReelIdentityProvider` 在 Dynamic 110001 后，注册 HTTP 请求自身返回非 2xx 的 fake-transport E2E。该路径仍未在已检查的测试中看到；不能把通用 provider 注入失败测试描述成真实 Passport registration HTTP failure 覆盖。
+- ROADMAP 的 M3 总览曾笼统写“refresh failure”已有自动化覆盖，需按上述边界理解；真实 Passport 注册/激活失败的 wire-level 端到端场景仍是明确的自动化缺口。
+
+## 下一轮最高优先级
+
+1. 新增真实 Passport provider + Dynamic 110001 + refresh registration 非 2xx 的 fake-transport E2E；断言仅一次刷新注册、刷新失败后不 activation、不复用被拒绝身份、不再请求 Dynamic、最终保留 `CodeDeviceRejected`、记录 `identity_refresh` failure diagnostics、catalog ProfileStore 原始字节不变。
+2. 对新增测试 SHA 查询 Go 1.26/1.27 与 Mobile Android/iOS/artifact verifier 全部实际状态；失败按日志修复。
+3. 随后请求独立 Reviewer 固定 SHA 复审 M2 carry-forward 与 M3/M4 范围。开发者自查不等于独立审核。
+4. Root LICENSE/法律、M2/M3/M4 独立审核、M5 consumer integration、live upstream/授权媒体/DRM、旧设备测量及 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
+
+## 本轮交付边界
+
+- 本轮只完成远程源码/文档核对与精确 SHA CI 复核；没有代码改动，没有新 commit。
+- 下一轮代码任务已具体化为 Passport refresh registration HTTP 非 2xx E2E，不重复实现已存在的通用 provider failure 测试。
+
+---
+
 # 最新交接补充（2026-12-04 23:50 +0800：Dynamic terminality 与 CI 复核）
 
 > 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。本段优先于下方历史记录；文档 HEAD 以本次追加提交为准。
