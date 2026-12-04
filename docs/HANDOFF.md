@@ -21,7 +21,6 @@
 5. 根 LICENSE、依赖许可/再分发审查、当前 SHA 独立 M2/M3/M4 review、M5 消费端集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收和 maintainer sign-off 继续保持 PENDING。不得发布 stable tag/release。
 
 ---
----
 # 最近交接（2026-12-04）
 
 ## 本轮代码基线
