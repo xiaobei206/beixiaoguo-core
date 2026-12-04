@@ -171,6 +171,14 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 		t.Fatalf("series relationship metadata = multi=%t season=%d album=%q novel=%q",
 			detail.IsMultiSeason, detail.SeasonIndex, detail.RelatedAlbumID, detail.RelatedNovelBookID)
 	}
+	if detail.Novel == nil || detail.Novel.BookID != "7500000000000101" ||
+		detail.Novel.Title != "The Lantern Novel" || detail.Novel.ShortTitle != "Lantern" ||
+		detail.Novel.Status != 3 || detail.Novel.Reads != 123456 ||
+		detail.Novel.ShowAtEpisode != 4 || detail.Novel.CoverURL != "https://media.invalid/novel-cover.jpg?x-expires=1796420000" ||
+		detail.Novel.CoverExpiresAt.Unix() != 1796420000 ||
+		len(detail.Novel.Tags) != 3 || detail.Novel.Tags[0] != "古风" || detail.Novel.Tags[2] != "复仇" {
+		t.Fatalf("unexpected related novel: %#v", detail.Novel)
+	}
 	first, second := detail.Episodes[0], detail.Episodes[1]
 	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
 		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 {
@@ -187,6 +195,55 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
 		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+func TestV103RelatedNovelMissingAndZeroBookIDsAreEmpty(t *testing.T) {
+	for _, raw := range []string{`null`, `{}`, `{"book_info":{"book_id":"0"}}`} {
+		detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK,
+			[]byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":`+raw+`}}`))
+		if err != nil {
+			t.Fatalf("raw=%s err=%v", raw, err)
+		}
+		if detail.Novel != nil {
+			t.Fatalf("raw=%s produced unexpected novel: %#v", raw, detail.Novel)
+		}
+	}
+
+	body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":{"book_info":{"book_id":"7500000000000101","book_name":"Untyped status"}}}}`)
+	detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Novel == nil || detail.Novel.Status != -1 {
+		t.Fatalf("missing creation status should remain unknown (-1): %#v", detail.Novel)
+	}
+}
+
+func TestV103RelatedNovelRejectsInvalidMetadata(t *testing.T) {
+	base := `{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture"},"video_relate_book":{"book_info":{"book_id":"7500000000000101"}}}}`
+	cases := []struct {
+		name  string
+		patch string
+	}{
+		{name: "invalid book ID", patch: `"book_id":"bad"`},
+		{name: "negative reads", patch: `"read_count":-1`},
+		{name: "invalid creation status", patch: `"creation_status":"ongoing"`},
+		{name: "unsafe cover URL", patch: `"thumb_url":"javascript:alert(1)"`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.Replace(base, `"book_id":"7500000000000101"`,
+				`"book_id":"7500000000000101",`+tc.patch, 1)
+			if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, []byte(body)); err == nil {
+				t.Fatal("invalid related novel metadata was accepted")
+			}
+		})
+	}
+	badShowAt := strings.Replace(base, `"video_relate_book":{`,
+		`"video_relate_book":{"ShowInEpisodeIndex":[-1],`, 1)
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, []byte(badShowAt)); err == nil {
+		t.Fatal("negative related novel display episode was accepted")
 	}
 }
 

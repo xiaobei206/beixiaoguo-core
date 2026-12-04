@@ -64,3 +64,13 @@ For the first stable release, an independent reviewer must inspect this snapshot
 3. Compare the included `PUBLIC-API.txt` snapshots; the same API report should be produced by both workflows for the same SHA.
 4. Review Go API documentation and consumer-app compatibility before changing `API_FREEZE=PENDING`.
 5. Keep the gate pending if any exported changes or toolchain/API behavior remain unexplained.
+
+## 2026-12-04 additive root API review: CatalogNovel
+
+The series-detail compatibility change adds the exported root Go type `CatalogNovel` and the additive `CatalogSeriesDetail.Novel *CatalogNovel` field. The model contains only public related-book metadata: decimal book ID, title/short title, creation status, tags, read count, cover URL and its parsed expiry, and the first `ShowInEpisodeIndex` value. Missing status remains `-1` (unknown); absent/zero book IDs yield a nil pointer. Parsing accepts the source string/numeric encodings and enforces bounds on IDs, status, reads, tags, display index and HTTP(S) cover URL.
+
+This is an additive root-package API change: no existing exported method, parameter, return type or interface method is removed or retyped. The mobile facade still serializes root results as JSON strings; no mobile method signature or gomobile allowlist entry changed. The public API baseline therefore adds only `type CatalogNovel struct{ ... }`.
+
+The implementing review found no credential, cookie, playback URL, signing material or account-state field in this model. Cover expiry is derived from the public image URL `x-expires` query; no new network access or dependency is introduced. Both single-series and batch detail paths reuse the same parser, and synthetic fixtures cover numeric/string values, missing/zero IDs, default-unknown status, malformed IDs/status/read counts, negative display indices, and unsafe cover schemes.
+
+**Review boundary:** this is an implementation-level compatibility review for the additive API baseline update, not an independent M2/M3/M4 review and not an API-freeze approval. `API_FREEZE` and all human acceptance declarations remain `PENDING` until an independent reviewer inspects the exact release candidate and the maintainer records sign-off in `docs/release/ACCEPTANCE.md`.

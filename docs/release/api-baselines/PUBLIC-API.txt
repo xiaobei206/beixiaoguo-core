@@ -29,6 +29,7 @@ type CatalogItem struct{ ... }
 type CatalogNewRelease struct{ ... }
 type CatalogNewReleasesOptions struct{ ... }
 type CatalogNewReleasesPage struct{ ... }
+type CatalogNovel struct{ ... }
 type CatalogPage struct{ ... }
 type CatalogPerson struct{ ... }
 type CatalogPersonWork struct{ ... }

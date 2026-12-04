@@ -2,6 +2,18 @@
   "code": "0",
   "message": "SUCCESS",
   "data": {
+    "video_relate_book": {
+      "ShowInEpisodeIndex": [4],
+      "book_info": {
+        "book_id": "7500000000000101",
+        "book_name": "The Lantern Novel",
+        "book_short_name": "Lantern",
+        "creation_status": "3",
+        "read_count": 123456,
+        "tags": "古风, 权谋,复仇",
+        "thumb_url": "https://media.invalid/novel-cover.jpg?x-expires=1796420000"
+      }
+    },
     "video_data": {
       "series_id": 7100000000000101,
       "series_id_str": "7100000000000101",

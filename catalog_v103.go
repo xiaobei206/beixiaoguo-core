@@ -259,7 +259,8 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			VideoData json.RawMessage `json:"video_data"`
+			VideoData   json.RawMessage `json:"video_data"`
+			RelatedBook json.RawMessage `json:"video_relate_book"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
@@ -336,6 +337,10 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
+	novel, err := parseV103RelatedNovel(envelope.Data.RelatedBook)
+	if err != nil {
+		return CatalogSeriesDetail{}, fmt.Errorf("decode related novel: %w", err)
+	}
 	rawEpisodes, err := v103ObjectList(wire.Episodes)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_list: %w", err)
@@ -408,8 +413,103 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		Status: wire.Status, PayType: wire.PayInfo.PayType, ContentType: wire.ContentType,
 		CreatedAtUnix: wire.CreateTime, IsMultiSeason: wire.IsMultiSeason,
 		SeasonIndex: seasonIndex, RelatedAlbumID: relatedAlbumID,
-		RelatedNovelBookID: relatedNovelBookID, Episodes: episodes,
+		RelatedNovelBookID: relatedNovelBookID, Novel: novel, Episodes: episodes,
 	}, nil
+}
+
+func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+		return nil, nil
+	}
+	if raw[0] != '{' {
+		return nil, errors.New("related book must be an object or null")
+	}
+	var wire struct {
+		ShowAt []int `json:"ShowInEpisodeIndex"`
+		Book   struct {
+			ID     json.RawMessage `json:"book_id"`
+			Title  string          `json:"book_name"`
+			Short  string          `json:"book_short_name"`
+			Status json.RawMessage `json:"creation_status"`
+			Reads  json.RawMessage `json:"read_count"`
+			Tags   string          `json:"tags"`
+			Cover  string          `json:"thumb_url"`
+		} `json:"book_info"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		return nil, err
+	}
+	bookID, err := v103FirstWireString(wire.Book.ID)
+	if err != nil {
+		return nil, fmt.Errorf("decode book ID: %w", err)
+	}
+	if bookID == "" || bookID == "0" {
+		return nil, nil
+	}
+	if !validV103SeriesID(bookID) {
+		return nil, errors.New("book ID is invalid")
+	}
+	status := -1
+	statusText, err := v103WireString(wire.Book.Status)
+	if err != nil {
+		return nil, fmt.Errorf("decode creation status: %w", err)
+	}
+	if statusText != "" {
+		status, err = strconv.Atoi(statusText)
+		if err != nil || status < 0 || status > 255 {
+			return nil, errors.New("creation status is outside its limit")
+		}
+	}
+	reads := int64(0)
+	readsText, err := v103WireString(wire.Book.Reads)
+	if err != nil {
+		return nil, fmt.Errorf("decode read count: %w", err)
+	}
+	if readsText != "" {
+		reads, err = strconv.ParseInt(readsText, 10, 64)
+		if err != nil || reads < 0 {
+			return nil, errors.New("read count is outside its limit")
+		}
+	}
+	tagsText := strings.TrimSpace(wire.Book.Tags)
+	if len(tagsText) > 2048 || hasControlChars(tagsText) {
+		return nil, errors.New("related novel tags exceed their limit")
+	}
+	tags := make([]string, 0)
+	if tagsText != "" {
+		for _, item := range strings.Split(tagsText, ",") {
+			tag := strings.TrimSpace(item)
+			if tag == "" {
+				continue
+			}
+			if len(tag) > 128 || len(tags) >= 64 || hasControlChars(tag) {
+				return nil, errors.New("related novel tag is invalid")
+			}
+			tags = append(tags, tag)
+		}
+	}
+	showAt := 0
+	if len(wire.ShowAt) > 64 {
+		return nil, errors.New("related novel display episode list exceeds its limit")
+	}
+	if len(wire.ShowAt) > 0 {
+		showAt = wire.ShowAt[0]
+	}
+	cover := strings.TrimSpace(wire.Book.Cover)
+	if err := validateCatalogNewReleaseURL(cover); err != nil {
+		return nil, fmt.Errorf("related novel cover: %w", err)
+	}
+	novel := &CatalogNovel{
+		BookID: bookID, Title: strings.TrimSpace(wire.Book.Title),
+		ShortTitle: strings.TrimSpace(wire.Book.Short), Status: status,
+		Tags: tags, Reads: reads, CoverURL: cover,
+		CoverExpiresAt: catalogNewReleaseURLExpiry(cover), ShowAtEpisode: showAt,
+	}
+	if err := validateCatalogNovel(novel); err != nil {
+		return nil, err
+	}
+	return novel, nil
 }
 
 func (p V103CatalogProtocol) buildURL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {
