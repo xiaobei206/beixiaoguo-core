@@ -875,7 +875,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 
 ## 当前事实
 
-- 本轮接手时远程 `main` HEAD：`00cf584f67af7b78e65698c924026430f218b301`（`docs: refresh Core handoff after series audit`）。其最近代码祖先为 `daf2f8d0765db112e0705142f957633291dd1f60`；其后的提交链为 docs-only（HANDOFF/ROADMAP），未改变运行时代码。
+- 本轮接手时远程 `main` HEAD：`00cf584f67af7b78e65698c924026430f218b301`（`docs: refresh Core handoff after series audit`）。本轮文档更新后，ROADMAP 提交为 `62bbad45e59bdb2b3ce421e04cfb05b7430bd71c`，当前 main 最新 HEAD 将由本次 HANDOFF 校准提交推进；这两项均为 docs-only，最近代码祖先仍为 `daf2f8d0765db112e0705142f957633291dd1f60`。
 - 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并核对 M3 MiniReel identity audit、Dynamic migration、OpenHongguo/lvguo absorption status。历史暂停文字由维护者本轮恢复开发的明确指令覆盖；OpenHongguo 仍只读。
 - 精确代码 SHA `daf2f8d0765db112e0705142f957633291dd1f60`：Go CI run [47311472274](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472274) completed/success，Go 1.27.x、Go 1.26.x 两个 job 均 success；Mobile bindings CI run [47311472282](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472282) completed/success，Android AAR (armv7 + arm64)、iOS XCFramework (device + simulator)、上传产物复验三个 job 均 success。结果只绑定该代码 SHA，不把 docs-only main HEAD 当成代码 CI SHA。
 - 本轮复核 `catalog_v103.go`：series 附属字段已映射 subtitles、episode right-text、secondary_infos、hot/play/follow/digg counters、video_platform、age_gate，以及相关 novel metadata。字幕/right-text 512-byte 边界测试存在；secondary_infos 的 kind/content/schema 限额与控制字符校验已在 parser 实现。没有发现足够证据支持修改运行时行为；避免为制造提交而添加重复测试。
@@ -885,7 +885,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ## 本轮交付
 
 - 本轮完成 main/CI 核验、M2 series 附属字段 parser 边界审查及 M3 身份生命周期/请求预算边界复核。没有确认到安全且可独立落地的运行时代码修复，因此不提交未接入的 identity/cache 占位代码；本轮仅提交交接与路线状态校准。
-- 本 HANDOFF 更新提交 SHA：待本次 GitHub Contents API 返回后补记；本提交为 docs-only，不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
+- 本 HANDOFF 首次更新提交 SHA：`0f2408d70b6829aa954bd16d93897af5493d3eac`；本次精确 SHA 记录校准提交待本次 API 返回。两者均为 docs-only，不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
 - 未创建 Release/tag，未修改依赖、公共 API 或许可证。
 
 ## 下一轮最高优先级（必须继续自动化开发）
