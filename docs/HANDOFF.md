@@ -1169,3 +1169,12 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 本轮完成 main 精确 HEAD、最近提交、代码 SHA 对应 Go/Mobile Actions job 级状态复核，以及 Client request path 与 identity cache 接入边界审查。
 - 没有运行时代码改动：当前最高优先级 provider seam 需要先确认 Client Close/operation 生命周期，避免先造接口再发现无法保证取消与预算；本轮不以猜测实现冒充进展。
 - 本 HANDOFF 更新本身为 docs-only 原子提交；其 SHA 与代码测试 SHA 必须分别记录。
+
+
+
+## 18:50 +0800 — Mobile bindings CI 最终复核补记
+
+- 对精确代码 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 重新查询后，Mobile bindings run #190 / ID `47317694046` 已 completed/success。
+- Android job `144988823142` completed/success；iOS XCFramework job `144988822932` completed/success；artifact re-verification job `144994832249` completed/success。复验步骤明确完成 Android AAR、iOS XCFramework 下载，以及 checksums、source SHA、matching API snapshots 校验。
+- 因此该代码 SHA 的 Go CI run `47317694004`（Go 1.26.x/1.27.x）与 Mobile bindings run `47317694046`（Android/iOS/artifact re-verification）现均为 completed/success。此结果不改变真实上游、授权媒体/DRM、消费端集成和物理设备均未验证的边界。
+- 随后 ROADMAP 状态同步提交：`8b11634b837b8fd3edba16c58e90386556e0d8b1`。当前 main HEAD 在本补记提交前至少已到该 SHA；本 HANDOFF 补记提交后以 GitHub 最新 main 查询为准。以上均为 docs-only SHA，不替代代码测试 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
