@@ -1,7 +1,7 @@
 GO ?= go
 GOMOBILE_VERSION := v0.0.0-20261202152028-1141fba19917
 
-.PHONY: test test-go test-race test-release-preflight check-dependency-license-inventory test-dependency-license-inventory check-public-api-baseline test-public-api-baseline lint fmt-check vet build bench install-gomobile mobile-bind-android mobile-bind-ios
+.PHONY: test test-go test-race test-release-preflight check-dependency-license-inventory test-dependency-license-inventory check-public-api-baseline test-public-api-baseline build-third-party-notices test-third-party-notices lint fmt-check vet build bench install-gomobile mobile-bind-android mobile-bind-ios
 
 test: test-go
 
@@ -22,6 +22,12 @@ check-public-api-baseline:
 
 test-public-api-baseline:
 	bash scripts/check-public-api-baseline-test.sh
+
+build-third-party-notices:
+	bash scripts/build-third-party-notices.sh build/THIRD_PARTY_NOTICES.txt
+
+test-third-party-notices:
+	bash scripts/build-third-party-notices-test.sh
 
 test-race:
 	$(GO) test -race -count=1 ./...

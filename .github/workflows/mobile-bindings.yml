@@ -9,6 +9,9 @@ on:
       - "go.sum"
       - "Makefile"
       - "scripts/**"
+      - "third_party/licenses/**"
+      - "internal/v103sign/LICENSE"
+      - "internal/v103media/LICENSE"
       - "docs/release/DEPENDENCY_LICENSES.md"
       - "docs/release/api-baselines/**"
       - "docs/release/PUBLIC_API.md"
@@ -21,6 +24,9 @@ on:
       - "go.sum"
       - "Makefile"
       - "scripts/**"
+      - "third_party/licenses/**"
+      - "internal/v103sign/LICENSE"
+      - "internal/v103media/LICENSE"
       - "docs/release/DEPENDENCY_LICENSES.md"
       - "docs/release/api-baselines/**"
       - "docs/release/PUBLIC_API.md"
@@ -72,10 +78,18 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Bind Android AAR
         run: make mobile-bind-android
+      - name: Generate and embed third-party notices in Android AAR
+        run: |
+          make build-third-party-notices
+          mkdir -p build/license-injection/META-INF
+          cp build/THIRD_PARTY_NOTICES.txt build/license-injection/META-INF/THIRD_PARTY_NOTICES.txt
+          (cd build/license-injection && zip -q ../beixiaoguo-core.aar META-INF/THIRD_PARTY_NOTICES.txt)
+          unzip -p build/beixiaoguo-core.aar META-INF/THIRD_PARTY_NOTICES.txt | cmp - build/THIRD_PARTY_NOTICES.txt
       - name: Verify AAR archive
         run: |
           test -s build/beixiaoguo-core.aar
           unzip -t build/beixiaoguo-core.aar
+          unzip -p build/beixiaoguo-core.aar META-INF/THIRD_PARTY_NOTICES.txt | cmp - build/THIRD_PARTY_NOTICES.txt
       - name: Write AAR build provenance and checksums
         run: |
           cp go.sum build/GO-SUMS.txt
@@ -85,6 +99,7 @@ jobs:
             printf 'runner_image=ubuntu-latest\n'
             printf 'go_version=%s\n' "$(go version)"
             printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'third_party_notices=META-INF/THIRD_PARTY_NOTICES.txt\n'
             printf 'java_version=%s\n' "$(java -version 2>&1 | head -n 1)"
             printf 'android_sdk_root=%s\n' "$ANDROID_HOME"
             printf 'android_sdk_platform=35\n'
@@ -101,7 +116,7 @@ jobs:
           make check-public-api-baseline API_FILE=build/PUBLIC-API.txt
           (
             cd build
-            sha256sum beixiaoguo-core.aar BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt > SHA256SUMS
+            sha256sum beixiaoguo-core.aar BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt THIRD_PARTY_NOTICES.txt > SHA256SUMS
             sha256sum -c SHA256SUMS
           )
       - name: Upload Android AAR
@@ -113,6 +128,7 @@ jobs:
             build/BUILD-INFO.txt
             build/GO-SUMS.txt
             build/PUBLIC-API.txt
+            build/THIRD_PARTY_NOTICES.txt
             build/SHA256SUMS
           if-no-files-found: error
 
@@ -139,6 +155,22 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Bind iOS XCFramework
         run: make mobile-bind-ios
+      - name: Generate and embed third-party notices in iOS XCFramework
+        run: |
+          set -euo pipefail
+          make build-third-party-notices
+          cp build/THIRD_PARTY_NOTICES.txt build/BeixiaoguoCore.xcframework/THIRD_PARTY_NOTICES.txt
+          framework_count=0
+          while IFS= read -r -d '' framework; do
+            mkdir -p "$framework/Resources"
+            cp build/THIRD_PARTY_NOTICES.txt "$framework/Resources/THIRD_PARTY_NOTICES.txt"
+            framework_count=$((framework_count + 1))
+          done < <(find build/BeixiaoguoCore.xcframework -type d -name '*.framework' -print0)
+          if [[ "$framework_count" -lt 2 ]]; then
+            printf 'Expected device and simulator framework slices; found %s\n' "$framework_count" >&2
+            exit 1
+          fi
+          cmp build/THIRD_PARTY_NOTICES.txt build/BeixiaoguoCore.xcframework/THIRD_PARTY_NOTICES.txt
       - name: Verify XCFramework
         run: |
           test -d build/BeixiaoguoCore.xcframework
@@ -152,6 +184,7 @@ jobs:
             printf 'runner_image=macos-15\n'
             printf 'go_version=%s\n' "$(go version)"
             printf 'gomobile_module=%s\n' "$(go list -m -f '{{.Version}}' golang.org/x/mobile)"
+            printf 'third_party_notices=XCFramework root + each framework Resources/THIRD_PARTY_NOTICES.txt\n'
             printf 'xcode_version=%s\n' "$(xcodebuild -version | tr '\n' ' ')"
             printf 'ios_device_sdk=%s\n' "$(xcrun --sdk iphoneos --show-sdk-version)"
             printf 'ios_simulator_sdk=%s\n' "$(xcrun --sdk iphonesimulator --show-sdk-version)"
@@ -170,7 +203,7 @@ jobs:
             find BeixiaoguoCore.xcframework -type f -print | LC_ALL=C sort | while IFS= read -r file; do
               shasum -a 256 "$file"
             done > SHA256SUMS
-            shasum -a 256 BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt >> SHA256SUMS
+            shasum -a 256 BUILD-INFO.txt GO-SUMS.txt PUBLIC-API.txt THIRD_PARTY_NOTICES.txt >> SHA256SUMS
             shasum -a 256 -c SHA256SUMS
           )
       - name: Upload iOS XCFramework
@@ -182,6 +215,7 @@ jobs:
             build/BUILD-INFO.txt
             build/GO-SUMS.txt
             build/PUBLIC-API.txt
+            build/THIRD_PARTY_NOTICES.txt
             build/SHA256SUMS
           if-no-files-found: error
 
@@ -216,4 +250,13 @@ jobs:
           done
           cmp downloaded/android/GO-SUMS.txt downloaded/ios/GO-SUMS.txt
           cmp downloaded/android/PUBLIC-API.txt downloaded/ios/PUBLIC-API.txt
+          cmp downloaded/android/THIRD_PARTY_NOTICES.txt downloaded/ios/THIRD_PARTY_NOTICES.txt
+          unzip -p downloaded/android/beixiaoguo-core.aar META-INF/THIRD_PARTY_NOTICES.txt | cmp - downloaded/android/THIRD_PARTY_NOTICES.txt
+          cmp downloaded/ios/THIRD_PARTY_NOTICES.txt downloaded/ios/BeixiaoguoCore.xcframework/THIRD_PARTY_NOTICES.txt
+          framework_count=0
+          while IFS= read -r -d '' framework; do
+            cmp "$framework/Resources/THIRD_PARTY_NOTICES.txt" downloaded/ios/THIRD_PARTY_NOTICES.txt
+            framework_count=$((framework_count + 1))
+          done < <(find downloaded/ios/BeixiaoguoCore.xcframework -type d -name '*.framework' -print0)
+          test "$framework_count" -ge 2
           printf 'PASS: both uploaded artifacts match their SHA-256 manifests, source commit, workflow run, module sums, and public API snapshot.\n'

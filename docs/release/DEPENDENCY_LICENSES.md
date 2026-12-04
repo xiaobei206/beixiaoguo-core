@@ -2,7 +2,7 @@
 
 **Review status: PRELIMINARY — the M6 `DEPENDENCY_LICENSES` gate remains OPEN.**
 
-This inventory is based on `go.mod`, `go.sum`, the pinned source revisions below, and the build workflows in this repository at source commit `0566a9f1591a32d6de014cff8dae11e51b53c64b` (2026-12-04). Upstream license files were inspected at the listed revisions. This is an engineering inventory, not a legal opinion or maintainer sign-off.
+This inventory is based on `go.mod`, `go.sum`, pinned source revisions and build workflows. Identical BSD license texts for the listed Go modules are stored once in `third_party/licenses/go-bsd/LICENSE` and rendered separately with component-specific upstream links in the bundled notice file. This remains an engineering inventory, not legal sign-off. Upstream license files were inspected at the listed revisions. This is an engineering inventory, not a legal opinion or maintainer sign-off.
 
 ## Go module graph
 
@@ -53,7 +53,8 @@ Authoritative tool terms: [Android SDK License Agreement](https://developer.andr
 - [x] Recorded known adapted-source package licenses and source attribution.
 - [x] Add a CI check that rejects a module/version missing from this inventory and module rows without a recognized upstream LICENSE link/type; the same check runs in both platform binding jobs.
 - [x] Record resolved Java/Xcode/Apple SDK versions and Android SDK/NDK configuration into artifact `BUILD-INFO.txt`.
-- [ ] Review whether all license texts/attribution notices required by the exact AAR/XCFramework contents are included in distributable release materials.
+- [x] Automated generation and embedding of pinned module/adapted-source license texts in Android AAR `META-INF/THIRD_PARTY_NOTICES.txt` and at the iOS XCFramework root plus each framework `Resources/THIRD_PARTY_NOTICES.txt`; artifact checksums and post-upload verification cover these copies.
+- [ ] Independent reviewer confirms the notice bundle is complete for the exact artifacts, including build-time tool terms where applicable.
 - [ ] Review GitHub Actions implementation licenses and pinning policy.
 - [ ] Maintainer/independent reviewer confirms the complete inventory.
 - [ ] Select and commit a root `LICENSE`; this remains a separate blocking decision.

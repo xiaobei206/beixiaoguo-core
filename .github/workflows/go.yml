@@ -9,6 +9,9 @@ on:
       - "go.sum"
       - "Makefile"
       - "scripts/**"
+      - "third_party/licenses/**"
+      - "internal/v103sign/LICENSE"
+      - "internal/v103media/LICENSE"
       - "docs/release/DEPENDENCY_LICENSES.md"
       - "docs/release/api-baselines/**"
       - "docs/release/PUBLIC_API.md"
@@ -21,6 +24,9 @@ on:
       - "go.sum"
       - "Makefile"
       - "scripts/**"
+      - "third_party/licenses/**"
+      - "internal/v103sign/LICENSE"
+      - "internal/v103media/LICENSE"
       - "docs/release/DEPENDENCY_LICENSES.md"
       - "docs/release/api-baselines/**"
       - "docs/release/PUBLIC_API.md"
@@ -48,13 +54,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
       - name: Check release, dependency-inventory, and API-baseline script syntax
-        run: bash -n scripts/release-preflight.sh scripts/release-preflight-test.sh scripts/check-dependency-license-inventory.sh scripts/check-dependency-license-inventory-test.sh scripts/check-public-api-baseline.sh scripts/check-public-api-baseline-test.sh
+        run: bash -n scripts/release-preflight.sh scripts/release-preflight-test.sh scripts/check-dependency-license-inventory.sh scripts/check-dependency-license-inventory-test.sh scripts/check-public-api-baseline.sh scripts/check-public-api-baseline-test.sh scripts/build-third-party-notices.sh scripts/build-third-party-notices-test.sh
       - name: Test release preflight fail-closed gates
         run: make test-release-preflight
       - name: Test dependency-license inventory drift guard
         run: make test-dependency-license-inventory
       - name: Test public API baseline drift guard
         run: make test-public-api-baseline
+      - name: Test third-party notice generation
+        run: make test-third-party-notices
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
