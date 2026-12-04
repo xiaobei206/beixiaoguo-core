@@ -725,7 +725,7 @@ func TestPlaybackRequestBudgetConfigurationIsBounded(t *testing.T) {
 	for _, route := range playbackRouteOrder {
 		routeAttempts += protocol.MaxRouteAttempts(route)
 	}
-	const maxDevicePreflightAttempts = 2
+	const maxDevicePreflightAttempts = 3 // registration, initial heartbeat and activation
 	wantDefaultBudget := maxDevicePreflightAttempts + routeAttempts + len(playbackFallbackVariants)
 	if defaultPlaybackRequestBudget != wantDefaultBudget {
 		t.Fatalf("default playback budget = %d, want %d (device=%d routes=%d fallback=%d)",

@@ -15,7 +15,7 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103media"
 )
 
-const defaultPlaybackRequestBudget = 15
+const defaultPlaybackRequestBudget = 16
 const maxPlaybackRequestBudget = 64
 
 // PlaybackRoute identifies one protocol family in the v1.0.3 compatibility order.
