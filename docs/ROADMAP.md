@@ -1,12 +1,12 @@
+## 2026-12-05 当前代码 SHA、CI 与 M3 诊断修复
 
-## 2026-12-05 M3 诊断分类审计与 CI 状态校准
-
-- 代码/测试 SHA 仍为 `396f11c3ea5a3840828f83a4ded64c6f372c5352`；main 上更新 HANDOFF/ROADMAP 的 docs-only commit 不改变该代码/测试基线。
-- Go CI #47375887138 对该 SHA 双版本成功；Mobile CI #47375887130 的 Android AAR 成功并已上传，但 iOS XCFramework 仍在 Bind 阶段，artifact verifier 未完成，故 Mobile 总状态继续为 PENDING。
-- 只读审计确认 no-scene Multi 的 endpoint-unavailable、parse failure/Legacy advancement、selection miss 的 KeyMaterial 隔离已有覆盖；Dynamic 的 401/403/429/503 terminality 和 Passport refresh HTTP 503 terminality也已有覆盖。
-- 新发现的可执行自动化改进：`parsePassportMiniReelRegistration` 把非 2xx HTTP status 与空响应合并为泛化错误，导致 identity/identity_refresh diagnostics 将实际 HTTP 503 记为 `PlaybackFailureTransport`。下一次源码提交应保留注册 HTTP status，在内部按 401/403、429、5xx 正确归类，同时维持刷新失败终止、无旧身份重试、无额外 route 请求、ProfileStore 隔离等既有保证。
-- 为避免 `mobile-bindings` workflow 的 `cancel-in-progress: true` 中断已启动的 iOS 构建，在 #47375887130 的 iOS 和 artifact verifier 完成前只做只读审计 / docs-only 交接。下一次代码 SHA 仍需重新通过 Go 双版本、Android、iOS 与 artifacts verifier。
-- Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、真实 upstream/授权 DRM/媒体、低端设备资源测量及 Android/iOS/TV 实机验收均未关闭；不发布 stable Release。
+- 当前代码/测试 SHA：`dea2ec24b02dfa5b696c880349f7e3f87bc2140c`（Passport 注册 HTTP diagnostics）。Go CI [#47377585905](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47377585905) 与 Mobile CI [#47377585882](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47377585882) 正在对该精确 SHA 验证；最近一次轮询 Go 1.26.x/1.27.x 的 vet/tests 已通过，race 仍在运行，Android job 运行中、iOS queued、artifact verifier 尚未执行。不得把新 SHA 标记为全绿。
+- 前一代码/测试 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go run #47375887138、Mobile run #47375887130 已 completed/success；Android AAR job #145190744291、iOS XCFramework job #145190745054 和 artifact verifier #145195400073 均 success。
+- 本次修复保存 Passport 注册 HTTP status，明确归类 401/403、429、5xx 与其他 HTTP failure；空 2xx response / TT decode failure / malformed JSON 分别输出 EmptyResponse / InvalidResponse 诊断。新增 table-driven parser/diagnostic 测试，并调整 HTTP 503 refresh E2E 断言，确保 terminality、单次 refresh 和 ProfileStore 隔离保持。
+- Core series secondary metadata 审计：单条与 batch 共用 V1.0.3 parser 已映射 subtitles/right-text/secondary_infos、未知 kind、platform、age gate、metric fields；单条/batch、bounds、UTF-8 与 Mobile JSON tests 已覆盖，没有再添加重复字段模型。当前按 HANDOFF 继续下一个实际兼容/诊断差异。
+- 上游只读 HEAD 复核：OpenHongguo main `d4080728a1ee077ac776314e3a33b9d9b39b1146`（v1.0.7）；lvguo-core main `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。无源码复制、无 runtime dependency。
+- 未执行本地 Go tests：运行环境只有 Go 1.23.2，且无法解析 github.com 取得 checkout。当前 SHA 测试只以真实 GitHub Actions 结果为证据。
+- 下一步：核查当前 SHA 全部 CI/产物；之后继续 M3 诊断正确性与 secret-redaction 审计。独立 review、root LICENSE/legal、M5、真实上游/授权媒体/DRM 和 Android/iOS/TV 实机验收仍为 PENDING；不发布 stable。
 
 ---
 
