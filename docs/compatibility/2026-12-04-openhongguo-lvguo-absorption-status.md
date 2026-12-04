@@ -29,7 +29,7 @@ OpenHongguo 已独立实现并测试 Dynamic 路线：
 
 完整 wire contract 与测试缺口见 [Dynamic 迁移说明](2026-12-04-lvguo-dynamic-playback.md) 及 [OpenHongguo 吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。
 
-## 3. MiniReelDevice：OpenHongguo 最新实现进展（尚未通过 CI）
+## 3. MiniReelDevice：OpenHongguo 当前实现（route-local CI 已通过；线上未验证）
 
 lvguo 的关键设计不是“遇到 110001 就随便换一个 device id”，而是独立于普通设备档案的播放身份：
 - 字段包括 `device_id`、`install_id`、`cdid`、`openudid`、`egdi`。
@@ -38,7 +38,9 @@ lvguo 的关键设计不是“遇到 110001 就随便换一个 device id”，�
 - 播放 query 使用播放身份的 `iid/device_id/cdid/klink_egdi`，普通 catalog `DeviceStore` 不因此换身份。
 - Green 缓存约 2 小时；空响应可在 route 内强制刷新并重试一次。其当前 110001 行为不是专门把 110001 映射为 force-refresh；因此不能宣称 MiniReel 本身已被证明是 110001 的解药。
 
-OpenHongguo 正在主线引入独立的 Go 协议和 Client 级播放身份缓存/注册/激活，计划在 empty response 或播放业务码 110001 后尝试一次新播放身份，再保留现有 bounded shared-profile reset 作为最终回退。当前观察到的 OpenHongguo 最新提交链包含 `internal/protocol/mini_reel.go`、`sdk/mini_reel.go` 与 `sdk/media.go` 的接入；截至本文更新时最新对应 Actions 仍需按 OpenHongguo main 精确 SHA 检查，Go CI 尚未形成成功证据。**在最新 Go + Node CI 成功前，不得标记 MiniReel 已通过自动化；在真实授权环境验证前，不得称服务端兼容已证实。**
+OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓存/注册/激活，并将刷新行为前移到当前播放路线。最新源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Actions [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) Go/Node 均成功；独立的跨路线 fake-server 测试覆盖空响应、`110001`、route-local retry、TTL/并发刷新、目录身份隔离，以及共享设备轮换后注册新 MiniReel 身份。文档提交后的精确 SHA `d3adf12673d5f933ffdfa5324174cd834a8de928` 的 Actions [#47287252060](https://github.com/xiaobei206/openhongguo/actions/runs/47287252060) 亦成功。
+
+其语义是：MiniReel 作为独立播放身份，不写回持久化 catalog `DeviceProfile`；当前 route 遇到成功 HTTP 下的空响应或播放业务码 `110001` 时，刷新播放身份并重试该 route 一次；若仍失败，继续使用原有有限的 shared-profile reset 作为最终回退。成功进行共享设备 reset 后会清除 MiniReel cache，避免下一次循环继续复用已拒绝的身份。测试仅证明本地协议和客户端回退合同，不证明真实服务端已接受请求，也不证明每次 `110001` 都由身份导致。
 
 实施完成后，应把 OpenHongguo 中通过 CI 的独立实现作为 Core 后续设计参考，而不是直接复制。Core 需要重新设计自己的接口和预算，至少覆盖：
 - playback identity 与 catalog identity 的隔离；
@@ -56,7 +58,7 @@ OpenHongguo 正在主线引入独立的 Go 协议和 Client 级播放身份缓�
 | 技术方向 | OpenHongguo 参考现状 | Core 当前状态 | 后续策略 |
 |---|---|---|---|
 | Dynamic route 与响应分组 | 已实现并有精确 SHA Go/Node CI | 已实现；Core fake-transport E2E 覆盖增强 | 只在上游契约变化时更新 |
-| MiniReel 独立播放身份 | 正在实现，CI/线上证据待核实 | 仅有审计与既有身份生命周期基础 | 等 Open 实现稳定并重新审计后再迁移 |
+| MiniReel 独立播放身份 | 已实现 route-local retry、TTL/并发刷新与 reset invalidation；源 SHA `d229629` Go/Node CI success；真实服务/实机待验 | Core 仍只有审计与既有身份生命周期基础，功能尚未迁移 | Core 暂停；恢复后按统一请求预算和自身接口重新设计，不复制源码 |
 | Passport TT 加密/解密与 Gorgon | Open 正在独立实现 | 当前注册协议为普通匿名设备注册 | 先验证测试向量、许可边界与请求契约 |
 | VideoTab 特殊 host 顺序及终止错误边界 | 已实现 B→A 和认证/限流终止行为 | 已有 endpoint-specific adapter 与终止错误矩阵 | 继续保留 per-route 策略，不强行抽成同一 host 顺序 |
 | Legacy Multi body 与 route | Open 保留历史 Multi compatibility route | 已审计 body 与路线差异，Core 保留自己的 Legacy | 只有真实差异被 fixture 证实后才加独立 route |
@@ -72,3 +74,11 @@ OpenHongguo 正在主线引入独立的 Go 协议和 Client 级播放身份缓�
 - 记录 source commit、文件/函数、Observed / Hypothesis / Verified 等级。外部修复不是根因证明。
 - fixture 测试验证本地实现契约，不证明线上服务接受；GitHub CI 通过也不证明实机播放。
 - 每次 OpenHongguo 主线有新的 lvguo 吸收，Core 接手 GPT 都要先读其最新 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)，再对照 Open 当前 main 和 CI 更新本表；Core 暂停期间只记录，不自行启动迁移。
+
+
+## 最新交接补充（2026-12-04，优先于本文件早期状态）
+
+- OpenHongguo 的 MiniReel 当前不是“未通过 CI”：精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node CI [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) success；后续 docs-only SHA `d3adf12673d5f933ffdfa5324174cd834a8de928` 的 CI [#47287252060](https://github.com/xiaobei206/openhongguo/actions/runs/47287252060) success。
+- Route-local empty/110001 refresh and retry, generation-aware single-flight, 2h TTL, independent catalog identity and invalidation after bounded shared-profile reset are implemented and covered by fake-server CI.
+- This is still not live-service-verified. MiniReel registration acceptance, playback continuity, authorized-media behavior and physical Android/iOS/TV tests remain PENDING.
+- Core is intentionally paused by maintainer instruction. Do not port code, alter Core milestones, or create a Core Release until the maintainer explicitly resumes work. Keep this handoff as the current migration intelligence.

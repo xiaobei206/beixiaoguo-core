@@ -2,7 +2,7 @@
 
 ## 0. 维护者暂停指令优先级（2026-12-04 更新）
 
-维护者已明确暂停 Beixiaoguo Core 的开发。除非维护者在后续对话中明确恢复，否则本规程中“持续推进路线图”的默认任务循环暂时冻结：只做用户明确要求的只读研究和交接文档维护，不进行 Core 功能编码、不推进里程碑、不创建 Release/tag。每轮仍须核对仓库状态，但不要用 Rotator 自动触发制造无意义开发。OpenHongguo 是只读参考仓库；其 Dynamic 已有精确 SHA CI 证据，MiniReel 当前进展需查该仓库最新 main 与真实 Actions，不得仅凭本文把未通过 CI 的实现标为稳定。
+维护者已明确暂停 Beixiaoguo Core 的开发。除非维护者在后续对话中明确恢复，否则本规程中“持续推进路线图”的默认任务循环暂时冻结：只做用户明确要求的只读研究和交接文档维护，不进行 Core 功能编码、不推进里程碑、不创建 Release/tag。每轮仍须核对仓库状态，但不要用 Rotator 自动触发制造无意义开发。OpenHongguo 是只读参考仓库；Dynamic 已有精确 SHA CI 证据，MiniReel 的 route-local 空响应/110001 刷新重试及共享设备轮换缓存失效也已通过精确 SHA Go/Node fake-server CI（源代码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a`）。真实服务端接受与实机播放仍未验证；接手时必须检查该仓库最新 main/Actions，且 Core 暂停期间不得自行迁移或开发。
 
 
 > 本文是 `xiaobei206/beixiaoguo-core` 的长期接力开发说明。GPT Session Rotator 只需保存本文末尾的短启动提示词；完整规则以本文件和仓库中的工程文档为准。

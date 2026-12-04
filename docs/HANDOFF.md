@@ -2,10 +2,12 @@
 
 > **维护者已明确暂停 Beixiaoguo Core 的开发。** 在维护者明确恢复前，新接手 GPT 不应继续 Core 功能编码、推进里程碑或创建 Release/tag；本次跨仓同步只用于避免技术交接过时。
 
-- Core 当前 main 文档 HEAD 在本轮检查时为 `d372ed931340d7c7f77f41637b804f0dd6c53fb3`；代码基线仍以本文件下方精确记录的 `98b2f49276686d6ace2a00eaea645fda9e2844af` 为准，且须重新核对最新 Actions。
-- OpenHongguo 正在吸收 lvguo 的 MiniReel 播放身份方案；**Dynamic 已落地并有精确 SHA CI 证据，MiniReel 正在实现，尚未通过 CI / 真实服务验证**。
+- Core 最近一次已核对的 main 文档 HEAD：`f14652edda15950d481bcdf87ca6be5847216d62`；代码基线仍以本文件下方精确记录的 `98b2f49276686d6ace2a00eaea645fda9e2844af` 为准，接手时必须重新核对两仓 main 和 Actions。
+- OpenHongguo Dynamic 已落地并有精确 SHA CI 证据。MiniReelDevice 现已完成独立注册/激活、2 小时 TTL、generation-aware 刷新、按当前播放路线刷新并重试一次，以及共享设备轮换后的 MiniReel 缓存失效；专项 fake-server 测试已通过。
+- 最新已测试的 OpenHongguo 源码 SHA：`d229629f187f47d6e8160d664ee81b3d0b9d175a`，Go/Node CI [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) 成功；包含后续交接文档的 SHA `d3adf12673d5f933ffdfa5324174cd834a8de928` 的 Go/Node CI [#47287252060](https://github.com/xiaobei206/openhongguo/actions/runs/47287252060) 也成功。最新 Open 吸收档案另有增补，接手时需核对当前 main。
+- **仍未验证：** MiniReel 注册被当前真实服务端接受、真实授权媒体持续播放、Android/iOS/TV 实机行为；不得把 fake-server CI 说成线上验证，也不得宣称它必然解决每个 `110001`。
 - 接手必读新增档案：[OpenHongguo / lvguo 吸收状态与后续观察清单](compatibility/2026-12-04-openhongguo-lvguo-absorption-status.md)，并继续读 [Dynamic 迁移说明](compatibility/2026-12-04-lvguo-dynamic-playback.md)、[MiniReel 身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md) 和 OpenHongguo 当前 [吸收档案](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。
-- Core 只记录和等待，不把 OpenHongguo 尚未验证的 MiniReel 代码当作可直接移植的稳定方案。等 Open 的实现通过 CI、精确 diff 与协议测试复核后，再由维护者决定何时恢复 Core 迁移。
+- Core 继续暂停，不把 OpenHongguo 未经真实服务验证的 MiniReel 方案直接迁入 Core。只有维护者明确恢复开发后，才重新评审是否迁移及如何适配 Core 的统一请求预算。
 - 新的接手 GPT 仍须按 `AGENTS.md` 和 `GPT_HANDOFF_PROMPT.md` 读取完整文档，核对两仓 main、commit 与精确 SHA CI；本文不覆盖下方历史状态和既有门禁。
 
 ---
