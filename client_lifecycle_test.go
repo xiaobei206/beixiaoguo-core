@@ -208,7 +208,6 @@ func TestClientCloseCancelsProfileStoreOperationAndRejectsLaterCalls(t *testing.
 	}
 }
 
-
 type lateSuccessProfileStore struct {
 	started chan struct{}
 	release chan struct{}
