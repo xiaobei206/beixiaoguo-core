@@ -19,13 +19,13 @@ import (
 const (
 	defaultV103APIOrigin          = "https://api5-normal-sinfonlinea.fqnovel.com"
 	defaultV103DistributionOrigin = defaultV103APIOrigin
-	v103Package          = "com.phoenix.read"
-	v103AppName          = "novelread"
-	v103AID              = "8662"
-	v103VersionName      = "7.3.9.32"
-	v103VersionCode      = "73932"
-	v103SearchPath       = "/reading/bookapi/search/tab/v"
-	v103SeriesPath       = "/novel/player/video_detail/v1/"
+	v103Package                   = "com.phoenix.read"
+	v103AppName                   = "novelread"
+	v103AID                       = "8662"
+	v103VersionName               = "7.3.9.32"
+	v103VersionCode               = "73932"
+	v103SearchPath                = "/reading/bookapi/search/tab/v"
+	v103SeriesPath                = "/novel/player/video_detail/v1/"
 )
 
 // V103CatalogProtocol builds search and single-series request shapes and parses
