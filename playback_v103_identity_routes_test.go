@@ -1391,7 +1391,7 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 		random: bytes.NewReader(entropy),
 	}
 
-	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	_, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
 	if err != nil {
 		t.Fatalf("ResolvePlayback failed: %v; calls=%v", err, routeCalls)
 	}
