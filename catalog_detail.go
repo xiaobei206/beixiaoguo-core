@@ -26,6 +26,20 @@ type CatalogEpisode struct {
 	ContentType      int    `json:"content_type,omitempty"`
 }
 
+// CatalogNovel contains public metadata for the novel associated with a series.
+// It intentionally excludes account data and playback credentials.
+type CatalogNovel struct {
+	BookID         string    `json:"book_id"`
+	Title          string    `json:"title,omitempty"`
+	ShortTitle     string    `json:"short_title,omitempty"`
+	Status         int       `json:"status"`
+	Tags           []string  `json:"tags,omitempty"`
+	Reads          int64     `json:"reads,omitempty"`
+	CoverURL       string    `json:"cover_url,omitempty"`
+	CoverExpiresAt time.Time `json:"cover_expires_at,omitempty"`
+	ShowAtEpisode  int       `json:"show_at_episode,omitempty"`
+}
+
 // CatalogSeriesDetail contains public metadata and ordered episodes. It
 // intentionally excludes playback URLs, credentials and key material.
 type CatalogSeriesDetail struct {
@@ -38,6 +52,7 @@ type CatalogSeriesDetail struct {
 	SeasonIndex        int              `json:"season_index,omitempty"`
 	RelatedAlbumID     string           `json:"related_album_id,omitempty"`
 	RelatedNovelBookID string           `json:"related_novel_book_id,omitempty"`
+	Novel              *CatalogNovel    `json:"novel,omitempty"`
 	Episodes           []CatalogEpisode `json:"episodes"`
 }
 
@@ -107,6 +122,39 @@ func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogS
 	return detail, err
 }
 
+func validateCatalogNovel(novel *CatalogNovel) error {
+	if novel == nil {
+		return nil
+	}
+	if !validV103SeriesID(novel.BookID) || novel.BookID == "0" {
+		return errors.New("book ID is invalid")
+	}
+	if len(novel.Title) > 512 || hasControlChars(novel.Title) ||
+		len(novel.ShortTitle) > 512 || hasControlChars(novel.ShortTitle) {
+		return errors.New("title exceeds its limit")
+	}
+	if novel.Status < -1 || novel.Status > 255 || novel.Reads < 0 ||
+		novel.ShowAtEpisode < 0 || novel.ShowAtEpisode > 100000 {
+		return errors.New("status, read count or display episode is outside its limit")
+	}
+	if err := validateCatalogNewReleaseURL(novel.CoverURL); err != nil {
+		return fmt.Errorf("cover URL: %w", err)
+	}
+	if len(novel.Tags) > 64 {
+		return errors.New("tag count exceeds its limit")
+	}
+	for index, tag := range novel.Tags {
+		if strings.TrimSpace(tag) == "" || len(tag) > 128 || hasControlChars(tag) {
+			return fmt.Errorf("tag %d is invalid", index+1)
+		}
+		novel.Tags[index] = strings.TrimSpace(tag)
+	}
+	if novel.Tags == nil {
+		novel.Tags = []string{}
+	}
+	return nil
+}
+
 func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail) error {
 	if detail == nil || detail.ID == "" || detail.ID != requestedID || strings.TrimSpace(detail.Title) == "" {
 		return errors.New("series detail is missing a matching ID or title")
@@ -121,6 +169,9 @@ func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail
 		if len(value) > 64 || strings.TrimSpace(value) != value || hasControlChars(value) {
 			return fmt.Errorf("series %s is invalid", name)
 		}
+	}
+	if err := validateCatalogNovel(detail.Novel); err != nil {
+		return fmt.Errorf("series novel is invalid: %w", err)
 	}
 	if detail.Episodes == nil {
 		detail.Episodes = []CatalogEpisode{}
