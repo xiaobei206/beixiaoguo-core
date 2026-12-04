@@ -1,3 +1,48 @@
+# 当前交接（2026-12-04，系列附属元数据 Go/Mobile parity 审查）
+
+## 本轮接手、仓库基线与工作范围
+
+- 本轮开始已读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`；同时检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/DECISIONS.md`、`docs/REVIEW_PROCESS.md`、`docs/M6_RELEASE_READINESS.md`、`Makefile` 与 M2/M3 兼容档案。
+- 接手时 main HEAD 为 docs-only `3b3c394ecef1f410a1943c6d409d0f5fd4eee8c2`，最近一次完整 Go+Mobile 通过的代码/测试 checkpoint 为 `478ddc072b0882325fd4a1af3c17de158e984c00`。本轮仅写入 `xiaobei206/beixiaoguo-core` 的 `main`；未改动 OpenHongguo 或 lvguo。
+- 先审查 `CatalogSeriesDetail` 中的 `RightText`、`Subtitles`、`SecondaryInfos` 与 v1.0.3 parser，再补一个此前缺失的 Mobile `SeriesBatch` sidecar metadata regression。没有发现足以支持修改生产 parser 的契约差异，因此本轮不改生产逻辑。
+- 参考源 `xiaobei206/openhongguo` 当前 main HEAD 核对为 `d4080728a1ee077ac776314e3a33b9d9b39b1146`，其最近 main CI [#47289373380](https://github.com/xiaobei206/openhongguo/actions/runs/47289373380) completed/success。v1.0.3 系列详情映射的固定参考仍是 tag commit `c38e6e063173845b3f65f8f294981a38d41321ba`。OpenHongguo 只作只读行为参考；lvguo-core 是 GPL-3.0 参考，不复制其源码、不引入运行时依赖。
+- 本轮通过 GitHub Contents API 在 main 原子提交；没有可用的 Core 本地 checkout。执行容器 `go version` 实测为 `go1.23.2 linux/amd64`，低于仓库 Go 1.26+ 要求，因此未在本地运行 `gofmt`、`go test`、race、vet 或 build。
+
+## 附属元数据审查结论
+
+- `catalog_detail.go` 定义 `CatalogSecondaryInfo{Kind, Text, Schema}`，并在 `CatalogSeriesDetail` 保留 `RightText`、有序 `Subtitles` 与 `SecondaryInfos`。
+- `catalog_v103.go` 对 `series_sub_title_list`、`episode_right_text`、`secondary_infos[].content/data_type/schema` 做类型解析、trim 与边界校验。整数及整数字符串 `data_type` 均可解析，未知未来 Kind 在既有限制内原样保留；空 content row 会被忽略，和 pinned v1.0.3 参考映射一致；`schema` 作为 opaque string 保留，不强制解释为 JSON。
+- 已有测试覆盖单集详情解析、SeriesBatch parser 共用单集解析器、Go 字段边界、UTF-8 byte limit，以及 Mobile 单集 JSON 字段。未发现需要重复实现 Novel model 或改变 public contract 的理由。
+- 找到的实际测试缺口是 Mobile `SeriesBatch` facade 没有断言这些附属字段穿过批量解析和 JSON envelope。本轮已补齐，测试使用 fake server/synthetic response，不伪称真实线上响应。
+
+## 本轮原子提交
+
+1. [`a6f54d617928f2c30be3a885f9303e088ec906c0`](https://github.com/xiaobei206/beixiaoguo-core/commit/a6f54d617928f2c30be3a885f9303e088ec906c0) — `test: verify mobile batch secondary metadata parity`
+   - 只修改 `bindings/mobile/series_batch_test.go`。
+   - Fake response 增加带空格的 `series_sub_title_list`、`episode_right_text`，以及 string Kind `"9876"`、future numeric Kind `9999`、`schema="douyin://cast/v2"` 的 `secondary_infos`。
+   - 断言 Mobile SeriesBatch 返回值中的 right text/subtitles 已 trim；Kind 转成 int 且未知 Kind 保留；Text/Schema 原样语义保留。既有 malformed input cases 继续存在。
+   - 此 commit 不改生产 parser、Go/mobile public API、依赖、签名或 wire behavior。文件新 blob SHA：`d7357958f9b0f8a6c0019cc293b8970e91a69ad1`。
+
+## 精确 SHA 的 GitHub Actions 结果（`a6f54d6...`）
+
+- Go CI [#47343271656](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271656) **completed/success**：
+  - Go 1.27.x job `145076316402`：release/dependency/API guards、module verify、gofmt、vet、tests、race tests、package build 全部 success。
+  - Go 1.26.x job `145076316865`：release/dependency guards、module verify、gofmt、vet、tests、race tests、package build success；public API baseline step 按 workflow 条件 skipped。
+- Mobile bindings CI [#47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476) **尚未整体完成**：
+  - Android AAR job `145076315686` completed/success，包含 gomobile bind、AAR archive verify、provenance/checksum 写入和 artifact upload。
+  - iOS device+simulator XCFramework job `145076316349` 在最后一次查询时 status=`queued`；因此本 SHA 的 iOS 绑定与下游 artifact re-verification 尚无完成结果。**不得把该 run 记为 completed/success，也不得宣称此 SHA 的 M4 双端全绿。**
+- 之前 SHA `478ddc072b0882325fd4a1af3c17de158e984c00` 的 Go run #47338791623 与 Mobile run #47338791787 均完整 success；它仍是最近一次双端与 artifact re-verification 全绿的 checkpoint，不能代替本轮 SHA 的 CI。
+- 本轮没有 live upstream 请求/响应、授权媒体/DRM 或 Android/iOS/TV 实机测试。Synthetic fixture 与 CI 仅证明自动化合同和构建步骤。
+
+## 剩余任务与下一轮优先顺序
+
+1. 首先复查精确 SHA `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Mobile run #47343271476：等待 iOS job `145076316349` 的真实终态；如果成功，继续核查下游 artifact re-verification 是否生成并成功；如果失败，抓取 job logs/steps，先修复并重新跑精确 SHA CI。
+2. 继续 M3 MiniReel/Passport clean-room work。Core 已有 Client-owned 2h playback identity cache 与 bounded exchange seam，但生产 Passport TT/Gorgon provider、注册/激活 wire adapter 和 V103 route lifecycle 接入仍未实现。先形成可信脱敏/固定 wire vectors 与签名输入测试；证据不足时不能猜协议，也不能复制 GPL-3.0 实现。
+3. 继续 no-scene Multi 的真实 wire / service acceptance 证据；保留 ContentType=1 guard、单次请求与同 endpoint 明确 404/405 skip，不以源码或 CI 代替线上验收。
+4. 根 `LICENSE` 与依赖再分发审查、当前 M2/M3/M4 独立 review、M5 消费端集成、授权媒体/DRM/持续播放和 Android/iOS/TV 实机验收、owner sign-off 仍 PENDING。自动化开发不得等待实机测试，但 stable tag/Release 仍不可创建。
+
+---
+
 # 当前交接（2026-12-04，no-scene Multi V5 fallback 与同端点降级保护）
 
 ## 本轮接手、范围与验证基线
