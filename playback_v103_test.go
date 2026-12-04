@@ -1734,6 +1734,165 @@ func TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable(t *t
 	}
 }
 
+
+// TestV103DynamicPlaybackRefreshesMiniReelIdentityOnceOn110001 verifies the
+// shared identity-refresh policy also wraps the Dynamic route and retries only
+// that route with the new playback identity.
+func TestV103DynamicPlaybackRefreshesMiniReelIdentityOnceOn110001(t *testing.T) {
+	const episodeID = "episode-dynamic-identity-refresh"
+	now := time.Date(2026, 12, 4, 15, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: stored}
+
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-dynamic-identity-refresh",
+		"media_type":     "video",
+		"video_duration": 54,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/dynamic-identity-refresh.mp4",
+			"video_meta": map[string]any{
+				"definition": "720p", "quality": "normal", "codec_type": "h264",
+				"vwidth": 720, "vheight": 1280, "bitrate": 800000,
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := json.Marshal(map[string]any{"video_model": string(videoModel)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dynamicResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"1": map[string]json.RawMessage{episodeID: row},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	identities := []playbackIdentity{
+		{DeviceID: "623456789", InstallID: "623456780", CDID: "dynamic-first", OpenUDID: "dynamic-open-first", ClientUDID: "dynamic-client-first"},
+		{DeviceID: "723456789", InstallID: "723456780", CDID: "dynamic-second", OpenUDID: "dynamic-open-second", ClientUDID: "dynamic-client-second"},
+	}
+	providerCalls := 0
+	var dynamicDeviceIDs []string
+	var calls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusOK
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("device activation method = %s, want GET", request.Method)
+			}
+			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet {
+				t.Errorf("VideoTab method = %s, want GET", request.Method)
+			}
+			status = http.StatusNotFound
+		case v103PlaybackSinglePath:
+			if request.Method != http.MethodPost {
+				t.Errorf("Single method = %s, want POST", request.Method)
+			}
+			status = http.StatusNotFound
+		case v103PlaybackDynamicPath:
+			if request.Method != http.MethodPost || request.URL.Scheme != "https" {
+				t.Errorf("Dynamic request = %s %s", request.Method, request.URL)
+			}
+			deviceID := request.URL.Query().Get("device_id")
+			dynamicDeviceIDs = append(dynamicDeviceIDs, deviceID)
+			switch deviceID {
+			case identities[0].DeviceID:
+				body = []byte(`{"code":110001,"data":{}}`)
+			case identities[1].DeviceID:
+				body = dynamicResponse
+			default:
+				t.Errorf("Dynamic used unexpected device_id %q", deviceID)
+				body = []byte(`{"code":110001,"data":{}}`)
+			}
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      NewV103PlaybackProtocol(),
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called more than once for a rejected generation")
+		}
+		value := identities[providerCalls]
+		providerCalls++
+		return value, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteDynamicV5 ||
+		resolution.Selection.Stream.URL != "https://media.invalid/dynamic-identity-refresh.mp4" {
+		t.Fatalf("resolution = route %q stream %+v", resolution.Diagnostics.SelectedRoute, resolution.Selection.Stream)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want initial registration + one refresh", providerCalls)
+	}
+	if got, want := fmt.Sprint(dynamicDeviceIDs), fmt.Sprint([]string{identities[0].DeviceID, identities[1].DeviceID}); got != want {
+		t.Fatalf("Dynamic identity sequence = %s, want %s", got, want)
+	}
+	if got, want := fmt.Sprint(calls), fmt.Sprint([]string{
+		"GET device.invalid/activate",
+		"GET api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+		"GET api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+	}); got != want {
+		t.Fatalf("request sequence = %s, want %s", got, want)
+	}
+	if resolution.Diagnostics.Requests != 6 {
+		t.Fatalf("playback requests = %d, want 6 including the same-route retry", resolution.Diagnostics.Requests)
+	}
+	persisted, err := decodeDeviceProfile(store.profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if persisted.DeviceID != profile.DeviceID || persisted.InstallID != profile.InstallID ||
+		persisted.CDID != profile.CDID || persisted.OpenUDID != profile.OpenUDID ||
+		persisted.ClientUDID != profile.ClientUDID {
+		t.Fatalf("catalog ProfileStore was mutated by Dynamic playback identity refresh: %+v", persisted)
+	}
+}
+
 func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
 	tests := []struct {
 		name    string
