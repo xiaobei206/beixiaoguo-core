@@ -8,6 +8,8 @@ on:
       - "go.mod"
       - "go.sum"
       - "Makefile"
+      - "scripts/**"
+      - "docs/release/DEPENDENCY_LICENSES.md"
       - "bindings/mobile/**"
       - ".github/workflows/mobile-bindings.yml"
   pull_request:
@@ -16,6 +18,8 @@ on:
       - "go.mod"
       - "go.sum"
       - "Makefile"
+      - "scripts/**"
+      - "docs/release/DEPENDENCY_LICENSES.md"
       - "bindings/mobile/**"
       - ".github/workflows/mobile-bindings.yml"
   workflow_dispatch:
