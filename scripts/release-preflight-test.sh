@@ -98,7 +98,7 @@ SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "missing acceptance gate" "release acceptance gate must appear exactly once: TV_DEVICE" run_preflight "v1.2.3" "$SHA"
 
 prepare_repo duplicate-gate
-printf 'OWNER_SIGNOFF=PENDING\\n' >> "$REPO/docs/release/ACCEPTANCE.md"
+printf '%s\n' 'OWNER_SIGNOFF=PENDING' >> "$REPO/docs/release/ACCEPTANCE.md"
 git -C "$REPO" add docs/release/ACCEPTANCE.md
 git -C "$REPO" commit -qm "duplicate owner gate with conflicting value"
 SHA="$(git -C "$REPO" rev-parse HEAD)"

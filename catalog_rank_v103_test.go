@@ -108,6 +108,7 @@ func TestV103ParseClassicRankGroupsAndRows(t *testing.T) {
 		`{"code":10001,"data":{"has_more":false,"cell_view":{"book_data":[]}}}`,
 		`{"code":0,"data":{"has_more":true,"next_offset":0,"cell_view":{"book_data":[{"book_id":"7100000000000501","book_name":"ok"}]}}}`,
 		`{"code":0,"data":{"has_more":true,"next_offset":20,"cell_view":{"book_data":[{"book_id":"7100000000000501","book_name":"ok","rank_score":"bad\u0000score"}]}}}`,
+		`{"code":0,"data":{"has_more":false,"next_offset":0,"cell_view":{"book_data":[{"book_id":"7100000000000501","book_name":"ok","rank_score":{"value":1}}]}}}`,
 	} {
 		if _, err := protocol.ParseRankRowsResponse(http.StatusOK, []byte(body), 0); err == nil {
 			t.Errorf("invalid rank rows accepted: %s", body)
