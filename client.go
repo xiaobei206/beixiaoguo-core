@@ -106,6 +106,8 @@ type Client struct {
 	lifecycleMu              sync.Mutex
 	closed                   bool
 	operations               map[*clientOperation]struct{}
+	playbackIdentityCache    *playbackIdentityCache
+	playbackIdentityProvider playbackIdentityProvider
 }
 
 // NewClient creates a Client without doing network or storage I/O and without
@@ -166,6 +168,10 @@ func NewClient(options Options) (*Client, error) {
 	if clock == nil {
 		clock = time.Now
 	}
+	identityCache, err := newPlaybackIdentityCache(defaultPlaybackIdentityTTL)
+	if err != nil {
+		return nil, newCoreError(CodeInvalidArgument, "client.new.playback_identity", err)
+	}
 	client := &Client{
 		profileStore:             options.ProfileStore,
 		requestTimeout:           timeout,
@@ -189,6 +195,7 @@ func NewClient(options Options) (*Client, error) {
 		personWorksRequestBudget: personWorksBudget,
 		signer:                   options.Signer,
 		clock:                    clock,
+		playbackIdentityCache:    identityCache,
 	}
 	client.deviceLock <- struct{}{}
 
@@ -432,6 +439,9 @@ func (c *Client) Close() error {
 	}
 	c.lifecycleMu.Unlock()
 
+	if c.playbackIdentityCache != nil {
+		c.playbackIdentityCache.close()
+	}
 	if c.httpClient != nil {
 		c.httpClient.CloseIdleConnections()
 	}

@@ -1,14 +1,36 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
 )
 
 var errPlaybackIdentityCacheClosed = errors.New("playback identity cache is closed")
+
+const defaultPlaybackIdentityTTL = 2 * time.Hour
+
+var (
+	errPlaybackIdentityProviderUnavailable  = errors.New("playback identity provider is unavailable")
+	errPlaybackIdentityOperationRequired    = errors.New("playback identity exchange requires an active Client operation")
+	errPlaybackIdentityTransportUnsupported = errors.New("playback identity exchange requires Client-managed RoundTripper redirects")
+)
+
+// playbackIdentityExchange is the only network capability exposed to an
+// identity provider. It is bound to the refresh operation's context and budget.
+type playbackIdentityExchange func(request *http.Request) (statusCode int, body []byte, err error)
+
+// playbackIdentityProvider builds and parses one independent playback identity.
+// It receives no Transport, Client, or caller context; exchanges are possible
+// only through the bounded callback supplied by Core.
+type playbackIdentityProvider interface {
+	RefreshPlaybackIdentity(now time.Time, exchange playbackIdentityExchange) (playbackIdentity, error)
+}
 
 // playbackIdentity is deliberately separate from DeviceProfile. Its fields are
 // opaque protocol inputs; this type does not imply a registration wire format.
@@ -161,4 +183,109 @@ func (c *playbackIdentityCache) close() {
 		close(flight.done)
 	}
 	c.mu.Unlock()
+}
+
+func (c *Client) getPlaybackIdentity(ctx context.Context, force bool) (playbackIdentity, uint64, error) {
+	if c == nil || ctx == nil {
+		return playbackIdentity{}, 0, errors.New("client and context are required")
+	}
+	operation, ok := ctx.Value(clientOperationKey{}).(*clientOperation)
+	if !ok || operation == nil || operation.client != c {
+		return playbackIdentity{}, 0, errPlaybackIdentityOperationRequired
+	}
+	if _, ok := ctx.Value(requestBudgetKey{}).(*requestBudget); !ok {
+		return playbackIdentity{}, 0, errPlaybackIdentityOperationRequired
+	}
+
+	c.lifecycleMu.Lock()
+	closed := c.closed
+	cache := c.playbackIdentityCache
+	provider := c.playbackIdentityProvider
+	c.lifecycleMu.Unlock()
+	if closed {
+		return playbackIdentity{}, 0, errPlaybackIdentityCacheClosed
+	}
+	if cache == nil || provider == nil {
+		return playbackIdentity{}, 0, errPlaybackIdentityProviderUnavailable
+	}
+
+	return cache.get(ctx, force, c.clock(), func(refreshCtx context.Context) (playbackIdentity, error) {
+		exchange := func(request *http.Request) (int, []byte, error) {
+			return c.doPlaybackIdentityExchange(refreshCtx, request)
+		}
+		return provider.RefreshPlaybackIdentity(c.clock(), exchange)
+	})
+}
+
+// doPlaybackIdentityExchange owns the adapter request body and sends a
+// pre-signed HTTPS registration request through the shared Client safeguards.
+// Passport encoding/signing is intentionally not implemented by this seam.
+func (c *Client) doPlaybackIdentityExchange(ctx context.Context, request *http.Request) (statusCode int, body []byte, err error) {
+	if c == nil || ctx == nil || request == nil || request.URL == nil {
+		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("client, context, request and URL are required"))
+	}
+	operation, ok := ctx.Value(clientOperationKey{}).(*clientOperation)
+	if !ok || operation == nil || operation.client != c {
+		return 0, nil, errPlaybackIdentityOperationRequired
+	}
+	if _, ok := ctx.Value(requestBudgetKey{}).(*requestBudget); !ok {
+		return 0, nil, errPlaybackIdentityOperationRequired
+	}
+	if err := ctx.Err(); err != nil {
+		return 0, nil, contextError(err, "playback_identity.exchange")
+	}
+	if c.transport != nil {
+		return 0, nil, newCoreError(CodeProtocol, "playback_identity.exchange", errPlaybackIdentityTransportUnsupported)
+	}
+	if request.Method != http.MethodPost ||
+		!strings.EqualFold(request.URL.Scheme, "https") ||
+		request.URL.Host == "" || request.URL.User != nil ||
+		request.URL.Fragment != "" ||
+		(request.Host != "" && request.Host != request.URL.Host) {
+		return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity exchange request must be a pre-signed HTTPS POST without authority overrides"))
+	}
+
+	guardRequestBodyClose(request)
+	defer closeRequestBody(request)
+	clone := request.Clone(ctx)
+	if request.Body != nil && request.Body != http.NoBody {
+		if request.GetBody == nil {
+			return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity request body must be replayable for size validation"))
+		}
+		reader, readErr := request.GetBody()
+		if readErr != nil {
+			return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", readErr)
+		}
+		payload, readErr := io.ReadAll(io.LimitReader(reader, c.maxRequestBodyBytes+1))
+		_ = reader.Close()
+		if readErr != nil {
+			return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", readErr)
+		}
+		if int64(len(payload)) > c.maxRequestBodyBytes ||
+			(request.ContentLength >= 0 && request.ContentLength != int64(len(payload))) {
+			return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity request body exceeds its configured limit or length"))
+		}
+		payload = append([]byte(nil), payload...)
+		clone.Body = io.NopCloser(bytes.NewReader(payload))
+		clone.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(payload)), nil
+		}
+		clone.ContentLength = int64(len(payload))
+	} else {
+		if request.ContentLength > 0 {
+			return 0, nil, newCoreError(CodeInvalidArgument, "playback_identity.exchange", errors.New("identity request declares a body that is missing"))
+		}
+		clone.Body = http.NoBody
+		clone.ContentLength = 0
+	}
+
+	response, exchangeErr := c.doWithPolicy(ctx, clone, requestPolicy{noRedirect: true, signed: true})
+	if exchangeErr != nil {
+		return 0, nil, exchangeErr
+	}
+	payload, readErr := readAndCloseResponse(response)
+	if readErr != nil {
+		return 0, nil, readErr
+	}
+	return response.StatusCode, payload, nil
 }
