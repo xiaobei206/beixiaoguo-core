@@ -1096,3 +1096,271 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 		t.Fatalf("Core counted %d requests, want activation + two VideoTab hosts + playback = 4", resolution.Diagnostics.Requests)
 	}
 }
+
+
+// TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable exercises
+// the Dynamic route through the real V103 adapter, Mobile V5 signer, Core
+// request budget/transport and per-stream DRM model.
+func TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable(t *testing.T) {
+	const episodeID = "episode-dynamic-e2e"
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-dynamic-e2e",
+		"media_type":     "video",
+		"video_duration": 73,
+		"video_list": []any{
+			map[string]any{
+				"main_url": "https://media.invalid/dynamic-720.mp4",
+				"encrypt_info": map[string]any{
+					"encrypt": true, "encryption_method": "cenc-aes-ctr",
+					"kid": "dynamic-kid-720", "spade_a": "AQIDBA==",
+				},
+				"video_meta": map[string]any{
+					"definition": "720p", "codec_type": "h264", "vwidth": 720, "vheight": 1280,
+				},
+			},
+			map[string]any{
+				"main_url": "https://media.invalid/dynamic-1080.mp4",
+				"encrypt_info": map[string]any{
+					"encrypt": true, "encryption_method": "cenc-aes-ctr",
+					"kid": "dynamic-kid-1080", "spade_a": "BQYHCA==",
+				},
+				"video_meta": map[string]any{
+					"definition": "1080p", "codec_type": "h264", "vwidth": 1080, "vheight": 1920,
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := json.Marshal(map[string]any{"video_model": string(videoModel)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dynamicResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"1": map[string]json.RawMessage{episodeID: row},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := make([]string, 0, 5)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusOK
+		body := []byte(nil)
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("activation method = %s, want GET", request.Method)
+			}
+			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet {
+				t.Errorf("VideoTab method = %s, want GET", request.Method)
+			}
+			status = http.StatusNotFound
+		case v103PlaybackSinglePath:
+			if request.Method != http.MethodPost {
+				t.Errorf("Single method = %s, want POST", request.Method)
+			}
+			status = http.StatusNotFound
+		case v103PlaybackDynamicPath:
+			if request.Method != http.MethodPost || request.URL.Scheme != "https" ||
+				request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+				t.Errorf("Dynamic request target = %s %s", request.Method, request.URL)
+			}
+			if request.URL.Query().Get("device_id") != profile.DeviceID ||
+				request.URL.Query().Get("iid") != profile.InstallID ||
+				request.URL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+				t.Errorf("Dynamic signed device query is incomplete: %s", request.URL.RawQuery)
+			}
+			for _, name := range []string{"x-khronos", "x-gorgon", "x-helios", "x-medusa", "x-argus", "x-ladon"} {
+				if request.Header.Get(name) == "" {
+					t.Errorf("Core did not attach Dynamic %s", name)
+				}
+			}
+			if request.Header.Get("Content-Encoding") != "gzip" ||
+				request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
+				t.Errorf("Dynamic content headers = %v", request.Header)
+			}
+			compressed, readErr := io.ReadAll(request.Body)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			reader, gzipErr := gzip.NewReader(bytes.NewReader(compressed))
+			if gzipErr != nil {
+				t.Fatalf("Dynamic request body is not gzip: %v", gzipErr)
+			}
+			plain, readErr := io.ReadAll(reader)
+			_ = reader.Close()
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			var payload map[string]json.RawMessage
+			if err := json.Unmarshal(plain, &payload); err != nil {
+				t.Fatalf("Dynamic signed body is invalid JSON: %v", err)
+			}
+			if _, exists := payload["video_id"]; exists {
+				t.Errorf("Dynamic body must omit top-level video_id: %s", plain)
+			}
+			if _, exists := payload["content_type"]; exists {
+				t.Errorf("Dynamic body must omit top-level content_type: %s", plain)
+			}
+			if string(payload["dr_scene"]) != `"player"` {
+				t.Errorf("Dynamic dr_scene = %s", payload["dr_scene"])
+			}
+			var ids map[string][]string
+			if err := json.Unmarshal(payload["mixed_video_id_map"], &ids); err != nil ||
+				len(ids) != 1 || len(ids["1"]) != 1 || ids["1"][0] != episodeID {
+				t.Errorf("Dynamic mixed_video_id_map = %s (err=%v)", payload["mixed_video_id_map"], err)
+			}
+			var biz map[string]json.RawMessage
+			if err := json.Unmarshal(payload["biz_param"], &biz); err != nil {
+				t.Errorf("Dynamic biz_param is invalid: %v", err)
+			} else if string(biz["caller_scene"]) != `"player"` || string(biz["video_platform"]) != "1024" {
+				t.Errorf("Dynamic biz_param = %s", payload["biz_param"])
+			}
+			body = dynamicResponse
+		default:
+			t.Errorf("unexpected request after route fallback: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:     roundTrip,
+		ProfileStore:     &playbackMemoryStore{profile: stored},
+		Device:           testDevice(),
+		DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: NewV103PlaybackProtocol(),
+		Signer:           NewV103Signer(),
+		RequestTimeout:   2 * time.Second,
+		Clock:            func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteDynamicV5 {
+		t.Fatalf("selected route = %q, want Dynamic", resolution.Diagnostics.SelectedRoute)
+	}
+	if resolution.Diagnostics.FallbackUsed || resolution.Diagnostics.Requests != 5 {
+		t.Fatalf("Dynamic diagnostics = %+v", resolution.Diagnostics)
+	}
+	if len(resolution.Playback.Streams) != 2 || resolution.Playback.Streams[0].keyMaterial.Encoded() != "AQIDBA==" ||
+		resolution.Playback.Streams[1].keyMaterial.Encoded() != "BQYHCA==" {
+		t.Fatalf("Dynamic stream key contexts were not preserved independently: %+v", resolution.Playback)
+	}
+	if resolution.Selection.Stream.Definition != "1080p" ||
+		resolution.Selection.Stream.keyMaterial.Encoded() != "BQYHCA==" {
+		t.Fatalf("selected Dynamic representation lost its own DRM context: %+v", resolution.Selection.Stream)
+	}
+	if material, ok := resolution.Selection.KeyMaterial(); !ok || material.Encoded() != "BQYHCA==" {
+		t.Fatal("selected protected Dynamic stream did not expose only its own wrapped key")
+	}
+	wantCalls := []string{
+		"GET device.invalid/activate",
+		"GET api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+		"GET api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+		"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+	}
+	if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+		t.Fatalf("Core request sequence = %s, want %s", got, wantCalls)
+	}
+}
+
+func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
+	tests := []struct {
+		name    string
+		status  int
+		failure PlaybackFailureKind
+	}{
+		{name: "401 authentication", status: http.StatusUnauthorized, failure: PlaybackFailureAuthentication},
+		{name: "403 authentication", status: http.StatusForbidden, failure: PlaybackFailureAuthentication},
+		{name: "429 rate limited", status: http.StatusTooManyRequests, failure: PlaybackFailureRateLimited},
+		{name: "503 server", status: http.StatusServiceUnavailable, failure: PlaybackFailureServer},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := make([]string, 0, 5)
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+				status := test.status
+				if request.URL.Path == "/activate" {
+					status = http.StatusNoContent
+				} else if request.URL.Path == v103PlaybackVideoTabPath || request.URL.Path == v103PlaybackSinglePath {
+					status = http.StatusNotFound
+				} else if request.URL.Path != v103PlaybackDynamicPath {
+					t.Errorf("terminal Dynamic error unexpectedly reached %s", request.URL.Path)
+					status = http.StatusNotFound
+				}
+				return &http.Response{
+					StatusCode: status,
+					Header:     make(http.Header),
+					Body:       io.NopCloser(bytes.NewReader(nil)),
+					Request:    request,
+				}, nil
+			})
+			client, err := NewClient(Options{
+				RoundTripper:     roundTrip,
+				ProfileStore:     &playbackMemoryStore{profile: stored},
+				Device:           testDevice(),
+				DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol: NewV103PlaybackProtocol(),
+				Signer:           NewV103Signer(),
+				RequestTimeout:   2 * time.Second,
+				Clock:            func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+
+			resolution, err := client.ResolvePlayback(context.Background(), "episode-dynamic-terminal", PlaybackOptions{})
+			if err == nil || ErrorCodeOf(err) != CodeHTTPStatus {
+				t.Fatalf("terminal HTTP %d error = %v, want CodeHTTPStatus", test.status, err)
+			}
+			var dynamicFailure PlaybackFailureKind
+			for _, attempt := range resolution.Diagnostics.Attempts {
+				if attempt.Route == playbackRouteDynamicV5 && attempt.Stage == "response" {
+					dynamicFailure = attempt.Failure
+				}
+			}
+			if dynamicFailure != test.failure {
+				t.Fatalf("Dynamic failure = %q, want %q; attempts=%+v", dynamicFailure, test.failure, resolution.Diagnostics.Attempts)
+			}
+			if len(calls) != 5 || !strings.HasSuffix(calls[len(calls)-1], v103PlaybackDynamicPath) {
+				t.Fatalf("terminal Dynamic request sequence = %v", calls)
+			}
+		})
+	}
+}

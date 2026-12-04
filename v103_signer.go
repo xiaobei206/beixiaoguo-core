@@ -137,7 +137,7 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		if err != nil {
 			return Signature{}, fmt.Errorf("v1.0.3 series-detail signing failed: %w", err)
 		}
-	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath):
+	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath || u.Path == v103PlaybackDynamicPath):
 		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
 		if err != nil {
 			return Signature{}, err
