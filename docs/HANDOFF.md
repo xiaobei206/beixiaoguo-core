@@ -885,7 +885,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ## 本轮交付
 
 - 本轮完成 main/CI 核验、M2 series 附属字段 parser 边界审查及 M3 身份生命周期/请求预算边界复核。没有确认到安全且可独立落地的运行时代码修复，因此不提交未接入的 identity/cache 占位代码；本轮仅提交交接与路线状态校准。
-- 本 HANDOFF 首次更新提交 SHA：`0f2408d70b6829aa954bd16d93897af5493d3eac`；本次精确 SHA 记录校准提交待本次 API 返回。两者均为 docs-only，不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
+- 本轮文档原子提交：HANDOFF `0f2408d70b6829aa954bd16d93897af5493d3eac`、ROADMAP `62bbad45e59bdb2b3ce421e04cfb05b7430bd71c`、HANDOFF 提交链校准 `48c189df6439bffbacf37f03be4ce4409f540d7f`。均为 docs-only，不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
 - 未创建 Release/tag，未修改依赖、公共 API 或许可证。
 
 ## 下一轮最高优先级（必须继续自动化开发）
