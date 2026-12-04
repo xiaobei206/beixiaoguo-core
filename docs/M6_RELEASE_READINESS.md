@@ -1,6 +1,15 @@
 # M6 Release Readiness
 
-## 2026-12-04 M2/M4 checkpoint — short-filter panel/content and distribution-origin isolation
+## 2026-12-04 latest M2/M4 checkpoint — related Novel model and API baseline
+
+- Latest code-bearing main SHA: [`7172b3b5c4483b16e27e53967f505f5157cb8027`](https://github.com/xiaobei206/beixiaoguo-core/commit/7172b3b5c4483b16e27e53967f505f5157cb8027). Adds `CatalogNovel` and `CatalogSeriesDetail.Novel` for V1.0.3 `video_relate_book`, in addition to the previously merged multi-season/relationship IDs. The additive root Go API baseline was updated; an implementation-level API review is recorded, but independent API freeze approval is still pending.
+- Go CI [run #47290965500](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500): **success** on Go 1.26.x job #144899003327 and Go 1.27.x job #144899003121, including API/dependency/release guards, module verification, gofmt, vet, tests, race tests and package builds.
+- Mobile bindings CI [run #47290965508](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965508): **success**. Android AAR job #144899002459; iOS XCFramework job #144899002673; post-upload re-verification job #144899769937. Artifacts: Android #15819133107 (12,876,671 bytes), iOS #15819663225 (19,930,886 bytes); checksum, exact source SHA and matching API snapshots re-verified.
+- PR-head CI for #10 also passed on `90a99a80764f9e92ed288c767f8ddd75f25bc3af` (Go #47290683368, Mobile #47290683359); the exact merged main SHA above was then rerun via push events and passed.
+- Tests use synthetic fixtures. This verifies parser behavior and build artifacts, not live upstream acceptance, DRM playback, sustained authorized media, or physical Android/iOS/TV operation.
+- Root `LICENSE`, independent dependency redistribution approval, independent M2/M3/M4 review, API freeze, live upstream/device verification, M5 consumer-app integration and owner sign-off remain **PENDING**. No stable tag or release is approved.
+
+## Historical M2/M4 checkpoint — short-filter panel/content and distribution-origin isolation (superseded by the newer SHA above)
 
 - Latest code-bearing main SHA: [`805594ce44cf0a562e1337fc88cd9672244740fa`](https://github.com/xiaobei206/beixiaoguo-core/commit/805594ce44cf0a562e1337fc88cd9672244740fa). ShortFilter now includes panel/content POSTs, eight validated selector keys, signed V103 requests, strict mobile JSON inputs, bounded `sf1.` continuation state, duplicate/whitespace rejection, and a separately configurable `DistributionOrigin`.
 - Go CI [run #47261116175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47261116175): **success** on Go 1.26.x and 1.27.x; release/dependency/API guards, module verification, gofmt, vet, tests, race tests and package builds passed.
@@ -20,9 +29,9 @@
 - Root `LICENSE`, independent license/redistribution notice approval, independent M2/M3/M4 review, real upstream/authorized-media validation, M5 consumer app integration, and physical Android/iOS/TV acceptance remain open. All twelve acceptance declarations stay `PENDING`; no stable tag/release.
 
 
-## 1. Exact implementation baseline
+## 1. Exact implementation baseline (latest SHA supersedes older checkpoint below)
 
-- The latest Go-verified code checkpoint is `805594ce44cf0a562e1337fc88cd9672244740fa` (Go run #47261116175). Android AAR is built on that SHA, but iOS and dual-artifact re-verification were still pending at the latest checkpoint.
+- The latest Go-verified code checkpoint is `7172b3b5c4483b16e27e53967f505f5157cb8027` (Go run #47290965500). Android AAR #15819133107 and iOS XCFramework #15819663225 are built from the same SHA; Mobile CI #47290965508 and re-verification job #144899769937 passed. Physical-device/API acceptance remains separately open.
 
 ## 2. Blocking release gates
 
@@ -30,11 +39,11 @@
 |---|---|---|
 | Root repository license selected and committed | **BLOCKED** | Root `LICENSE` is absent. The license choice belongs to the repository maintainer; package-level Apache license files do not license the whole repository. |
 | Third-party dependency and tool license inventory | OPEN | Review direct and indirect modules in `go.mod`, gomobile/gobind, and Android/iOS toolchain components; retain notices required by each license. |
-| Public Go API freeze and compatibility review | OPEN | Review exported Go API and `bindings/mobile` ABI against M2/M3/M4 contract. |
+| Public Go API freeze and compatibility review | OPEN / independent review pending | `CatalogNovel` additive API baseline and implementing-session compatibility note are committed; independent review and owner freeze approval are still required. Mobile façade signatures/allowlist did not change. |
 | Current SHA independent M2/M3/M4 review | OPEN | Existing review outcomes apply only to their recorded earlier SHAs. A fresh reviewer must inspect the release candidate SHA. |
 | M2 live upstream protocol/device validation | OPEN | Local fixtures and Actions do not demonstrate live registration, heartbeat, catalog or signature acceptance. |
 | M3 authorized media/DRM and real playback validation | OPEN | Parser/route CI does not demonstrate device decryption or sustained playback. |
-| M4 current source two-platform artifacts | OPEN / PARTIAL at `805594ce` | Go CI #47261116175 passed; Android AAR job #144800620972 passed and artifact #15807700389 uploaded. iOS job #144800620253 and cross-platform re-verification were still queued/not run at this checkpoint. Physical-device/API compatibility remains separately open. |
+| M4 current source two-platform artifacts | CI PASS at `7172b3b` | Go run #47290965500 passed; Android AAR #15819133107 and iOS XCFramework #15819663225 were produced by Mobile run #47290965508; post-upload source/checksum/API re-verification job #144899769937 passed. Physical-device compatibility remains separately open. |
 | M5 consuming-app integration | OPEN | Belongs to the separate `xiaobei206/beixiaoguo-android` repository; this Core-only work must not silently modify it. |
 | Final maintainer physical-device acceptance | OPEN | Owner plans to perform this once development is finished; do not substitute fixture tests or CI for it. |
 | Version tag, release assets, checksums and notes | NOT STARTED | Do not create a stable tag until every blocking gate is closed. |

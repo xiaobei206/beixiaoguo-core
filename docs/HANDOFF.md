@@ -1,36 +1,38 @@
 # 当前交接（2026-12-04，Core 持续开发已恢复）
 
-> 维护者已明确恢复 Beixiaoguo Core 的持续开发。本文件以下较早的“暂停”标记和阶段状态均为历史档案；本节及每轮重新核实的 GitHub main/CI 是当前状态。继续小步审查、修复、开发、测试、提交和交接；不得因人工实机验收尚未开始而停止自动化工作。
+> 维护者已明确恢复 Beixiaoguo Core 持续开发。以下“当前”状态以本轮刚核实的 main 和精确 SHA CI 为准；更早内容保留为历史档案。继续自动化审查、修复、开发、测试和原子提交，不因等待人工实机验收而停工。
 
-## 当前主线与本轮完成项
+## 当前 main 与本轮完成项
 
-- 本轮代码提交 checkpoint：`9a0da65342119d544f23885697180c9216a1a6f7`（`fix: preserve series season and relationship metadata`），由 PR [#8](https://github.com/xiaobei206/beixiaoguo-core/pull/8) squash merge；该 SHA 对应的 Go/Mobile push CI 均已 success。
-- 文档交接 PR [#9](https://github.com/xiaobei206/beixiaoguo-core/pull/9) squash merge SHA：`ab435678518f023ead4aa2c20bc598719562891b`（README、HANDOFF、ROADMAP、GPT 接力规程及系列目录兼容说明更新；docs-only，不改变上述代码验证 SHA）。
-- 本轮补齐系列详情的多季及作品关联信息：`CatalogSeriesDetail` 增加 `IsMultiSeason`、`SeasonIndex`、`RelatedAlbumID`、`RelatedNovelBookID`；V1.0.3 parser 支持字符串/数值 ID 与季序号，归一化可选关联 ID 的 `0` sentinel，并对 ID 与季序号施加边界校验。GetSeriesBatch 复用同一详情 parser，因此批量结果同步保留字段。
-- 回归覆盖包括单条详情 fixture、批量详情 mixed-type fixture、零 sentinel 归一化、无效关联 ID、负值和超界 season index。所有 fixture 均为合成数据；未使用真实用户响应或身份数据。
-- 代码提交精确 SHA 的 Go CI [#47288606387](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606387)：**success**。Go 1.26.x job #144891262153 与 Go 1.27.x job #144891261751 均完成 gofmt、vet、unit tests、race tests、package build，以及 release/dependency/API guard。
-- 同一 SHA 的 Mobile bindings CI [#47288606261](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47288606261)：**success**。Android AAR job #144891261016、iOS XCFramework job #144891260626 和上传产物复验 job #144891849303 全部 success。Artifacts：Android #15818681658（12,863,174 bytes），iOS #15819430451（19,910,338 bytes）；复验步骤确认 checksum、source SHA 和 API snapshot 一致。
-- PR 迭代中曾出现仅由 gofmt 对齐导致的早期 SHA 失败；已根据 CI job log 修正，最终 PR head `eaaec199f73fcb5feee4453f13f506dc5a6498c9` 的 Go/Mobile CI #47288282675 / #47288282725 均 success，之后 squash commit `9a0da65342119d544f23885697180c9216a1a6f7` 的 main push CI 再次全绿。未把失败 SHA 记作通过。
-- CI 证明本地 fixture、静态检查、race 和移动绑定产物构建/复验通过；**不证明**真实红果服务接受请求、授权媒体持续播放、DRM 真实解密或 Android/iOS/TV 实机验收。
+- 当前 main HEAD（代码提交）：`7172b3b5c4483b16e27e53967f505f5157cb8027`，PR [#10](https://github.com/xiaobei206/beixiaoguo-core/pull/10) squash merge。其父提交是 `8f334ca0ce03b735e0da61cf786b0bd82dcb8cfe`。
+- 第一段目录改进仍在主线：PR [#8](https://github.com/xiaobei206/beixiaoguo-core/pull/8) 的代码提交 `9a0da65342119d544f23885697180c9216a1a6f7` 为 `CatalogSeriesDetail` 增加多季标记、季序号、关联合集 ID 和关联原著 ID，批量详情共享同一 parser。
+- 本轮 Novel 补齐：PR #10 增加只包含公开元数据的 `CatalogNovel`，并在 `CatalogSeriesDetail.Novel` 暴露；解析 V1.0.3 顶层 `video_relate_book` 中的 `book_info` 与 `ShowInEpisodeIndex`。字段包括 BookID、标题/短标题、创作状态、标签、阅读量、封面 URL/解析出的过期时间、推荐展示集数。数字/字符串编码均可解析；缺失或 0 BookID 不生成 Novel；缺失创作状态保持 -1（unknown）；验证状态、阅读量、展示序号/列表、标签、文本和 HTTP(S) 封面 URL 边界。GetSeriesBatch 复用相同详情解析器，所以 batch 同步支持。
+- 回归测试覆盖单条详情、批量详情、数字/字符串字段、缺失/null/0 BookID、未知状态默认值、封面 URL expiry、非法 ID/status/reads、负展示序号和不安全 URL。全部是合成 fixtures，不包含真实用户响应、身份或凭据。
+- 精确 main SHA `7172b3b5c4483b16e27e53967f505f5157cb8027` 的 Go CI [run #47290965500](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500)：**success**。Go 1.27.x job #144899003121、Go 1.26.x job #144899003327 均完成 release/dependency/API guard、module verify、gofmt、vet、unit tests、race tests、package build。
+- 同一 SHA 的 Mobile bindings CI [run #47290965508](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965508)：**success**。Android AAR job #144899002459、iOS XCFramework job #144899002673、上传后复验 job #144899769937 均 success。Artifacts：Android #15819133107（12,876,671 bytes），iOS #15819663225（19,930,886 bytes）；复验确认 checksum、source SHA 和 API snapshots。
+- PR #10 的最终 head `90a99a80764f9e92ed288c767f8ddd75f25bc3af` 的 PR checks 也全绿：Go run #47290683368、Mobile run #47290683359。合并后的 main push workflows 又在精确 squash SHA `7172b3b5c4483b16e27e53967f505f5157cb8027` 上重跑并全绿。PR 中早期 revision 曾被 API baseline/gofmt 门禁拦截；已补充 baseline、实现级 review 记录和格式修正，失败/取消的旧尝试未计为成功。
+- Root Go API 增加一个 export type `CatalogNovel` 和 `CatalogSeriesDetail.Novel` 字段。PR #10 同步更新 `docs/release/api-baselines/PUBLIC-API.txt` 与 `docs/release/PUBLIC_API.md`，另有 `docs/reviews/2026-12-04-catalog-novel-api-review.md`。这是实现者兼容审查，不是独立 M2/M3/M4 review，也不代表 API_FREEZE；`docs/release/ACCEPTANCE.md` 的人类验收项保持 PENDING。未改变现有 mobile façade 方法签名或 allowlist。
+- CI 证明 Go 1.26/1.27 测试、race、静态检查、构建和 Android/iOS 包装/上传产物复验通过；**不证明**真实上游服务接受、匿名账户协议稳定、授权 DRM 媒体播放、Android/iOS/TV 实机运行或低端设备性能。
 
 ## OpenHongguo / lvguo 兼容情报
 
-- OpenHongguo 为只读参考仓库，不得修改或强制同步。MiniReel 当前可复核的源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node CI [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) success；MiniReel 已覆盖 route-local empty/`110001` 刷新并重试一次、2h TTL、generation-aware single-flight 和共享设备 reset 后缓存失效。证据仍是 fake-server CI，不是线上服务/实机验证。
-- OpenHongguo main 在本轮交接核对为 `366e6f29edfbf2c09f2a427e8b35d9aa93cf084c`；其 prepare-release workflow #47287826719 当时仍 in progress，不能据此声称新版本已发布。接手时需复核其最新 main/Actions。
-- lvguo-core 是 GPL-3.0 行为参考，不复制源码、不引入运行时依赖。Core 如吸收 MiniReel，须 clean-room 设计，并将身份注册、刷新、重试纳入 Core 自己的统一请求预算。
+- OpenHongguo 是只读参考，不修改或强制同步。本轮核实其 main 为 `d4080728a1ee077ac776314e3a33b9d9b39b1146`；CI run #47289373380 success，release workflow #47289377170 的 CLI build/upload job #144893803277 success。此处只确认 workflow 成功，不据此虚报 GitHub Release 已发布。
+- MiniReel route-local empty/`110001` retry 的 OpenHongguo 源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 对应 CI #47287183240 success； fake-server 结果不是线上服务接受或实机播放证据。Core 仍需 clean-room 独立实现，并纳入统一请求预算。
+- lvguo-core 是 GPL-3.0 行为参考，不复制源码、不引入运行时依赖；只研究可观察行为并设计 Core 自己的实现。
 
-## 仍未完成与下一轮优先事项
+## 下一轮可执行任务（不要停留在规划）
 
-1. 继续 M2 系列详情 parity：OpenHongguo 的 `video_relate_book` / Novel 对象（book title、short title、status、tags、reads、cover、show-at-episode）尚未完整进入 Core；审计 `secondary_infos`、subtitles/right-text 等详情字段是否属于必要公共模型。
-2. 复核 Seasons、Album 和系列关联字段的真实 schema 边界；当前合成测试不代替匿名/普通账户脱敏线上成功/失败响应。
-3. 评估 lvguo no-scene Multi fallback 与 MiniReel 的 Core 独立实现，但必须先确认 wire contract、路线顺序、错误分类和共享请求预算；不改变现有 Dynamic/MultiV5/Legacy 行为。
-4. M2/M3/M4 独立 review、根 LICENSE 与依赖再分发法律确认、M5 Android app 集成、授权媒体/真实 upstream、Android/iOS/TV 实机和低端机性能验收仍 PENDING。
-5. 不创建 stable tag/Release，直到许可证、独立审核、M5、线上与实机门禁及维护者 sign-off 全部满足。
+1. 继续 M2 series-detail parity：审计 `secondary_infos`、subtitles/right-text、系列详情其他附属字段的真实上游解析合同；先从只读 OpenHongguo 的模型/parser 逐项建立字段矩阵，再为 Core 选入稳定公共模型，补合成 fixture/parser/API baseline regression。
+2. 再复核 Seasons/Album/series relationship 字段的边界与空值行为；没有脱敏线上证据时，明确保持 live verification PENDING。
+3. M3：评估 Core clean-room MiniReel identity 生命周期与 lvguo no-scene Multi fallback，逐路线明确 header/body/error classification/retry semantics，并受统一 request budget 约束；不可扰动 Dynamic/MultiV5/Legacy 既有行为。
+4. M2/M3/M4 独立 review、根 LICENSE/依赖再分发法律确认、M5 Android app 集成、真实 upstream/授权媒体、Android/iOS/TV 实机与低端机性能验收仍未完成。
+5. 不创建 stable tag/Release，除非上述门禁全部完成且维护者明确 sign-off。
 
-## 本轮原子提交
+## 本轮代码提交
 
-- `9a0da65342119d544f23885697180c9216a1a6f7` — expose multi-season and related-work IDs from V1.0.3 series detail and batch responses; validate bounds and add regression fixtures/tests. PR #8 merged.
-- 下一轮首先实现并测试 `video_relate_book` 对应的独立只读模型，同时保持 Go/Android/iOS JSON façade 语义一致；不要仅停留在路线规划。
+- `9a0da65342119d544f23885697180c9216a1a6f7` — 多季/关联 ID 元数据（PR #8）。
+- `7172b3b5c4483b16e27e53967f505f5157cb8027` — `CatalogNovel` / `video_relate_book` 解析、验证、单条/批量回归与 additive API baseline（PR #10）。
+- 历史 docs-only handoff PR #9 squash SHA `ab435678518f023ead4aa2c20bc598719562891b`；后续 main doc metadata commit `8f334ca0ce03b735e0da61cf786b0bd82dcb8cfe`。本次文档刷新在 PR 中合并后，应另记录文档 merge SHA。
 
 ---
 
