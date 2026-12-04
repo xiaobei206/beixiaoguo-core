@@ -6,10 +6,12 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -481,5 +483,335 @@ func TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh(
 	}
 	if refreshCount != 1 {
 		t.Fatalf("successful identity refresh diagnostics = %d, want one; attempts=%+v", refreshCount, resolution.Diagnostics.Attempts)
+	}
+}
+
+
+func v103IdentityRouteHTTPResponse(request *http.Request, status int, body []byte) *http.Response {
+	return &http.Response{
+		StatusCode: status,
+		Header:     http.Header{"Content-Type": []string{"application/json"}},
+		Body:       io.NopCloser(bytes.NewReader(body)),
+		Request:    request,
+	}
+}
+
+func TestV103ConcurrentResolvePlaybackSharesMiniReelIdentityRefresh(t *testing.T) {
+	const episodeID = "episode-concurrent-identity-refresh"
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+	now := time.Date(2026, 12, 4, 19, 0, 0, 0, time.UTC)
+
+	identities := []playbackIdentity{
+		{
+			DeviceID: "923456789", InstallID: "923456780",
+			CDID: "concurrent-first-cdid", OpenUDID: "concurrent-first-open",
+			ClientUDID: "concurrent-first-client",
+		},
+		{
+			DeviceID: "103456789", InstallID: "103456780",
+			CDID: "concurrent-second-cdid", OpenUDID: "concurrent-second-open",
+			ClientUDID: "concurrent-second-client",
+		},
+	}
+	var providerCalls atomic.Int32
+	var oldIdentityRequests atomic.Int32
+	var newIdentityRequests atomic.Int32
+	bothOldRequestsReady := make(chan struct{})
+	successBody := v103IdentityRouteSuccessResponse(t, episodeID)
+
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/activate":
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+		case v103PlaybackVideoTabPath:
+			deviceID := request.URL.Query().Get("device_id")
+			switch deviceID {
+			case identities[0].DeviceID:
+				// Hold both stale-generation requests until they are in flight.
+				// This makes the generation race deterministic: neither resolver
+				// can refresh before the other has submitted its rejected request.
+				if oldIdentityRequests.Add(1) == 2 {
+					close(bothOldRequestsReady)
+				}
+				select {
+				case <-bothOldRequestsReady:
+				case <-request.Context().Done():
+					return nil, request.Context().Err()
+				}
+				return v103IdentityRouteHTTPResponse(
+					request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+				), nil
+			case identities[1].DeviceID:
+				newIdentityRequests.Add(1)
+				return v103IdentityRouteHTTPResponse(request, http.StatusOK, successBody), nil
+			default:
+				t.Errorf("VideoTab used unexpected device_id %q", deviceID)
+				return v103IdentityRouteHTTPResponse(
+					request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+				), nil
+			}
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+		}
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        3 * time.Second,
+		PlaybackRequestBudget: 8,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		call := providerCalls.Add(1)
+		if call < 1 || call > int32(len(identities)) {
+			return playbackIdentity{}, fmt.Errorf("unexpected identity provider call %d", call)
+		}
+		return identities[call-1], nil
+	})
+
+	type resolveResult struct {
+		resolution PlaybackResolution
+		err        error
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	results := make(chan resolveResult, 2)
+	for range 2 {
+		go func() {
+			resolution, resolveErr := client.ResolvePlayback(ctx, episodeID, PlaybackOptions{})
+			results <- resolveResult{resolution: resolution, err: resolveErr}
+		}()
+	}
+
+	for index := 0; index < 2; index++ {
+		select {
+		case result := <-results:
+			if result.err != nil {
+				t.Fatalf("concurrent ResolvePlayback %d failed: %v; attempts=%+v",
+					index+1, result.err, result.resolution.Diagnostics.Attempts)
+			}
+			if result.resolution.Diagnostics.SelectedRoute != PlaybackRouteVideoTab ||
+				result.resolution.Selection.Stream.URL != "https://media.invalid/"+episodeID+".mp4" {
+				t.Fatalf("concurrent ResolvePlayback %d selected unexpected result: %+v",
+					index+1, result.resolution)
+			}
+			if result.resolution.Diagnostics.Requests > result.resolution.Diagnostics.RequestBudget {
+				t.Fatalf("concurrent ResolvePlayback %d exceeded its request budget: %+v",
+					index+1, result.resolution.Diagnostics)
+			}
+		case <-ctx.Done():
+			t.Fatalf("concurrent ResolvePlayback did not finish: %v", ctx.Err())
+		}
+	}
+
+	if got := providerCalls.Load(); got != 2 {
+		t.Fatalf("identity provider calls = %d, want one initial identity plus one shared refresh", got)
+	}
+	if got := oldIdentityRequests.Load(); got != 2 {
+		t.Fatalf("stale-generation VideoTab requests = %d, want two", got)
+	}
+	if got := newIdentityRequests.Load(); got != 2 {
+		t.Fatalf("refreshed-generation VideoTab requests = %d, want two same-route retries", got)
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("concurrent playback identity refresh mutated catalog ProfileStore bytes")
+	}
+}
+
+func TestV103PlaybackKeepsRejectedIdentityFailureWhenRefreshFails(t *testing.T) {
+	const episodeID = "episode-identity-refresh-failure"
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+	identity := playbackIdentity{
+		DeviceID: "113456789", InstallID: "113456780",
+		CDID: "refresh-failure-cdid", OpenUDID: "refresh-failure-open",
+		ClientUDID: "refresh-failure-client",
+	}
+	var providerCalls atomic.Int32
+	var videoTabCalls atomic.Int32
+
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/activate":
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+		case v103PlaybackVideoTabPath:
+			videoTabCalls.Add(1)
+			return v103IdentityRouteHTTPResponse(
+				request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+			), nil
+		default:
+			t.Errorf("unexpected request after rejected VideoTab identity: %s %s", request.Method, request.URL)
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+		}
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls.Add(1) == 1 {
+			return identity, nil
+		}
+		return playbackIdentity{}, errors.New("synthetic Passport refresh failure")
+	})
+
+	resolution, resolveErr := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if resolveErr == nil {
+		t.Fatal("ResolvePlayback unexpectedly succeeded after refresh failure")
+	}
+	if got := ErrorCodeOf(resolveErr); got != CodeDeviceRejected {
+		t.Fatalf("final error code = %q, want original rejected-identity error %q: %v",
+			got, CodeDeviceRejected, resolveErr)
+	}
+	if got := providerCalls.Load(); got != 2 {
+		t.Fatalf("identity provider calls = %d, want initial attempt plus one failed refresh", got)
+	}
+	if got := videoTabCalls.Load(); got != 1 {
+		t.Fatalf("VideoTab calls = %d, want one (failed refresh must not retry with stale identity)", got)
+	}
+	refreshFailureRecorded := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureTransport {
+			refreshFailureRecorded = true
+		}
+	}
+	if !refreshFailureRecorded {
+		t.Fatalf("failed identity refresh is missing from diagnostics: %+v", resolution.Diagnostics.Attempts)
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("failed playback identity refresh mutated catalog ProfileStore bytes")
+	}
+}
+
+func TestV103PlaybackIdentityRefreshStopsAtRequestBudget(t *testing.T) {
+	const episodeID = "episode-identity-refresh-budget"
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+	identities := []playbackIdentity{
+		{
+			DeviceID: "123456789", InstallID: "123456780",
+			CDID: "budget-first-cdid", OpenUDID: "budget-first-open",
+			ClientUDID: "budget-first-client",
+		},
+		{
+			DeviceID: "133456789", InstallID: "133456780",
+			CDID: "budget-second-cdid", OpenUDID: "budget-second-open",
+			ClientUDID: "budget-second-client",
+		},
+	}
+	var providerCalls atomic.Int32
+	var transportCalls atomic.Int32
+	var identityExchanges atomic.Int32
+
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		transportCalls.Add(1)
+		switch request.URL.Path {
+		case "/activate":
+			return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+		case "/register":
+			identityExchanges.Add(1)
+			return v103IdentityRouteHTTPResponse(request, http.StatusOK, []byte("registered")), nil
+		case v103PlaybackVideoTabPath:
+			return v103IdentityRouteHTTPResponse(
+				request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+			), nil
+		default:
+			t.Errorf("unexpected request after request budget exhaustion: %s %s", request.Method, request.URL)
+			return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+		}
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 3,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, exchange playbackIdentityExchange) (playbackIdentity, error) {
+		call := providerCalls.Add(1)
+		if call < 1 || call > int32(len(identities)) {
+			return playbackIdentity{}, fmt.Errorf("unexpected identity provider call %d", call)
+		}
+		request, requestErr := http.NewRequest(http.MethodPost, "https://identity.fixture.invalid/register", strings.NewReader("registration"))
+		if requestErr != nil {
+			return playbackIdentity{}, requestErr
+		}
+		if _, _, exchangeErr := exchange(request); exchangeErr != nil {
+			return playbackIdentity{}, exchangeErr
+		}
+		return identities[call-1], nil
+	})
+
+	resolution, resolveErr := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if resolveErr == nil || ErrorCodeOf(resolveErr) != CodeRequestBudgetExceeded {
+		t.Fatalf("ResolvePlayback error = %v, want CodeRequestBudgetExceeded; attempts=%+v",
+			resolveErr, resolution.Diagnostics.Attempts)
+	}
+	if got := providerCalls.Load(); got != 2 {
+		t.Fatalf("identity provider calls = %d, want initial registration plus one budget-rejected refresh", got)
+	}
+	if got := identityExchanges.Load(); got != 1 {
+		t.Fatalf("completed Passport registration exchanges = %d, want one", got)
+	}
+	if got := transportCalls.Load(); got != 3 {
+		t.Fatalf("RoundTripper calls = %d, want activation + registration + rejected VideoTab", got)
+	}
+	if resolution.Diagnostics.Requests != 3 || resolution.Diagnostics.RequestBudget != 3 {
+		t.Fatalf("request diagnostics = %d/%d, want 3/3", resolution.Diagnostics.Requests, resolution.Diagnostics.RequestBudget)
+	}
+	refreshBudgetFailureRecorded := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureRequestBudget {
+			refreshBudgetFailureRecorded = true
+		}
+	}
+	if !refreshBudgetFailureRecorded {
+		t.Fatalf("request-budget identity refresh failure is missing from diagnostics: %+v",
+			resolution.Diagnostics.Attempts)
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("request-budget exhaustion mutated catalog ProfileStore bytes")
 	}
 }
