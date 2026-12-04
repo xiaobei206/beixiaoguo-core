@@ -26,12 +26,15 @@ const (
 	PlaybackRouteMultiV5  PlaybackRoute = "multi_v5"
 	PlaybackRouteVideoTab PlaybackRoute = "video_tab"
 	PlaybackRouteLegacy   PlaybackRoute = "legacy"
+
+	playbackRouteDynamicV5 PlaybackRoute = "dynamic_v5"
 )
 
 var playbackRouteOrder = [...]PlaybackRoute{
-	PlaybackRouteSingleV5,
-	PlaybackRouteMultiV5,
 	PlaybackRouteVideoTab,
+	PlaybackRouteSingleV5,
+	playbackRouteDynamicV5,
+	PlaybackRouteMultiV5,
 	PlaybackRouteLegacy,
 }
 
@@ -575,6 +578,8 @@ func (c *Client) resolvePlaybackRoute(ctx context.Context, route PlaybackRoute, 
 		validAttempts = maxAttempts == 2
 	case PlaybackRouteVideoTab:
 		validAttempts = maxAttempts == 1 || maxAttempts == 2
+	case playbackRouteDynamicV5:
+		validAttempts = maxAttempts == 1
 	case PlaybackRouteLegacy:
 		validAttempts = maxAttempts == 1
 	}
@@ -732,7 +737,7 @@ func (c *Client) executePlaybackRequest(ctx context.Context, route PlaybackRoute
 
 func playbackExpectedSigning(route PlaybackRoute) PlaybackSigningMode {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5:
 		return PlaybackSigningV5
 	case PlaybackRouteLegacy:
 		return PlaybackSigningPreSigned
@@ -743,7 +748,7 @@ func playbackExpectedSigning(route PlaybackRoute) PlaybackSigningMode {
 
 func playbackExpectedMethod(route PlaybackRoute) string {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteLegacy:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteLegacy, playbackRouteDynamicV5:
 		return http.MethodPost
 	case PlaybackRouteVideoTab:
 		return http.MethodGet

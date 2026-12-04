@@ -237,6 +237,78 @@ func TestV103PlaybackV5RequestCanPassThroughCoreSigner(t *testing.T) {
 	}
 }
 
+func TestV103PlaybackAdapterBuildsDedicatedDynamicV5Request(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	profile := v103TestRegisteredProfile(t)
+	now := time.UnixMilli(1_800_000_000_123).UTC()
+
+	built, err := protocol.BuildPlaybackRequest(playbackRouteDynamicV5, "episode-dynamic", 1, profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if built.Signing != PlaybackSigningV5 || built.Request.Method != http.MethodPost ||
+		built.Request.URL.Path != v103PlaybackDynamicPath {
+		t.Fatalf("Dynamic request = %s %s signing=%d", built.Request.Method, built.Request.URL, built.Signing)
+	}
+	if protocol.MaxRouteAttempts(playbackRouteDynamicV5) != 1 {
+		t.Fatal("Dynamic route must have exactly one request attempt")
+	}
+	pairs, err := v103PlaybackQueryPairs(profile, protocol.DeviceType, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := built.Request.URL.RawQuery, v103EncodeQuery(pairs); got != want {
+		t.Fatalf("Dynamic ordered query = %q, want %q", got, want)
+	}
+	if built.Request.Header.Get("Content-Encoding") != "gzip" ||
+		built.Request.Header.Get("Content-Type") != "application/json; charset=utf-8" {
+		t.Fatalf("Dynamic content headers = %v", built.Request.Header)
+	}
+
+	compressed := readV103RequestBody(t, built.Request)
+	reader, err := gzip.NewReader(bytes.NewReader(compressed))
+	if err != nil {
+		t.Fatalf("Dynamic body is not gzip: %v", err)
+	}
+	plain, err := io.ReadAll(reader)
+	_ = reader.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload map[string]json.RawMessage
+	if err := json.Unmarshal(plain, &payload); err != nil {
+		t.Fatalf("Dynamic body is not JSON: %v", err)
+	}
+	if _, exists := payload["video_id"]; exists {
+		t.Fatalf("Dynamic body must omit top-level video_id: %s", plain)
+	}
+	if _, exists := payload["content_type"]; exists {
+		t.Fatalf("Dynamic body must omit top-level content_type: %s", plain)
+	}
+	if string(payload["dr_scene"]) != `"player"` {
+		t.Fatalf("Dynamic dr_scene = %s", payload["dr_scene"])
+	}
+	var mixed map[string][]string
+	if err := json.Unmarshal(payload["mixed_video_id_map"], &mixed); err != nil ||
+		len(mixed["1"]) != 1 || mixed["1"][0] != "episode-dynamic" || len(mixed) != 1 {
+		t.Fatalf("Dynamic mixed_video_id_map = %s (err=%v)", payload["mixed_video_id_map"], err)
+	}
+	var biz map[string]json.RawMessage
+	if err := json.Unmarshal(payload["biz_param"], &biz); err != nil {
+		t.Fatal(err)
+	}
+	for key, want := range map[string]string{
+		"device_level": "1", "video_platform": "1024", "caller_scene": `"player"`,
+		"need_all_video_definition": "true", "disable_digg_stat": "false",
+		"disable_video_relate_book": "false", "need_mp4_align": "false",
+		"use_os_player": "false", "use_server_dns": "false",
+	} {
+		if got := string(biz[key]); got != want {
+			t.Errorf("Dynamic biz_param[%s] = %s, want %s", key, got, want)
+		}
+	}
+}
+
 func TestV103PlaybackAdapterPreservesFallbackAPIWhenPrimaryModelFails(t *testing.T) {
 	protocol := NewV103PlaybackProtocol()
 	const fallbackURL = "https://play.fqnovel.com/fallback?signature=fixture"
@@ -319,6 +391,81 @@ func v103PlaybackResponseForCodecs(t *testing.T, codecs ...string) []byte {
 		t.Fatal(err)
 	}
 	return raw
+}
+
+func TestV103PlaybackAdapterParsesDynamicEpisodeGroup(t *testing.T) {
+	protocol := NewV103PlaybackProtocol()
+	videoJSON, err := json.Marshal(map[string]any{
+		"video_id": "dynamic-video",
+		"video_list": []any{
+			map[string]any{
+				"main_url": "https://media.invalid/dynamic.mp4",
+				"video_meta": map[string]any{"definition": "1080p", "codec_type": "h264"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := json.Marshal(map[string]any{"video_model": string(videoJSON)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyVideoJSON, err := json.Marshal(map[string]any{
+		"video_id": "legacy-video",
+		"video_list": []any{
+			map[string]any{
+				"main_url": "https://media.invalid/legacy.mp4",
+				"video_meta": map[string]any{"definition": "720p", "codec_type": "h264"},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyRow, err := json.Marshal(map[string]any{"video_model": string(legacyVideoJSON)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Ignore an unmatched Dynamic group and continue to the established group.
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"1":    map[string]any{"some-other-episode": json.RawMessage(row)},
+			"1004": map[string]any{"episode-dynamic": json.RawMessage(legacyRow)},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := protocol.ParsePlaybackResponse(playbackRouteDynamicV5, http.StatusOK, raw, "episode-dynamic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.VideoID != "legacy-video" || len(candidate.Streams) != 1 ||
+		candidate.Streams[0].URL != "https://media.invalid/legacy.mp4" {
+		t.Fatalf("parser failed to continue after unmatched group: %+v", candidate)
+	}
+
+	// When both are present, the matching Dynamic "1" group has priority.
+	raw, err = json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"1":    map[string]any{"episode-dynamic": json.RawMessage(row)},
+			"1004": map[string]any{"episode-dynamic": json.RawMessage(legacyRow)},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err = protocol.ParsePlaybackResponse(playbackRouteDynamicV5, http.StatusOK, raw, "episode-dynamic")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.VideoID != "dynamic-video" || len(candidate.Streams) != 1 ||
+		candidate.Streams[0].URL != "https://media.invalid/dynamic.mp4" {
+		t.Fatalf("Dynamic group was not selected: %+v", candidate)
+	}
 }
 
 func TestV103PlaybackAdapterFiltersByteVC2WhenCompatibleStreamsExist(t *testing.T) {

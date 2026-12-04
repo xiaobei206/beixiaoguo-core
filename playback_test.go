@@ -84,7 +84,7 @@ func (p *playbackFixtureProtocol) MaxRouteAttempts(route PlaybackRoute) int {
 	if configured := p.routeAttempts[route]; configured > 0 {
 		return configured
 	}
-	if route == PlaybackRouteLegacy {
+	if route == PlaybackRouteLegacy || route == playbackRouteDynamicV5 {
 		return 1
 	}
 	return 2
@@ -323,7 +323,7 @@ func playbackCandidate(episodeID string, streams ...PlaybackStreamCandidate) Pla
 
 func TestPlaybackRoutesKeepV103OrderAndStopOnFirstSuccess(t *testing.T) {
 	routes := []PlaybackRoute{
-		PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, PlaybackRouteLegacy,
+		PlaybackRouteVideoTab, PlaybackRouteSingleV5, playbackRouteDynamicV5, PlaybackRouteMultiV5, PlaybackRouteLegacy,
 	}
 	for selectedIndex, selected := range routes {
 		t.Run(string(selected), func(t *testing.T) {
@@ -363,6 +363,38 @@ func TestPlaybackRoutesKeepV103OrderAndStopOnFirstSuccess(t *testing.T) {
 				t.Fatalf("playback request budget = %d", resolution.Diagnostics.RequestBudget)
 			}
 		})
+	}
+}
+
+func TestPlaybackDynamicRouteFollowsVideoTabAndSingleBeforeMultiLegacy(t *testing.T) {
+	episodeID := "episode-dynamic-route"
+	protocol := &playbackFixtureProtocol{
+		candidates: map[PlaybackRoute]PlaybackCandidate{
+			playbackRouteDynamicV5: playbackCandidate(episodeID, playbackClearStream("1080p", "h264", "dynamic")),
+		},
+		parseErrors: make(map[PlaybackRoute]error),
+		unavailable: map[PlaybackRoute]bool{
+			PlaybackRouteVideoTab: true,
+			PlaybackRouteSingleV5: true,
+		},
+	}
+	server := newPlaybackFixtureServer()
+	server.responses["/video_tab"] = playbackFixtureResponse{status: http.StatusNotFound, body: "unsupported"}
+	server.responses["/video_tab_alt"] = playbackFixtureResponse{status: http.StatusNotFound, body: "unsupported"}
+	server.responses["/single_v5"] = playbackFixtureResponse{status: http.StatusNotFound, body: "unsupported"}
+	server.responses["/dynamic_v5"] = playbackFixtureResponse{status: http.StatusOK, body: "dynamic"}
+	client := newPlaybackFixtureClient(t, protocol, server, 0, time.Second)
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteDynamicV5 {
+		t.Fatalf("selected route = %q, want Dynamic", resolution.Diagnostics.SelectedRoute)
+	}
+	want := []string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5"}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("route sequence = %v, want %v", got, want)
 	}
 }
 
@@ -541,12 +573,12 @@ func TestPlaybackHTTPFailuresStopOrAdvanceOnlyWithProtocolEvidence(t *testing.T)
 		wantFailure PlaybackFailureKind
 		wantRoutes  int
 	}{
-		{name: "unauthorized", status: http.StatusUnauthorized, wantFailure: PlaybackFailureAuthentication, wantRoutes: 1},
-		{name: "forbidden", status: http.StatusForbidden, wantFailure: PlaybackFailureAuthentication, wantRoutes: 1},
-		{name: "rate limited", status: http.StatusTooManyRequests, wantFailure: PlaybackFailureRateLimited, wantRoutes: 1},
-		{name: "server error", status: http.StatusBadGateway, wantFailure: PlaybackFailureServer, wantRoutes: 1},
-		{name: "404 without route evidence", status: http.StatusNotFound, wantFailure: PlaybackFailureHTTPStatus, wantRoutes: 1},
-		{name: "404 confirmed unsupported", status: http.StatusNotFound, unavailable: true, wantRoutes: 2},
+		{name: "unauthorized", status: http.StatusUnauthorized, wantFailure: PlaybackFailureAuthentication, wantRoutes: 3},
+		{name: "forbidden", status: http.StatusForbidden, wantFailure: PlaybackFailureAuthentication, wantRoutes: 3},
+		{name: "rate limited", status: http.StatusTooManyRequests, wantFailure: PlaybackFailureRateLimited, wantRoutes: 3},
+		{name: "server error", status: http.StatusBadGateway, wantFailure: PlaybackFailureServer, wantRoutes: 3},
+		{name: "404 without route evidence", status: http.StatusNotFound, wantFailure: PlaybackFailureHTTPStatus, wantRoutes: 3},
+		{name: "404 confirmed unsupported", status: http.StatusNotFound, unavailable: true, wantRoutes: 5},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -606,7 +638,7 @@ func TestPlaybackProtocolDeviceRejectionIsTerminal(t *testing.T) {
 	if got := resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1].Failure; got != PlaybackFailureDeviceRejected {
 		t.Fatalf("failure = %q", got)
 	}
-	if got := server.callSnapshot(); len(got) != 2 || got[1] != "/single_v5" {
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5"}) {
 		t.Fatalf("device rejection made extra requests: %v", got)
 	}
 }
@@ -630,7 +662,7 @@ func TestPlaybackUsesOneSharedBoundedRequestBudget(t *testing.T) {
 	if resolution.Diagnostics.Requests != 3 || resolution.Diagnostics.RequestBudget != 3 {
 		t.Fatalf("budget diagnostics = %+v", resolution.Diagnostics)
 	}
-	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5", "/single_v5"}) {
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt"}) {
 		t.Fatalf("requests bypassed or exceeded the shared budget: %v", got)
 	}
 }
@@ -650,7 +682,7 @@ func TestPlaybackCancellationAndTimeoutStopAllLaterRoutes(t *testing.T) {
 		if err == nil || ErrorCodeOf(err) != CodeCanceled {
 			t.Fatalf("canceled call error = %v (%q)", err, ErrorCodeOf(err))
 		}
-		if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5"}) {
+		if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5"}) {
 			t.Fatalf("cancellation did not stop routes: %v", got)
 		}
 		if resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1].Failure != PlaybackFailureCanceled {
@@ -671,7 +703,7 @@ func TestPlaybackCancellationAndTimeoutStopAllLaterRoutes(t *testing.T) {
 		if err == nil || ErrorCodeOf(err) != CodeTimeout {
 			t.Fatalf("timed out call error = %v (%q)", err, ErrorCodeOf(err))
 		}
-		if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5"}) {
+		if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5"}) {
 			t.Fatalf("timeout did not stop routes: %v", got)
 		}
 		if resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1].Failure != PlaybackFailureTimeout {
@@ -765,7 +797,7 @@ func TestPlaybackFallbackRateLimitStopsRemainingVariantsAndRoutes(t *testing.T) 
 	if len(variants) != 1 {
 		t.Fatalf("rate limit triggered %d fallback variants, want 1", len(variants))
 	}
-	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5", "/fallback"}) {
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/fallback"}) {
 		t.Fatalf("rate limit did not stop requests: %v", got)
 	}
 }
@@ -793,7 +825,7 @@ func TestPlaybackVideoTabRetriesOnlyConfirmedEmptyOrUnavailableResponses(t *test
 	if resolution.Diagnostics.SelectedRoute != PlaybackRouteVideoTab {
 		t.Fatalf("selected route = %q", resolution.Diagnostics.SelectedRoute)
 	}
-	want := []string{"/activate", "/single_v5", "/single_v5", "/multi_v5", "/multi_v5", "/video_tab", "/video_tab_alt"}
+	want := []string{"/activate", "/video_tab", "/video_tab_alt"}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("route attempts = %v, want %v", got, want)
 	}
@@ -1054,8 +1086,9 @@ func TestPlaybackParseFailureAdvancesToNextRoute(t *testing.T) {
 	if resolution.Diagnostics.SelectedRoute != PlaybackRouteMultiV5 {
 		t.Fatalf("selected route = %q", resolution.Diagnostics.SelectedRoute)
 	}
-	if len(server.callSnapshot()) != 3 { // activation + single + multi (single only one parse attempt)
-		t.Fatalf("unexpected route requests: %v", server.callSnapshot())
+	wantCalls := []string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/dynamic_v5", "/multi_v5"}
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
+		t.Fatalf("unexpected route requests: got %v, want %v", got, wantCalls)
 	}
 }
 
@@ -1079,7 +1112,7 @@ func TestPlaybackFallback404RequiresFallbackSpecificEvidence(t *testing.T) {
 	if err == nil || ErrorCodeOf(err) != CodeHTTPStatus {
 		t.Fatalf("fallback 404 without evidence = %v (%q)", err, ErrorCodeOf(err))
 	}
-	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5", "/fallback"}) {
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5", "/fallback"}) {
 		t.Fatalf("fallback 404 caused extra requests: %v", got)
 	}
 }
@@ -1247,7 +1280,7 @@ func TestPlaybackPreSignedLegacyHostOverrideRejectedBeforeTransport(t *testing.T
 	if ErrorCodeOf(err) != CodeSignatureInvalid {
 		t.Fatalf("Legacy Host override error = %v (%q), want signature_invalid", err, ErrorCodeOf(err))
 	}
-	wantCalls := []string{"/activate", "/single_v5", "/single_v5", "/multi_v5", "/multi_v5", "/video_tab"}
+	wantCalls := []string{"/activate", "/video_tab", "/single_v5", "/single_v5", "/dynamic_v5", "/multi_v5", "/multi_v5"}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(wantCalls) {
 		t.Fatalf("Host-override request reached transport or unexpected route was sent: got %v, want %v", got, wantCalls)
 	}
@@ -1278,7 +1311,7 @@ func TestPlaybackPreSignedFallbackHostOverrideRejectedBeforeTransport(t *testing
 	if ErrorCodeOf(err) != CodeSignatureInvalid {
 		t.Fatalf("fallback Host override error = %v (%q), want signature_invalid", err, ErrorCodeOf(err))
 	}
-	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/single_v5"}) {
+	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint([]string{"/activate", "/video_tab", "/video_tab_alt", "/single_v5"}) {
 		t.Fatalf("fallback Host-override request reached transport or later route ran: %v", got)
 	}
 	last := resolution.Diagnostics.Attempts[len(resolution.Diagnostics.Attempts)-1]
@@ -1385,7 +1418,7 @@ func TestPlaybackMissingProfileTriggersRegistrationInsteadOfPublicProfileNotFoun
 	if resolution.Diagnostics.SelectedRoute != PlaybackRouteSingleV5 {
 		t.Fatalf("selected route = %q, want single V5", resolution.Diagnostics.SelectedRoute)
 	}
-	want := []string{"/register", "/activate", "/single_v5"}
+	want := []string{"/register", "/activate", "/video_tab", "/video_tab_alt", "/single_v5"}
 	if got := server.callSnapshot(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("missing profile did not follow registration lifecycle: got %v want %v", got, want)
 	}

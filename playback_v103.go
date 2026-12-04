@@ -21,6 +21,7 @@ const (
 	v103PlaybackVersionCode        = "74332"
 	v103PlaybackVersionName        = "7.4.3.32"
 	v103PlaybackLegacyPath         = "/novel/player/video_model/v1/"
+	v103PlaybackDynamicPath       = "/novel/player/multi_video_model/player/v1/"
 	v103PlaybackMaxRepresentations = 32
 )
 
@@ -54,6 +55,8 @@ func (p V103PlaybackProtocol) MaxRouteAttempts(route PlaybackRoute) int {
 	switch route {
 	case PlaybackRouteSingleV5, PlaybackRouteMultiV5:
 		return 2
+	case playbackRouteDynamicV5:
+		return 1
 	case PlaybackRouteVideoTab:
 		origins, err := p.apiOrigins()
 		if err == nil && len(origins) == 2 {
@@ -82,7 +85,7 @@ func (p V103PlaybackProtocol) BuildPlaybackRequest(route PlaybackRoute, episodeI
 		return PlaybackRequest{}, errors.New("playback timestamp is required")
 	}
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, playbackRouteDynamicV5:
 		return p.buildV5PlaybackRequest(route, episodeID, attempt, profile, now)
 	case PlaybackRouteLegacy:
 		if attempt != 1 {
@@ -115,6 +118,9 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	case PlaybackRouteMultiV5:
 		path = v103PlaybackMultiPath
 		body, err = p.multiBody(episodeID)
+	case playbackRouteDynamicV5:
+		path = v103PlaybackDynamicPath
+		body, err = p.dynamicBody(episodeID)
 	case PlaybackRouteVideoTab:
 		path = v103PlaybackVideoTabPath
 		pairs, pairErr := v103PlaybackQueryPairs(profile, p.DeviceType, now)
@@ -221,6 +227,34 @@ func (p V103PlaybackProtocol) multiBody(episodeID string) ([]byte, error) {
 		},
 		"mixed_video_id_map": map[string][]string{strconv.Itoa(contentType): {episodeID}},
 		"dr_scene":           "player",
+	})
+	if err != nil {
+		return nil, err
+	}
+	return gzipV103PlaybackBody(raw)
+}
+
+// dynamicBody builds the dedicated MGetVideoModelV2Request. It uses the
+// short-series response group key "1" and omits top-level video_id/content_type.
+func (p V103PlaybackProtocol) dynamicBody(episodeID string) ([]byte, error) {
+	if episodeID == "" || len(episodeID) > 128 || hasControlChars(episodeID) {
+		return nil, errors.New("playback episode ID is invalid")
+	}
+	raw, err := json.Marshal(map[string]any{
+		"biz_param": map[string]any{
+			"detail_page_version":       0,
+			"device_level":              1,
+			"disable_digg_stat":         false,
+			"disable_video_relate_book": false,
+			"need_all_video_definition": true,
+			"need_mp4_align":            false,
+			"use_os_player":             false,
+			"use_server_dns":            false,
+			"video_platform":            1024,
+			"caller_scene":              "player",
+		},
+		"dr_scene":           "player",
+		"mixed_video_id_map": map[string][]string{"1": {episodeID}},
 	})
 	if err != nil {
 		return nil, err
@@ -388,7 +422,7 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 // it is never reused for fallback_api codec variants.
 func (p V103PlaybackProtocol) IsRouteUnavailable(route PlaybackRoute, statusCode int) bool {
 	switch route {
-	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, PlaybackRouteLegacy:
+	case PlaybackRouteSingleV5, PlaybackRouteMultiV5, PlaybackRouteVideoTab, PlaybackRouteLegacy, playbackRouteDynamicV5:
 		return statusCode == http.StatusNotFound || statusCode == http.StatusMethodNotAllowed
 	default:
 		return false
@@ -678,26 +712,43 @@ func v103PlaybackEntry(raw []byte, episodeID string) (map[string]json.RawMessage
 		return nil, nil, errors.New("playback response data is missing or invalid")
 	}
 	entry := data
-	for _, key := range []string{"1004", "video_model_data"} {
+	selectedGroup := false
+	for _, key := range []string{"1", "1004", "video_model_data"} {
 		if nested := data[key]; len(nested) > 0 {
 			var grouped map[string]json.RawMessage
 			if err := json.Unmarshal(nested, &grouped); err != nil || len(grouped) == 0 {
 				return nil, nil, errors.New("playback response group is invalid")
 			}
-			entry = grouped
-			break
+			if _, hasModel := grouped["video_model"]; hasModel {
+				entry = grouped
+				selectedGroup = true
+				break
+			}
+			if row := grouped[episodeID]; len(row) > 0 {
+				var selected map[string]json.RawMessage
+				if err := json.Unmarshal(row, &selected); err != nil || len(selected) == 0 {
+					return nil, nil, errors.New("playback episode entry is invalid")
+				}
+				entry = selected
+				selectedGroup = true
+				break
+			}
 		}
 	}
-	if _, ok := entry["video_model"]; !ok {
-		row := entry[episodeID]
-		if len(row) == 0 {
-			return nil, nil, errors.New("playback response does not contain the requested episode")
+	if !selectedGroup {
+		if _, ok := data["video_model"]; ok {
+			entry = data
+		} else {
+			row := data[episodeID]
+			if len(row) == 0 {
+				return nil, nil, errors.New("playback response does not contain the requested episode")
+			}
+			var selected map[string]json.RawMessage
+			if err := json.Unmarshal(row, &selected); err != nil || len(selected) == 0 {
+				return nil, nil, errors.New("playback episode entry is invalid")
+			}
+			entry = selected
 		}
-		var selected map[string]json.RawMessage
-		if err := json.Unmarshal(row, &selected); err != nil || len(selected) == 0 {
-			return nil, nil, errors.New("playback episode entry is invalid")
-		}
-		entry = selected
 	}
 	return entry, envelope, nil
 }
