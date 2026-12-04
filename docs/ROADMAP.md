@@ -1,3 +1,12 @@
+## CI 进度补充（2026-12-05 00:04 +0800）
+
+- 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455`：Go CI #47370391262 两个 Go 版本的 module verify、gofmt、vet、普通测试均通过；race tests 正在运行，build 尚未执行完成。Go workflow 尚未最终完成。
+- Mobile CI #47370391280：Android AAR 正在 Bind；iOS XCFramework queued；artifact verifier 未出结果。不能标记双平台/产物验证通过。
+- 初始 SHA `5f333236...` 的 Go CI 因额外空行 fmt-check 失败，已在 `0a9beaef...` 修复；其 Mobile run 被取消，不计成功。
+- 下一步：继续核验 `0a9beaef...` 的 race/build、Android/iOS 与 artifact verifier，失败按日志修复。本地 Go 测试未执行。
+
+---
+
 ## 2026-12-05 Passport refresh registration HTTP failure E2E
 
 - 最新代码/测试 SHA：`0a9beaef12d933fa0d60ba755a009216d6b07455`。新增真实 `passportMiniReelIdentityProvider` + Dynamic 110001 + refresh registration HTTP 503 fake-transport E2E；断言保留 `CodeDeviceRejected`、只初始激活一次、注册仅一次刷新、Dynamic 不用旧身份重试、diagnostics 记录 refresh transport failure、ProfileStore 不变及请求预算/顺序。
