@@ -300,7 +300,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		RelatedNovelBookID json.RawMessage `json:"related_novel_book_id"`
 		Subtitles          []string        `json:"series_sub_title_list"`
 		RightText          string          `json:"episode_right_text"`
-		SecondaryInfos     []struct {
+		Rows     []struct {
 			Content  string `json:"content"`
 			DataType int    `json:"data_type"`
 			Schema   string `json:"schema"`
@@ -388,7 +388,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if len(rightText) > 512 || hasControlChars(rightText) {
 		return CatalogSeriesDetail{}, errors.New("series right text is invalid")
 	}
-	secondaryInfos, err := parseV103SecondaryInfos(wire.SecondaryInfos)
+	secondaryInfos, err := parseV103Rows(wire.SecondaryInfos)
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
@@ -465,7 +465,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		CreatedAtUnix: wire.CreateTime, IsMultiSeason: wire.IsMultiSeason,
 		SeasonIndex: seasonIndex, RelatedAlbumID: relatedAlbumID,
 		RelatedNovelBookID: relatedNovelBookID, Novel: novel,
-		RightText: rightText, Subtitles: subtitles, SecondaryInfos: secondaryInfos,
+		RightText: rightText, Subtitles: subtitles, Rows: secondaryInfos,
 		Platform: platform, AgeGate: ageGate, Heat: heat, PlayCount: playCount,
 		FollowCount: followCount, DiggCount: diggCount, Episodes: episodes,
 	}, nil
@@ -504,7 +504,7 @@ func parseV103SeriesSubtitles(values []string) ([]string, error) {
 	return out, nil
 }
 
-func parseV103SecondaryInfos(values []struct {
+func parseV103Rows(values []struct {
 	Content  string `json:"content"`
 	DataType int    `json:"data_type"`
 	Schema   string `json:"schema"`

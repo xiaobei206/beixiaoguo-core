@@ -6,11 +6,11 @@
 
 ## Additive API surface
 
-Adds root type `CatalogSecondaryInfo` and fields on `CatalogSeriesDetail`: right text, subtitles, secondary info rows, platform, age gate, heat, play/follow/digg counts. Existing methods/interfaces and mobile method signatures/allowlist are unchanged. The mobile façade exposes the new fields through its pre-existing JSON string response.
+Adds root type `CatalogSecondaryInfo` and fields on `CatalogSeriesDetail`: right text, subtitles, `Rows` metadata, platform, age gate, heat, play/follow/digg counts. Existing methods/interfaces and mobile method signatures/allowlist are unchanged. The mobile façade exposes the new fields through its pre-existing JSON string response.
 
 ## Wire mapping
 
-The V1.0.3 parser maps `episode_right_text`, `series_sub_title_list`, `secondary_infos`, `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt` and `digg_cnt`. Secondary-info `data_type` integers are preserved as raw `Kind`, including unknown future kinds. The parser trims text and filters empty subtitle/row entries.
+The V1.0.3 parser maps `episode_right_text`, `series_sub_title_list`, `secondary_infos` into the public `Rows` field, `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt` and `digg_cnt`. Secondary-info `data_type` integers are preserved as raw `Kind`, including unknown future kinds. The parser trims text and filters empty subtitle/row entries.
 
 ## Bounds and sensitive-data review
 

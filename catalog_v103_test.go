@@ -181,10 +181,10 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if detail.RightText != "更新至12集" || len(detail.Subtitles) != 2 ||
 		detail.Subtitles[0] != "全网独播" || detail.Subtitles[1] != "高燃短剧" ||
-		len(detail.SecondaryInfos) != 3 || detail.SecondaryInfos[0].Kind != 0 ||
-		detail.SecondaryInfos[0].Text != "三季全" ||
-		detail.SecondaryInfos[2].Kind != 9001 ||
-		detail.SecondaryInfos[2].Schema != "douyin://unknown/schema" ||
+		len(detail.Rows) != 3 || detail.Rows[0].Kind != 0 ||
+		detail.Rows[0].Text != "三季全" ||
+		detail.Rows[2].Kind != 9001 ||
+		detail.Rows[2].Schema != "douyin://unknown/schema" ||
 		detail.Platform != 2 || detail.AgeGate != 12 || detail.Heat != 1234567 ||
 		detail.PlayCount != 987654321 || detail.FollowCount != 43210 || detail.DiggCount != 7654 {
 		t.Fatalf("unexpected series secondary metadata: %#v", detail)

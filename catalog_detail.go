@@ -63,7 +63,7 @@ type CatalogSeriesDetail struct {
 	Novel              *CatalogNovel          `json:"novel,omitempty"`
 	RightText          string                 `json:"right_text,omitempty"`
 	Subtitles          []string               `json:"subtitles,omitempty"`
-	SecondaryInfos     []CatalogSecondaryInfo `json:"secondary_infos,omitempty"`
+	Rows     []CatalogSecondaryInfo `json:"rows,omitempty"`
 	Platform           int                    `json:"platform,omitempty"`
 	AgeGate            int                    `json:"age_gate,omitempty"`
 	Heat               int64                  `json:"heat,omitempty"`
@@ -202,17 +202,17 @@ func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail
 		}
 		detail.Subtitles[index] = strings.TrimSpace(subtitle)
 	}
-	if len(detail.SecondaryInfos) > 64 {
+	if len(detail.Rows) > 64 {
 		return errors.New("series secondary info count exceeds its limit")
 	}
-	for index, row := range detail.SecondaryInfos {
+	for index, row := range detail.Rows {
 		if row.Kind < 0 || row.Kind > 10000 || strings.TrimSpace(row.Text) == "" ||
 			len(row.Text) > 512 || hasControlChars(row.Text) ||
 			len(row.Schema) > 2048 || hasControlChars(row.Schema) {
 			return fmt.Errorf("series secondary info %d is invalid", index+1)
 		}
-		detail.SecondaryInfos[index].Text = strings.TrimSpace(row.Text)
-		detail.SecondaryInfos[index].Schema = strings.TrimSpace(row.Schema)
+		detail.Rows[index].Text = strings.TrimSpace(row.Text)
+		detail.Rows[index].Schema = strings.TrimSpace(row.Schema)
 	}
 	if detail.Platform < 0 || detail.Platform > 255 || detail.AgeGate < 0 || detail.AgeGate > 255 ||
 		detail.Heat < 0 || detail.PlayCount < 0 || detail.FollowCount < 0 || detail.DiggCount < 0 {

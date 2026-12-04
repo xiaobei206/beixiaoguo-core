@@ -78,7 +78,7 @@ func TestV103SeriesBatchRequestParserAndSigning(t *testing.T) {
 		parsed[ids[0]].Novel.ShowAtEpisode != 2 ||
 		parsed[ids[0]].RightText != "Batch update" ||
 		len(parsed[ids[0]].Subtitles) != 1 || parsed[ids[0]].Subtitles[0] != "Batch subtitle" ||
-		len(parsed[ids[0]].SecondaryInfos) != 1 || parsed[ids[0]].SecondaryInfos[0].Kind != 999 ||
+		len(parsed[ids[0]].Rows) != 1 || parsed[ids[0]].Rows[0].Kind != 999 ||
 		parsed[ids[0]].Platform != 2 || parsed[ids[0]].AgeGate != 16 ||
 		parsed[ids[0]].Heat != 101 || parsed[ids[0]].PlayCount != 202 ||
 		parsed[ids[0]].FollowCount != 303 || parsed[ids[0]].DiggCount != 404 ||
