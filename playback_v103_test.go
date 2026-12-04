@@ -1364,7 +1364,6 @@ func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
 	}
 }
 
-
 // TestV103DynamicInvalidResponsesFallThroughToLegacyMulti ensures empty and
 // malformed Dynamic responses remain recoverable without bypassing route order.
 func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
@@ -1390,9 +1389,9 @@ func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
 	}
 
 	tests := []struct {
-		name          string
-		dynamicBody   []byte
-		wantFailure   PlaybackFailureKind
+		name        string
+		dynamicBody []byte
+		wantFailure PlaybackFailureKind
 	}{
 		{name: "empty HTTP 200", dynamicBody: nil, wantFailure: PlaybackFailureEmptyResponse},
 		{name: "malformed Dynamic group", dynamicBody: []byte(`{"code":0,"data":{"1":[]}}`), wantFailure: PlaybackFailureInvalidResponse},
