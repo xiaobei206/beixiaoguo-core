@@ -90,8 +90,13 @@ func (p V103CatalogProtocol) ParseCatalogAlbumResponse(statusCode int, body []by
 	if err != nil || seasonCount < 0 || seasonCount > 1000 { return CatalogAlbum{}, errors.New("invalid album season count") }
 	rowsRaw := wire.Series
 	if len(bytes.TrimSpace(rowsRaw)) == 0 || bytes.Equal(bytes.TrimSpace(rowsRaw), []byte("null")) { rowsRaw = wire.Video }
-	rows, err := v103ObjectList(rowsRaw)
-	if err != nil { return CatalogAlbum{}, fmt.Errorf("decode album season list: %w", err) }
+	rows := [][]byte{}
+	if len(bytes.TrimSpace(rowsRaw)) != 0 && !bytes.Equal(bytes.TrimSpace(rowsRaw), []byte("null")) {
+		rows, err = v103ObjectList(rowsRaw)
+		if err != nil {
+			return CatalogAlbum{}, fmt.Errorf("decode album season list: %w", err)
+		}
+	}
 	if len(rows) > maxCatalogAlbumSeasons { return CatalogAlbum{}, errors.New("album season list exceeds its item limit") }
 	seasons := make([]CatalogAlbumSeason, 0, len(rows))
 	for index, rawRow := range rows {

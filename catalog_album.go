@@ -13,12 +13,12 @@ import (
 
 // CatalogAlbumSeason is one publicly listed season in a multi-season album.
 type CatalogAlbumSeason struct {
-	SeriesID     string    `json:"series_id"`
-	Title        string    `json:"title,omitempty"`
-	Index        int       `json:"index,omitempty"`
-	CoverURL     string    `json:"cover_url,omitempty"`
-	EpisodeCount int       `json:"episode_count,omitempty"`
-	Status       int       `json:"status,omitempty"`
+	SeriesID     string `json:"series_id"`
+	Title        string `json:"title,omitempty"`
+	Index        int    `json:"index,omitempty"`
+	CoverURL     string `json:"cover_url,omitempty"`
+	EpisodeCount int    `json:"episode_count,omitempty"`
+	Status       int    `json:"status,omitempty"`
 }
 
 // CatalogAlbum contains public album metadata and its ordered season rows.

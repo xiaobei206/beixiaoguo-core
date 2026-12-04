@@ -19,19 +19,23 @@ func TestMobileCatalogAlbumReturnsDataAndProfile(t *testing.T) {
 		case "/novel/player/album_detail/v1/":
 			_, _ = w.Write([]byte(`{"code":0,"data":{"album_data":{"album_id":"7100000000000801","album_title":"Mobile Album","series_list":[{"series_id":"7100000000000802","series_title":"Mobile Season","season_index":1}]}}}`))
 		default:
-			http.NotFound(w,r)
+			http.NotFound(w, r)
 		}
 	}))
 	defer server.Close()
 	client := newTestMobileClient(t, server, &memoryProfileStore{})
 	defer client.Close()
 	resultJSON, err := client.CatalogAlbum("7100000000000801")
-	if err != nil { t.Fatal(err) }
-	var envelope struct {
-		Data core.CatalogAlbum `json:"data"`
-		Profile string `json:"profile_json"`
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil { t.Fatal(err) }
+	var envelope struct {
+		Data    core.CatalogAlbum `json:"data"`
+		Profile string            `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil {
+		t.Fatal(err)
+	}
 	if envelope.Data.ID != "7100000000000801" || envelope.Data.Title != "Mobile Album" ||
 		len(envelope.Data.Seasons) != 1 || envelope.Data.Seasons[0].SeriesID != "7100000000000802" || envelope.Profile == "" {
 		t.Fatalf("mobile album envelope = %#v", envelope)

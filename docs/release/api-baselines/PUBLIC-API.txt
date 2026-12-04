@@ -5,6 +5,8 @@ package core // import "github.com/xiaobei206/beixiaoguo-core"
 const ShortRankActors = "ranklist_celebrity" ...
 var ErrProfileNotFound = errors.New("profile not found")
 func NewPlaybackProtocolError(kind PlaybackFailureKind, cause error) error
+type CatalogAlbum struct{ ... }
+type CatalogAlbumSeason struct{ ... }
 type CatalogCategories struct{ ... }
 type CatalogCategoryBook struct{ ... }
 type CatalogCategoryFilterGroup struct{ ... }

@@ -18,6 +18,7 @@ The Go CI test `TestMobileFacadePublicAPIBaseline` freezes all exported `mobile.
 |---|---|
 | `NewClient` | `func(string, string) (*Client, error)` |
 | `Cancel` | `func(*Client)` |
+| `CatalogAlbum` | `func(*Client, string) (string, error)` |
 | `CatalogCategories` | `func(*Client, string) (string, error)` |
 | `CatalogCategoryLanding` | `func(*Client, string, string, string, string) (string, error)` |
 | `CatalogRankGroups` | `func(*Client) (string, error)` |
