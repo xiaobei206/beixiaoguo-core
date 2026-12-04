@@ -216,7 +216,9 @@ func Gorgon(query string, body []byte, timestamp uint32, nonce uint16) string {
 	j := 0
 	for i := 0; i < len(state); i++ {
 		j = (j + int(state[i]) + int(key[i%len(key)])) & 0xff
-		state[i], state[j] = state[j], state[i]
+		// Passport's endpoint-specific permutation uses this legacy assignment
+		// variant rather than the usual RC4 KSA swap.
+		state[i] = state[j]
 	}
 	j = 0
 	for i := range data {

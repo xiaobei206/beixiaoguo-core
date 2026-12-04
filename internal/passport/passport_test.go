@@ -60,6 +60,9 @@ func TestEncryptDecryptTTDataIsDeterministicAndRoundTrips(t *testing.T) {
 
 func TestTTDataRejectsInvalidSeedsAndTampering(t *testing.T) {
 	plain := []byte("registration fixture")
+	if _, err := EncryptTTData(bytes.Repeat([]byte("x"), maxPlaintextBytes+1), bytes.Repeat([]byte{0x11}, seedSize)); err == nil {
+		t.Fatal("EncryptTTData accepted oversized plaintext")
+	}
 	if _, err := EncryptTTData(plain, make([]byte, seedSize-1)); err == nil {
 		t.Fatal("EncryptTTData accepted a non-32-byte seed")
 	}
@@ -153,7 +156,7 @@ func TestEncryptTTDataUsesCanonicalMiniReelGzipHeader(t *testing.T) {
 
 func TestPassportGorgonMatchesDeterministicVector(t *testing.T) {
 	got := Gorgon("aid=8662&device_id=0&ts=1800000000", []byte("passport registration test body"), 1800000000, 0x1234)
-	const want = "84043412000098de5d9a3e6b41bb2cb6061a957607976488803f"
+	const want = "84043412000036401e0f2cd05c97abd52ffdaa16feece34d7df6"
 	if got != want {
 		t.Fatalf("Passport Gorgon = %q, want %q", got, want)
 	}
