@@ -95,7 +95,7 @@ func TestV103ShortFilterUsesIndependentDistributionOrigin(t *testing.T) {
 	profile := v103TestProfile(t)
 	now := time.Date(2026, 12, 4, 4, 5, 6, 123000000, time.UTC)
 	protocol := V103CatalogProtocol{
-		APIOrigin:         "https://regional-api.example.test",
+		APIOrigin:          "https://regional-api.example.test",
 		DistributionOrigin: "https://distribution.example.test",
 	}
 	request, err := protocol.BuildShortFilterPanelRequest(profile, "default", now)
