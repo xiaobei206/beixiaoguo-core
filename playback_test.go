@@ -406,10 +406,10 @@ func TestPlaybackResolverSkipsInapplicableNoSceneMultiRoute(t *testing.T) {
 		},
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: map[PlaybackRoute]bool{
-			PlaybackRouteVideoTab: true,
-			PlaybackRouteSingleV5: true,
+			PlaybackRouteVideoTab:  true,
+			PlaybackRouteSingleV5:  true,
 			playbackRouteDynamicV5: true,
-			PlaybackRouteMultiV5: true,
+			PlaybackRouteMultiV5:   true,
 		},
 		routeAttempts: map[PlaybackRoute]int{
 			playbackRouteNoSceneMultiV5: 0,

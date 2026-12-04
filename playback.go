@@ -27,7 +27,7 @@ const (
 	PlaybackRouteVideoTab PlaybackRoute = "video_tab"
 	PlaybackRouteLegacy   PlaybackRoute = "legacy"
 
-	playbackRouteDynamicV5       PlaybackRoute = "dynamic_v5"
+	playbackRouteDynamicV5      PlaybackRoute = "dynamic_v5"
 	playbackRouteNoSceneMultiV5 PlaybackRoute = "no_scene_multi_v5"
 )
 

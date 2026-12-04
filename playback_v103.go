@@ -266,8 +266,8 @@ func (p V103PlaybackProtocol) noSceneMultiBody(episodeID string) ([]byte, error)
 			"video_platform":            1024,
 		},
 		"mixed_video_id_map": map[string][]string{"1": {episodeID}},
-		"video_id":            episodeID,
-		"content_type":        1,
+		"video_id":           episodeID,
+		"content_type":       1,
 	})
 	if err != nil {
 		return nil, err
