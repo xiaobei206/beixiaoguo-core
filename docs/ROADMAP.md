@@ -443,3 +443,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - SHA `00d36f134817410e04c1a31acb3d3584c0189f01` includes the Dynamic Passport second-rejection terminality test. Earlier exact-SHA Go CI attempts exposed test-only vet errors (invalid nil comparison, unused successBody, unused resolution); all three were corrected in successive atomic commits. Those failed runs are not counted as passes.
 - Exact SHA Go CI #47367249115 (Go 1.26/1.27) is in progress; Mobile bindings CI #47367249082 is pending. No green result is claimed yet.
 - Next: verify both workflows, then add Passport refresh-registration failure coverage and request independent targeted review. Real upstream/DRM/device, M5 and license/legal gates remain open.
+
+
+## Dynamic Passport terminality follow-up — latest code SHA
+
+- Latest code/test SHA: `f106617b09d74304e4f7013a55a586dbcedc7a31`. The latest vet failure on predecessor `00d36f1` was a repeated short declaration (`no new variables`); corrected to assignment in `f106617`.
+- GitHub had not yet returned workflow runs for `f106617` when this note was written. Exact-SHA Go/Mobile validation remains pending; no pass claimed.
+- Next action: inspect exact-SHA Actions, then continue provider refresh-registration failure coverage.
