@@ -63,6 +63,8 @@ type CatalogExtrasProtocol interface {
 	ParseHotSearchResponse(statusCode int, body []byte) (CatalogHotSearch, error)
 	BuildShortRankRequest(profile DeviceProfile, content, board string, offset int, seen []string, session string, now time.Time) (*http.Request, error)
 	ParseShortRankResponse(statusCode int, body []byte) (CatalogShortRankResponse, error)
+	BuildNewReleasesRequest(profile DeviceProfile, date string, offset int, session string, now time.Time) (*http.Request, error)
+	ParseNewReleasesResponse(statusCode int, body []byte) (CatalogNewReleasesPage, int, string, error)
 }
 
 // SearchSuggestions returns the structured suggestions shown while typing.

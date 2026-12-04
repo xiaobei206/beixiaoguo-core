@@ -16,6 +16,7 @@ const (
 	v103SearchPlanPath    = "/reading/bookapi/plan/v1/"
 	v103RankCellsPath     = "/reading/bookapi/bookmall/cell/change/v1/"
 	v103ShortRankCell     = "7470092475068071998"
+	v103SubscribeListPath = "/reading/user/subscribe/list/v1/"
 )
 
 var _ CatalogExtrasProtocol = V103CatalogProtocol{}
@@ -248,4 +249,226 @@ func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, conten
 		return nil, err
 	}
 	return request, nil
+}
+
+
+// BuildNewReleasesRequest constructs the signed public release-calendar query.
+// The selected date and session are carried forward by Core's opaque cursor.
+func (p V103CatalogProtocol) BuildNewReleasesRequest(profile DeviceProfile, date string, offset int, session string, now time.Time) (*http.Request, error) {
+	if date != "" && !validCatalogDate(date) {
+		return nil, errors.New("release-calendar date must be YYYYMMDD")
+	}
+	if offset < 0 || offset > maxCatalogNewReleaseOffset ||
+		len(session) > maxCatalogNewReleaseSessionBytes || hasControlChars(session) {
+		return nil, errors.New("release-calendar paging state exceeds its bounds")
+	}
+	if offset > 0 && (date == "" || session == "") {
+		return nil, errors.New("release-calendar continuation requires a date and session")
+	}
+	if offset == 0 && session != "" {
+		return nil, errors.New("first release-calendar page must not carry a session")
+	}
+	if now.IsZero() {
+		return nil, errors.New("release-calendar request timestamp is required")
+	}
+	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	if err != nil {
+		return nil, err
+	}
+	pairs = append(pairs,
+		[2]string{"order_experiment", "descend"},
+		[2]string{"offset", strconv.Itoa(offset)},
+	)
+	if date != "" {
+		pairs = append(pairs, [2]string{"target_date", date})
+	}
+	pairs = append(pairs,
+		[2]string{"active_panel", "5"},
+		[2]string{"session_id", session},
+		[2]string{"version", "0"},
+		[2]string{"gender_type", "2"},
+		[2]string{"tab_type", "5"},
+		[2]string{"filter_type", "gender"},
+		[2]string{"subscribe_list_opt", "0"},
+		[2]string{"tab_style", "2"},
+		[2]string{"need_calendar_schema", "true"},
+		[2]string{"user_is_login", "0"},
+	)
+	requestURL, err := p.buildURL(v103SubscribeListPath, pairs, now)
+	if err != nil {
+		return nil, err
+	}
+	request, err := http.NewRequest(http.MethodGet, requestURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+		return nil, err
+	}
+	return request, nil
+}
+
+// ParseNewReleasesResponse parses the v1.0.3 public release calendar. Offset
+// and session are returned separately so the public page only exposes Core's
+// opaque continuation token.
+func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byte) (CatalogNewReleasesPage, int, string, error) {
+	if statusCode < 200 || statusCode >= 300 {
+		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("unexpected release-calendar HTTP status %d", statusCode)
+	}
+	var envelope struct {
+		Code json.RawMessage `json:"code"`
+		Data struct {
+			Items []struct {
+				Online     bool            `json:"is_online"`
+				ItemID     json.RawMessage `json:"item_id"`
+				Name       string          `json:"name"`
+				Desc       string          `json:"item_desc"`
+				Cover      string          `json:"cover"`
+				Expected   string          `json:"expected_rec_text"`
+				SubInfo    string          `json:"sub_info"`
+				Schedule   json.RawMessage `json:"schedule_publish_time"`
+				Planned    json.RawMessage `json:"expected_publish_time"`
+				Categories []string        `json:"categories"`
+				RecTags    []struct {
+					Content string `json:"content"`
+				} `json:"rec_tags"`
+				Row *struct {
+					ID    json.RawMessage `json:"series_id"`
+					Title string          `json:"title"`
+					Desc  string          `json:"video_desc"`
+					Cover string          `json:"cover"`
+					Count json.RawMessage `json:"episode_cnt"`
+				} `json:"subscribe_data"`
+			} `json:"subscribe_items"`
+			NextOffset json.RawMessage `json:"next_offset"`
+			HasMore    bool            `json:"has_more"`
+			SessionID  json.RawMessage `json:"session_id"`
+			Calendar   struct {
+				Dates   []string `json:"date_list"`
+				Default string   `json:"default_date"`
+			} `json:"calendar_schema"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil || (code != "" && code != "0") {
+		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar returned invalid service code %q", code)
+	}
+	nextOffset, err := v103ReleaseCalendarInt(envelope.Data.NextOffset)
+	if err != nil || nextOffset < 0 || nextOffset > maxCatalogNewReleaseOffset {
+		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar next offset is invalid")
+	}
+	session, err := v103WireString(envelope.Data.SessionID)
+	if err != nil || len(session) > maxCatalogNewReleaseSessionBytes || hasControlChars(session) {
+		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar session is invalid")
+	}
+	if len(envelope.Data.Items) > maxCatalogNewReleaseItems ||
+		len(envelope.Data.Calendar.Dates) > maxCatalogNewReleaseDays {
+		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar response exceeds its item limit")
+	}
+	result := CatalogNewReleasesPage{
+		Date: envelope.Data.Calendar.Default,
+		Dates: append([]string{}, envelope.Data.Calendar.Dates...),
+		Items: []CatalogNewRelease{},
+		HasMore: envelope.Data.HasMore,
+	}
+	if result.Date != "" && !validCatalogDate(result.Date) {
+		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar default date is invalid")
+	}
+	for index, date := range result.Dates {
+		if !validCatalogDate(date) {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar date %d is invalid", index+1)
+		}
+	}
+	for index, item := range envelope.Data.Items {
+		id, title, description, cover := "", "", "", ""
+		episodeCount := 0
+		if item.Row != nil {
+			id, err = v103WireString(item.Row.ID)
+			if err != nil {
+				return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar series ID: %w", err)
+			}
+			title, description, cover = item.Row.Title, item.Row.Desc, item.Row.Cover
+			episodeCount, err = v103ReleaseCalendarInt(item.Row.Count)
+			if err != nil || episodeCount < 0 || episodeCount > 100000 {
+				return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar episode count is invalid")
+			}
+		} else {
+			id, err = v103WireString(item.ItemID)
+			if err != nil {
+				return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar item ID: %w", err)
+			}
+			title, description, cover = item.Name, item.Desc, item.Cover
+		}
+		if id == "" || id == "0" || strings.TrimSpace(title) == "" {
+			continue
+		}
+		scheduled, err := v103ReleaseCalendarInt64(item.Schedule)
+		if err != nil {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar schedule: %w", err)
+		}
+		if scheduled == 0 {
+			scheduled, err = v103ReleaseCalendarInt64(item.Planned)
+			if err != nil {
+				return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar expected schedule: %w", err)
+			}
+		}
+		if scheduled < 0 || scheduled > 4102444800 {
+			return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar publication timestamp is out of range")
+		}
+		if len(item.Categories) > maxCatalogNewReleaseCategories || len(item.RecTags) > 20 {
+			return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar item metadata exceeds its limit")
+		}
+		entry := CatalogNewRelease{
+			SeriesID: id, Title: title, Description: description, CoverURL: cover,
+			EpisodeCount: episodeCount, Online: item.Online,
+			Categories: append([]string{}, item.Categories...), Note: item.SubInfo,
+		}
+		if scheduled > 0 {
+			entry.PublishAt = time.Unix(scheduled, 0).UTC()
+		}
+		if item.Online && len(item.RecTags) > 0 {
+			entry.Heat = item.RecTags[0].Content
+		} else if !item.Online {
+			entry.Heat = item.Expected
+		}
+		entry.CoverExpiresAt = catalogNewReleaseURLExpiry(entry.CoverURL)
+		result.Items = append(result.Items, entry)
+	}
+	if err := validateCatalogNewReleasesPage(&result); err != nil {
+		return CatalogNewReleasesPage{}, 0, "", err
+	}
+	return result, nextOffset, session, nil
+}
+
+func v103ReleaseCalendarInt(raw json.RawMessage) (int, error) {
+	value, err := v103WireString(raw)
+	if err != nil {
+		return 0, err
+	}
+	if value == "" {
+		return 0, nil
+	}
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		return 0, errors.New("value is not an integer")
+	}
+	return parsed, nil
+}
+
+func v103ReleaseCalendarInt64(raw json.RawMessage) (int64, error) {
+	value, err := v103WireString(raw)
+	if err != nil {
+		return 0, err
+	}
+	if value == "" {
+		return 0, nil
+	}
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return 0, errors.New("value is not an integer")
+	}
+	return parsed, nil
 }

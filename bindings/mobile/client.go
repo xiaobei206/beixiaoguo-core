@@ -162,6 +162,16 @@ func (c *Client) HotSearch() (string, error) {
 	})
 }
 
+// NewReleases loads one date from the public release calendar. Pass the returned
+// cursor unchanged to continue paging the same date.
+func (c *Client) NewReleases(date string, cursor string) (string, error) {
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.NewReleases(ctx, core.CatalogNewReleasesOptions{
+			Date: date, Cursor: cursor,
+		})
+	})
+}
+
 // DiscoverCatalog loads one bookmall discovery page. Pass the returned cursor
 // unchanged to fetch the next page; an empty channel resumes the cursor's channel.
 func (c *Client) DiscoverCatalog(channel string, cursor string) (string, error) {

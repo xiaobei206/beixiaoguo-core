@@ -1,7 +1,7 @@
 # M2 协议与请求边界
 
 **状态：** 本文最初记录 M2 第一版边界；后续 v1.0.3 搜索/详情、签名和设备注册/激活/heartbeat 已由主线提交吸收。当前代码实现不代表线上 Protocol-Verified 或 Device-Verified。  
-**范围：** 设备档案、匿名注册/激活/heartbeat、Transport、Signer、搜索、单作品详情与 episode list。  
+**范围：** 设备档案、匿名注册/激活/heartbeat、Transport、Signer、搜索、发现/榜单、上新日历、单作品详情与 episode list。  
 **阶段边界：** Playback/DRM 属于 M3；gomobile/Android/iOS 绑定属于 M4；Android UI 属于 M5。
 
 ## 1. 分层规则
@@ -184,3 +184,11 @@ The generic v1.0.3 catalog GET and series-detail POST path now uses `internal/v1
 - Does not alter the independent playback V5 signer/query profile.
 
 This change is implemented and its Go CI matrix passes at exact SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`. It remains source-informed. Live server acceptance and physical-device behaviour have not been verified. Older sections above describe historical SHA-specific checkpoints and must not be read as the current signing implementation.
+
+
+## 11. 上新日历（source-informed v1.0.3）
+
+- Core 提供 `NewReleases`，查询 `/reading/user/subscribe/list/v1/` 的公开上新日历；请求沿用设备查询参数、v1.0.3 GET 签名、统一超时/响应体上限/并发槽位/request budget。
+- 业务字段按旧 SDK v1.0.3 `SignedNewReleasePairs` 的顺序和取值迁移：`order_experiment=descend`、`offset`、可选 `target_date`、`active_panel=5`、`session_id`、`version=0`、`gender_type=2`、`tab_type=5`、`filter_type=gender`、`subscribe_list_opt=0`、`tab_style=2`、`need_calendar_schema=true`、`user_is_login=0`。
+- 解析器兼容数字/字符串 ID、`subscribe_data` 已上线作品和外层预约作品、日历日期、热度文案及预计发布时间。Core 采用有界 `nr1.` cursor，并将分页日期与 session 固定在 cursor 内。
+- Fixture/CI 仅证明本地适配器、签名入口和分页状态机的结构行为；没有声称线上服务接受、真实日历数据完整或物理设备验收通过。协议基线来源：`xiaobei206/openhongguo` v1.0.3 对应提交 `c38e6e063173845b3f65f8f294981a38d41321ba` 的 `sdk/catalog.go`、`internal/protocol/request.go`、`internal/protocol/parse.go` 与 `internal/protocol/app.go`。

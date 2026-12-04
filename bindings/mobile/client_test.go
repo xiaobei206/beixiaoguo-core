@@ -232,6 +232,7 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "EnsureActiveDevice", signature: reflect.TypeOf((*Client).EnsureActiveDevice)},
 		{name: "GetSeriesDetail", signature: reflect.TypeOf((*Client).GetSeriesDetail)},
 		{name: "HotSearch", signature: reflect.TypeOf((*Client).HotSearch)},
+		{name: "NewReleases", signature: reflect.TypeOf((*Client).NewReleases)},
 		{name: "ProfileJSON", signature: reflect.TypeOf((*Client).ProfileJSON)},
 		{name: "ResetProfile", signature: reflect.TypeOf((*Client).ResetProfile)},
 		{name: "ResolvePlayback", signature: reflect.TypeOf((*Client).ResolvePlayback)},

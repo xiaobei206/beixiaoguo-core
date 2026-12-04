@@ -18,6 +18,9 @@ type CatalogHotItem struct{ ... }
 type CatalogHotSearch struct{ ... }
 type CatalogHotTopic struct{ ... }
 type CatalogItem struct{ ... }
+type CatalogNewRelease struct{ ... }
+type CatalogNewReleasesOptions struct{ ... }
+type CatalogNewReleasesPage struct{ ... }
 type CatalogPage struct{ ... }
 type CatalogProtocol interface{ ... }
 type CatalogRankBoard struct{ ... }
