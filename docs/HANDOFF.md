@@ -2186,3 +2186,19 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 ### 本轮交付边界
 - 本次未修改运行时代码、未新增测试、未执行本地 Go 测试；仅完成远程源码/CI 复核并更新本交接。
 - main HEAD（本次 HANDOFF 更新前）：`dd7522bcb98d46ed707158b921eeae0b7eb411ba`；代码/测试 SHA 仍为 `0a9beaef12d933fa0d60ba755a009216d6b07455`。
+
+
+## 2026-12-05 00:06 +0800 — Mobile CI 再轮询与当前交接
+
+- 重新查询精确代码/测试 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455`：Go CI run `47370391262` 为 completed/success；Go 1.26.x 与 1.27.x 的 verify、gofmt、vet、test、race、build 均通过（1.26 API baseline 按 workflow policy skip）。
+- Mobile bindings CI run `47370391280` 再次查询：Android AAR job `145171437092` completed/success，Bind、archive verify、provenance/checksum 与 upload 均成功；iOS XCFramework job `145171437599` 仍 queued，artifact re-verification 尚未运行。Mobile workflow 整体仍 pending；不能声称 iOS 或双平台 artifact verifier 通过。
+- 复核 `playback_v103_identity_routes_test.go`，确认 `TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal` 已存在，覆盖真实 Passport provider 在 Dynamic 110001 后刷新注册 HTTP 503 的终止性；不重复实现该测试。
+- 本轮只进行了远程 GitHub 源码与 Actions 审查；没有本地 checkout/Go toolchain，未执行本地 gofmt、vet、test、race、build 或 gomobile。没有运行时代码变更，也没有将源码审查描述为本地测试。
+- 当前 main 最近可见 docs-only commit：`a9541d78167d973b80dfcfe59bbe313739dac51a`（`docs: fix handoff audit heading`）；当前运行时代码/测试 SHA 仍为 `0a9beaef12d933fa0d60ba755a009216d6b07455`。
+
+### 下一轮最高优先级
+1. 继续轮询 Mobile CI `47370391280`，直至 iOS XCFramework 与 artifact re-verification 有最终结果；若失败，读取 job logs 并按证据修复。
+2. 审计 Multi 与 no-scene Multi 的 Passport refresh registration HTTP failure 是否存在共享状态机测试覆盖；只有发现独有缺口才补最小表驱动 E2E。
+3. 继续检查 protected-stream KeyMaterial 在 fallback、候选解析失败、终止错误和 selection failure 路径中的保留/清理不变量；确认问题后再补回归测试。
+4. 任何新代码 SHA 均需核验 Go 1.26/1.27、Android、iOS 与 artifact re-verification 精确 SHA CI；随后请求独立 Reviewer 对固定 SHA 复审 M2 carry-forward 与 M3/M4 范围。
+5. LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、live upstream/授权媒体/DRM、旧设备资源测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
