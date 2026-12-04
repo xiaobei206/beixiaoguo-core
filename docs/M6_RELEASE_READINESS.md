@@ -2,18 +2,18 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
-## 2026-12-04 M6 checkpoint — release preflight API gate
+## 2026-12-04 M6 checkpoint — exact-SHA pipeline green
 
-- Latest release-preflight change is [`181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`](https://github.com/xiaobei206/beixiaoguo-core/commit/181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c): preflight now runs dependency-license inventory validation, then public API baseline validation, before module verification and Go build/test checks.
-- Its Go CI [run #47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800) and Mobile bindings CI [run #47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746) were in progress at the latest status check; do not infer a green result before both finish.
-- The added preflight tests cover missing API baseline, a failing API comparator, and proof that Go verification does not continue after API drift. Prior exact-SHA Go+Mobile green is `e406597` (Go #47244495645, Mobile #47244495684); it includes the fixed dependency-gate test but predates the new API-preflight invocation.
-- The broader public API comparison remains a drift guard, not independent approval. `API_FREEZE` remains PENDING.
-- Root `LICENSE`, legal/redistribution notices, independent M2/M3/M4 review, live protocol/authorized-media validation, M5 app integration, and physical Android/iOS/TV acceptance remain open. No stable tag/release.
+- Latest code/test SHA with all automated gates green: [`181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`](https://github.com/xiaobei206/beixiaoguo-core/commit/181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c). It makes release preflight validate dependency-license inventory and the public API baseline before module verification, formatting, vet, tests, race and build checks.
+- Go CI [run #47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800): **success** on Go 1.26.x and 1.27.x.
+- Mobile bindings CI [run #47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746): **success** for Android AAR artifact #15793632534, iOS XCFramework artifact #15794361089, and post-upload re-verification job #144746451261. Re-verification checked downloaded artifact SHA-256 manifests, exact source SHA/run ID, and cross-platform module sums/API snapshots.
+- Current main before this documentation refresh is `85121726909e2f8e136037356d7c2eefa99a7f91` (documentation only relative to the verified code SHA). This refresh also edits `docs/release/PUBLIC_API.md`, which is covered by CI path filters and will trigger a fresh verification run.
+- Root `LICENSE`, independent license/redistribution notice approval, independent M2/M3/M4 review, real upstream/authorized-media validation, M5 consumer app integration, and physical Android/iOS/TV acceptance remain open. All twelve acceptance declarations stay `PENDING`; no stable tag/release.
 
 
 ## 1. Exact implementation baseline
 
-- The last fully verified code/artifact checkpoint is `86c0517f53cbee3f985d0f5379ea913d8b12e651` (Go run #47238916260 and Mobile run #47238916200). The subsequent release preflight/API-baseline changes are committed separately and must be verified at their own SHA.
+- The latest fully verified code/artifact checkpoint is `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c` (Go run #47244893800 and Mobile run #47244893746). The latter produced both platform artifacts and passed post-upload re-verification.
 
 ## 2. Blocking release gates
 
@@ -33,7 +33,7 @@
 ## 3. API freeze evidence
 
 - Every mobile build artifact carries a `PUBLIC-API.txt` snapshot from the exact build SHA and includes it in `SHA256SUMS`. `TestMobileFacadePublicAPIBaseline` freezes mobile method names and exact signatures; the existing supported-type test remains in force. Go CI and both mobile packaging jobs now compare generated output to `docs/release/api-baselines/PUBLIC-API.txt`.
-- The root Go API still needs independent compatibility review against the generated snapshot. The committed snapshot is a drift guard, not API-freeze approval; baseline commit `38b3eae` needs a fresh exact-SHA CI result. See [PUBLIC_API.md](release/PUBLIC_API.md).
+- The root Go API still needs independent compatibility review against the generated snapshot. The committed snapshot is a drift guard, not API-freeze approval. Release preflight now compares against this baseline before running the Go release checks. See [PUBLIC_API.md](release/PUBLIC_API.md).
 
 ## 4. Dependency inventory and automated coverage
 

@@ -22,7 +22,7 @@
 
 ## CI 门禁
 
-- Go CI：运行 `go mod verify`、`make fmt-check`、`make vet`、`make test-go`、`make test-race`、`make build`，矩阵为 Go 1.26.x / 1.27.x。新增 release preflight 会先检查完整依赖许可证清单与公开 API 基线；任一不匹配都会在 Go 发行检查之前失败。
+- Go CI：运行 `go mod verify`、`make fmt-check`、`make vet`、`make test-go`、`make test-race`、`make build`，矩阵为 Go 1.26.x / 1.27.x。release preflight 同样会先检查完整依赖许可证清单和公开 API 基线；任一不匹配都会在 Go 发行检查之前失败。最新完整 CI 证据绑定到 SHA `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`。
 - Mobile bindings CI：先准备并验证 13 项 Go module graph/license manifest，再分别生成 Android AAR 与 iOS XCFramework；产物包含 `BUILD-INFO.txt`、`GO-SUMS.txt`、`PUBLIC-API.txt`、`SHA256SUMS`，并校验 AAR ZIP 与 XCFramework `Info.plist`。
 - 汇总任务 `verify-artifacts` 会重新下载两个 Actions artifact、逐项重验哈希、核对源码 SHA/运行编号、比较两端 Go module sums 和公开 API 快照。只有该 job 与两个平台生成 job 在同一次 run 成功时，才可把该 SHA 记为双平台构建验证通过。
 - 代码更改后的最终状态必须以最新 workflow run 的实际 SHA、job 与步骤结果为准，不根据 workflow 文件存在与否推断成功。

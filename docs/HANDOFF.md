@@ -4,12 +4,13 @@
 
 
 
-## 2026-12-04 M6 update — current main and CI
+## 2026-12-04 M6 update — latest code CI green
 
-- Latest source SHA: `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`; release preflight now requires both dependency-license inventory and public API baseline checks before `go mod verify`, vet, unit tests, race tests and build.
-- Go CI [#47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800) and Mobile CI [#47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746) were still in progress at the latest check. The API-preflight integration has not yet been certified by an exact-SHA green run.
-- Last fully green exact-SHA build/artifact pipeline remains `e406597` (Go #47244495645 and Mobile #47244495684).
-- Keep `API_FREEZE`, root license, dependency redistribution/legal review, independent M2/M3/M4 reviews, live protocol/media, M5 app integration and physical device acceptance pending. Follow `docs/release/FINAL_MANUAL_ACCEPTANCE.md` at the end; do not create a stable release early.
+- Latest code/test SHA with confirmed green results: `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`.
+- Go CI [#47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800) passed both Go 1.26.x/1.27.x jobs, including release preflight's dependency inventory and API baseline gates.
+- Mobile CI [#47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746) passed Android AAR artifact #15793632534, iOS XCFramework artifact #15794361089, and re-verification job #144746451261.
+- The following doc refresh updates the readiness, API-freeze and acceptance wording; it does not change Go source or workflows. Since it touches `docs/release/PUBLIC_API.md`, expect a fresh Go/Mobile CI run for the new HEAD. Until then, build evidence remains tied to `181395f`.
+- Root license/legal notice approval, independent M2/M3/M4 review, real protocol/authorized media, M5 integration, and physical Android/iOS/TV tests remain pending; no stable release.
 
 
 ## 2026-12-04 M6 update — final device acceptance runbook

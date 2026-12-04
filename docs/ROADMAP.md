@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** 最新代码/测试 SHA `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c` 将公开 API 基线校验也加入 release preflight，执行顺序是依赖许可证清单、API 基线、go mod verify、gofmt、vet、单测、race、build。Go CI #47244893800 与 Mobile CI #47244893746 在最近一次检查时仍运行中；上一笔完整绿灯是 `e406597`（Go #47244495645，Mobile #47244495684），该 SHA 还未包含新的 API-preflight 调用。所有人工验收门禁仍 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** 最新代码/测试 SHA `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c` 的 Go CI #47244893800（Go 1.26.x、1.27.x）与 Mobile CI #47244893746（Android AAR #15793632534、iOS XCFramework #15794361089、上传后独立复验）已全部通过。release preflight 当前先校验 13 项依赖许可证清单与公开 API 基线，再执行 Go 发行检查。当前文档刷新涉及 `docs/release/PUBLIC_API.md`，会触发一轮新 CI；刷新后仍要按新的精确 SHA确认结果。根 `LICENSE`、法律/再分发审查、独立 M2/M3/M4 评审、线上协议/授权媒体、M5 集成和 Android/iOS/TV 实机仍未通过；所有验收项保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -11,9 +11,9 @@
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜和短剧/演员榜单已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。完整旧 SDK endpoint parity、真实服务协议/设备验收仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `86c0517` 的 Go CI、Android AAR、iOS XCFramework 与上传后产物复验全部通过；后续 preflight 代码变更 SHA `59b3527` 的 Go CI 待验证；独立 M4 审核和真实 App/设备集成仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `181395f` 的 Go 双版本 CI、Android/iOS 构建与上传后复验全部通过；独立 M4 审核和真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | preflight 已强制校验模块/许可证清单并有失败短路回归；最新代码 SHA `59b3527` 等待新 CI。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | SHA `181395f` 的 Go + Android/iOS 与上传后复验全绿；preflight 已在 Go 检查前校验模块/许可证清单和 API 基线。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
 
 ---
 

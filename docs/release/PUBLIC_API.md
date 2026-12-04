@@ -8,7 +8,7 @@
 
 This snapshot is a regression tripwire, not an approval. A match means the package listing has not drifted from that captured build; it does not prove method-body compatibility or close the `API_FREEZE` gate. Independent review remains mandatory.
 
-Go CI regenerates the snapshot with `GOOS=linux GOARCH=amd64 go doc` (on the Go 1.27.x job); Android and iOS packaging jobs compare their generated `build/PUBLIC-API.txt` against the same file before hashing/upload. A change fails CI until a reviewer classifies the diff and intentionally updates the baseline with matching release notes and acceptance evidence.
+Go CI regenerates the snapshot with `GOOS=linux GOARCH=amd64 go doc` (on the Go 1.27.x job); Android and iOS packaging jobs compare their generated `build/PUBLIC-API.txt` against the same file before hashing/upload. The same checker is also invoked by `scripts/release-preflight.sh` after dependency inventory validation. A change fails Go CI and both mobile packaging jobs until a reviewer classifies the diff and intentionally updates the baseline with matching release notes and acceptance evidence. The release-preflight script also runs the same baseline checker before `go mod verify`, vet, tests, race tests or builds, so a changed API cannot pass the local release gate simply because ordinary Go tests still pass.
 
 ## Mobile binding facade
 
