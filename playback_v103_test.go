@@ -1522,3 +1522,86 @@ func TestV103DynamicRouteRespectsSharedPlaybackRequestBudget(t *testing.T) {
 		t.Fatalf("shared request budget was not enforced before Dynamic transport: requests=%d calls=%v", resolution.Diagnostics.Requests, calls)
 	}
 }
+
+
+func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
+	tests := []struct {
+		name       string
+		timeout    time.Duration
+		cancelCall bool
+		wantCode   ErrorCode
+		wantKind   PlaybackFailureKind
+	}{
+		{name: "caller cancellation", timeout: 2 * time.Second, cancelCall: true, wantCode: CodeCanceled, wantKind: PlaybackFailureCanceled},
+		{name: "request timeout", timeout: 40 * time.Millisecond, wantCode: CodeTimeout, wantKind: PlaybackFailureTimeout},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+
+			calls := make([]string, 0, 5)
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+				switch request.URL.Path {
+				case "/activate":
+					return &http.Response{
+						StatusCode: http.StatusNoContent, Header: make(http.Header),
+						Body: http.NoBody, Request: request,
+					}, nil
+				case v103PlaybackVideoTabPath, v103PlaybackSinglePath:
+					return &http.Response{
+						StatusCode: http.StatusNotFound, Header: make(http.Header),
+						Body: http.NoBody, Request: request,
+					}, nil
+				case v103PlaybackDynamicPath:
+					if test.cancelCall {
+						cancel()
+						return nil, context.Canceled
+					}
+					<-request.Context().Done()
+					return nil, request.Context().Err()
+				default:
+					t.Errorf("canceled Dynamic request advanced to %s %s", request.Method, request.URL)
+					return nil, errors.New("unexpected route after Dynamic cancellation")
+				}
+			})
+
+			client, err := NewClient(Options{
+				RoundTripper: roundTrip, ProfileStore: &playbackMemoryStore{profile: stored},
+				Device: testDevice(), DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol: NewV103PlaybackProtocol(), Signer: NewV103Signer(),
+				RequestTimeout: test.timeout, Clock: func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+
+			resolution, err := client.ResolvePlayback(ctx, "episode-dynamic-cancel-timeout", PlaybackOptions{})
+			if err == nil || ErrorCodeOf(err) != test.wantCode {
+				t.Fatalf("Dynamic %s error = %v (%q), want %q", test.name, err, ErrorCodeOf(err), test.wantCode)
+			}
+			var gotKind PlaybackFailureKind
+			for _, attempt := range resolution.Diagnostics.Attempts {
+				if attempt.Route == playbackRouteDynamicV5 && attempt.Stage == "request" {
+					gotKind = attempt.Failure
+				}
+			}
+			if gotKind != test.wantKind {
+				t.Fatalf("Dynamic %s diagnostic = %q, want %q; attempts=%+v",
+					test.name, gotKind, test.wantKind, resolution.Diagnostics.Attempts)
+			}
+			if len(calls) != 5 || !strings.HasSuffix(calls[len(calls)-1], v103PlaybackDynamicPath) {
+				t.Fatalf("Dynamic %s did not terminate after its own request: %v", test.name, calls)
+			}
+		})
+	}
+}
