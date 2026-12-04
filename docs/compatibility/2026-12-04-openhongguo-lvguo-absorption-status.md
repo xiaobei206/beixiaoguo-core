@@ -59,10 +59,10 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 |---|---|---|---|
 | Dynamic route 与响应分组 | 已实现并有精确 SHA Go/Node CI | 已实现；Core fake-transport E2E 覆盖增强 | 只在上游契约变化时更新 |
 | MiniReel 独立播放身份 | 已实现 route-local retry、TTL/并发刷新与 reset invalidation；源 SHA `d229629` Go/Node CI success；真实服务/实机待验 | 已独立实现 Client-owned 2h generation-aware cache、Passport provider、bounded exchange 和同 route 一次 refresh；default V103 phone/ContentType=1 only | 保留 identity/catalog 隔离和统一预算；继续补自动化路线覆盖，真实服务接受与实机播放单独验收 |
-| Passport TT 加密/解密与 Gorgon | Open 正在独立实现 | `internal/passport` 已实现 TT-data gzip/SHA512/AES-CBC envelope 与 MiniReel legacy Gorgon permutation；固定向量和注册/响应解析测试通过 | 审查协议字段和 Apache-2.0 来源归属；不将固定向量视为 live server acceptance |
+| Passport TT 加密/解密与 Gorgon | Open main `d408072` 已实现 TT-data encrypt/decrypt 与 Passport Gorgon，Gorgon legacy assignment 在 `fdbb9e3` 修正 | `internal/passport` 已实现 TT-data gzip/SHA512/AES-CBC envelope 与 MiniReel legacy Gorgon permutation；固定向量和注册/响应解析测试通过 | 审查协议字段和 Apache-2.0 来源归属；不将固定向量视为 live server acceptance |
 | VideoTab 特殊 host 顺序及终止错误边界 | 已实现 B→A 和认证/限流终止行为 | 已有 endpoint-specific adapter 与终止错误矩阵 | 继续保留 per-route 策略，不强行抽成同一 host 顺序 |
 | Legacy Multi body 与 route | Open 保留历史 Multi compatibility route | 已审计 body 与路线差异，Core 保留自己的 Legacy | 只有真实差异被 fixture 证实后才加独立 route |
-| Device heartbeat / EGDI 生命周期 | 普通设备与 MiniReel 播放身份分离；普通设备约 6h heartbeat | 已有普通设备 heartbeat；播放身份尚未稳定 | 明确身份作用域，避免共用 heartbeat 语义 |
+| Device heartbeat / EGDI 生命周期 | 普通设备与 MiniReel 播放身份分离；普通设备约 6h heartbeat | 已有普通设备 heartbeat；MiniReel playback identity 另有独立 2h generation-aware cache。真实 EGDI/heartbeat 服务端策略尚未验证 | 明确身份作用域，避免共用 heartbeat 语义；等待脱敏服务端证据验证 EGDI 生命周期 |
 | 结构化安全诊断 | Open 记录静态错误分类/状态/route，避免打印敏感消息 | Core 有统一诊断与脱敏规则 | 持续核对错误分类、route 标签和无敏感数据日志 |
 | DRM 与 per-stream KeyMaterial | 需要保持 Stream 与密钥材料配对 | Dynamic 已有多 representation KeyMaterial 隔离测试 | 任何新 route 都要补 DRM/key pairing fixture |
 | 资源/请求预算与并发刷新 | Green 有 bounded route attempts，但强制刷新存在并发重复注册风险 | Core 有共享 playback budget；MiniReel 未迁移 | 采用 generation-aware 单次刷新，所有预检和重试计入总预算 |
