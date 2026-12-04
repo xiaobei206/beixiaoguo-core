@@ -1419,8 +1419,8 @@ func TestV103NoSceneMultiUsesRefreshedIdentityAfterMultiEmptyResponse(t *testing
 	now := time.Date(2026, 12, 4, 17, 0, 0, 0, time.UTC)
 
 	videoModel, err := json.Marshal(map[string]any{
-		"video_id": episodeID,
-		"media_type": "video",
+		"video_id":       episodeID,
+		"media_type":     "video",
 		"video_duration": 40,
 		"video_list": []any{map[string]any{
 			"main_url": "https://media.invalid/no-scene-identity-refresh.mp4",
