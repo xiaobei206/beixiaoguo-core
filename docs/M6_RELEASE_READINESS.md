@@ -1,12 +1,13 @@
 # M6 Release Readiness
 
-## 2026-12-04 latest M3 playback checkpoint — no-scene Multi V5 compatibility route
+## 2026-12-04 latest code/test checkpoint — no-scene Multi V5 plus Mobile SeriesBatch parity regression
 
-- Latest code-bearing main SHA: [`478ddc072b0882325fd4a1af3c17de158e984c00`](https://github.com/xiaobei206/beixiaoguo-core/commit/478ddc072b0882325fd4a1af3c17de158e984c00). Adds an independent private no-scene Multi V5 route after the existing Multi V5 route and before true Argus/Ladon Legacy. It is scoped to content type 1, sends at most one request, and is skipped after the shared Multi endpoint has been classified unavailable (404/405). No public Go/mobile API or dependency changes.
-- Go CI [run #47338791623](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791623): **success** on Go 1.27.x job #145060921983 and Go 1.26.x job #145060922653, including guards, module verification, formatting, vet, tests, race tests and package builds.
-- Mobile bindings CI [run #47338791787](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47338791787): **success**. Android AAR job #145060938536, iOS device+simulator XCFramework job #145060938993, and post-upload verification job #145061861330 all passed, including checksum, exact source SHA and matching API snapshot verification.
-- The new route has deterministic body and fake-transport regression tests. No live upstream/wire acceptance, authorized-media decryption, sustained playback, Passport production provider, or physical Android/iOS/TV device validation is claimed. The current execution container has Go 1.23.2 (< required Go 1.26+), so no local Go commands were run.
-- Root `LICENSE`, independent dependency redistribution approval, current-SHA independent M2/M3/M4 review, Passport production wire integration, live upstream/device verification, M5 consumer-app integration and owner sign-off remain **PENDING**. No stable tag or release is approved.
+- Latest code-bearing SHA remains [`478ddc072b0882325fd4a1af3c17de158e984c00`](https://github.com/xiaobei206/beixiaoguo-core/commit/478ddc072b0882325fd4a1af3c17de158e984c00): it adds an independent private no-scene Multi V5 route after existing Multi V5 and before true Argus/Ladon Legacy, scoped to content type 1, at most one request, and skipped after the shared Multi endpoint has been classified unavailable (404/405).
+- Latest full code/test SHA is [`a6f54d617928f2c30be3a885f9303e088ec906c0`](https://github.com/xiaobei206/beixiaoguo-core/commit/a6f54d617928f2c30be3a885f9303e088ec906c0). This is a test-only follow-up: `bindings/mobile/series_batch_test.go` now verifies `right_text`, subtitles, numeric-string/future `secondary_infos[].data_type`, Text and opaque Schema survive the Mobile SeriesBatch JSON envelope. No production code, public Go/mobile API, dependencies or wire behavior changed.
+- Go CI [run #47343271656](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271656): **completed/success**. Go 1.27.x job #145076316402 and Go 1.26.x job #145076316865 passed guards, module verification, formatting, vet, tests, race tests and package builds. The Go 1.26 public-API baseline step was skipped by workflow policy.
+- Mobile bindings CI [run #47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476): **completed/success** for this exact test SHA. Android AAR job #145076315686, iOS device+simulator XCFramework job #145076316349 and uploaded-artifact re-verification job #145078994326 all passed. The re-verification downloaded both artifacts and successfully checked checksums, source SHA and matching API snapshots.
+- No public API, dependency or production route behavior changed in the test-only follow-up. The Core container Go version is 1.23.2 (< required Go 1.26+), so local Go commands were not run; the listed GitHub Actions are the actual test/build evidence.
+- CI and synthetic fixtures do not prove live upstream/wire acceptance, authorized-media decryption, sustained playback, Passport production identity registration or physical Android/iOS/TV behavior. Root `LICENSE`, dependency/legal sign-off, current-SHA independent M2/M3/M4 review, Passport production provider, M5 consuming-app integration and owner-led device acceptance remain **PENDING**. No stable tag or release is approved.
 
 ## Previous M2/M4 checkpoint — related Novel model and API baseline (before the latest M3 playback slice)
 
@@ -39,7 +40,7 @@
 
 ## 1. Exact implementation baseline
 
-- The latest M3 code-bearing checkpoint is `478ddc072b0882325fd4a1af3c17de158e984c00`; exact-SHA Go run #47338791623 and Mobile run #47338791787 both completed/success, including Android AAR, iOS XCFramework and post-upload artifact re-verification. The earlier M2/M4 checkpoint below remains historical evidence for the Novel API addition. Physical-device/API acceptance remains separately open.
+- Latest code-bearing checkpoint: `478ddc072b0882325fd4a1af3c17de158e984c00` (no-scene Multi V5 route). Latest test-only code/test SHA: `a6f54d617928f2c30be3a885f9303e088ec906c0`; its exact-SHA Go run #47343271656 and Mobile run #47343271476 both completed/success, including Go 1.26/1.27 tests/race/build, Android AAR, iOS XCFramework and post-upload artifact re-verification. Physical-device/API acceptance remains separately open.
 
 ## 2. Blocking release gates
 
