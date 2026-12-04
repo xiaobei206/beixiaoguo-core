@@ -190,7 +190,6 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 }
 
-
 func TestV103SeriesDetailRelationshipZeroSentinelsAreEmpty(t *testing.T) {
 	body := []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Single season","related_album_id":0,"related_novel_book_id":"0"}}}`)
 	detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body)
