@@ -2253,6 +2253,121 @@ func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
 	}
 }
 
+func TestV103DynamicRouteUnavailableHTTPAdvancesToMulti(t *testing.T) {
+	videoModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-after-dynamic-route-unavailable",
+		"media_type":     "video",
+		"video_duration": 60,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/multi-after-dynamic-unavailable.mp4",
+			"video_meta": map[string]any{
+				"definition": "720p", "codec_type": "h264", "vwidth": 720, "vheight": 1280,
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	multiResponse, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(videoModel)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name   string
+		status int
+	}{
+		{name: "404 endpoint not found", status: http.StatusNotFound},
+		{name: "405 method not allowed", status: http.StatusMethodNotAllowed},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			now := time.Date(2026, 12, 5, 1, 10, 0, 0, time.UTC)
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			calls := make([]string, 0, 6)
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+				status := http.StatusOK
+				var body []byte
+				switch request.URL.Path {
+				case "/activate":
+					status = http.StatusNoContent
+				case v103PlaybackVideoTabPath, v103PlaybackSinglePath:
+					status = http.StatusNotFound
+				case v103PlaybackDynamicPath:
+					status = test.status
+				case v103PlaybackMultiPath:
+					body = multiResponse
+				default:
+					t.Errorf("unexpected route after Dynamic endpoint failure: %s %s", request.Method, request.URL)
+					status = http.StatusNotFound
+				}
+				return &http.Response{
+					StatusCode: status, Header: make(http.Header),
+					Body: io.NopCloser(bytes.NewReader(body)), Request: request,
+				}, nil
+			})
+
+			client, err := NewClient(Options{
+				RoundTripper: roundTrip, ProfileStore: &playbackMemoryStore{profile: stored},
+				Device: testDevice(), DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol: NewV103PlaybackProtocol(), Signer: NewV103Signer(),
+				RequestTimeout: 2 * time.Second, Clock: func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+
+			resolution, err := client.ResolvePlayback(context.Background(), "episode-dynamic-route-unavailable", PlaybackOptions{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resolution.Diagnostics.SelectedRoute != PlaybackRouteMultiV5 ||
+				resolution.Selection.Stream.URL != "https://media.invalid/multi-after-dynamic-unavailable.mp4" {
+				t.Fatalf("Multi fallback after Dynamic HTTP %d = %+v", test.status, resolution)
+			}
+			if resolution.Diagnostics.Requests != 6 || resolution.Diagnostics.FallbackUsed {
+				t.Fatalf("unexpected route diagnostics after Dynamic HTTP %d: %+v", test.status, resolution.Diagnostics)
+			}
+
+			var dynamicFailure PlaybackAttempt
+			foundDynamicFailure := false
+			for _, attempt := range resolution.Diagnostics.Attempts {
+				if attempt.Route == playbackRouteDynamicV5 && attempt.Stage == "response" {
+					dynamicFailure = attempt
+					foundDynamicFailure = true
+					break
+				}
+			}
+			if !foundDynamicFailure || dynamicFailure.Failure != PlaybackFailureRouteUnavailable ||
+				dynamicFailure.HTTPStatus != test.status {
+				t.Fatalf("Dynamic HTTP %d was not classified as evidenced route unavailability: found=%t attempt=%+v",
+					test.status, foundDynamicFailure, dynamicFailure)
+			}
+
+			wantCalls := []string{
+				"GET device.invalid/activate",
+				"GET api5-normal-sinfonlineb.fqnovel.com" + v103PlaybackVideoTabPath,
+				"GET api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackVideoTabPath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackSinglePath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackDynamicPath,
+				"POST api5-normal-sinfonlinea.fqnovel.com" + v103PlaybackMultiPath,
+			}
+			if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+				t.Fatalf("route request sequence = %s, want %s", got, wantCalls)
+			}
+		})
+	}
+}
+
 // TestV103DynamicInvalidResponsesFallThroughToLegacyMulti ensures empty and
 // malformed Dynamic responses remain recoverable without bypassing route order.
 func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
