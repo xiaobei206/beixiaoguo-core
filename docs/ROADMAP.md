@@ -2,10 +2,10 @@
 
 > **开发状态（2026-12-04）：Core 持续开发已恢复。** 持续审查、修复、自动化测试、原子提交和交接；历史“暂停”标记不再约束当前任务。继续推进可自动化 M2/M3/M4，不等待人工实机测试才开发。发布仍受根 LICENSE、独立审核、M5、真实服务/授权媒体和实机验收门禁约束，不提前创建 stable tag/Release。
 
-**当前代码/测试 checkpoint：** `a6f54d617928f2c30be3a885f9303e088ec906c0`（仅新增 Mobile `SeriesBatch` 的附属元数据 JSON parity 回归测试；生产代码/API/依赖均未改变。完整 Mobile 绑定 CI 尚未完成）。
-- Go CI [#47343271656](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271656) 对精确 SHA completed/success：Go 1.27.x job `145076316402`、Go 1.26.x job `145076316865` 均通过 guards（Go 1.26 的 public API baseline step 按 workflow policy skipped）、module verification、gofmt、vet、tests、race tests 与 package build。
-- Mobile bindings CI [#47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476) 对精确 SHA：Android AAR job `145076315686` completed/success（含 AAR archive verify、provenance/checksum 与 upload）；iOS device+simulator XCFramework job `145076316349` 在最后检查时仍 queued，artifact re-verification 尚未产出。**不得记作 Mobile CI 全绿或 M4 对该 SHA 验收完成。**
-- 上一个完整 Go+Mobile 通过 checkpoint 仍为 `478ddc072b0882325fd4a1af3c17de158e984c00`（Go run #47338791623、Mobile run #47338791787；其 CI 通过状态不自动覆盖新增 SHA）。
+**当前代码/测试 checkpoint：** `a6f54d617928f2c30be3a885f9303e088ec906c0`（仅新增 Mobile `SeriesBatch` 附属元数据 JSON parity 回归测试；生产代码/API/依赖未改变）。
+- Go CI [#47343271656](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271656) 对精确 SHA completed/success：Go 1.27.x job `145076316402`、Go 1.26.x job `145076316865` 均通过 guards（Go 1.26 public API baseline step 按 workflow policy skipped）、module verification、gofmt、vet、tests、race tests 与 package build。
+- Mobile bindings CI [#47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476) 对精确 SHA **completed/success**：Android AAR job `145076315686`、iOS device+simulator XCFramework job `145076316349`、上传后 artifact re-verification job `145078994326` 全部 success；复验下载两个产物并核对 checksums、source SHA、matching API snapshots。
+- 最新完整 Go+Mobile 通过 checkpoint 因此更新为 `a6f54d617928f2c30be3a885f9303e088ec906c0`；最近一次生产代码变更仍是 `478ddc072b0882325fd4a1af3c17de158e984c00`，本轮只新增绑定回归测试。
 - 本地未执行 Go 命令（执行容器 Go 1.23.2 低于项目要求的 1.26+）；Actions 与 synthetic fixtures 不代表真实上游、授权媒体、DRM 或实体设备验收。
 
 **Client lifecycle 修复范围：** `withClientOperation` 在同步 callback 返回后再次检查 context；SearchSuggestions、HotSearch、SearchCues、NewReleases、GetSeriesSeasons、GetCatalogCategories、GetCatalogCategoryLanding、GetSeriesRecommendations、ShortFilterPanel、ShortFilter 的同步解析/验证现均位于单次 Client operation 中。新增通用迟到 callback 测试和十方法阻塞 parser/fake Transport 测试；不改变公开 Go/mobile API，也不增加依赖。
@@ -26,7 +26,7 @@
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Dynamic route 已有 fake-transport/client/signer 测试覆盖 terminal HTTP 401/403/429/503、empty-200/malformed 响应 fallback、shared budget、cancel/timeout 与多 protected stream KeyMaterial 归属；Client.Close 全生命周期取消、同步 callback 迟到结果保护、十个辅助目录 parser 生命周期及 Client-owned identity cache + bounded exchange seam 已实现。no-scene Multi V5 独立 route 已落地（ContentType=1、单次尝试、同 endpoint 404/405 skip），并通过 Core deterministic body/route tests。Passport 生产 provider/wire、实际 V103 identity 接入、empty-200/110001 refresh policy、no-scene 真实服务验证、Spade 完整解密、授权媒体持续播放、设备实测与独立 M3 review 仍开放 |
 | M4 | Android AAR 与 iOS XCFramework 绑定 | 代码 SHA `478ddc0` 的 Mobile CI #47338791787 completed/success：Android AAR job 145060938536、iOS XCFramework job 145060938993、artifact re-verification job 145061861330 均 success。独立 M4 review、消费端 App 集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 checkpoint `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Go CI 双版本 success；Android AAR success；iOS XCFramework 与 artifact re-verification pending。最近一次完整双端与 re-verification 通过 checkpoint 为 `478ddc072b0882325fd4a1af3c17de158e984c00`。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 checkpoint `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Go 1.26/1.27 CI、Android AAR、iOS XCFramework 与 artifact re-verification 全部 completed/success。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
 
 ---
 
