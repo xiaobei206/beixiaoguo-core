@@ -1,3 +1,15 @@
+
+## 2026-12-05 M3 诊断分类审计与 CI 状态校准
+
+- 代码/测试 SHA 仍为 `396f11c3ea5a3840828f83a4ded64c6f372c5352`；main 上更新 HANDOFF/ROADMAP 的 docs-only commit 不改变该代码/测试基线。
+- Go CI #47375887138 对该 SHA 双版本成功；Mobile CI #47375887130 的 Android AAR 成功并已上传，但 iOS XCFramework 仍在 Bind 阶段，artifact verifier 未完成，故 Mobile 总状态继续为 PENDING。
+- 只读审计确认 no-scene Multi 的 endpoint-unavailable、parse failure/Legacy advancement、selection miss 的 KeyMaterial 隔离已有覆盖；Dynamic 的 401/403/429/503 terminality 和 Passport refresh HTTP 503 terminality也已有覆盖。
+- 新发现的可执行自动化改进：`parsePassportMiniReelRegistration` 把非 2xx HTTP status 与空响应合并为泛化错误，导致 identity/identity_refresh diagnostics 将实际 HTTP 503 记为 `PlaybackFailureTransport`。下一次源码提交应保留注册 HTTP status，在内部按 401/403、429、5xx 正确归类，同时维持刷新失败终止、无旧身份重试、无额外 route 请求、ProfileStore 隔离等既有保证。
+- 为避免 `mobile-bindings` workflow 的 `cancel-in-progress: true` 中断已启动的 iOS 构建，在 #47375887130 的 iOS 和 artifact verifier 完成前只做只读审计 / docs-only 交接。下一次代码 SHA 仍需重新通过 Go 双版本、Android、iOS 与 artifacts verifier。
+- Root LICENSE/legal、独立 M2/M3/M4 review、M5 consumer integration、真实 upstream/授权 DRM/媒体、低端设备资源测量及 Android/iOS/TV 实机验收均未关闭；不发布 stable Release。
+
+---
+
 ## Mobile CI 状态快照（2026-12-05 00:28 +0800）
 
 - 精确代码/测试 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI 双版本已 success（run #47375887138）。
