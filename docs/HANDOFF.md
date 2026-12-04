@@ -1029,3 +1029,35 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 
 - SHA 0199422b86b6129eabe41522d030d5af8b613083 的 Mobile bindings run #47316477415：Android AAR (armv7 + arm64) job completed/success；iOS XCFramework (device + simulator) job 仍 in_progress，workflow 总体仍 in_progress。
 - Android job 成功不代表 iOS job 或整条 Mobile workflow 成功；最终移动绑定状态继续 PENDING，必须复查 iOS job 与 artifact re-verification（若该 workflow 配置有该 job）。
+
+---
+
+# 当前交接（2026-12-04 18:33 +0800，Close 生命周期修复 CI 复核与 cache 并发审查）
+
+## 本轮接手与精确 CI 事实
+
+- 本轮重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并核对 README、PROJECT_CHARTER、M3 Dynamic/identity 兼容档案及当前 main。
+- GitHub branch API 确认当前 `main` HEAD：`0b43e12bb03f78655ec40353a6919917b4126a8e`（docs-only，记录 Android binding job 结果）。最近代码/测试 SHA：`0199422b86b6129eabe41522d030d5af8b613083`。
+- 精确 SHA `0199422b86b6129eabe41522d030d5af8b613083` 的 Go CI run [#47316477262](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47316477262) completed/success：Go 1.26.x、Go 1.27.x 两个 job 均成功；实际步骤包含 dependency/license/API guard、module verify、gofmt、vet、tests、race tests、build。
+- 同一 SHA 的 Mobile bindings CI run [#47316477415](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47316477415) completed/success：Android AAR（armv7 + arm64）、iOS XCFramework（device + simulator）、artifact checksum/source SHA/API snapshot re-verification 三个 job 均成功。以上只证明该 SHA 的自动化构建/测试，不代表消费端集成或实机播放。
+- 当前执行环境只有 GitHub 远程读写；未执行本地 Go 命令、gomobile bind、真实 upstream、Passport 注册、授权媒体/DRM 或 Android/iOS/TV 实机验证。
+
+## 本轮源码审查
+
+- 复核 `playback_identity.go` 与完整 `playback_identity_test.go`：cache 的 TTL 上限、身份字段校验、单飞刷新、旧身份保留、generation 递增、等待者独立取消，以及 Close 对刷新 context 的取消和对 flight waiter 的即时唤醒均有实现；Close 后迟到 provider 不会二次 close 或发布身份。
+- 复核 `Client.ResolvePlayback` 调用链：播放 operation budget 在入口创建并随 context 传递；`withPlaybackRequestBudget` 对已有 budget 复用；网络交换统一经 `doWithPolicy`，由其消耗 requestBudget 并获取有界 `requestSlots`。现有 cache 仍未接入 Client，尚无独立 provider I/O，因此目前不存在身份注册绕过预算的问题。
+- 当前不安全的实现方向仍然明确：不能把 catalog `DeviceProfile` 当作 MiniReel 身份；不能为 provider 新建 Transport、第二份 budget 或后台 goroutine；Passport TT/Gorgon wire contract 缺少可审计确定性向量时，不实现猜测协议；也不能在未建立严格错误矩阵前对空响应或 `110001` 轮换身份。
+- 本轮未发现可以仅凭现有源码证据安全落地的 Passport/route 运行时代码变更；因此没有提交未经证实的协议代码或重复测试。此次完成的是精确 CI 复核和 cache/预算调用链审查。
+
+## 下一轮最高优先级（继续自动化开发，不等待实机）
+
+1. 开始 Client 私有 provider seam 的最小实现：只允许内部注入 provider，不新增公共 gomobile/API surface；provider 接收播放操作 context，且所有网络请求必须通过 Client 现有 request builder / signer / `doWithPolicy` 出口。先用 fake provider 和 fake RoundTripper 证明同一 playback budget、requestSlots、timeout、response-size、redirect policy 被复用。
+2. 增加 Client 级测试：catalog ProfileStore 序列化字节在身份获取/刷新前后完全一致；provider 请求计数包含在播放 operation budget；budget 耗尽、并发槽位限制、取消、超时和 Close 均有确定结果；无额外 Transport、嵌套 budget 或后台 goroutine。
+3. 在协议证据不足时 provider 仅允许 fake implementation 注入，真实 Passport adapter 保持未实现；独立 identity 不得改变现有 V103 路由行为。
+4. 随后建立 route-local empty-200 / `110001` 分类矩阵，明确只有经证据确认的可恢复条件才能刷新并对同一路线重试一次；401/403、429、5xx、cancel、timeout、malformed response 与普通业务错误必须不触发身份轮换。
+5. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 App 集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收继续 PENDING；不得创建 stable tag/Release。
+
+## 本轮提交与验证声明
+
+- 本轮没有运行时代码提交；本 HANDOFF 更新是 docs-only 原子提交，SHA 以 GitHub 返回值为准。
+- 代码测试 SHA 仍为 `0199422b86b6129eabe41522d030d5af8b613083`，对应 Go run #47316477262 与 Mobile run #47316477415，均 completed/success。不要将 docs-only HEAD 的提交 SHA 误写为代码测试 SHA。
