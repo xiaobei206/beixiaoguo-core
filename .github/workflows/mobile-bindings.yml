@@ -90,9 +90,9 @@ jobs:
           } > build/BUILD-INFO.txt
           {
             printf '# Root Go Core API\n\n'
-            go doc github.com/xiaobei206/beixiaoguo-core
+            GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core
             printf '\n# Mobile bindings API\n\n'
-            go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
+            GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
           } > build/PUBLIC-API.txt
           (
             cd build
@@ -155,9 +155,9 @@ jobs:
           } > build/BUILD-INFO.txt
           {
             printf '# Root Go Core API\n\n'
-            go doc github.com/xiaobei206/beixiaoguo-core
+            GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core
             printf '\n# Mobile bindings API\n\n'
-            go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
+            GOOS=linux GOARCH=amd64 go doc github.com/xiaobei206/beixiaoguo-core/bindings/mobile
           } > build/PUBLIC-API.txt
           (
             cd build

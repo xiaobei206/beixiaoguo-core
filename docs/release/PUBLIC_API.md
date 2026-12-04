@@ -30,7 +30,7 @@ The existing `TestMobileFacadeExportedSignaturesUseOnlySupportedTypes` continues
 
 ## Root Go API
 
-The root package is a broader Go-native surface and is not fully frozen by the mobile allowlist. Both Android and iOS binding artifacts contain `PUBLIC-API.txt`, generated from the exact build checkout with `go doc` for the root package and mobile package, and included in `SHA256SUMS`.
+The root package is a broader Go-native surface and is not fully frozen by the mobile allowlist. Both Android and iOS binding artifacts contain `PUBLIC-API.txt`, generated from the exact build checkout with `GOOS=linux GOARCH=amd64 go doc` for the root package and mobile package, and included in `SHA256SUMS`. Pinning the documentation command's target platform avoids accidental export-list differences between the Linux and macOS builders.
 
 For the first stable release, an independent reviewer must inspect this snapshot at the exact release-candidate SHA and record approval in `docs/release/ACCEPTANCE.md`. For later releases, compare the candidate snapshot with the last approved/released snapshot and explicitly classify each exported addition, removal, and signature change. An artifact existing, or the allowlist test passing, is not approval by itself.
 
