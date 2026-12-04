@@ -1020,3 +1020,8 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - ROADMAP 更新提交：8dff90663f089b1c9f71f45c523b2ace9195446f。
 - 本次最新 main（本校准提交之前）为 8dff90663f089b1c9f71f45c523b2ace9195446f；本 HANDOFF 校准提交将成为新的 docs HEAD，不改变代码测试 SHA 0199422b86b6129eabe41522d030d5af8b613083。
 - 最后复查时 Go CI #47316477262 的 Go 1.26.x/1.27.x 与 Mobile bindings CI #47316477415 的 Android AAR/iOS XCFramework 均 in_progress；job 尚未结束，结果继续标记 PENDING。
+### CI 进度更新（2026-12-04 18:30 +0800）
+
+- SHA 0199422b86b6129eabe41522d030d5af8b613083 的 Go CI run #47316477262 已 completed/success；Go 1.26.x 与 Go 1.27.x 两个 jobs 均 success。
+- 同一 SHA 的 Mobile bindings CI run #47316477415 仍 in_progress；Android AAR 与 iOS XCFramework jobs 均 in_progress，不能宣称移动绑定通过。
+- Go 成功仅覆盖 Go CI 的该 SHA，不替代 Mobile CI；移动绑定最终结果待下一次查询。
