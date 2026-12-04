@@ -13,7 +13,7 @@
 
 ## 精确 SHA Actions（`e17bef9023695fc590cc598e7f1e41ab92019be8`）
 
-- Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330)，Go 1.26.x job #145223004545 与 Go 1.27.x job #145223004906 均处于 `in_progress`。最近一次检查两个 job 的 guards、依赖/license 检查、module verify、gofmt、vet 均已成功，普通 `go test` 正在执行；race 和 build 尚未完成。当前不宣称 Go CI 通过。
+- Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330)，已 completed/success。Go 1.26.x job #145223004545 与 Go 1.27.x job #145223004906 均成功通过 release/dependency/API guards、module verify、gofmt、vet、普通 `go test`、race tests 和 build；Go 1.27.x public API baseline success，Go 1.26.x 按 workflow policy skipped。
 - Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139)：Android AAR job #145223009104 正在安装 Android SDK/NDK；iOS XCFramework job #145223008914 queued。该 SHA 的 Android/iOS artifacts 和最终 artifact re-verification 均无最终结果。
 - 前一个代码/测试 SHA `08d67ffa23ef5b450558bda0dbd042117fa447df` 的 Go CI #47384206764 已双 Go 版本 success；Android AAR job #145220095187 success 并上传 artifact #15865039744（13,047,933 bytes），但 iOS job 仍 queued。后续 push `e17bef9...` 使前一 SHA Mobile run #47384206869 被取消；这些前序产物与状态不能代替当前 SHA 的 Mobile CI。
 
