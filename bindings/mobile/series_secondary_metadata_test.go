@@ -18,7 +18,7 @@ func TestMobileSeriesDetailPreservesSecondaryMetadataJSON(t *testing.T) {
 		case "/activate":
 			w.WriteHeader(http.StatusNoContent)
 		case "/novel/player/video_detail/v1/":
-			_, _ = w.Write([]byte(`{"code":0,"data":{"video_data":{"series_id":"7100000000000991","series_title":"Metadata parity","series_sub_title_list":["  First subtitle  ","Second subtitle"],"episode_right_text":"Watch all 110 episodes","secondary_infos":[{"data_type":"17","content":"  Cast: Example  ","schema":"{\"kind\":\"cast\"}"},{"data_type":9876,"content":"Future metadata kind","schema":""}],"video_platform":3,"age_gate_info":{"age_gate":18},"hot_score":"1200","series_play_cnt":2300,"followed_cnt":"45","digg_cnt":67,"video_list":[{"vid":"7200000000000991","vid_index":1,"comment_count":321,"digged_count":654,"episode_cover":"https://media.invalid/episode-cover.jpg?x-expires=1796421500"}]}}}`))
+			_, _ = w.Write([]byte(`{"code":0,"data":{"video_data":{"series_id":"7100000000000991","series_title":"Metadata parity","series_cover":"https://media.invalid/series-cover.jpg?x-expires=1796421550","series_sub_title_list":["  First subtitle  ","Second subtitle"],"episode_right_text":"Watch all 110 episodes","secondary_infos":[{"data_type":"17","content":"  Cast: Example  ","schema":"{\"kind\":\"cast\"}"},{"data_type":9876,"content":"Future metadata kind","schema":""}],"video_platform":3,"age_gate_info":{"age_gate":18},"hot_score":"1200","series_play_cnt":2300,"followed_cnt":"45","digg_cnt":67,"video_list":[{"vid":"7200000000000991","vid_index":1,"comment_count":321,"digged_count":654,"episode_cover":"https://media.invalid/episode-cover.jpg?x-expires=1796421500"}]}}}`))
 		default:
 			http.NotFound(w, r)
 		}
@@ -40,6 +40,7 @@ func TestMobileSeriesDetailPreservesSecondaryMetadataJSON(t *testing.T) {
 	}
 	got := envelope.Data
 	if got.ID != seriesID || got.RightText != "Watch all 110 episodes" ||
+		got.CoverExpiresAt.Unix() != 1796421550 ||
 		len(got.Episodes) != 1 || got.Episodes[0].CommentCount != 321 || got.Episodes[0].DiggCount != 654 ||
 		got.Episodes[0].CoverExpiresAt.Unix() != 1796421500 ||
 		len(got.Subtitles) != 2 || got.Subtitles[0] != "First subtitle" ||
@@ -62,7 +63,7 @@ func TestMobileSeriesDetailPreservesSecondaryMetadataJSON(t *testing.T) {
 	if err := json.Unmarshal(encoded, &fields); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"right_text", "subtitles", "secondary_infos", "platform", "age_gate", "heat", "play_count", "follow_count", "digg_count"} {
+	for _, key := range []string{"cover_expires_at", "right_text", "subtitles", "secondary_infos", "platform", "age_gate", "heat", "play_count", "follow_count", "digg_count"} {
 		if _, ok := fields[key]; !ok {
 			t.Errorf("mobile JSON omitted populated field %q: %s", key, encoded)
 		}

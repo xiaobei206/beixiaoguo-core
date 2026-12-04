@@ -181,7 +181,8 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 					}
 					page.Items = append(page.Items, CatalogItem{
 						ID: id, Title: title, Description: strings.TrimSpace(video.Detail.SeriesIntro),
-						CoverURL: video.Detail.SeriesCover, EpisodeCount: count,
+						CoverURL: video.Detail.SeriesCover, CoverExpiresAt: catalogNewReleaseURLExpiry(video.Detail.SeriesCover),
+						EpisodeCount: count,
 					})
 					continue
 				}
@@ -196,7 +197,8 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 					}
 					page.Items = append(page.Items, CatalogItem{
 						ID: cardID, Title: cardTitle, Description: strings.TrimSpace(card.Intro),
-						CoverURL: card.Cover, EpisodeCount: card.Count,
+						CoverURL: card.Cover, CoverExpiresAt: catalogNewReleaseURLExpiry(card.Cover),
+						EpisodeCount: card.Count,
 					})
 				}
 			}
@@ -490,7 +492,8 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	}
 	return CatalogSeriesDetail{
 		CatalogItem: CatalogItem{ID: id, Title: strings.TrimSpace(wire.Title),
-			Description: strings.TrimSpace(wire.Intro), CoverURL: wire.Cover, EpisodeCount: wire.Count},
+			Description: strings.TrimSpace(wire.Intro), CoverURL: wire.Cover,
+			CoverExpiresAt: catalogNewReleaseURLExpiry(wire.Cover), EpisodeCount: wire.Count},
 		Status: wire.Status, PayType: wire.PayInfo.PayType, ContentType: wire.ContentType,
 		CreatedAtUnix: wire.CreateTime, IsMultiSeason: wire.IsMultiSeason,
 		SeasonIndex: seasonIndex, RelatedAlbumID: relatedAlbumID,

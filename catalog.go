@@ -21,8 +21,9 @@ type CatalogItem struct {
 	ID           string `json:"id"`
 	Title        string `json:"title"`
 	Description  string `json:"description,omitempty"`
-	CoverURL     string `json:"cover_url,omitempty"`
-	EpisodeCount int    `json:"episode_count,omitempty"`
+	CoverURL       string    `json:"cover_url,omitempty"`
+	CoverExpiresAt time.Time `json:"cover_expires_at,omitempty"`
+	EpisodeCount   int       `json:"episode_count,omitempty"`
 }
 
 // CatalogPage is a single page. Cursor is opaque and belongs to the adapter.

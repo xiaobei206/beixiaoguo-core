@@ -147,11 +147,24 @@ func TestV103ParsesSearchResponseAndNumericIDs(t *testing.T) {
 	item := page.Items[0]
 	if item.ID != "7100000000000101" || item.Title != "Lantern Court" ||
 		item.Description != "Synthetic fixture synopsis" ||
-		item.CoverURL != "https://media.invalid/lantern-cover.jpg" || item.EpisodeCount != 2 {
+		item.CoverURL != "https://media.invalid/lantern-cover.jpg?x-expires=1796421100" ||
+		item.CoverExpiresAt.Unix() != 1796421100 || item.EpisodeCount != 2 {
 		t.Fatalf("unexpected catalog item: %#v", item)
 	}
 	if !page.HasMore || page.Cursor != "2" {
 		t.Fatalf("page continuation = %#v", page)
+	}
+}
+
+func TestV103SearchCardPreservesSignedCoverExpiry(t *testing.T) {
+	body := []byte(`{"code":0,"search_tabs":[{"tab_type":11,"has_more":false,"data":[{"video_data":[{"video_detail":{"video_detail_list":[{"series_id":"7100000000000102","series_title":"Card title","series_intro":"Card synopsis","series_cover":"https://media.invalid/card.jpg?x-expires=1796421200","episode_cnt":3}]}}]}]}]}`)
+	page, err := v103Protocol().ParseSearchResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != "7100000000000102" ||
+		page.Items[0].CoverExpiresAt.Unix() != 1796421200 {
+		t.Fatalf("search card cover expiry was not preserved: %#v", page.Items)
 	}
 }
 
@@ -162,6 +175,8 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 		t.Fatal(err)
 	}
 	if detail.ID != "7100000000000101" || detail.Title != "Lantern Court" || detail.EpisodeCount != 2 ||
+		detail.CoverURL != "https://media.invalid/lantern-cover.jpg?x-expires=1796421050" ||
+		detail.CoverExpiresAt.Unix() != 1796421050 ||
 		detail.Status != 1 || detail.PayType != 0 || detail.ContentType != 1 || len(detail.Episodes) != 2 {
 		t.Fatalf("unexpected detail: %#v", detail)
 	}
