@@ -1,3 +1,15 @@
+# 当前交接补充（2026-12-04：Dynamic Passport terminality test iteration）
+
+> 当前代码/测试 SHA：`e4a97646f188c567fecc7a8ca35ffdb6bd998786`。
+
+- 在 `488320902ba2cb8ac7035a76e88e5cca53654ff6` 新增 Dynamic 第二次 110001 终止性测试后，真实 Actions 连续发现两个静态问题并已逐一修复：#47366693161 的 Go 1.26/1.27 vet 报值类型 `PlaybackResolution` 不可与 nil 比较；#47366903076 再报克隆测试遗留未使用的 `successBody`。修复提交分别为 `380b9ce434de4447008b19a6380e946b6bd0f8f2`、`e4a97646f188c567fecc7a8ca35ffdb6bd998786`。两组失败均如实保留，不计为通过。
+- 当前精确 SHA `e4a97646...` 的 Go CI #47367066193（Go 1.26 job #145159622804、Go 1.27 job #145159623418）正在运行；Mobile bindings CI #47367066019 已创建但 job 列表尚未返回。尚无当前 SHA 通过结果。
+- 测试逻辑：真实 Core Passport identity provider 使用 synthetic TT-data 加密响应；初次注册与刷新注册均成功并激活，但 Dynamic 对两个身份均返回合成 110001。预期 ResolvePlayback 返回错误、注册/激活仅各两次、Dynamic 仅两次，禁止第三次注册/旧身份重用，catalog ProfileStore 字节保持不变。
+- 本地 Go 1.23.2 低于仓库 Go 1.26+，本轮未声称本地 Go 测试通过。所有 Passport 响应和媒体仍为 synthetic fake transport；真实服务、授权 DRM、持续播放和实机均未验证。
+- 下一轮：先核查 #47367066193 与 #47367066019 的所有 jobs 和 verifier；修复当前 SHA 任何失败。随后增加 Passport provider 刷新注册失败时的端到端错误/diagnostic 覆盖，最后固定 SHA 请求独立 Reviewer 审核 M2 carry-forward 及 M3/M4 范围。
+
+---
+
 # 当前交接补充（2026-12-04：Dynamic second-rejection vet correction）
 
 > 当前代码/测试 SHA：`380b9ce434de4447008b19a6380e946b6bd0f8f2`。
