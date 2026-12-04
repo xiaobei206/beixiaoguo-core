@@ -175,6 +175,7 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 		detail.Novel.Title != "The Lantern Novel" || detail.Novel.ShortTitle != "Lantern" ||
 		detail.Novel.Status != 3 || detail.Novel.Reads != 123456 ||
 		detail.Novel.ShowAtEpisode != 4 || detail.Novel.CoverURL != "https://media.invalid/novel-cover.jpg?x-expires=1796420000" ||
+		detail.Novel.CoverExpiresAt.Unix() != 1796420000 ||
 		len(detail.Novel.Tags) != 3 || detail.Novel.Tags[0] != "古风" || detail.Novel.Tags[2] != "复仇" {
 		t.Fatalf("unexpected related novel: %#v", detail.Novel)
 	}
