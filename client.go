@@ -105,8 +105,7 @@ type Client struct {
 	activatedDeviceID        string
 	lifecycleMu              sync.Mutex
 	closed                   bool
-	lifecycleCtx             context.Context
-	lifecycleCancel          context.CancelFunc
+	operations               map[*clientOperation]struct{}
 }
 
 // NewClient creates a Client without doing network or storage I/O and without
@@ -167,8 +166,6 @@ func NewClient(options Options) (*Client, error) {
 	if clock == nil {
 		clock = time.Now
 	}
-	lifecycleCtx, lifecycleCancel := context.WithCancel(context.Background())
-
 	client := &Client{
 		profileStore:             options.ProfileStore,
 		requestTimeout:           timeout,
@@ -192,8 +189,6 @@ func NewClient(options Options) (*Client, error) {
 		personWorksRequestBudget: personWorksBudget,
 		signer:                   options.Signer,
 		clock:                    clock,
-		lifecycleCtx:             lifecycleCtx,
-		lifecycleCancel:          lifecycleCancel,
 	}
 	client.deviceLock <- struct{}{}
 
@@ -431,7 +426,9 @@ func (c *Client) Close() error {
 	c.lifecycleMu.Lock()
 	if !c.closed {
 		c.closed = true
-		c.lifecycleCancel()
+		for operation := range c.operations {
+			operation.cancel()
+		}
 	}
 	c.lifecycleMu.Unlock()
 
@@ -562,10 +559,9 @@ func (c *Client) withOperationBudgetLimit(ctx context.Context, limit int, operat
 type clientOperationKey struct{}
 
 type clientOperation struct {
-	client     *Client
-	cancel     context.CancelFunc
-	stopClient func() bool
-	refs       atomic.Int64
+	client *Client
+	cancel context.CancelFunc
+	refs   atomic.Int64
 }
 
 func (operation *clientOperation) retain() {
@@ -579,9 +575,9 @@ func (operation *clientOperation) release() {
 		return
 	}
 	if operation.refs.Add(-1) == 0 {
-		if operation.stopClient != nil {
-			operation.stopClient()
-		}
+		operation.client.lifecycleMu.Lock()
+		delete(operation.client.operations, operation)
+		operation.client.lifecycleMu.Unlock()
 		operation.cancel()
 	}
 }
@@ -617,7 +613,10 @@ func (c *Client) withClientOperation(ctx context.Context, op string, operation f
 	operationCtx, cancel := context.WithCancel(ctx)
 	lifetime := &clientOperation{client: c, cancel: cancel}
 	lifetime.refs.Store(1)
-	lifetime.stopClient = context.AfterFunc(c.lifecycleCtx, cancel)
+	if c.operations == nil {
+		c.operations = make(map[*clientOperation]struct{})
+	}
+	c.operations[lifetime] = struct{}{}
 	c.lifecycleMu.Unlock()
 
 	if err := operationCtx.Err(); err != nil {
