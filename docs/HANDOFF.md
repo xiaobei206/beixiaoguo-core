@@ -7,7 +7,7 @@
 - 复核 Core 的 `parseV103SecondaryInfos`、`validateCatalogSeriesDetail` 和 OpenHongguo `sdk/model/catalog.go`：字段映射及未知 data_type 保留与参考模型一致；既有测试已覆盖负 kind、过量行/字幕、空白规范化、未知 kind 和基本 control-char 场景。
 - 本轮增加四项针对 `secondary_infos` 的明确边界回归：kind 超过 10000、content 超过 512 bytes、schema 超过 2048 bytes、schema 含控制字符。没有改变运行时行为或公共 API。
 - 原子测试提交：`2dc75de7ddb151b7ca336156ef3904edd6908f42` — `test: cover secondary info metadata boundaries`。
-- 精确 SHA Actions：Mobile bindings CI run [#47310697231](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47310697231) 已创建，查询时为 **queued**；Go CI 尚未在该次查询结果中出现。不得把它们描述为通过。测试代码尚未在本执行环境本地运行。
+- 精确 SHA Actions：Go CI [#47310697213](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47310697213) 与 Mobile bindings CI [#47310697231](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47310697231) 均已创建；最近查询时 Go 1.26.x/1.27.x 与 Android AAR/iOS XCFramework job 均为 **in_progress**，尚未完成，Mobile 上传后复验 job 尚待确认。不得把它们描述为通过。测试代码尚未在本执行环境本地运行。
 - 上一代码 SHA `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9` 的 Go CI [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375) 与 Mobile bindings CI [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333) 均为 **success**；这些结果不替代新 SHA 的 CI。
 - 本轮没有新增协议字段，不改变 mobile façade 方法签名/API baseline，不产生 release/tag。测试仍为合成 fixture，不能证明实时上游或实机行为。
 
@@ -15,7 +15,7 @@
 
 1. 查询并核实 `2dc75de7ddb151b7ca336156ef3904edd6908f42` 的 Go 与 Mobile 两条 CI 完整结果；若失败，读取对应 job/日志并修复。
 2. 继续 M3 MiniReel clean-room 实现前置审计：阅读 Core 的 MiniReel identity audit、Dynamic migration 与 OpenHongguo 吸收状态记录，核对 OpenHongguo 当前 main 和 CI；明确身份生命周期、single-flight、统一请求预算及仅允许特定 empty-200 refresh/retry 的错误矩阵。不得复制 GPL-3.0 lvguo 源码。
-3. 对照 OpenHongguo 的可观察行为，先在 Core 设计隔离于 catalog DeviceProfile 的 playback identity 端口与 fake transport fixtures，再实现最小可测试切片；401/403、429、5xx、cancel、timeout 不得触发身份轮换。
+3. OpenHongguo 当前 main `d4080728a1ee077ac776314e3a33b9d9b39b1146` 的 CI #47289373380 success，MiniReel 源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node CI #47287183240 success；这只是 fake-server/自动化证据。对照其可观察行为，在 Core 设计隔离于 catalog DeviceProfile 的 playback identity 端口与 fake transport fixtures，再实现最小可测试切片；401/403、429、5xx、cancel、timeout 不得触发身份轮换。
 4. M2/M3/M4 独立 review、根 LICENSE/依赖再分发法律确认、M5 App 集成、真实 upstream/授权媒体及 Android/iOS/TV 实机验收仍为 **PENDING**。不创建 stable tag/Release。
 
 ---
