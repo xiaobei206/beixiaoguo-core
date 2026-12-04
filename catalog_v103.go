@@ -427,7 +427,7 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 	}
 	var wire struct {
 		ShowAt []int `json:"ShowInEpisodeIndex"`
-		Book struct {
+		Book   struct {
 			ID     json.RawMessage `json:"book_id"`
 			Title  string          `json:"book_name"`
 			Short  string          `json:"book_short_name"`
