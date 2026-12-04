@@ -1051,8 +1051,8 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 			))
 
 		case request.URL.Host == "log5-applog-lf.fqnovel.com" && request.URL.Path == miniReelActivationPath:
-			if request.Method != http.MethodGet || request.Body != nil {
-				t.Errorf("Passport activation request = %s body=%v, want bodyless GET", request.Method, request.Body)
+			if request.Method != http.MethodGet || (request.Body != nil && request.Body != http.NoBody) || request.ContentLength != 0 {
+				t.Errorf("Passport activation request = %s body=%v length=%d, want bodyless GET", request.Method, request.Body, request.ContentLength)
 			}
 			activationCalls++
 			query := request.URL.Query()
