@@ -1,3 +1,37 @@
+# 当前交接（2026-12-04，Client.Close 同步取消与迟到 ProfileStore 结果保护完成）
+
+## 本轮接手与审计
+
+- 开始工作前已读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，同时检查 `AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/DECISIONS.md`、`Makefile`。只对 `xiaobei206/beixiaoguo-core` 主线执行写入。
+- 本轮初始 `main` HEAD：`75e8922ee356010fea2de42c2b29be920e25bd75`（docs-only）。前置运行时代码 checkpoint `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI #47317694004 与 Mobile CI #47317694046 均 success；该证据只作为接手基线。
+- 复核 `client.go`、`transport.go`、`errors.go` 与已有 client tests，确认原 `Client.Close()` 仅关闭 idle connections：不能拒绝关闭后的新 operation，也没有主动取消在途 RoundTripper、调用方尚未读取完的 response body 或 ProfileStore callback。
+- 本执行环境未能 shallow clone GitHub（DNS 无法解析 github.com），容器 Go 版本仅为 1.23.2，而项目要求 Go 1.26+；未执行本地 Go test/race/vet/gofmt/build。所有通过结论均来自 GitHub Actions 的精确 SHA，不把源码检查冒充测试。
+
+## 本轮实现、修复迭代与最终 SHA
+
+- 初始实现提交：[`20dd3fe6e437554f1d2940bb27acd1920d979dbd`](https://github.com/xiaobei206/beixiaoguo-core/commit/20dd3fe6e437554f1d2940bb27acd1920d979dbd)。它先引入 Client lifecycle cancellation、response body operation 引用与四组基础测试。Go CI #47325223191 在 fmt-check 因一处测试方法空格对齐停止，未进入测试阶段。
+- 格式修复提交：[`3e50eed1364abb174b97f05d67ed325ad4488a58`](https://github.com/xiaobei206/beixiaoguo-core/commit/3e50eed1364abb174b97f05d67ed325ad4488a58)。该 SHA 首轮 Go CI #47325304437 与 Mobile CI #47325304505 均 success，证明基础生命周期实现可编译、测试和绑定构建通过。
+- 随后新增了 ProfileStore callback 即使忽略取消也不得迟到发布成功的测试与后置 context 检查。提交 `16a4a93a093ed7af65ad11a33dd25c32cf7343e6` 的第一次 CI 因测试文件多余空行的 fmt-check 停止；格式修复 SHA `87ee6f2b3ba98f4ac769b0a175a569e329114515` 的 Go 测试随后暴露真实缺陷：用 `context.AfterFunc(ClientRoot, cancel)` 通知 operation context 是异步调度，Client.Close 返回后，忽略 context 的 ProfileStore Load/Save/Delete callback 可能立刻迟到返回 nil，导致成功穿透。对应测试的三个子用例均失败，未把该 SHA 记为通过。
+- 最终修复提交：[`bc66285c2b0bb48deca2e2a747ee288b426c5984`](https://github.com/xiaobei206/beixiaoguo-core/commit/bc66285c2b0bb48deca2e2a747ee288b426c5984) — `fix: synchronously cancel active client operations on close`。最终实现放弃依赖异步 root-context AfterFunc，改用 Client 私有活跃 operation registry：operation 在生命周期锁内 admission 并登记；Close 在同一锁内标记 closed 并直接调用所有登记 operation 的 CancelFunc。operation 引用计数在无 response body 时于 callback 返回释放；response body 保留引用直到 EOF/Close/request deadline/Client.Close 触发 `boundedResponseBody.finish()`，由原有 `sync.Once` 确保底层 body Close 与 requestSlots release 各一次。关闭后新调用稳定返回 `CodeCanceled`。
+- `LoadProfile`、`SaveProfile`、`DeleteProfile` 全部走相同 operation context；Store callback 即使忽略取消并返回成功，Core 也会再次检查 context，拒绝迟到的 Load 结果、Save/Delete 成功回报，以及 Delete 后的 activation-cache 清理。Delete 仍使用原 device lock。
+- 新增/扩展 `client_lifecycle_test.go` 覆盖：关闭取消在途 RoundTripper 并拒绝新请求；关闭取消已返回 body 的阻塞 Read、底层 body exactly-once close 和 request slot release；ProfileStore Load 取消；Load/Save/Delete callback 在 Close 后忽略取消并返回成功时仍报告 CodeCanceled；迟到 Delete 不得清理 activation cache；16 个并发 Close 幂等。
+- ADR-0023 已写入 `docs/DECISIONS.md`。未新增依赖、未变更公共 API、签名或 wire protocol。
+
+## 最终精确 CI 结果（绑定 SHA bc66285）
+
+- Go CI [#47326330056](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47326330056)：completed/success。Go 1.26.x job `145018303872` 与 Go 1.27.x job `145018304528` 均 success，包含依赖/API guards、module verify、gofmt、vet、`go test ./...`、`go test -race ./...`、`go build ./...`。
+- Mobile bindings CI [#47326330564](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47326330564)：completed/success。Android AAR job `145018495285`、iOS device+simulator XCFramework job `145018494543`、uploaded-artifact re-verification job `145019405292` 全部 success。复验确认上传产物 SHA-256、source commit/run ID、Go module sums、public API snapshots 与 third-party notices 一致。
+- 上述两条 CI 都绑定精确运行时代码/测试 SHA `bc66285c2b0bb48deca2e2a747ee288b426c5984`，不是文档 SHA。GitHub Actions 是本轮实际 Go 自动化测试和 Android/iOS 绑定验证证据；并未运行真实 upstream、Passport 注册、授权媒体/DRM 解密或 Android/iOS/TV 实机播放。
+
+## 剩余任务与下一轮优先级
+
+- 下一最高优先级：把现有私有 `playbackIdentityCache` 接入 playback operation，但只采用受 Client 控制的私有 exchange seam。Provider 不得持有独立 Transport 或直接自行发 HTTP；注册/刷新 exchange 只能使用 Client 提供的受限请求构造/交换能力，实际网络 I/O 必须由 Client 在当前 playback operation context 中走 `doWithPolicy`，复用同一个 request budget、requestSlots、timeout、响应体上限与 redirect policy。先用 fake provider/RoundTripper 覆盖 budget exhaust、caller cancel、Client.Close、single-flight、失败回滚、catalog ProfileStore 字节完全隔离。
+- 没有 deterministic Passport 请求向量/协议证据前，不实现 Passport wire format，也不猜测 empty-200/`110001` 的身份刷新触发条件；不能把 identity cache 单元测试说成 MiniReel/真实播放链完成。
+- 随后继续 M2 已映射 series secondary metadata 的类型错配、极端边界与 Mobile JSON parity；继续 M3 Dynamic terminal/error/DRM-KeyMaterial 与 no-scene Multi fallback 的独立契约审计。避免重复实现已有 multi-season、related IDs、`CatalogNovel` 和 secondary metadata。
+- 根 LICENSE、依赖再分发法律确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04，Client.Close 生命周期实现与精确 CI 完成）
 
 ## 本轮接手核验
