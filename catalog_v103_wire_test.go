@@ -12,7 +12,7 @@ func TestV103WireStringAcceptedValues(t *testing.T) {
 		want string
 	}{
 		{name: "quoted string", raw: `"2550万热度"`, want: "2550万热度"},
-		{name: "escaped string", raw: `"title\\u0020with\\u0020spaces"`, want: "title with spaces"},
+		{name: "escaped string", raw: `"title\u0020with\u0020spaces"`, want: "title with spaces"},
 		{name: "integer", raw: "123", want: "123"},
 		{name: "negative decimal", raw: "-1.25", want: "-1.25"},
 		{name: "exponent", raw: "1e3", want: "1e3"},
