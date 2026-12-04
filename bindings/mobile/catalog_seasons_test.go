@@ -40,7 +40,7 @@ func TestMobileSeriesSeasonsReturnsDataAndProfile(t *testing.T) {
 	}
 	var envelope struct {
 		Data    []core.CatalogAlbumSeason `json:"data"`
-		Profile string                   `json:"profile_json"`
+		Profile string                    `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil {
 		t.Fatal(err)

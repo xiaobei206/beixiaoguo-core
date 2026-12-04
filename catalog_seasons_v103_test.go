@@ -78,7 +78,7 @@ func TestV103SeriesSeasonsRejectsInvalidRequestsAndResponses(t *testing.T) {
 	const validSession = "9c858901-8a57-4791-81fe-4c455b099bc9"
 	for _, test := range []struct {
 		series, session string
-		now              time.Time
+		now             time.Time
 	}{
 		{"bad", validSession, now},
 		{"7100000000000701", "not-a-uuid", now},
@@ -106,7 +106,7 @@ func TestV103SeriesSeasonsRejectsInvalidRequestsAndResponses(t *testing.T) {
 	}
 	cells := make([]string, maxCatalogSeriesSeasonCells+1)
 	for i := range cells {
-		cells[i] = `{}`
+		cells[i] = `{"show_type":401}`
 	}
 	tooMany := `{"code":0,"data":[` + strings.Join(cells, ",") + `]}`
 	if _, err := protocol.ParseSeriesSeasonsResponse(http.StatusOK, []byte(tooMany)); err == nil {

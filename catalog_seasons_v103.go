@@ -1,7 +1,6 @@
 package core
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,9 +11,9 @@ import (
 )
 
 const (
-	v103SeriesSeasonsShowType = 547
+	v103SeriesSeasonsShowType   = 547
 	maxCatalogSeriesSeasonCells = 128
-	maxCatalogSeriesSeasons = 100
+	maxCatalogSeriesSeasons     = 100
 )
 
 var _ catalogSeriesSeasonsProtocol = V103CatalogProtocol{}
@@ -189,6 +188,3 @@ func parseV103SeasonInt(raw json.RawMessage, field string, maximum int) (int, er
 	return parsed, nil
 }
 
-// Keep the import used here for the same whitespace/null normalization contract
-// as the other protocol parsers.
-var _ = bytes.TrimSpace
