@@ -178,3 +178,36 @@ jobs:
             build/PUBLIC-API.txt
             build/SHA256SUMS
           if-no-files-found: error
+
+
+  verify-artifacts:
+    name: Re-verify uploaded Android and iOS artifacts
+    needs: [android-aar, ios-xcframework]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Android AAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: beixiaoguo-core-android-aar
+          path: downloaded/android
+      - name: Download iOS XCFramework artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: beixiaoguo-core-ios-xcframework
+          path: downloaded/ios
+      - name: Re-verify checksums, source SHA, and matching API snapshots
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          EXPECTED_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          (cd downloaded/android && sha256sum --check SHA256SUMS)
+          (cd downloaded/ios && sha256sum --check SHA256SUMS)
+          for platform in android ios; do
+            grep -Fqx "core_commit=$EXPECTED_SHA" "downloaded/$platform/BUILD-INFO.txt"
+            grep -Fqx "workflow_run_id=$EXPECTED_RUN_ID" "downloaded/$platform/BUILD-INFO.txt"
+          done
+          cmp downloaded/android/GO-SUMS.txt downloaded/ios/GO-SUMS.txt
+          cmp downloaded/android/PUBLIC-API.txt downloaded/ios/PUBLIC-API.txt
+          printf 'PASS: both uploaded artifacts match their SHA-256 manifests, source commit, workflow run, module sums, and public API snapshot.\n'
