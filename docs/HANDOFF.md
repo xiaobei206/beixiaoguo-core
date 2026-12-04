@@ -1,3 +1,23 @@
+# 当前交接（2026-12-04 18:52 +0800，复核 playback identity CI 并确认下一开发切片）
+
+## 本轮接手复核与真实状态
+
+- 本轮先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile`，以及 MiniReel identity audit、OpenHongguo/lvguo absorption status。维护者当前明确要求持续开发，覆盖历史暂停说明；OpenHongguo 与 lvguo 仅作只读参考。
+- GitHub 最近提交核对到 main 文档 HEAD：`2cdf8bd40dd0c17e534d37c76690262d31af5f39`（docs-only，`docs: pin final main and CI handoff state`）。最近代码/测试 SHA：`5449448ec0e61a5c712827e84b29b7e8148ddfc8`（`test: reject late playback identity refresh after close`）。当前工作环境无本地 checkout，尝试 shallow clone 因 DNS/网络不可达失败；未修改本地文件。
+- 重新读取 `playback_identity.go`、`playback_identity_test.go`、`playback_identity_close_race_test.go`、`client.go` 与 `playback.go`。Cache 仍为独立于 catalog `DeviceProfile/ProfileStore` 的私有状态组件，覆盖 TTL、forced generation、single-flight、等待者取消、失败回滚、Close 取消与拒绝复用，以及 provider 忽略取消后的迟到成功拒绝。当前 `ResolvePlayback` 仍先通过统一 playback budget 调用 `ensureActiveDevice`，再将 catalog profile 传给各播放 route；identity cache 尚未接入 Client 或 route。
+- 精确代码 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go Actions run [#47317694004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694004)：两个 job（Go 1.26.x、Go 1.27.x）均 completed/success；步骤中的 module verify、gofmt、vet、tests、race tests、build 均 success。run [#47317694046](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694046)：Android AAR job `144988823142`、iOS XCFramework job `144988822932`、上传后 artifact re-verification job `144994832249` 均 completed/success；复验 checksum、source SHA 与 API snapshots。以上结论仅绑定代码 SHA `5449448...`，不能转移到后续 docs-only SHA。
+- 本轮通过 GitHub connector 完成远程源码审查；没有本地 checkout/toolchain，因此未执行本地 `go test`、`go test -race`、`go vet`、`gofmt` 或 gomobile。GitHub Actions 是该代码 SHA 的实际验证证据。没有进行 Passport wire、真实服务、授权媒体、DRM 或设备验收。
+- 审查未发现足以支持立即修改的确定性 cache 缺陷；不为制造代码提交而添加未经本地运行的测试。当前最重要的自动化开发任务仍是把 identity provider 的生命周期接到 Client playback operation 内部，并证明其所有 exchange 通过现有 request budget 与 `requestSlots`，同时保持 catalog ProfileStore 不变。不得在没有协议向量时实现 Passport wire 或身份刷新触发规则。
+
+## 本轮提交与下一步
+
+- 本轮接手复核本身未修改运行时代码。将更新本文件以纠正上一交接中 Mobile CI 仍 queued 的过期状态；更新后的提交为 docs-only，不声称该提交执行过代码 CI。
+- 下一轮优先完成可验证的私有 provider/exchange 注入边界：复核 `withPlaybackRequestBudget`、`requestBudget.consume`、`doWithPolicy`、`requestSlots` 与 `ResolvePlayback` 的完整调用链；设计 provider 只接收受控 exchange callback/operation context，避免嵌套预算或旁路并发槽。用 fake provider/transport 验证预算耗尽、取消、Close、失败回滚和 ProfileStore 字节隔离。先保持默认现有 catalog profile 行为，Passport adapter 与 empty-200/`110001` 刷新仍等待独立确定性协议证据。
+- 后续继续 M2 series 附属字段 Mobile JSON parity、M3 Dynamic terminal/error/DRM-KeyMaterial 覆盖及 no-scene Multi fallback 的独立契约核查；不重复实现已有 Novel、multi-season、secondary_infos、subtitles/right-text。
+- 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实服务/授权媒体/DRM 与 Android/iOS/TV 实机验收继续 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 18:40 +0800，复核 Close 竞态测试精确 CI）
 
 ## 本轮接手复核与结果
