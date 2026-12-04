@@ -2161,7 +2161,7 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 下一步：继续轮询 #47370391280 的 iOS 与 verifier；随后针对上述失败边界做测试缺口审查，并对新增代码 SHA 核验 Go/Mobile 精确 CI。独立 M2/M3/M4 review、真实 upstream/授权 DRM/媒体、M5、LICENSE/legal 与实机门禁仍 PENDING；不创建 stable tag/Release。
 
 
-## 2026-12-05 00:xx — Mainline 复核与 M3 失败边界审计
+## 2026-12-05 — Mainline 复核与 M3 失败边界审计
 
 ### 本轮事实
 - 当前 main HEAD：`dd7522bcb98d46ed707158b921eeae0b7eb411ba`（`docs: record playback identity coverage audit`，docs-only）。当前运行时代码/测试 SHA：`0a9beaef12d933fa0d60ba755a009216d6b07455`。
