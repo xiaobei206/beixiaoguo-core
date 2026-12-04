@@ -7,15 +7,12 @@ trap 'rm -rf "$tmp_root"' EXIT
 
 prepare_repo() {
   REPO="$tmp_root/$1"
-  mkdir -p "$REPO/scripts" "$REPO/docs" "$REPO/bin"
+  mkdir -p "$REPO/scripts" "$REPO/docs/release" "$REPO/bin"
   cp "$source_root/scripts/release-preflight.sh" "$REPO/scripts/release-preflight.sh"
   printf 'test-only license placeholder\n' > "$REPO/LICENSE"
   printf 'module example.invalid/release-test\n\ngo 1.26.0\n' > "$REPO/go.mod"
   printf '# test README\n' > "$REPO/README.md"
   printf '# test release readiness\n' > "$REPO/docs/M6_RELEASE_READINESS.md"
-  cat > "$REPO/docs/release-acceptance-placeholder" <<'EOF'
-placeholder
-EOF
   cat > "$REPO/docs/release/ACCEPTANCE.md" <<'EOF'
 ROOT_LICENSE=PASS
 DEPENDENCY_LICENSES=PASS
