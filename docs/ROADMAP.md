@@ -1,33 +1,32 @@
-## 2026-12-04 自动化进度补充（以当前 main 为准）
+## 2026-12-04 自动化进度补充（current main：代码/测试 SHA 5bccc4a）
 
-当前代码/测试 SHA：`25254860883047de857ba8caf0dc8d39aff1aa9e`。本轮新增 MiniReel 并发身份刷新 singleflight、refresh failure 原始错误保留、request-budget 耗尽以及标准/no-scene Multi 第二次 `110001` 不得第三次注册的回归；另新增 Passport 注册 query/header/TT-data payload wire-contract 断言。
+当前代码/测试 SHA：5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06。相对前一 docs/main HEAD c6e50a4fd2d50445260cb1d856972486d368cbdf，Compare 为 4 commits，只有 playback_v103_identity_routes_test.go 改动（+240 行），无生产源码、公开 Go/mobile API、依赖或绑定实现变化。
 
-- GitHub Compare `15f2369...2525486`：2 commits；仅 `playback_v103_identity_routes_test.go` 新增 171 行；无生产源码、公开 API、依赖或 mobile bindings 变更。
-- 精确 SHA Go CI [#47361021814](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021814) completed/success；Go 1.26.x 和 1.27.x 均通过 release/dependency guards、module verify、gofmt、vet、tests、race tests、build。Go 1.27 API baseline passed，Go 1.26 baseline 按 workflow policy skipped。
-- 精确 SHA Mobile CI [#47361021907](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021907) 仍 partial：Android AAR job `145138279571` success，artifact #15855690648（13,042,274 bytes）；iOS job `145138280816` queued；artifact re-verification pending。不能标记 exact-SHA Mobile 全绿。
-- 最近完整的 Mobile + artifact provenance SHA 为 `15f236958613f9ab8b9c20924a085110e5418b0f`：Go run #47359801323 success；Mobile run #47359801340 attempt 3 success；AAR #15855236688、XCFramework #15855755691；artifact verifier job #145137180576 success。它们属于 15f，不属于当前 252。
-- 本地 Go 1.23.2 低于仓库 Go 1.26+，不计本地测试通过。中间 `c7a308f` / `98a50e7` / `7352f40` 的失败 run 是 gofmt-only；修复后的最新 252 SHA Go CI 全套成功。
+- Go CI [#47364996655](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996655)：精确 SHA 双版本 completed/success；Go 1.26.x、1.27.x 均通过 guards、module verify、gofmt、vet、test、race、build；1.27 API baseline passed，1.26 按 workflow policy skipped。
+- Mobile CI [#47364996705](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996705)：精确 SHA completed/success；Android job #145152274637、iOS job #145152274292、artifact verifier #145153364933 均 success。
+- AAR #15854928885（13,042,227 bytes，SHA-256 863389984ae2e2acd16a9d0f2d61f0b9d636bf4994dae56e5a97f1de96636253）；XCFramework #15856980304（20,206,593 bytes，SHA-256 404c64170381b84e996ecf63732472bb55918409dacb345b4e62d0cfbdd50042）。Verifier 实际下载并检查 manifests、source SHA/run ID、module sums、public API snapshots 与 notices。
+- 本地 Go 1.23.2 低于仓库最低 Go 1.26+；没有声称本地 Go 测试通过。中间 SHA 03278cca... 的测试因空 GET 的 http.NoBody 断言失败，9e451325... 修正，最终 5b 的双版本 Go CI 成功。
 
-M3 当前自动化覆盖新增并发 generation race、refresh failure、budget exhaustion、Multi/no-scene repeated-`110001` 终止性，并已有 protected Dynamic/DASH KeyMaterial isolation 回归。Passport registration fields 在 Core builder、TT-data 解密结构和 deterministic contract fixture 中完成逐项核对；真实服务 acceptance 仍 Not verified。
+M3 新增真实 Core Passport provider + 加密注册响应解密 + Dynamic 110001 same-route retry 的集成测试；全链路用 fake transport，不能证明 live service acceptance、真实业务码根因或 DRM/设备播放。
 
-M2 follow-up 旧报告中的 DeviceProtocol Body cleanup、GET/HEAD 五状态正向 redirect 与 legacy Transport GoDoc allowlist，在当前 main 已有实现/测试对应项；当前 SHA 的 Go CI 已执行通过，但须由独立 Reviewer 固定 SHA 正式 re-review 后才能关闭审核档案中的 carry-forward。
+本轮另完成 series detail secondary metadata 复核：CatalogSeriesDetail 的右侧文本、字幕、secondary rows、platform、age gate、heat、播放/关注/点赞数都已实现，单条与 batch 共用 parser，既有 bounded tests 覆盖；未重复建模。该复核是实现会话自查，不是独立 Reviewer 结论。
 
-后续仍开放：当前 SHA Mobile iOS/artifact provenance、独立 M2/M3/M4 review、合法 live service/脱敏原始响应、Spade/DRM 授权解密、持续媒体播放、旧设备测量、M5 consumer integration、root LICENSE 与 owner sign-off。
+M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewer 对固定 SHA 重审后才可关闭。仍开放：M2/M3/M4 独立 review、合法脱敏上游证据、Spade/DRM 授权解密、持续播放、Android/iOS/TV 实机与旧机资源测量、M5 consumer integration、Root LICENSE/法律审批及 owner sign-off。
 # 路线规划（Roadmap）
 
 > **开发状态（2026-12-04）：Core 持续开发已恢复。** 持续审查、修复、自动化测试、原子提交和交接；不等待人工实机测试才继续可自动化 M2/M3/M4。发布仍受根 LICENSE、独立审核、M5、真实服务/授权媒体和实机验收门禁约束，不提前创建 stable tag/Release。
 
-**当前代码/测试 checkpoint：** `25254860883047de857ba8caf0dc8d39aff1aa9e`。相对上一完整双端 artifact checkpoint `15f236958613f9ab8b9c20924a085110e5418b0f`，代码/测试差异为 2 commits、仅 `playback_v103_identity_routes_test.go` 新增 171 行；无生产源码、公开 API、依赖或移动绑定变化。
-- Go CI [#47361021814](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021814) 对精确 SHA completed/success：Go 1.26.x job `145138233670` 与 Go 1.27.x job `145138233041` 均通过 guards、module verify、gofmt、vet、normal tests、race tests 与 package build；Go 1.27 public API baseline passed，Go 1.26 baseline 按 workflow policy skipped。
-- Mobile CI [#47361021907](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47361021907) 对精确 SHA 仍 partial：Android AAR job `145138279571` success，artifact #15855690648；iOS XCFramework job `145138280816` queued，artifact re-verification pending。不得提前标记该 SHA 的 Mobile CI 通过。
-- 最近完整 Go+Mobile+artifact verification SHA 是 `15f236958613f9ab8b9c20924a085110e5418b0f`：Go run #47359801323、Mobile run #47359801340（attempt 3）均 success；Android AAR #15855236688、iOS XCFramework #15855755691，经 verifier job #145137180576 复验 manifest、source SHA、workflow、module sums 与 public API snapshots 均 PASS。上述 artifacts 属于 `15f...`，不是当前 `252...`。
-- 本地 Go 1.23.2 低于仓库 Go 1.26+ 门槛，不计本地测试通过。中间 Passport/Multi 测试提交曾有 gofmt-only failures，后续提交修正；latest 252 SHA 的完整 Go CI 成功。
+**当前代码/测试 checkpoint：** 5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06（代码/测试 SHA；后续文档提交不改变本 SHA）。
+- Go CI [#47364996655](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996655)：Go 1.26.x job #145152264827 与 Go 1.27.x job #145152264233 均 success；release/dependency/API guards、module verify、gofmt、vet、test、race、package build 均通过。Go 1.27 API baseline passed，Go 1.26 baseline 按 workflow policy skipped。
+- Mobile CI [#47364996705](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996705)：Android #145152274637、iOS #145152274292、artifact verifier #145153364933 全 success。AAR #15854928885（13,042,227 bytes；SHA-256 863389984ae2e2acd16a9d0f2d61f0b9d636bf4994dae56e5a97f1de96636253）；XCFramework #15856980304（20,206,593 bytes；SHA-256 404c64170381b84e996ecf63732472bb55918409dacb345b4e62d0cfbdd50042）。Verifier 验证 source SHA/run ID、checksums、module sums、public API snapshots 和 third-party notices。
+- 上一个完整双端 artifact checkpoint 25254860883047de857ba8caf0dc8d39aff1aa9e 的 Go run #47361021814 与 Mobile run #47361021907 也最终均 success；其 artifacts 属于 252，不与当前 5b 混用。
+- 本地 Go 1.23.2 低于仓库 Go 1.26+ 门槛，不计本地测试通过。中间 032 SHA 的过严空 GET Body 断言曾失败；9e 修正后 5b 的 Go/Mobile 均完整通过。
 
-**M3 自动化覆盖更新：** 新增并发 ResolvePlayback identity generation/singleflight、refresh failure、request-budget exhaustion、标准/no-scene Multi 第二次 `110001` 不得第三次注册测试，以及 Passport registration 完整 query/header/TT-data contract test。现有 Dynamic protected DASH KeyMaterial 隔离和 VideoTab/Single/Dynamic/Multi/no-scene identity refresh 测试继续保留。以上均为 deterministic / fake-transport fixtures，不代表真实服务 acceptance、授权 DRM 或媒体解密。
+**M3 自动化覆盖更新：** 新增真实 Passport provider 的 Dynamic 110001 end-to-end fake-transport 流程，覆盖以注册 seed 加密的 Passport 响应、真实 provider 解密、best-effort activation、VideoTab B→A / Single fallback、Dynamic refresh 与 same-route retry；并断言 device/install/CDID/EGDI、V5 signer headers、ROM version、总预算与 catalog ProfileStore 隔离。另已复核 series detail secondary metadata：单条与 batch 共用 parser，RightText、Subtitles、SecondaryInfos、Platform、AgeGate、Heat、PlayCount、FollowCount、DiggCount 已实现且 bounded tests 已存在。均为代码检查/合成 fixture，不等同真实上游或 DRM 验证。
 
 **M2 follow-up 复核状态：** 当前 main 已有 DeviceProtocol request Body close-guard 与 once-only 关闭测试、GET/HEAD × 301/302/303/307/308 同源 redirect 测试，以及 legacy Transport GoDoc 的 GET/HEAD allowlist 说明；精确 252 SHA Go CI 已执行相关测试。仍需独立 Reviewer 固定当前代码 SHA 复审 M2-RR-P2-01/02/03 后，才可正式关闭历史审核 carry-forward。
 
-**当前下一步：** 完成当前 SHA Mobile iOS XCFramework 和 artifact provenance re-verification；并行准备 M2-RR-P2-01/02/03 独立定向复审，之后继续 M3 route-specific client integration/diagnostic coverage。M2/M3/M4 独立审核、根 LICENSE、依赖法律审查、M5 消费端集成、真实服务/授权媒体与实机验收仍开放。
+**当前下一步：** 继续 M3 真实 Passport provider 的 Dynamic 刷新失败与刷新后再次 110001 终止性端到端 fake-transport 覆盖；并行请求独立 Reviewer 固定 SHA 重审 M2-RR-P2-01/02/03 和 M3/M4 适用边界。真实服务/授权 DRM、M5 消费端集成、Root LICENSE/法律审批、旧设备测量与实机验收仍开放。
 
 **Client lifecycle 修复范围：** `withClientOperation` 在同步 callback 返回后再次检查 context；SearchSuggestions、HotSearch、SearchCues、NewReleases、GetSeriesSeasons、GetCatalogCategories、GetCatalogCategoryLanding、GetSeriesRecommendations、ShortFilterPanel、ShortFilter 的同步解析/验证现均位于单次 Client operation 中。新增通用迟到 callback 测试和十方法阻塞 parser/fake Transport 测试；不改变公开 Go/mobile API，也不增加依赖。
 
@@ -39,9 +38,9 @@ M2 follow-up 旧报告中的 DeviceProtocol Body cleanup、GET/HEAD 五状态正
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 设备生命周期、签名/Transport 边界及多个目录 vertical slice 已实现；当前 main 的 DeviceProtocol Body 关闭、GET/HEAD 五状态 redirect 和 Transport GoDoc 均有对应代码/测试，精确 SHA Go CI 通过；相关历史 carry-forward 等待独立 re-review。真实注册/激活业务语义、真实目录协议/签名证据、设备闭环、生产 Store 责任、旧 Android 资源测量与 License 决策仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Passport TT/Gorgon、MiniReel registration/activation、独立 playback identity cache、一次 same-route refresh 已实现；自动化覆盖 VideoTab/Single/Dynamic/Multi/no-scene、并发 singleflight、refresh failure、budget exhaustion、重复 110001 不得第三次注册、protected DASH KeyMaterial 隔离及注册 wire contract。真实服务 acceptance、真实 route adapter/响应 fixture、Spade unwrap/ContentKey、授权 DRM 解密、持续播放和独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前 SHA `2525486` 的 Mobile run #47361021907：Android AAR job success（artifact #15855690648），iOS XCFramework queued、artifact re-verification pending；最近完整的双端 artifact provenance 是 `15f2369` / run #47359801340 attempt 3（AAR #15855236688、iOS #15855755691、verifier #145137180576 全 success）。独立 M4 review、消费端 App 集成与实机验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前代码/测试 SHA 5bccc4a 的 Mobile run #47364996705：Android AAR #145152274637、iOS XCFramework #145152274292、artifact verifier #145153364933 全 success；两个产物的 source SHA、checksum、module sums、API snapshot 与 notices 已复验。独立 M4 review、消费端 App 集成与实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前 `2525486` 的 Go CI #47361021814 双版本全绿；Mobile exact-SHA 尚 partial（Android success，iOS/verifier pending）。Root LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收和 owner sign-off 未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 SHA 5bccc4a 的 Go run #47364996655 双版本 success、Mobile run #47364996705 三个 job 全 success；但 Root LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收和 owner sign-off 未完成；不得创建 stable release |
 
 ---
 

@@ -1,19 +1,19 @@
 # OpenHongguo / lvguo 技术吸收状态与后续观察清单
 
 - 更新时间：2026-12-04
-- 本文性质：暂停期接力档案；只同步参考状态，不授权恢复 Core 功能开发。
+- 本文性质：历史暂停期接力档案；仅记录当时参考状态。维护者随后已明确恢复 Core 持续开发，当前工作以最新 docs/GPT_HANDOFF_PROMPT.md、AGENTS.md 和 docs/HANDOFF.md 为准。外部参考仓库仍保持只读。
 - Core 代码基线：`98b2f49276686d6ace2a00eaea645fda9e2844af`；当前 main 文档 HEAD 曾核对为 `d372ed931340d7c7f77f41637b804f0dd6c53fb3`。
 - OpenHongguo：<https://github.com/xiaobei206/openhongguo>
 - OpenHongguo 吸收档案：<https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md>
 - lvguo-core 参考：<https://github.com/Amor5207/lvguo-core>，本文前次核对源码 commit `faa878c3c781b830c0781114751e5bb0f8dbbcdc`。
 
-## 1. 当前接手规则：Core 已按维护者要求暂停
+## 1. 历史暂停指令（已被后续维护者恢复指令覆盖）
 
-Core 维护者已明确暂停 Core 的持续开发。新 GPT 接手后应：
+以下只记录此前暂停期约束，不再作为当前 Core 开发指令。维护者已在后续明确要求恢复 Core 持续开发；新 GPT 接手应以最新 docs/GPT_HANDOFF_PROMPT.md 的明确指令为准：
 
 1. 读取 `AGENTS.md`、`docs/GPT_HANDOFF_PROMPT.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 和本档案。
 2. 重新查询两仓 main、最新 commit 与精确 SHA 的 CI；本文 SHA 是历史检查点，不可当作永久最新状态。
-3. 在维护者明确恢复开发前，**不要继续 Core 功能实现、不要推进里程碑、不要创建 Release/tag**。只在用户要求时维护交接/兼容文档或做只读分析。
+3. 此处原“暂停开发、不得推进里程碑”的约束属于历史指令，已由后续明确恢复开发的维护者命令取代；不能据此中止当前 Core 自动化开发。稳定 Release/tag 仍受 M6 门禁约束。
 4. OpenHongguo 是只读兼容参考，不是 Core 的运行时依赖，也不允许 Core GPT 顺手修改 OpenHongguo。
 5. 不把源码参考或 fixture CI 描述为真实服务接受、授权媒体播放、DRM 实际解密或实机验证。
 
@@ -85,6 +85,8 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 
 
 ## 最新交接补充（2026-12-04，优先于本文件早期状态）
+
+- Core 已恢复持续开发；本文第 1 节的“暂停”表述为历史记录，不是当前指令。当前代码/测试 SHA 与 CI 以 docs/HANDOFF.md 顶部交接为准。
 
 - OpenHongguo 的 MiniReel 当前不是“未通过 CI”：精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node CI [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) success；后续 docs-only SHA `d3adf12673d5f933ffdfa5324174cd834a8de928` 的 CI [#47287252060](https://github.com/xiaobei206/openhongguo/actions/runs/47287252060) success。
 - Route-local empty/110001 refresh and retry, generation-aware single-flight, 2h TTL, independent catalog identity and invalidation after bounded shared-profile reset are implemented and covered by fake-server CI.
