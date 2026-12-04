@@ -81,7 +81,6 @@ func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 				_, err := client.NewReleases(context.Background(), CatalogNewReleasesOptions{})
 				return err
 			},
-			},
 		{
 			name: "series_seasons",
 			invoke: func(client *Client) error {
@@ -95,8 +94,8 @@ func TestAuxiliaryCatalogMethodsStayWithinClientLifecycle(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			protocol := &blockingAuxiliaryCatalogProtocol{
 				V103CatalogProtocol: V103CatalogProtocol{APIOrigin: "https://fixture.invalid"},
-				started:              make(chan struct{}),
-				release:              make(chan struct{}),
+				started:             make(chan struct{}),
+				release:             make(chan struct{}),
 			}
 			client, err := NewClient(Options{
 				RoundTripper: lifecycleRoundTripper(func(request *http.Request) (*http.Response, error) {

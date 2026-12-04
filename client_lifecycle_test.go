@@ -321,7 +321,6 @@ func TestClientCloseIsConcurrentAndIdempotent(t *testing.T) {
 	}
 }
 
-
 // A synchronous protocol adapter may not accept a context. If Client.Close
 // races with such a callback, its late success must not escape the operation.
 func TestClientCloseRejectsLateSynchronousOperationSuccess(t *testing.T) {
