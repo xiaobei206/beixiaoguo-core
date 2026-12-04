@@ -3,7 +3,7 @@
 ## 本轮接手复核
 
 - 按本轮启动规程重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 与 `Makefile`。本轮范围仅限 `xiaobei206/beixiaoguo-core`。
-- GitHub 当前 `main` HEAD 为 `c350f8ea069e4cb6c5cd9a1e4b31be0394e6020d`，提交标题 `docs: reconcile current main and exact CI evidence`；父提交 `8e842f33b6fa0fbcf4ae447f6001fdb860f3c329`。最近运行时代码/测试 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 接手时 GitHub `main` HEAD 为 `c350f8ea069e4cb6c5cd9a1e4b31be0394e6020d`；本轮 HANDOFF 原子提交为 `651842bfa615307ef718a740d299094b99e8fa24`（`docs: record identity provider boundary audit`）。最近运行时代码/测试 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。本段为 docs-only，未触发/未声称代码 CI。
 - 重新读取 GitHub Actions 当前 runs：Go CI #47317694004 与 Mobile bindings CI #47317694046 均对应精确代码 SHA `5449448...`，status=completed、conclusion=success。HANDOFF 既有记录显示 Go 1.26.x/1.27.x、Android AAR、iOS XCFramework 和上传产物复验均通过；该证据不覆盖其后的 docs-only commits。
 - 最近的较新 SHA `0134ea92...` 的两条 workflow 为 cancelled；不能将取消状态描述为失败测试，也不能拿更早代码 SHA 的通过结果覆盖 `5449448...`。
 - 本轮审计 `playback_identity.go`、`playback_identity_test.go`、`client.go`、`playback.go`：identity cache 仍是独立私有状态层；`ResolvePlayback` 当前创建/复用 playback request budget，并先执行 `ensureActiveDevice`，然后执行固定 routes。所有现有网络交换通过 `doWithPolicy` 计入 context 中的 `requestBudget`，并占用 `requestSlots`。Client.Close 当前仅关闭 idle connections，不管理 identity cache 生命周期。
