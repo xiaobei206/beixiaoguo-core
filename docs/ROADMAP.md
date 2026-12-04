@@ -1,3 +1,13 @@
+## 2026-12-05 Passport refresh registration HTTP failure E2E
+
+- 最新代码/测试 SHA：`0a9beaef12d933fa0d60ba755a009216d6b07455`。新增真实 `passportMiniReelIdentityProvider` + Dynamic 110001 + refresh registration HTTP 503 fake-transport E2E；断言保留 `CodeDeviceRejected`、只初始激活一次、注册仅一次刷新、Dynamic 不用旧身份重试、diagnostics 记录 refresh transport failure、ProfileStore 不变及请求预算/顺序。
+- 初始测试提交 `5f3332360fa25fe403de41659b92d935d89fc397` 的 Go CI #47370300931 因 Go 1.27 fmt-check 的额外空行失败；已在 `0a9beaef...` 修正。初始 Mobile CI #47370300952 后续被新提交取消。
+- 精确 SHA `0a9beaef...` Go CI #47370391262 与 Mobile CI #47370391280 已启动。最近一次状态：Go 1.26.x/1.27.x 均 in_progress（Go 1.27 已过 fmt，正在 vet）；Android AAR in_progress；iOS XCFramework queued。**CI 尚未最终通过，artifact re-verification 也尚未确认。**
+- 本地 Go 测试未执行；不将 GitHub Actions 说成本地测试。之前 `445eb026...` 的 Go/Mobile 全绿不替代新 SHA 的 CI。
+- 下一步：核验精确 SHA 的 Go 双版本、Android、iOS、artifact verifier；若失败按 job log 修复。其后继续 M3 Dynamic error/terminality、DRM-KeyMaterial 与 no-scene Multi fallback 自动化审查，并请求独立 M2/M3/M4 targeted review。Root LICENSE/法律、M5、真实 upstream/授权媒体和设备验收继续 PENDING。
+
+---
+
 ## 2026-12-05 CI 状态校正与 Passport refresh failure 范围澄清
 
 - 当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`；本次交接文档提交之前 main 文档 HEAD 为 `d8bddf51f2805671e8493ed5dce78d806215ba8e`。
