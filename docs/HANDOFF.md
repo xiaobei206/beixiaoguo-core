@@ -1,3 +1,21 @@
+# 最新交接补充（2026-12-05 00:02 +0800：Passport refresh registration HTTP failure E2E）
+
+## 本轮实际工作
+- 复核当前 main、GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP；本轮只改 Core 仓库。
+- 最新代码/测试提交：`0a9beaef12d933fa0d60ba755a009216d6b07455`（`style: format Passport refresh failure test`）。前一实现提交 `5f3332360fa25fe403de41659b92d935d89fc397` 新增 `TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal`，使用真实 `passportMiniReelIdentityProvider`、合成 TT-data 注册响应与 fake RoundTripper，覆盖 Dynamic 110001 后刷新注册 HTTP 503。
+- 测试断言覆盖：最终错误保留 `CodeDeviceRejected`；Passport 注册总计两次（初次成功、刷新失败）；激活仅一次；Dynamic 仅一次；失败刷新不以旧身份重试、不触发第三次注册/激活；`identity_refresh` diagnostics 记录 transport failure；catalog ProfileStore 原始字节不变；请求序列与 operation request budget 精确匹配。
+- 首次实现 SHA `5f333236...` 的 Go CI #47370300931 因唯一 gofmt 空行差异失败（Go 1.27.x fmt-check）；Mobile CI #47370300952 随主线后续提交被取消。失败已按日志修复，不计通过。
+- 格式修正后的精确 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455`：Go CI #47370391262、Mobile bindings CI #47370391280 已实际创建。最近一次查询时 Go 1.26.x/1.27.x 均 in_progress（1.27 已通过格式检查，进入 vet）；Android AAR in_progress，iOS XCFramework queued；尚无任何该 SHA 的最终 CI 全绿结论，后续必须继续核验各 job 与 artifact verifier。
+- 本环境未执行本地 Go 命令；不能声称本地 gofmt/test/race/vet/build 通过。此前 445 SHA 的 Go/Mobile CI #47368019606/#47368019643 均成功，但它们不替代本次 0a SHA 的验证。
+
+## 下一步
+1. 继续检查精确 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455` 的 Go 双版本和 Mobile Android/iOS/artifact verifier；若失败，读取具体 job log 并原子修复。
+2. 检查新增 E2E 的行为断言是否与真实 provider HTTP status 处理及 diagnostics 一致；任何失败优先按 CI 证据修正，不降低断言强度。
+3. 随后请求独立 Reviewer 固定当前代码 SHA 复审 M2 carry-forward 与 M3/M4 范围。开发者自查不等于独立审核。
+4. 继续自动化审计 M3 Dynamic 错误/终止语义、DRM-KeyMaterial 不变量和 no-scene Multi fallback；不重复实现已覆盖的 series secondary metadata。
+5. Root LICENSE/法律确认、M2/M3/M4 独立审核、M5 consumer integration、live upstream/授权媒体/DRM、旧设备测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+---
 # 最新交接补充（2026-12-05 00:00 +0800：445 SHA 全部 CI 复核）
 
 > 当前 main 文档 HEAD（本次开始时）：d8bddf51f2805671e8493ed5dce78d806215ba8e。当前最新代码/测试 SHA：445eb026606e9b5493ecd9537f4831718be1b34e。两者不同：d8bddf 是 docs-only handoff checkpoint，其父提交为 c4fa822；代码/测试 SHA 仍为 445eb026。
