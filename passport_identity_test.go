@@ -3,6 +3,7 @@ package core
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"testing"
@@ -17,6 +18,12 @@ func passportFixtureDevice() DeviceDescriptor {
 		OSAPI: 34, Build: "UP1A.231005.007", Resolution: "2400*1080",
 		DPI: 440, Channel: "xiaomi",
 	}
+}
+
+type passportIdentityTestTransport struct{}
+
+func (passportIdentityTestTransport) Do(*http.Request) (*http.Response, error) {
+	return nil, errors.New("unexpected Passport identity transport call")
 }
 
 func TestPassportMiniReelProviderBuildsAndParsesBoundedRegistration(t *testing.T) {
@@ -190,6 +197,32 @@ func TestNewClientDoesNotAutoEnablePassportWithInjectedRoundTripper(t *testing.T
 	defer client.Close()
 	if client.playbackIdentityProvider != nil {
 		t.Fatal("injected RoundTripper must opt out of automatic Passport network registration")
+	}
+}
+
+func TestNewClientDoesNotAutoEnablePassportWithInjectedTransport(t *testing.T) {
+	tests := []struct {
+		name      string
+		transport Transport
+	}{
+		{name: "custom Transport", transport: passportIdentityTestTransport{}},
+		{name: "custom http.Client", transport: &http.Client{}},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := NewClient(Options{
+				Device:           passportFixtureDevice(),
+				PlaybackProtocol: NewV103PlaybackProtocol(),
+				Transport:        testCase.transport,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			if client.playbackIdentityProvider != nil {
+				t.Fatal("injected Transport must opt out of automatic Passport network registration")
+			}
+		})
 	}
 }
 
