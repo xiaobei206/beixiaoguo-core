@@ -1,28 +1,33 @@
-# 当前接力摘要 — 2026-12-05（CI 状态复核）
+# 当前接力摘要 — 2026-12-05（Dynamic 路线 404/405 降级回归）
 
-**当前代码/测试 SHA：** [`9629d3c5e52c433a5e73474663cf1689608501b8`](https://github.com/xiaobei206/beixiaoguo-core/commit/9629d3c5e52c433a5e73474663cf1689608501b8)。实际代码与 E2E 测试在 [`2e4a1abd6858cdf02d5f042c7bc19778a1f5395f`](https://github.com/xiaobei206/beixiaoguo-core/commit/2e4a1abd6858cdf02d5f042c7bc19778a1f5395f)；其后 [`9629d3c5...`](https://github.com/xiaobei206/beixiaoguo-core/commit/9629d3c5e52c433a5e73474663cf1689608501b8) 只修复测试文件的多余空行。当前 main 头部可能因后续 docs-only commit 前进；代码/测试 SHA 以此处记录为准。
+**当前 main / 代码与测试 SHA：** [`08d67ffa23ef5b450558bda0dbd042117fa447df`](https://github.com/xiaobei206/beixiaoguo-core/commit/08d67ffa23ef5b450558bda0dbd042117fa447df)。本次是单文件测试提交 `test: cover Dynamic 404 and 405 route fallback`，只修改 `playback_v103_test.go`；未修改生产源码、公共 Go/mobile API、依赖、绑定或发布资产。
 
-## 本轮实际开发与审查
+## 本轮实际审查与开发
 
-- 重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 README、PROJECT_CHARTER、REVIEW_PROCESS、M6_RELEASE_READINESS、Makefile、Go/Mobile workflows、当前 main、近期提交及对应精确 SHA Actions。
-- 在 `playback.go` 初次 MiniReel Passport identity 失败诊断中补 `HTTPStatus: playbackFailureHTTPStatus(identityErr)`，与已有 `identity_refresh` 诊断保持一致；没有修改错误分类、请求顺序、重试门槛或 fallback 策略。
-- 新增 `TestV103InitialPassportRegistrationHTTPFailureIsRedactedAndFallsBack`：首次 Passport 注册 HTTP 503、HTTP status 与 Server 分类、失败注册不触发 Passport activation/重复注册、使用原 catalog identity 进入路线 fallback、请求预算与 ProfileStore 不变，并检查敏感响应 body sentinel 不进入 error 或 diagnostics。
-- 源码/测试初始提交 `2e4a1abd...` 的 Go CI [#47382653011](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382653011) 在 Go 1.26.x 与 1.27.x 均于 `make fmt-check` 失败。已检查两个精确 job 日志，唯一问题是测试函数前多余空行；提交 `9629d3c5...` 已修复。该失败 SHA 未执行 vet/test/race/build，不记为逻辑测试结果。
-- 最新代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Go CI [#47382732396](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732396) 已 completed/success。Go 1.27.x job #145214864406 与 Go 1.26.x job #145214864650 均通过脚本/依赖/许可证/API guard、module verify、gofmt、vet、go test、race 与 build；API baseline 按 workflow policy 在 Go 1.27 通过、Go 1.26 跳过。
-- 同 SHA Mobile bindings CI [#47382732371](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47382732371) 最近复核时总体仍未完成（run status queued）：Android AAR job #145214984302 已 completed/success，包含 gomobile Bind、NOTICE 注入、archive/checksum/provenance 与 upload；iOS XCFramework job #145214983575 仍 queued，artifact re-verification 需等 iOS 完成后运行。当前只可声称 Android AAR job 成功，不能宣称 Mobile workflow、iOS 或双端产物验证完成。
-- 旧完整基线 `b2e0f0c21eea21e8acbebddea8572608c53f536f` 的 Go [#47380109083](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380109083) 和 Mobile [#47380108986](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380108986) 均 success；该状态仅作为前一 SHA 证据，不代替本轮 SHA 的移动产物验证。
-- 本环境未运行本地 Go 工具链；不声称本地 gofmt/vet/test/race/build 通过。未执行真实 upstream、获授权媒体/DRM 解密、消费端集成、低端设备测量或 Android/iOS/TV 实机测试。开发者自查不等于独立 Reviewer 审核。
+- 开始时重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并检查 `README.md`、`docs/PROJECT_CHARTER.md`、`docs/TESTING.md`、Makefile、Go/Mobile workflows、main HEAD、近期提交和精确 SHA Actions。
+- 审查 `playback.go` 的 route error classification / route advancement 与 `playback_v103.go` 的 `V103PlaybackProtocol.IsRouteUnavailable`：V103 adapter 明确把 Dynamic route 的 HTTP 404/405 视为该路线不可用（与 Multi、Single 等路线相同），这两种状态应安全推进到下一条 MultiV5 路线；401/403、429、5xx 仍是终止类别，不应被误当成 endpoint absence。
+- 现有 `TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance` 已覆盖 401、403、429、503；但此前没有直接断言 Dynamic 404/405 的分类、HTTPStatus、实际下一路线及其选中的结果。补充 `TestV103DynamicRouteUnavailableHTTPAdvancesToMulti`，用两个子用例覆盖 404 和 405：校验 Dynamic attempt 的 `PlaybackFailureRouteUnavailable` 与原始 HTTP status、请求严格按 VideoTab → Single → Dynamic → Multi 顺序、Multi 返回的 H.264 stream 被选中、请求总数为 6，且未触发 fallback API。
+- 同时核对了既有 Dynamic 测试矩阵，避免重复新增：401/403/429/503 terminal、empty/malformed fallthrough、caller cancellation、request timeout、shared request budget、Dynamic 110001 identity refresh、Passport refresh registration HTTP failure、跨表示 KeyMaterial 独立性均已有专门测试。上述既有测试只记为源码覆盖审查，不冒充本轮重新执行。
+- 原子提交：[`08d67ffa23ef5b450558bda0dbd042117fa447df`](https://github.com/xiaobei206/beixiaoguo-core/commit/08d67ffa23ef5b450558bda0dbd042117fa447df)。提交前检查 unique insertion marker、提交后核对实际 commit diff 和目标文件内容；GitHub main 已更新到该 SHA。
+- 本地执行环境没有运行 Go 工具链；本轮未声称本地 gofmt/vet/test/race/build 已执行。新测试的真实执行结果只以该精确 SHA 的 GitHub Actions 为准。
+
+## 精确 SHA Actions（本节记录查询时状态）
+
+- Go CI [#47384206764](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206764)，head SHA 为 `08d67ffa23ef5b450558bda0dbd042117fa447df`。Go 1.26.x job #145220086576 与 Go 1.27.x job #145220087280 均已通过 release/dependency/API guards、module verify、gofmt、vet 和普通 `go test`；Go 1.27.x public API baseline success，Go 1.26.x 按 workflow policy skipped。两 job 的 race tests 当时仍 in_progress，build 尚 pending；因此 Go CI 整体尚不能标记 success。
+- Mobile bindings CI [#47384206869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47384206869)，head SHA 相同。Android AAR job #145220095187 当时正在安装 Android SDK/NDK；iOS XCFramework job #145220094540 仍 queued。尚无该 SHA 的 Android AAR、iOS XCFramework 或 artifact re-verification 最终结论；不能声称 Mobile workflow 或双端产物通过。
+- 前一个代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Go CI #47382732396 已 success，但 Mobile #47382732371 的 iOS job #145214983575 在本轮复查时仍 queued；这些旧 SHA 状态不替代本轮 `08d67ffa...` 的精确 SHA 验证。
 
 ## 下一轮最高优先级
 
-1. 继续查询精确代码/测试 SHA `9629d3c5e52c433a5e73474663cf1689608501b8` 的 Android AAR、iOS XCFramework 和 artifact verifier；读取任何失败 job 的真实日志并做最小修复。
-2. Mobile 完整成功后继续 M3 自动化审计：Dynamic terminal HTTP/cancel/request-budget、Passport identity refresh terminality、受保护 stream 的跨路线 KeyMaterial 所属关系；先审查既有测试，防止重复覆盖。
-3. 固定与目标范围匹配的 SHA，安排独立 M2 carry-forward / M3/M4 targeted review。旧报告不能自动覆盖后续 SHA。
+1. 继续检查 `08d67ffa23ef5b450558bda0dbd042117fa447df` 的 Go CI #47384206764 两个 Go 版本的 race/build 以及 Mobile CI #47384206869 的 Android、iOS、artifact verifier；任何失败必须查看对应 job log，按日志做最小原子修复并对新 SHA 重新验证。
+2. CI 闭环后继续 M3 自动化矩阵审计，重点确认 Multi/no-scene Multi 在 Passport identity refresh 的失败/终止路径是否已有真实 provider fake-transport E2E 覆盖；先检查现有用例，避免重复实现。
+3. 固定相关代码 SHA 后安排独立 M2 carry-forward / M3 / M4 targeted review。开发者自查与 CI 通过均不等于独立审核通过。
 
 ## 仍开放的门禁
 
-根 `LICENSE` 和法律/再分发确认、当前 SHA 独立 M2/M3/M4 review、M5 consumer-app 集成、真实 upstream 接受、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署仍为 PENDING。不创建 stable tag/Release；fixture 和 CI 不证明线上签名接受、真实 DRM 解密或实机播放。
+根 `LICENSE` 及法律/再分发确认、独立 M2/M3/M4 review、M5 consumer-app 集成、真实 upstream acceptance、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署仍为 PENDING。不创建 stable tag/Release；synthetic fake-transport tests 和 CI 不证明线上签名接受、真实 DRM 解密或实机播放。
 
+---
 
 # Mobile CI 状态更新（2026-12-05 00:28 +0800：396f11c）
 
