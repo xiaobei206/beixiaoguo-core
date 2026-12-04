@@ -51,7 +51,7 @@ func TestPassportMiniReelProviderBuildsAndParsesBoundedRegistration(t *testing.T
 				if len(registeredBody) < 38 || string(registeredBody[:6]) != string([]byte{0x74, 0x63, 0x05, 0x10, 0, 0}) {
 					t.Fatal("registration did not use a Passport tt-data envelope")
 				}
-				plain, decodeErr := passport.Decrypt(registeredBody)
+				plain, decodeErr := passport.DecryptTTData(registeredBody)
 				if decodeErr != nil {
 					t.Fatalf("decrypt request: %v", decodeErr)
 				}
@@ -71,7 +71,7 @@ func TestPassportMiniReelProviderBuildsAndParsesBoundedRegistration(t *testing.T
 					payload.Header["req_id"] != payload.Header["clientudid"] {
 					t.Fatalf("registration payload mismatch: %+v", payload)
 				}
-				response, encodeErr := passport.Encrypt(
+				response, encodeErr := passport.EncryptTTData(
 					[]byte(`{"code":0,"device_id_str":"123456789","install_id_str":987654321,"klink_egdi":"egdi-fixture"}`),
 					registeredBody[6:38],
 				)
@@ -162,11 +162,11 @@ func TestPassportMiniReelRegistrationRejectsServiceAndIdentityErrors(t *testing.
 		status int
 		body   string
 	}{
-		"HTTP failure": {http.StatusForbidden, `{}`},
-		"business failure": {http.StatusOK, `{"code":110001}`},
-		"missing identity": {http.StatusOK, `{"code":0,"device_id_str":"1"}`},
+		"HTTP failure":         {http.StatusForbidden, `{}`}, 
+		"business failure":     {http.StatusOK, `{"code":110001}`}, 
+		"missing identity":     {http.StatusOK, `{"code":0,"device_id_str":"1"}`}, 
 		"non-numeric identity": {http.StatusOK, `{"code":0,"device_id_str":"abc","install_id_str":"123"}`},
-		"invalid JSON": {http.StatusOK, `not-json`},
+		"invalid JSON":         {http.StatusOK, `not-json`}, 
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := parsePassportMiniReelRegistration(statusBody.status, []byte(statusBody.body)); err == nil {

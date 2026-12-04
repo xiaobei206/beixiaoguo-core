@@ -219,7 +219,7 @@ func buildPassportMiniReelRegistration(
 	if err != nil {
 		return nil, errors.New("unable to encode Passport registration payload")
 	}
-	encoded, err := passport.Encrypt(plain, seed)
+	encoded, err := passport.EncryptTTData(plain, seed)
 	if err != nil {
 		return nil, errors.New("unable to encrypt Passport registration payload")
 	}
@@ -300,7 +300,7 @@ func parsePassportMiniReelRegistration(statusCode int, body []byte) (passportMin
 	}
 	plain := body
 	if bytes.HasPrefix(body, []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) {
-		decoded, err := passport.Decrypt(body)
+		decoded, err := passport.DecryptTTData(body)
 		if err != nil {
 			return passportMiniReelRegistration{}, errors.New("Passport registration response could not be decoded")
 		}

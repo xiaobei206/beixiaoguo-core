@@ -1,6 +1,6 @@
 # MiniReel Passport compatibility primitives
 
-This package contains isolated Passport TT-data envelope and Passport Gorgon primitives for the MiniReel device-registration endpoint. It is **not yet wired to a production identity provider or playback route**.
+This package contains isolated Passport TT-data envelope and Passport Gorgon primitives used by Core's default-phone MiniReel playback identity provider. It is wired into registration/activation and playback identity lifecycle code, but live service acceptance and physical-device playback remain unverified.
 
 ## Behavioral reference and provenance
 
@@ -21,4 +21,4 @@ The deterministic envelope and Gorgon tests in this package are synthetic algori
 - Gorgon is a 26-byte endpoint-specific header over query/body digests, SDK marker, timestamp and a 16-bit nonce.
 - Plaintext and decrypted expansion are capped at 8 MiB; the envelope is capped at 16 MiB.
 
-These functions must not be applied to general V103/V5 or catalog endpoints. The production provider still needs an endpoint request contract, identity-generation rules, registration/activation behavior, lifecycle wiring, error classification, total-budget coverage and separately authorized live validation.
+These functions must not be applied to general V103/V5 or catalog endpoints. The current provider has a fixed MiniReel request contract and is enabled only for the default V103 phone configuration; injected/custom transports fail closed. Continue reviewing endpoint request parity, identity-generation details, error classification and budget accounting. Live service acceptance and separately authorized playback validation remain open.

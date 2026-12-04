@@ -35,9 +35,9 @@ type playbackIdentityProvider interface {
 // playbackIdentity is deliberately separate from DeviceProfile. Its fields are
 // opaque protocol inputs; this type does not imply a registration wire format.
 type playbackIdentity struct {
-	DeviceID  string
-	InstallID string
-	CDID      string
+	DeviceID   string
+	InstallID  string
+	CDID       string
 	OpenUDID   string
 	ClientUDID string
 	EGDI       string

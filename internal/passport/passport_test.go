@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/hex"
 	"testing"
+	"time"
 )
 
 func TestEncryptCompressedTTDataMatchesDeterministicEnvelopeVector(t *testing.T) {
@@ -57,6 +58,9 @@ func TestEncryptDecryptTTDataIsDeterministicAndRoundTrips(t *testing.T) {
 
 func TestTTDataRejectsInvalidSeedsAndTampering(t *testing.T) {
 	plain := []byte("registration fixture")
+	if _, err := EncryptTTData(bytes.Repeat([]byte("x"), maxPlaintextBytes+1), bytes.Repeat([]byte{0x11}, seedSize)); err == nil {
+		t.Fatal("EncryptTTData accepted an oversized plaintext")
+	}
 	if _, err := EncryptTTData(plain, make([]byte, seedSize-1)); err == nil {
 		t.Fatal("EncryptTTData accepted a non-32-byte seed")
 	}
@@ -67,18 +71,21 @@ func TestTTDataRejectsInvalidSeedsAndTampering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, mutate := range map[string]func([]byte){
-		"magic": func(value []byte) { value[0] ^= 1 },
-		"ciphertext": func(value []byte) { value[len(value)-1] ^= 1 },
-		"truncated": func(value []byte) { value = value[:len(value)-1] },
+	for name, corrupt := range map[string]func([]byte) []byte{
+		"magic": func(value []byte) []byte {
+			value[0] ^= 1
+			return value
+		},
+		"ciphertext": func(value []byte) []byte {
+			value[len(value)-1] ^= 1
+			return value
+		},
+		"truncated": func(value []byte) []byte {
+			return value[:len(value)-1]
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			candidate := append([]byte(nil), envelope...)
-			if name == "truncated" {
-				candidate = candidate[:len(candidate)-1]
-			} else {
-				mutate(candidate)
-			}
+			candidate := corrupt(append([]byte(nil), envelope...))
 			if _, err := DecryptTTData(candidate); err == nil {
 				t.Fatal("tampered Passport TT-data envelope was accepted")
 			}
@@ -96,7 +103,7 @@ func TestTTDataRejectsExpansionBeyondPlaintextLimit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writer.Header.ModTime = writer.Header.ModTime.UTC()
+	writer.Header.ModTime = time.Unix(0, 0).UTC()
 	writer.Header.OS = 0
 	if _, err := writer.Write(plain); err != nil {
 		t.Fatal(err)
