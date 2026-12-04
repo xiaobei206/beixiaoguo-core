@@ -208,7 +208,6 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 }
 
-
 func TestV103SeriesSecondaryMetadataBounds(t *testing.T) {
 	makeBody := func(video map[string]any) []byte {
 		encoded, err := json.Marshal(video)
@@ -221,12 +220,12 @@ func TestV103SeriesSecondaryMetadataBounds(t *testing.T) {
 		name  string
 		video map[string]any
 	}{
-		{name: "negative play count", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","series_play_cnt":-1}},
-		{name: "age gate above limit", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","age_gate_info":map[string]any{"age_gate":256}}},
-		{name: "too many subtitles", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","series_sub_title_list":make([]string,17)}},
+		{name: "negative play count", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "series_play_cnt": -1}},
+		{name: "age gate above limit", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "age_gate_info": map[string]any{"age_gate": 256}}},
+		{name: "too many subtitles", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "series_sub_title_list": make([]string, 17)}},
 		{name: "right text with control character", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","episode_right_text":"bad\ntext"}},
-		{name: "too many rows", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","secondary_infos":make([]any,65)}},
-		{name: "invalid row kind", video: map[string]any{"series_id_str":"7100000000000101","series_title":"Fixture","secondary_infos":[]any{map[string]any{"data_type":-1,"content":"row"}}}},
+		{name: "too many rows", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": make([]any, 65)}},
+		{name: "invalid row kind", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": -1, "content": "row"}}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
