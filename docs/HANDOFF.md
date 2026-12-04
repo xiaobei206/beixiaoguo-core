@@ -1,3 +1,24 @@
+# 当前交接（2026-12-04 18:56 +0800，复核精确 CI 并校准主线文档状态）
+
+## 本轮接手复核
+
+- 已按要求先读取 `docs/GPT_HANDOFF_PROMPT.md`，并检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 与 `Makefile`。当前明确的持续开发要求优先于历史暂停记录；本轮仅操作 `xiaobei206/beixiaoguo-core`。
+- GitHub 最近提交列表最新记录为 docs-only commit `8e842f33b6fa0fbcf4ae447f6001fdb860f3c329`（`docs: record handoff commit provenance`）；此前 HANDOFF 顶部仍引用 `2cdf8bd...`，属于过时的文档 HEAD。最近可验证的运行时代码/测试 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`，本轮没有把 docs-only commit 当作代码验证 SHA。
+- 独立重新查询精确 SHA `5449448...` 的 Actions jobs：
+  - Go CI run [#47317694004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694004)：Go 1.26.x 与 1.27.x 两个 job 均 completed/success；module verify、format、vet、tests、race tests、build 等步骤成功。
+  - Mobile bindings run [#47317694046](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47317694046)：Android AAR、iOS XCFramework、上传产物复验三个 job 均 completed/success；复验步骤确认 checksums、source SHA 与 API snapshots。
+- 代码 SHA `5449448...` 的 Mobile/Go CI 状态现已由本轮直接读取 job 结果确认，不再是上一轮“查询时 pending/queued”的旧状态。CI 证据只覆盖该代码 SHA。
+- 当前执行环境没有本地 checkout / Go toolchain；本轮未执行本地 `go test`、`go test -race`、`go vet`、`gofmt` 或 gomobile。未进行真实服务、Passport wire、授权媒体/DRM 或 Android/iOS/TV 实机验收。
+- 复核 `playback_identity.go`、相关 cache tests、`client.go`、`playback.go` 与 MiniReel identity audit：cache 仍是私有隔离状态层，尚未接入 Client/Playback operation；现有 Client 的 playback budget、requestSlots 和 device preflight 有各自边界。没有协议向量时，不实现 Passport wire 或凭猜测触发身份轮换。当前最有价值的自动化切片仍是先完成受控 provider/exchange callback 的预算与并发槽位设计，再以 fake transport 验证单一总预算和 ProfileStore 隔离；不得在此之前增加网络刷新行为。
+
+## 本轮提交与下一步
+
+- 本轮没有修改运行时代码：审查确认 provider 接入需要先证明不会嵌套预算或旁路 `requestSlots`，且没有足够协议证据安全实现 Passport 请求。为避免未经测试的协议/并发改动，本轮仅校准本交接文档中的主线与 CI 证据。
+- 下一轮最高优先级：审计 `withPlaybackRequestBudget`、`requestBudget.consume`、`doWithPolicy`、`requestSlots` 与 `ResolvePlayback` 的完整调用链，定义仅接受受控 exchange callback/operation context 的私有 provider seam；以 fake provider/transport 覆盖预算耗尽、取消、Close、失败回滚、single-flight 和 catalog ProfileStore 字节不变。随后继续 M2 series 附属字段 Mobile JSON parity、M3 Dynamic terminal/error/DRM-KeyMaterial 与 no-scene Multi fallback 契约核查。
+- 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 18:52 +0800，复核 playback identity CI 并确认下一开发切片）
 
 ## 本轮接手复核与真实状态
