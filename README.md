@@ -4,8 +4,6 @@
 
 > A lightweight, cross-platform media protocol and playback core.
 
-> A lightweight, cross-platform media protocol and playback core.
-
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
 **Status:** 当前已验证代码提交为 `7172b3b5c4483b16e27e53967f505f5157cb8027`。该 SHA 的 Go CI [#47290965500](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500) 与 Mobile bindings CI [#47290965508](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965508) 均 success；Go 1.26/1.27、Android AAR、iOS XCFramework 和上传产物复验均通过。新增 `CatalogNovel` 是 additive root Go API，已更新 API drift baseline 并记录实现级兼容审查；这不是独立 API freeze。该轮使用合成 fixture，不代表真实上游协议、授权 DRM 媒体或 Android/iOS/TV 实机验收。根目录 LICENSE、独立 M2/M3/M4 review、M5 消费端集成和线上/实机门禁仍开放；不声称 stable 或 production-ready。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md)、[catalog compatibility notes](docs/compatibility/2026-12-04-series-batch-recommendations-album.md)、[Dynamic migration guide](docs/compatibility/2026-12-04-lvguo-dynamic-playback.md) 与 [M6 release readiness](docs/M6_RELEASE_READINESS.md)。
