@@ -1225,3 +1225,197 @@ func TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001(t *testing.T) {
 			refreshes, resolution.Diagnostics.Attempts)
 	}
 }
+
+func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *testing.T) {
+	const episodeID = "episode-dynamic-passport-e2e"
+	now := time.Date(2026, 12, 4, 20, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+
+	// The provider consumes 72 bytes for a local profile, 32 for the
+	// TT-data seed and two for its nonce on each registration.
+	entropy := append(bytes.Repeat([]byte{0x2a}, 106), bytes.Repeat([]byte{0x5b}, 106)...)
+	registered := [][2]string{
+		{"12345678901", "98765432101"},
+		{"12345678902", "98765432102"},
+	}
+	registrationCalls := 0
+	activationCalls := 0
+	var dynamicDeviceIDs []string
+	var dynamicInstallIDs []string
+	var dynamicCDIDs []string
+	var dynamicEGDIs []string
+	var routeCalls []string
+	successBody := v103IdentityRouteSuccessResponse(t, episodeID)
+
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		routeCalls = append(routeCalls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusOK
+		var body []byte
+
+		switch {
+		case request.URL.Host == "device.invalid" && request.URL.Path == "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("catalog activation method = %s, want GET", request.Method)
+			}
+			status = http.StatusNoContent
+
+		case request.URL.Host == "log5-applog-lq.fqnovel.com" && request.URL.Path == miniReelRegisterPath:
+			if request.Method != http.MethodPost ||
+				request.Header.Get("Content-Type") != "application/octet-stream;tt-data=a" ||
+				request.Header.Get("Content-Encoding") != "gzip" ||
+				request.Header.Get("X-Gorgon") == "" || request.Header.Get("X-Argus") == "" {
+				t.Errorf("Passport registration request contract is incomplete: %s %v", request.Method, request.Header)
+			}
+			encoded, readErr := io.ReadAll(request.Body)
+			if readErr != nil {
+				t.Fatalf("read Passport registration body: %v", readErr)
+			}
+			if len(encoded) < 38 || !bytes.Equal(encoded[:6], []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) {
+				t.Fatal("Passport provider did not send a TT-data registration envelope")
+			}
+			if registrationCalls >= len(registered) {
+				t.Fatalf("Passport registered %d times, want exactly %d", registrationCalls+1, len(registered))
+			}
+			pair := registered[registrationCalls]
+			registrationCalls++
+			plainResponse := []byte(fmt.Sprintf(
+				`{"code":0,"device_id_str":"%s","install_id_str":"%s","klink_egdi":"egdi-%d"}`,
+				pair[0], pair[1], registrationCalls,
+			))
+			encryptedResponse, encryptErr := passport.EncryptTTData(plainResponse, encoded[6:38])
+			if encryptErr != nil {
+				t.Fatalf("encrypt synthetic Passport registration response: %v", encryptErr)
+			}
+			body = encryptedResponse
+
+		case request.URL.Host == "log5-applog-lf.fqnovel.com" && request.URL.Path == miniReelActivationPath:
+			if request.Method != http.MethodGet || (request.Body != nil && request.Body != http.NoBody) || request.ContentLength != 0 {
+				t.Errorf("Passport activation request = %s body=%v length=%d, want bodyless GET", request.Method, request.Body, request.ContentLength)
+			}
+			activationCalls++
+			query := request.URL.Query()
+			if activationCalls > len(registered) ||
+				query.Get("device_id") != registered[activationCalls-1][0] ||
+				query.Get("iid") != registered[activationCalls-1][1] {
+				t.Errorf("Passport activation identity mismatch: %v", query)
+			}
+			status = http.StatusNoContent
+
+		case request.URL.Path == v103PlaybackVideoTabPath:
+			if request.Method != http.MethodGet {
+				t.Errorf("VideoTab method = %s, want GET", request.Method)
+			}
+			if request.URL.Query().Get("device_id") != registered[0][0] {
+				t.Errorf("VideoTab used catalog or unexpected identity: %s", request.URL.Query().Get("device_id"))
+			}
+			status = http.StatusNotFound
+			body = []byte("route unavailable")
+
+		case request.URL.Path == v103PlaybackSinglePath:
+			if request.Method != http.MethodPost {
+				t.Errorf("Single method = %s, want POST", request.Method)
+			}
+			if request.URL.Query().Get("device_id") != registered[0][0] {
+				t.Errorf("Single used catalog or unexpected identity: %s", request.URL.Query().Get("device_id"))
+			}
+			status = http.StatusNotFound
+			body = []byte("route unavailable")
+
+		case request.URL.Path == v103PlaybackDynamicPath:
+			if request.Method != http.MethodPost || request.URL.Host != "api5-normal-sinfonlinea.fqnovel.com" {
+				t.Errorf("Dynamic request target = %s %s, want POST to primary API host", request.Method, request.URL)
+			}
+			query := request.URL.Query()
+			deviceID := query.Get("device_id")
+			dynamicDeviceIDs = append(dynamicDeviceIDs, deviceID)
+			dynamicInstallIDs = append(dynamicInstallIDs, query.Get("iid"))
+			dynamicCDIDs = append(dynamicCDIDs, query.Get("cdid"))
+			dynamicEGDIs = append(dynamicEGDIs, query.Get("klink_egdi"))
+			for _, header := range []string{"X-Khronos", "X-Gorgon", "X-Helios", "X-Medusa", "X-Argus", "X-Ladon"} {
+				if request.Header.Get(header) == "" {
+					t.Errorf("Dynamic request is missing signed header %s", header)
+				}
+			}
+			if query.Get("rom_version") != testDevice().PlaybackROMVersion() {
+				t.Errorf("Dynamic ROM version = %q, want %q", query.Get("rom_version"), testDevice().PlaybackROMVersion())
+			}
+			switch deviceID {
+			case registered[0][0]:
+				status = http.StatusOK
+				body = []byte(`{"code":110001,"data":{}}`)
+			case registered[1][0]:
+				status = http.StatusOK
+				body = []byte(`{"code":110001,"data":{}}`)
+			default:
+				t.Errorf("Dynamic route used an unknown playback identity %q", deviceID)
+				status = http.StatusForbidden
+				body = []byte(`{"code":0,"data":{}}`)
+			}
+
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+			body = []byte("unexpected request")
+		}
+
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      NewV103PlaybackProtocol(),
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	// Custom RoundTrippers intentionally opt out of automatic Passport
+	// registration. Explicit injection here keeps all network I/O in this test.
+	client.playbackIdentityProvider = passportMiniReelIdentityProvider{
+		random: bytes.NewReader(entropy),
+	}
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatalf("ResolvePlayback failed: %v; calls=%v", err, routeCalls)
+	}
+	if err == nil {
+		t.Fatal("ResolvePlayback succeeded after the refreshed identity was also rejected")
+	}
+	if registrationCalls != 2 || activationCalls != 2 {
+		t.Fatalf("Passport registration/activation calls = %d/%d, want exactly 2/2 (initial + one refresh)",
+			registrationCalls, activationCalls)
+	}
+	if got, want := fmt.Sprint(dynamicDeviceIDs), fmt.Sprint([]string{registered[0][0], registered[1][0]}); got != want {
+		t.Fatalf("Dynamic device identity sequence = %s, want exactly one refreshed retry %s", got, want)
+	}
+	if len(dynamicDeviceIDs) != 2 {
+		t.Fatalf("Dynamic attempts = %d, want initial + one retry only", len(dynamicDeviceIDs))
+	}
+	if resolution != nil {
+		t.Fatalf("rejected Dynamic resolution should be nil, got %+v", resolution)
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("rejected Passport playback identity mutated the catalog ProfileStore bytes")
+	}
+	if len(routeCalls) != 10 || routeCalls[len(routeCalls)-1] != "POST api5-normal-sinfonlinea.fqnovel.com"+v103PlaybackDynamicPath {
+		t.Fatalf("unexpected request sequence after second rejection: %v", routeCalls)
+	}
+}
