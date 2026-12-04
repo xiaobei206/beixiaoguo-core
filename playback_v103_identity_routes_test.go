@@ -814,3 +814,175 @@ func TestV103PlaybackIdentityRefreshStopsAtRequestBudget(t *testing.T) {
 		t.Fatal("request-budget exhaustion mutated catalog ProfileStore bytes")
 	}
 }
+
+
+func TestV103MultiRoutesDoNotRefreshIdentityTwiceWhenRetryIsRejected(t *testing.T) {
+	const episodeID = "episode-multi-identity-rejected-after-refresh"
+	routes := []struct {
+		name  string
+		route PlaybackRoute
+	}{
+		{name: "multi-v5", route: PlaybackRouteMultiV5},
+		{name: "no-scene-multi-v5", route: playbackRouteNoSceneMultiV5},
+	}
+
+	for _, routeCase := range routes {
+		t.Run(routeCase.name, func(t *testing.T) {
+			profile := v103TestRegisteredProfile(t)
+			stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			store := &playbackMemoryStore{profile: cloneProfile(stored)}
+			now := time.Date(2026, 12, 4, 20, 0, 0, 0, time.UTC)
+			identities := []playbackIdentity{
+				{
+					DeviceID: "143456789", InstallID: "143456780",
+					CDID: "multi-rejected-first-cdid", OpenUDID: "multi-rejected-first-open",
+					ClientUDID: "multi-rejected-first-client",
+				},
+				{
+					DeviceID: "153456789", InstallID: "153456780",
+					CDID: "multi-rejected-second-cdid", OpenUDID: "multi-rejected-second-open",
+					ClientUDID: "multi-rejected-second-client",
+				},
+			}
+			providerCalls := 0
+			var calls []string
+			var standardMultiIDs []string
+			var noSceneMultiIDs []string
+
+			roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				calls = append(calls, request.Method+" "+request.URL.Path)
+				switch request.URL.Path {
+				case "/activate":
+					return v103IdentityRouteHTTPResponse(request, http.StatusNoContent, nil), nil
+				case v103PlaybackVideoTabPath, v103PlaybackSinglePath, v103PlaybackDynamicPath:
+					return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, []byte("route unavailable")), nil
+				case v103PlaybackMultiPath:
+					if request.Method != http.MethodPost {
+						t.Errorf("Multi request method = %s, want POST", request.Method)
+					}
+					payload := v103ReadPlaybackPayload(t, request)
+					_, hasScene := payload["dr_scene"]
+					deviceID := request.URL.Query().Get("device_id")
+
+					if hasScene {
+						standardMultiIDs = append(standardMultiIDs, deviceID)
+						if routeCase.route == PlaybackRouteMultiV5 {
+							if deviceID != identities[0].DeviceID && deviceID != identities[1].DeviceID {
+								t.Errorf("standard Multi used unexpected device_id %q", deviceID)
+							}
+							return v103IdentityRouteHTTPResponse(
+								request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+							), nil
+						}
+						// The distinct no-scene route is reached only after the
+						// normal Multi response cannot be parsed.
+						return v103IdentityRouteHTTPResponse(request, http.StatusOK, []byte("not-json")), nil
+					}
+
+					noSceneMultiIDs = append(noSceneMultiIDs, deviceID)
+					if routeCase.route != playbackRouteNoSceneMultiV5 {
+						t.Errorf("unexpected no-scene Multi body on route %q", routeCase.route)
+					}
+					if deviceID != identities[0].DeviceID && deviceID != identities[1].DeviceID {
+						t.Errorf("no-scene Multi used unexpected device_id %q", deviceID)
+					}
+					return v103IdentityRouteHTTPResponse(
+						request, http.StatusOK, []byte(`{"code":110001,"data":{}}`),
+					), nil
+				default:
+					t.Errorf("unexpected request after the refreshed Multi identity was rejected: %s %s",
+						request.Method, request.URL)
+					return v103IdentityRouteHTTPResponse(request, http.StatusNotFound, nil), nil
+				}
+			})
+
+			client, err := NewClient(Options{
+				RoundTripper:          roundTrip,
+				ProfileStore:          store,
+				Device:                testDevice(),
+				DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+				PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+				Signer:                NewV103Signer(),
+				RequestTimeout:        2 * time.Second,
+				PlaybackRequestBudget: 12,
+				Clock:                 func() time.Time { return now },
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer client.Close()
+			client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+				if providerCalls >= len(identities) {
+					t.Fatalf("identity provider called %d times; a ResolvePlayback operation must never perform a third registration", providerCalls+1)
+				}
+				identity := identities[providerCalls]
+				providerCalls++
+				return identity, nil
+			})
+
+			resolution, resolveErr := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+			if resolveErr == nil {
+				t.Fatal("second 110001 response unexpectedly produced a playback result")
+			}
+			if got := ErrorCodeOf(resolveErr); got != CodeDeviceRejected {
+				t.Fatalf("final error code = %q, want %q: %v", got, CodeDeviceRejected, resolveErr)
+			}
+			if providerCalls != 2 {
+				t.Fatalf("identity provider calls = %d, want exactly 2 (initial registration plus one refresh)", providerCalls)
+			}
+
+			wantStandardIDs := []string{identities[0].DeviceID, identities[1].DeviceID}
+			wantNoSceneIDs := []string(nil)
+			wantCalls := []string{
+				"GET /activate",
+				"GET " + v103PlaybackVideoTabPath,
+				"POST " + v103PlaybackSinglePath,
+				"POST " + v103PlaybackDynamicPath,
+			}
+			if routeCase.route == playbackRouteNoSceneMultiV5 {
+				wantStandardIDs = []string{identities[0].DeviceID}
+				wantNoSceneIDs = []string{identities[0].DeviceID, identities[1].DeviceID}
+				wantCalls = append(wantCalls,
+					"POST "+v103PlaybackMultiPath,
+					"POST "+v103PlaybackMultiPath,
+					"POST "+v103PlaybackMultiPath,
+				)
+			} else {
+				wantCalls = append(wantCalls,
+					"POST "+v103PlaybackMultiPath,
+					"POST "+v103PlaybackMultiPath,
+				)
+			}
+			if got := fmt.Sprint(standardMultiIDs); got != fmt.Sprint(wantStandardIDs) {
+				t.Fatalf("standard Multi identity sequence = %s, want %s", got, wantStandardIDs)
+			}
+			if got := fmt.Sprint(noSceneMultiIDs); got != fmt.Sprint(wantNoSceneIDs) {
+				t.Fatalf("no-scene Multi identity sequence = %s, want %s", got, wantNoSceneIDs)
+			}
+			if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+				t.Fatalf("request sequence = %s, want %s", got, wantCalls)
+			}
+			if resolution.Diagnostics.Requests != len(wantCalls) ||
+				resolution.Diagnostics.RequestBudget != 12 {
+				t.Fatalf("request diagnostics = %d/%d, want %d/12",
+					resolution.Diagnostics.Requests, resolution.Diagnostics.RequestBudget, len(wantCalls))
+			}
+			if !bytes.Equal(store.profile.Data, stored.Data) {
+				t.Fatal("rejected playback identity refresh mutated catalog ProfileStore bytes")
+			}
+			refreshSuccesses := 0
+			for _, attempt := range resolution.Diagnostics.Attempts {
+				if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureNone {
+					refreshSuccesses++
+				}
+			}
+			if refreshSuccesses != 1 {
+				t.Fatalf("successful identity refresh diagnostics = %d, want exactly one; attempts=%+v",
+					refreshSuccesses, resolution.Diagnostics.Attempts)
+			}
+		})
+	}
+}
