@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -257,5 +258,228 @@ func TestV103MultiRoutesRefreshMiniReelIdentityOnce(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+
+func TestV103DynamicProtectedStreamsKeepDistinctKeyMaterialAfterIdentityRefresh(t *testing.T) {
+	const episodeID = "episode-dynamic-protected-identity-refresh"
+	now := time.Date(2026, 12, 4, 18, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &playbackMemoryStore{profile: cloneProfile(stored)}
+
+	wrappedKeys := map[string]string{
+		"1080p": base64.StdEncoding.EncodeToString([]byte("opaque-spade-envelope-1080p")),
+		"720p":  base64.StdEncoding.EncodeToString([]byte("opaque-spade-envelope-720p")),
+	}
+	dynamicModel, err := json.Marshal(map[string]any{
+		"video_id":       "video-" + episodeID,
+		"media_type":     "video",
+		"video_duration": 58,
+		"dynamic_video": map[string]any{
+			"dynamic_video_list": []any{
+				map[string]any{
+					"main_url": "https://media.invalid/dynamic-1080p.mpd",
+					"video_meta": map[string]any{
+						"definition": "1080p",
+						"quality":    "high",
+						"codec_type": "h264",
+						"vwidth":     1080,
+						"vheight":    1920,
+						"bitrate":    2_000_000,
+					},
+					"encryption_method": "spade",
+					"spade_a":           wrappedKeys["1080p"],
+				},
+				map[string]any{
+					"main_url": "https://media.invalid/dynamic-720p.mpd",
+					"video_meta": map[string]any{
+						"definition": "720p",
+						"quality":    "normal",
+						"codec_type": "h264",
+						"vwidth":     720,
+						"vheight":    1280,
+						"bitrate":    900_000,
+					},
+					"encryption_method": "spade",
+					"spade_a":           wrappedKeys["720p"],
+				},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	successBody, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(dynamicModel)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	identities := []playbackIdentity{
+		{
+			DeviceID: "823456789", InstallID: "823456780",
+			CDID: "dynamic-protected-first-cdid", OpenUDID: "dynamic-protected-first-open",
+			ClientUDID: "dynamic-protected-first-client",
+		},
+		{
+			DeviceID: "923456789", InstallID: "923456780",
+			CDID: "dynamic-protected-second-cdid", OpenUDID: "dynamic-protected-second-open",
+			ClientUDID: "dynamic-protected-second-client",
+		},
+	}
+	providerCalls := 0
+	var dynamicDeviceIDs []string
+	var calls []string
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Path)
+		status := http.StatusNoContent
+		var responseBody []byte
+		switch request.URL.Path {
+		case "/activate":
+			if request.Method != http.MethodGet {
+				t.Errorf("device activation method = %s, want GET", request.Method)
+			}
+		case v103PlaybackVideoTabPath, v103PlaybackSinglePath:
+			status = http.StatusNotFound
+			responseBody = []byte("route unavailable")
+		case v103PlaybackDynamicPath:
+			if request.Method != http.MethodPost {
+				t.Errorf("Dynamic request method = %s, want POST", request.Method)
+			}
+			status = http.StatusOK
+			deviceID := request.URL.Query().Get("device_id")
+			dynamicDeviceIDs = append(dynamicDeviceIDs, deviceID)
+			switch deviceID {
+			case identities[0].DeviceID:
+				responseBody = []byte(`{"code":110001,"data":{}}`)
+			case identities[1].DeviceID:
+				responseBody = successBody
+			default:
+				t.Errorf("Dynamic route used unexpected device_id %q", deviceID)
+				responseBody = []byte(`{"code":110001,"data":{}}`)
+			}
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+			responseBody = []byte("unexpected request")
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(responseBody)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      V103PlaybackProtocol{APIOrigin: "https://fixture.invalid"},
+		Signer:                NewV103Signer(),
+		RequestTimeout:        2 * time.Second,
+		PlaybackRequestBudget: 12,
+		Clock:                 func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		if providerCalls >= len(identities) {
+			t.Fatalf("identity provider called %d times; Dynamic refresh must remain operation-bounded", providerCalls+1)
+		}
+		identity := identities[providerCalls]
+		providerCalls++
+		return identity, nil
+	})
+
+	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
+	if err != nil {
+		t.Fatalf("ResolvePlayback failed: %v; requests=%v", err, calls)
+	}
+	if resolution.Diagnostics.SelectedRoute != playbackRouteDynamicV5 {
+		t.Fatalf("selected route = %q, want Dynamic", resolution.Diagnostics.SelectedRoute)
+	}
+	if providerCalls != 2 {
+		t.Fatalf("identity provider calls = %d, want initial registration + one refresh", providerCalls)
+	}
+	if got, want := fmt.Sprint(dynamicDeviceIDs), fmt.Sprint([]string{
+		identities[0].DeviceID, identities[1].DeviceID,
+	}); got != want {
+		t.Fatalf("Dynamic identity sequence = %s, want %s", got, want)
+	}
+	wantCalls := []string{
+		"GET /activate",
+		"GET " + v103PlaybackVideoTabPath,
+		"POST " + v103PlaybackSinglePath,
+		"POST " + v103PlaybackDynamicPath,
+		"POST " + v103PlaybackDynamicPath,
+	}
+	if got := fmt.Sprint(calls); got != fmt.Sprint(wantCalls) {
+		t.Fatalf("request sequence = %s, want %s", got, wantCalls)
+	}
+	if resolution.Diagnostics.Requests != len(wantCalls) || resolution.Diagnostics.RequestBudget != 12 {
+		t.Fatalf("request diagnostics = %d/%d, want %d/12", resolution.Diagnostics.Requests, resolution.Diagnostics.RequestBudget, len(wantCalls))
+	}
+	if len(resolution.Playback.Streams) != len(wrappedKeys) ||
+		!resolution.Playback.ContainsProtectedStreams() || !resolution.Playback.AllStreamsProtected() {
+		t.Fatalf("Dynamic protected playback model = %+v", resolution.Playback)
+	}
+	seenDefinitions := make(map[string]bool, len(wrappedKeys))
+	for _, stream := range resolution.Playback.Streams {
+		expectedKey, ok := wrappedKeys[stream.Definition]
+		if !ok || seenDefinitions[stream.Definition] {
+			t.Fatalf("unexpected or duplicate Dynamic representation: %+v", stream)
+		}
+		seenDefinitions[stream.Definition] = true
+		if !stream.Protected || !stream.DASH {
+			t.Fatalf("Dynamic representation %q lost protected DASH metadata: %+v", stream.Definition, stream)
+		}
+		if stream.keyMaterial.IsZero() || stream.keyMaterial.Encoded() != expectedKey {
+			t.Fatalf("Dynamic representation %q was associated with the wrong KeyMaterial", stream.Definition)
+		}
+		if stream.URL == "" || !strings.HasSuffix(stream.URL, ".mpd") {
+			t.Fatalf("Dynamic representation %q URL = %q", stream.Definition, stream.URL)
+		}
+	}
+	if len(seenDefinitions) != len(wrappedKeys) {
+		t.Fatalf("Dynamic representations = %v, want definitions %v", seenDefinitions, wrappedKeys)
+	}
+	selectedMaterial, ok := resolution.Selection.KeyMaterial()
+	if !ok || selectedMaterial.IsZero() {
+		t.Fatal("selected protected DASH representation lost its KeyMaterial")
+	}
+	if selectedMaterial.Encoded() != resolution.Selection.Stream.keyMaterial.Encoded() {
+		t.Fatal("PlaybackSelection KeyMaterial does not belong to its selected representation")
+	}
+	encodedPlayback, err := json.Marshal(resolution.Playback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, wrapped := range wrappedKeys {
+		if bytes.Contains(encodedPlayback, []byte(wrapped)) {
+			t.Fatal("wrapped KeyMaterial leaked through Playback JSON")
+		}
+	}
+	if !bytes.Equal(store.profile.Data, stored.Data) {
+		t.Fatal("playback identity refresh mutated the catalog ProfileStore bytes")
+	}
+	refreshCount := 0
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Stage == "identity_refresh" && attempt.Failure == PlaybackFailureNone {
+			refreshCount++
+		}
+	}
+	if refreshCount != 1 {
+		t.Fatalf("successful identity refresh diagnostics = %d, want one; attempts=%+v", refreshCount, resolution.Diagnostics.Attempts)
 	}
 }
