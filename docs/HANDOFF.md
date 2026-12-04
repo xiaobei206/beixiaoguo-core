@@ -920,3 +920,10 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 当前仍无独立 MiniReel playback identity provider/cache；catalog DeviceProfile 与 ProfileStore 不能被复用或覆盖为 MiniReel 身份。Passport registration/signing 确定性契约仍缺证据，不实现猜测的 wire format；empty-200/110001 轮换也必须等 identity lifecycle 与错误矩阵测试具备后才考虑。
 - 下一轮最高优先级：先核实本轮两条 CI；若通过，继续为 M3 设计最小私有、可注入 playback identity state/provider，先完成纯状态/并发测试（TTL、generation-aware single-flight、等待者取消、刷新失败回滚、Close 行为及 catalog ProfileStore 字节隔离），再证明所有网络交换均使用统一 budget/context/slots 后才接入 fake registration transport。不得复制 GPL-3.0 lvguo 源码。
 - M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 集成、真实 upstream/授权媒体与实机验收继续保持 PENDING；不得创建 stable tag/Release。
+
+
+### 本轮 CI 进度补记（2026-12-04 18:19 +0800）
+
+- Go CI run 47314598373 对应代码 SHA 059a53dd5997094d42dbe4a1a3460d7c75bbd044，现已 completed/success；Go 1.26.x 与 Go 1.27.x 两个 job 均 success。
+- Mobile bindings CI run 47314598256 对应同一精确代码 SHA，最近查询仍为 in_progress；Android AAR 与 iOS XCFramework 两个 job 均运行中，尚无最终结论。必须在下一轮复查；不可把 Go CI 成功等同于移动绑定成功。
+- HANDOFF 本轮文档提交链：代码测试提交 059a53dd5997094d42dbe4a1a3460d7c75bbd044；首个交接提交 3122dcf969b0c75696a5f8ae18177783ca4943f6；本补记提交 SHA 由 GitHub 返回值为准。最新 main 还需在提交后再次核实。
