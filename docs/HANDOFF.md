@@ -28,15 +28,16 @@
 - Go CI [#47343271656](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271656) **completed/success**：
   - Go 1.27.x job `145076316402`：release/dependency/API guards、module verify、gofmt、vet、tests、race tests、package build 全部 success。
   - Go 1.26.x job `145076316865`：release/dependency guards、module verify、gofmt、vet、tests、race tests、package build success；public API baseline step 按 workflow 条件 skipped。
-- Mobile bindings CI [#47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476) **尚未整体完成**：
-  - Android AAR job `145076315686` completed/success，包含 gomobile bind、AAR archive verify、provenance/checksum 写入和 artifact upload。
-  - iOS device+simulator XCFramework job `145076316349` 在最后一次查询时 status=`queued`；因此本 SHA 的 iOS 绑定与下游 artifact re-verification 尚无完成结果。**不得把该 run 记为 completed/success，也不得宣称此 SHA 的 M4 双端全绿。**
-- 之前 SHA `478ddc072b0882325fd4a1af3c17de158e984c00` 的 Go run #47338791623 与 Mobile run #47338791787 均完整 success；它仍是最近一次双端与 artifact re-verification 全绿的 checkpoint，不能代替本轮 SHA 的 CI。
+- Mobile bindings CI [#47343271476](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47343271476) **completed/success**：
+  - Android AAR job `145076315686` success，包含 gomobile bind、AAR archive verify、provenance/checksum 写入和 artifact upload。
+  - iOS device+simulator XCFramework job `145076316349` success，包含 XCFramework bind、framework verify、provenance/checksum 与 artifact upload。
+  - 上传产物复验 job `145078994326` success；成功下载 Android/iOS 两个产物并校验 checksums、source SHA 与 matching API snapshots。
+- 因此，精确测试 SHA `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Go 双版本、Android、iOS 和 artifact re-verification 均已通过。此前 SHA `478ddc072b0882325fd4a1af3c17de158e984c00` 仍是最新 production-code-bearing checkpoint；本轮 a6f54d6 只增加测试覆盖。
 - 本轮没有 live upstream 请求/响应、授权媒体/DRM 或 Android/iOS/TV 实机测试。Synthetic fixture 与 CI 仅证明自动化合同和构建步骤。
 
 ## 剩余任务与下一轮优先顺序
 
-1. 首先复查精确 SHA `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Mobile run #47343271476：等待 iOS job `145076316349` 的真实终态；如果成功，继续核查下游 artifact re-verification 是否生成并成功；如果失败，抓取 job logs/steps，先修复并重新跑精确 SHA CI。
+1. 当前精确 SHA `a6f54d617928f2c30be3a885f9303e088ec906c0` 的 Go/Mobile 双端 CI 与 artifact re-verification 已全部通过；后续只需在有新提交时核查新 SHA 的真实结果，不要重复引用旧 SHA 作为新提交的证据。
 2. 继续 M3 MiniReel/Passport clean-room work。Core 已有 Client-owned 2h playback identity cache 与 bounded exchange seam，但生产 Passport TT/Gorgon provider、注册/激活 wire adapter 和 V103 route lifecycle 接入仍未实现。先形成可信脱敏/固定 wire vectors 与签名输入测试；证据不足时不能猜协议，也不能复制 GPL-3.0 实现。
 3. 继续 no-scene Multi 的真实 wire / service acceptance 证据；保留 ContentType=1 guard、单次请求与同 endpoint 明确 404/405 skip，不以源码或 CI 代替线上验收。
 4. 根 `LICENSE` 与依赖再分发审查、当前 M2/M3/M4 独立 review、M5 消费端集成、授权媒体/DRM/持续播放和 Android/iOS/TV 实机验收、owner sign-off 仍 PENDING。自动化开发不得等待实机测试，但 stable tag/Release 仍不可创建。
