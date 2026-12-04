@@ -59,7 +59,10 @@ required_gates=(
 
 if [[ -s "$acceptance" ]]; then
   for gate in "${required_gates[@]}"; do
-    if ! grep -Eq "^${gate}=PASS$" "$acceptance"; then
+    declarations="$(grep -Ec "^${gate}=" "$acceptance" || true)"
+    if [[ "$declarations" != "1" ]]; then
+      fail "release acceptance gate must appear exactly once: $gate"
+    elif ! grep -Fqx "${gate}=PASS" "$acceptance"; then
       fail "release acceptance gate is not PASS: $gate"
     fi
   done

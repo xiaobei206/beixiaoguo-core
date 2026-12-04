@@ -89,6 +89,21 @@ git -C "$REPO" commit -qm "leave owner gate pending"
 SHA="$(git -C "$REPO" rev-parse HEAD)"
 expect_blocked "pending acceptance gate" "release acceptance gate is not PASS: OWNER_SIGNOFF" run_preflight "v1.2.3" "$SHA"
 
+prepare_repo missing-gate
+sed '/^TV_DEVICE=PASS$/d' "$REPO/docs/release/ACCEPTANCE.md" > "$REPO/docs/release/ACCEPTANCE.new"
+mv "$REPO/docs/release/ACCEPTANCE.new" "$REPO/docs/release/ACCEPTANCE.md"
+git -C "$REPO" add docs/release/ACCEPTANCE.md
+git -C "$REPO" commit -qm "remove required TV gate"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+expect_blocked "missing acceptance gate" "release acceptance gate must appear exactly once: TV_DEVICE" run_preflight "v1.2.3" "$SHA"
+
+prepare_repo duplicate-gate
+printf 'OWNER_SIGNOFF=PENDING\\n' >> "$REPO/docs/release/ACCEPTANCE.md"
+git -C "$REPO" add docs/release/ACCEPTANCE.md
+git -C "$REPO" commit -qm "duplicate owner gate with conflicting value"
+SHA="$(git -C "$REPO" rev-parse HEAD)"
+expect_blocked "duplicate conflicting acceptance gate" "release acceptance gate must appear exactly once: OWNER_SIGNOFF" run_preflight "v1.2.3" "$SHA"
+
 prepare_repo missing-license
 rm "$REPO/LICENSE"
 git -C "$REPO" add -u LICENSE
