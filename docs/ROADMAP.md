@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** Core 本轮代码验证精确绑定 SHA `8b7088364daacafe953ed425dd615e77881c0337`。Go CI [#47267711837](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711837) **success**：Go 1.26.x 与 1.27.x 均通过 preflight、依赖与 API 检查、gofmt、vet、`go test -count=1 ./...`、race tests 和 package build。Mobile bindings CI [#47267711996](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711996) **success**：Android AAR job #144822484090、iOS XCFramework job #144822484529、上传后 artifact re-verification job #144823032383 全部通过；artifact IDs 为 #15809427915（Android）与 #15808369860（iOS）。Core 已将 lvguo Dynamic 的首轮 wire contract 迁移为私有 route：`VideoTab → SingleV5 → Dynamic → 既有 MultiV5 → Legacy`，builder/parser/route regression 均在 main。早期 SHA `60fdb9e`、`2ee7b9e` 的 gofmt 失败及 `84990b7` 的两项旧 transport 测试路由顺序失败均已修正，最终仅以 `8b70883` 的上述精确绿灯作为本轮代码证据。当前仍未完成 Dynamic 的真实 V103 transport 组合测试、专属错误/DRM-KeyMaterial 矩阵、线上授权媒体与 Android/iOS/TV 实机验证；根 `LICENSE`、依赖法律/再分发审查、独立 M2/M3/M4 review、M5 集成与 maintainer sign-off 继续 PENDING，不创建 stable tag/release。
+**当前状态（2026-12-04）：** Core 当前代码 SHA `98b2f49276686d6ace2a00eaea645fda9e2844af`。Go CI [#47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412) 已在精确 SHA 上 **success**：Go 1.26.x job #144830725983、Go 1.27.x job #144830725720 均通过 preflight、module verify、gofmt、vet、unit tests、race tests 和 package build。Mobile bindings CI [#47270217456](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217456) 在本次文档更新时仍运行中：Android AAR job #144830813170 执行中，iOS XCFramework job #144830812750 queued，artifact re-verification 尚未完成。Core 当前播放顺序为 `VideoTab → SingleV5 → Dynamic → MultiV5 → Legacy`；Dynamic 已有真实 V103 adapter/signer/client fake-transport E2E、HTTP terminal matrix、empty/malformed fallback、cancel/timeout 和 DRM stream-key isolation 测试。默认 playback operation budget 修正为 16（新设备 registration + heartbeat + activation 3，route max attempts 8，fallback API 5）。MultiV5 body 现补齐 OpenHongguo 当前兼容契约中的 `biz_param.caller_scene="player"`。MiniReel identity 与 lvguo legacy multi body 的差异已形成审计文档，但对应新身份注册协议/新 multi fallback route 仍未实现。Go CI 通过不等于 M3 完成：Passport clean-room implementation、真实 upstream、授权媒体与 Android/iOS/TV 实机验收、独立 review 仍开放；根 LICENSE、依赖许可/再分发审核、M5 集成与 maintainer sign-off 继续 PENDING，不创建 stable tag/release。
 
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
@@ -11,10 +11,10 @@
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜、发现、短剧/演员榜单、上新日历、小说分类 front/landing、Person/PersonWorks、ShortFilter panel/content 已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons 等系列周边 parity、真实服务协议/设备验收仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | Core 已实现首轮 Dynamic 独立 adapter/body、`data["1"][episodeID]` parser group 和 `VideoTab → Single → Dynamic → Multi → Legacy` route order；最终代码 SHA `8b70883` 的双 Go CI 与 Android/iOS Mobile CI、artifact re-verification 均通过。真实 V103 Dynamic transport 组合测试、Dynamic 专属错误/DRM-KeyMaterial 测试、授权媒体/设备持续播放、Spade 解包和当前 SHA 独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 最终 Core 代码 SHA `8b70883` 的 Mobile CI #47267711996 全绿：Android AAR #144822484090（artifact #15809427915）、iOS XCFramework #144822484529（artifact #15808369860）、下载后双平台 re-verification #144823032383 均 success；独立 M4 review、消费端 App 集成和真实设备验收仍开放 |
+| M3 | Playback Resolver、DRM 与兼容修复机制 | Core 已完成 Dynamic 的真实 V103 client/signer fake-transport E2E、签名/gzip/body/parser/stream-key 断言、401/403/429/503 terminal matrix、empty/malformed fallback、cancel/timeout 和统一 budget 测试；MultiV5 caller_scene 已对齐 OpenHongguo。当前 SHA `98b2f49` Go 双版本 CI success；Mobile run 尚在执行。MiniReel 独立身份生命周期、lvguo no-scene multi fallback、真实 upstream/授权媒体/持续播放、设备实测、Spade 完整解密链与独立 M3 review 仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前代码 SHA `98b2f49` 的 Mobile CI #47270217456 尚未结束；当前 SHA 的 AAR/XCFramework 与 re-verification 状态待下一轮核验。历史 SHA `950dfa2` 的 Android AAR #144827539188、iOS XCFramework #144827539386、re-verification #144828085617 已成功，但不能代替当前 SHA。独立 M4 review、消费端 App 集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 候选代码 SHA `8b70883` 的 Go 双版本 CI、Android AAR、iOS XCFramework 和上传后 artifact re-verification 均成功；preflight 已校验模块/许可证清单和 API 基线。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、线上协议/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前候选代码 SHA `98b2f49` 的 Go 1.26/1.27 CI 已通过；Mobile 与上传后 artifact re-verification 待当前 SHA 确认。根 LICENSE、依赖法律/再分发审查、独立 M2/M3/M4 review、M5/App 集成、线上协议/授权媒体、Android/iOS/TV 实机验收与 owner sign-off 未完成；不得创建 stable release |
 
 ---
 
@@ -160,6 +160,18 @@
 - 本次不将 M3 Playback/DRM、M4 gomobile 绑定或 M5 Android 应用列为当前缺陷；它们仍按后续里程碑处理。
 
 ## M3 — Playback 与 DRM
+
+### 2026-12-04 自动化增量（当前代码 SHA `98b2f49276686d6ace2a00eaea645fda9e2844af`）
+
+- 路线顺序更新为 `VideoTab → SingleV5 → Dynamic → MultiV5 → Legacy`。V103 signer POST path allowlist 已包含 Dynamic path。
+- Dynamic 现有真实 Core Client + V103 adapter + V103 signer 的 fake-RoundTripper E2E，断言完整 route sequence、签名 headers、gzip body、group parser、两个 protected representations 独立 KeyMaterial。
+- 额外覆盖 Dynamic 401/403/429/503 terminal 分类、empty HTTP 200 与 malformed group fall through to MultiV5、统一 request budget exhausted、caller cancellation 和 request timeout。
+- 默认播放预算改为 16：新设备注册/heartbeat/activation 最多 3 + 路由尝试 VideoTab 2 / Single 2 / Dynamic 1 / Multi 2 / Legacy 1 共 8 + fallback API 全局 5。测试从 V103 adapter 动态求和 route maxima 并约束 3 次设备预检。
+- 对照 OpenHongguo 当前 main `a2b21a97757ba5da0d2ec7a348ddbf0dbc4dd689`，MultiV5 `biz_param.caller_scene="player"` 已补齐并有 body assertion；不改变 MultiV5 path/route。
+- MiniReel 身份与 lvguo legacy multi contract 审计见 [MiniReel identity audit](compatibility/2026-12-04-minireel-playback-identity-audit.md) 和 [Legacy Multi contract audit](compatibility/2026-12-04-legacy-multi-contract-audit.md)。
+- Actions [Go run #47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412) 在精确 SHA `98b2f49` 的 Go 1.26/1.27 双版本通过；Mobile run #47270217456 当时尚未完成。CI 不替代真实 upstream、授权媒体或设备验收。
+- 尚未完成：MiniReel identity provider 与独立 Passport registration/signing、是否新增 lvguo no-scene legacy multi fallback 的证据审查、当前 SHA 独立 M3 review、Spade/DRM 全链路真实媒体验证、Android/iOS/TV 设备验证。
+
 
 ### 第一版实现状态（2026-12-03）
 

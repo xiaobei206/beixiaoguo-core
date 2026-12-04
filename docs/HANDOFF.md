@@ -1,26 +1,44 @@
-# 最近跨仓兼容交接（2026-12-04）
+# 最近交接（2026-12-04）
 
-## Core Dynamic 播放路线首轮迁移已完成，Go 与 Mobile 精确 SHA CI 全绿
+## 当前代码状态：Dynamic 全链路自动化覆盖已补齐，Go 双版本通过
 
-- 本轮代码最终 SHA：`8b7088364daacafe953ed425dd615e77881c0337`（`test: account for VideoTab route before V103 fallbacks`）。当前 main 的代码验证必须绑定此 SHA；本次交接文档提交是 docs-only，不能把 docs commit SHA 误写为已执行代码 CI 的 SHA。
-- 本轮代码提交链：`60fdb9e4a8e6d51a38b8ebdc73d4b85b4b1a1b59`（Dynamic route/body/parser/route tests）、`2ee7b9e54bcb0c62433d74f0dd948e4fe0e92490`（gofmt 常量对齐）、`84990b7090a095816d69d669dfc4c495962095db`（gofmt parser fixture）、`8b7088364daacafe953ed425dd615e77881c0337`（修正两个真实 V103 transport 测试，显式覆盖 VideoTab 在 Single 前的两次 host 尝试）。
-- Core 使用私有 route `dynamic_v5`，未改变公开 Go/mobile API。主路线现在是 `VideoTab → SingleV5 → Dynamic → 既有 MultiV5 → Legacy`。Dynamic 为单次 POST，目标 `/novel/player/multi_video_model/player/v1/`，复用 Mobile V5 signer 和现有请求预算/FailureClassifier 边界；body 独立 gzip，含 `dr_scene=player`、`biz_param.caller_scene=player`、`mixed_video_id_map["1"]=[episodeID]`，无顶层 `video_id` / `content_type`。旧 Multi request builder 保持不变。
-- Parser 先匹配 `data["1"][episodeID]`，未命中再兼容 `1004`、`video_model_data` 和 direct episode key。新增的 builder tests 检查独立 path、POST、V5 mode、ordered query、gzip header/body、Dynamic fields 和 one-attempt 限制；parser tests 检查 Dynamic group 优先级和未命中后兼容 fallback；resolver route tests 检查 VideoTab → Single → Dynamic 顺序。完整实际 V103 transport 从 VideoTab/Single 失败一路走到 Dynamic 成功，以及 Dynamic 专属 protected KeyMaterial/error matrix，仍是后续测试任务。
-- Go CI [run #47267711837](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711837)，精确 SHA `8b7088364daacafe953ed425dd615e77881c0337`：**success**。Go 1.26.x job #144822339962 与 Go 1.27.x job #144822340466 均 success；release/dependency/API preflight、module verify、gofmt、vet、`go test -count=1 ./...`、race tests 和 package build 全部通过。
-- Mobile bindings CI [run #47267711996](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47267711996)，相同精确 SHA：**success**。Android AAR job #144822484090 success，artifact #15809427915；iOS device+simulator XCFramework job #144822484529 success，artifact #15808369860；上传后重新下载、校验 SHA256、source SHA、workflow run ID、module sums、public API snapshot 和 third-party notices 的 job #144823032383 也 **success**。
-- 失败历史必须保留，不能把过程中的失败覆盖为绿灯：SHA `60fdb9e` 的 Go run #47267358893 只在 gofmt 失败；SHA `2ee7b9e` 的 Go run #47267450513 仍只在两处 fixture gofmt 失败；SHA `84990b7` 的 Go run #47267538048 已过格式/vet，但两个严格 V103 transport test 未接受新路线顺序产生的 VideoTab B→A 404 请求，因此 unit tests 失败。最终 SHA `8b70883` 更新这两个测试后，Go 双版本与 Mobile 三个 job 全部通过。较早 SHA 的失败/取消 run 不作最终验证证据。
-- OpenHongguo 与 lvguo 仅作只读 wire-contract 参考，没有修改参考仓库、复制 GPL 源码或新增运行时依赖。V5 digest 仍按有序 query + gzip 后 body bytes；Dynamic URL path 是请求目标，不加入 digest。
-- 未在本执行环境本地运行 Go 命令；本轮自动化证据来自精确 SHA GitHub Actions。CI 通过不等于线上服务接受、匿名设备有效、授权媒体/DRM 正常或 Android/iOS/TV 实机播放已验证。
+- 当前 main 代码 SHA：`98b2f49276686d6ace2a00eaea645fda9e2844af`（`fix: align Multi V5 caller scene contract`）。本段的代码 CI 证据只绑定此 SHA。
+- 当前路线顺序：`VideoTab → SingleV5 → Dynamic → MultiV5 → Legacy`。Dynamic 已不只是 builder/parser：测试通过真实 `V103PlaybackProtocol`、`NewV103Signer`、Core Client 和 fake RoundTripper，从 VideoTab 两个 host、Single 不可用一路走到 Dynamic 成功。
+- Dynamic 集成测试验证：POST path/host、设备 query、V5 签名 headers、gzip 头/内容、`dr_scene` / `biz_param.caller_scene` / `mixed_video_id_map`、response group `data["1"][episodeID]`，以及多 representation 各自的受保护 KeyMaterial 不串流。
+- 新增/补强的动态路线回归测试：
+  - `TestV103PlaybackClientResolvesDynamicAfterVideoTabAndSingleUnavailable`：真实 Core V103 adapter/signing/client 闭环。
+  - `TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance`：401/403、429、503 分类为终止错误，不继续尝试下一路由。
+  - `TestV103DynamicInvalidResponsesFallThroughToLegacyMulti`：空 200、畸形 Dynamic group 作为可恢复响应错误进入既有 MultiV5。
+  - `TestV103DynamicRouteRespectsSharedPlaybackRequestBudget`：预算耗尽前不发送 Dynamic 请求。
+  - `TestV103DynamicRouteCancellationAndTimeoutAreTerminal`：Dynamic 请求中的 caller cancel 和 request timeout 均立即终止，不推进后续路线。
+- 修正 V103 Signer 的 POST path allowlist，明确允许 `v103PlaybackDynamicPath`；之前 builder 虽然生成请求，但 Signer 未允许该 path，会导致真实 client 在签名阶段失败。这是本轮发现并修复的实际集成缺陷。
+- 默认播放请求预算现为 **16**：全新身份预检最多 3 次（registration + 首次 heartbeat + activation）+ route 最大尝试 8 次（VideoTab 2 + Single 2 + Dynamic 1 + Multi 2 + Legacy 1）+ 全调用共享 fallback_api 5 次。上一版 14/15 都不足以覆盖所有最坏情况；`TestPlaybackRequestBudgetConfigurationIsBounded` 通过读取 V103 adapter 各路线最大尝试数和 3 次预检公式约束预算，避免增加路线后预算静默不足。
+- 对照 OpenHongguo 当前 main `a2b21a97757ba5da0d2ec7a348ddbf0dbc4dd689` 的 `PlaybackV5BodyFor`，Core 的既有 MultiV5 body 补齐 `biz_param.caller_scene="player"`，并新增 body regression assertion。Dynamic 与 MultiV5 是不同请求契约；未将旧 Multi 路线替换成 Dynamic。
+- 播放身份研究见 [MiniReel 播放身份审计](compatibility/2026-12-04-minireel-playback-identity-audit.md)；请求体/路线差异见 [Legacy Multi 契约审计](compatibility/2026-12-04-legacy-multi-contract-audit.md)。结论：值得借鉴独立 playback identity 生命周期，但不要复制 GPL-3.0 的 lvguo 实现；`110001` 根因尚无证据确认。
 
-## 下一步（继续推进自动化，不等待实机）
+## 当前 SHA 的精确 CI 与失败历史
 
-1. 新增真实 `V103PlaybackProtocol` + fake RoundTripper 的 Dynamic 端到端测试：明确模拟 VideoTab 与 Single 的可降级失败，再验证 Dynamic 实际 path、签名 headers、gzip body、response group 与最终 stream；当前 builder/parser 与 generic route-order 分别有覆盖，尚缺三者组合的真实 V103 client 链路证明。
-2. 为 Dynamic 补专属 terminal/fallback 矩阵：401/403、429、5xx、取消/超时、空 200、畸形 group、请求预算耗尽；再验证 Dynamic 选中受保护流时 KeyMaterial 仍只绑定到其对应 Stream。
-3. 将 Legacy Multi body 与 lvguo/OpenHongguo 的契约差异作为独立切片审计，不要顺手改变当前兼容路线；单独评估 MiniReelDevice / playback identity lifecycle，不能把设备轮换未经协议证据地并入 catalog DeviceProfile。
-4. 继续 M2 系列周边接口 parity（GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons）中证据充分的自动化切片；保持 reference repo 只读。
-5. 根 LICENSE、依赖许可/再分发审查、当前 SHA 独立 M2/M3/M4 review、M5 消费端集成、真实 upstream/授权媒体、Android/iOS/TV 实机验收和 maintainer sign-off 继续保持 PENDING。不得发布 stable tag/release。
+- Go CI [run #47270217412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217412)，精确 SHA `98b2f49276686d6ace2a00eaea645fda9e2844af`：**success**。Go 1.27.x job #144830725720、Go 1.26.x job #144830725983 均通过 release/dependency/API preflight、module verify、gofmt、vet、unit tests、race tests、package build。
+- Mobile bindings CI [run #47270217456](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47270217456)：当前记录状态为 **运行中**；Android AAR job #144830813170 正在执行，iOS XCFramework job #144830812750 queued；上传后 artifact re-verification 尚未完成。需下一轮再次核验最终结论，不得把此前 SHA 的绿色当成当前 SHA 的绿色。
+- 作为历史对照：SHA `950dfa2acfe21ac4539fb02c72923a1a5b2d4e6a` 的 Go run #47269224547 和 Mobile run #47269224551 全绿；Android artifact #15810097004、iOS artifact #15810930037，re-verification job #144828085617 成功。该 SHA 后续还有预算修正和测试/契约提交，因此不是当前 main 的最终验证证据。
+- 本轮真实修复过的 CI 失败均保留记录：`cbe72b6`、`76b2214` 曾只因 gofmt 失败；`d8e4c18`、`e81528f` 的后续 Go run 全绿。`96fe4c4` 在 gofmt 失败；`cd2566e` 通过格式但 vet 报告新增测试引用未导入的 `errors`，因此 tests/race/build 未执行；`76ce713` 修正为已导入的 `fmt.Errorf`，精确 Go CI run #47270050903 双版本 success。`98b2f49` 再次触发最新完整 Go 与 Mobile workflows。
+- 未在本执行环境本地运行 Go 命令；本轮自动化测试结论来自上述 GitHub Actions 的精确 SHA。CI fixture/fake transport 不等于真实 upstream 接受、授权媒体播放、真实 DRM 解密或 Android/iOS/TV 实机验收。
+
+## MiniReel / Legacy Multi 后续方向
+
+1. 先实现独立的 playback identity lifecycle 边界：与 catalog `DeviceProfile` 隔离、双小时 TTL、并发 single-flight、仅在被证实的 empty-200 条件下 force-refresh + 同路线重试一次；所有网络交换计入统一预算，不因 401/403、429、5xx、cancel、timeout 轮换身份。
+2. 再基于可验证的协议字段/确定性向量独立实现 MiniReel registration 与 Passport 签名。lvguo 仓库为 GPL-3.0，本项目只保留行为观察与契约结论；不复制实现、不引入 GPL 运行时依赖。不得因错误码 `110001` 未解释就盲目循环注册或轮换。
+3. LV 的 `legacy multi_model` body 与 Core 的 `PlaybackRouteLegacy` 并不是同一路线；审计文档记录了 endpoint、body 和 signer 差异。需要新增兼容路线时应独立建 route 与 fixtures，不改变现有 Argus/Ladon Legacy 路线。
+4. 继续审查 M2 的 GetSeriesBatch、GetAlbum、SeriesRecommend、Seasons parity；每项先核实 Core 已有覆盖与 pinned SDK wire contract，再做最小自动化切片。
+
+## 未完成门禁
+
+- 根 `LICENSE` 与依赖许可/再分发的法律审核、当前 SHA 独立 M2/M3/M4 review、M5 消费端 App 集成、真实 upstream 脱敏证据、授权媒体持续播放、Android/iOS/TV 实机验收、低端设备性能与 maintainer sign-off 仍为 **PENDING**。
+- 不创建 stable tag/release；不能把代码 CI 全绿写成 M3/M4/M6 验收完成。
 
 ---
+# 历史交接记录（以下状态属于各自历史 SHA，不覆盖上方当前状态）
+
 # 最近交接（2026-12-04）
 
 ## 本轮代码基线
@@ -642,3 +660,4 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. Continue only evidence-backed M2 catalog parity work; preserve fake/local fixtures and do not call live upstream services.
 4. Keep M3/M4 independent reviews, M5 consumer app integration and final physical-device tests open.
 5. Continue M6 preparation, but do not create a stable tag until root LICENSE, dependency licensing, API freeze, independent reviews, consumer app and manual device gates are closed.
+
