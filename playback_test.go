@@ -564,7 +564,7 @@ func TestPlaybackInvalidFallbackCandidateDoesNotLeakKeyMaterialIntoLaterRoute(t 
 		playbackProtectedStream("720p", "h264", "later-route", laterRouteKey))
 	protocol := &playbackFixtureProtocol{
 		candidates: map[PlaybackRoute]PlaybackCandidate{
-			PlaybackRouteSingleV5: primary,
+			PlaybackRouteSingleV5:  primary,
 			playbackRouteDynamicV5: later,
 		},
 		parseErrors:       make(map[PlaybackRoute]error),
