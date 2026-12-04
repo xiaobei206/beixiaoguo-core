@@ -226,6 +226,10 @@ func TestV103SeriesSecondaryMetadataBounds(t *testing.T) {
 		{name: "right text with control character", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "episode_right_text": "bad\ntext"}},
 		{name: "too many rows", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": make([]any, 65)}},
 		{name: "invalid row kind", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": -1, "content": "row"}}}},
+		{name: "row kind above limit", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": 10001, "content": "row"}}}},
+		{name: "row content above limit", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": 1, "content": strings.Repeat("x", 513)}}}},
+		{name: "row schema above limit", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": 1, "content": "row", "schema": strings.Repeat("x", 2049)}}}},
+		{name: "row schema with control character", video: map[string]any{"series_id_str": "7100000000000101", "series_title": "Fixture", "secondary_infos": []any{map[string]any{"data_type": 1, "content": "row", "schema": "app://open\nmalicious"}}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
