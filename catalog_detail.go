@@ -22,8 +22,9 @@ type CatalogEpisode struct {
 	PlayabilityKnown bool   `json:"playability_known"`
 	Vertical         bool   `json:"vertical,omitempty"`
 	IsNew            bool   `json:"is_new,omitempty"`
-	CoverURL         string `json:"cover_url,omitempty"`
-	ContentType      int    `json:"content_type,omitempty"`
+	CoverURL         string    `json:"cover_url,omitempty"`
+	CoverExpiresAt   time.Time `json:"cover_expires_at,omitempty"`
+	ContentType      int       `json:"content_type,omitempty"`
 	CommentCount     int64  `json:"comment_count,omitempty"`
 	DiggCount        int64  `json:"digg_count,omitempty"`
 }

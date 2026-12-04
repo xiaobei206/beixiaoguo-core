@@ -47,7 +47,7 @@
           "vid": "7200000000000101", "vid_index": 0, "title": "Episode One",
           "duration": 640, "series_id": 7100000000000101, "disable_play": false,
           "vertical": true, "is_newly_update": true,
-          "episode_cover": "https://media.invalid/episode-one.jpg", "content_type": 1,
+          "episode_cover": "https://media.invalid/episode-one.jpg?x-expires=1796421000", "content_type": 1,
           "comment_count": 12, "digged_count": 34
         },
         {

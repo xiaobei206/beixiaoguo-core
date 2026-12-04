@@ -192,7 +192,8 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	first, second := detail.Episodes[0], detail.Episodes[1]
 	if first.Number != 1 || first.ID != "7200000000000101" || !first.Playable || !first.PlayabilityKnown ||
 		!first.Vertical || !first.IsNew || first.DurationSeconds != 640 ||
-		first.CommentCount != 12 || first.DiggCount != 34 {
+		first.CoverURL != "https://media.invalid/episode-one.jpg?x-expires=1796421000" ||
+		first.CoverExpiresAt.Unix() != 1796421000 || first.CommentCount != 12 || first.DiggCount != 34 {
 		t.Fatalf("unexpected first episode: %#v", first)
 	}
 	if second.Number != 2 || second.ID != "7200000000000102" || second.Playable || !second.PlayabilityKnown ||
@@ -207,6 +208,60 @@ func TestV103ParsesSeriesDetailAndUnknownPlayability(t *testing.T) {
 	}
 	if len(unknownDetail.Episodes) != 1 || unknownDetail.Episodes[0].PlayabilityKnown || unknownDetail.Episodes[0].Playable {
 		t.Fatalf("missing disable_play must remain unknown: %#v", unknownDetail.Episodes)
+	}
+}
+
+func TestV103NormalizesEmptyAndDuplicatedEpisodeTitles(t *testing.T) {
+	const seriesID = "7100000000000101"
+	tests := []struct {
+		name       string
+		intro      string
+		titles     []string
+		wantTitles []string
+	}{
+		{name: "series synopsis copied into every episode", intro: "The series synopsis", titles: []string{" The series synopsis ", "The series synopsis"}, wantTitles: []string{"第1集", "第2集"}},
+		{name: "same non-empty title copied into every episode", intro: "Different synopsis", titles: []string{"Repeated title", "Repeated title"}, wantTitles: []string{"第1集", "第2集"}},
+		{name: "single empty episode title", intro: "Synopsis", titles: []string{""}, wantTitles: []string{"第1集"}},
+		{name: "only empty title is replaced", intro: "Synopsis", titles: []string{"", "Named episode"}, wantTitles: []string{"第1集", "Named episode"}},
+		{name: "distinct episode titles are preserved", intro: "Synopsis", titles: []string{"Opening", "Aftermath"}, wantTitles: []string{"Opening", "Aftermath"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			videoList := make([]map[string]any, 0, len(tc.titles))
+			for index, title := range tc.titles {
+				videoList = append(videoList, map[string]any{
+					"vid": "720000000000010" + string(rune('1'+index)),
+					"vid_index": index + 1,
+					"title": title,
+				})
+			}
+			body, err := json.Marshal(map[string]any{
+				"code": 0,
+				"data": map[string]any{
+					"video_data": map[string]any{
+						"series_id_str": seriesID,
+						"series_title": "Fixture",
+						"series_intro": tc.intro,
+						"video_list": videoList,
+					},
+				},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			detail, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(detail.Episodes) != len(tc.wantTitles) {
+				t.Fatalf("episode count = %d, want %d", len(detail.Episodes), len(tc.wantTitles))
+			}
+			for index, want := range tc.wantTitles {
+				if detail.Episodes[index].Title != want {
+					t.Errorf("episode %d title = %q, want %q", index+1, detail.Episodes[index].Title, want)
+				}
+			}
+		})
 	}
 }
 

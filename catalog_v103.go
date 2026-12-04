@@ -426,6 +426,20 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if len(parsed) > 0 && minNumber == 0 {
 		shift = 1
 	}
+	sharedEpisodeTitle := ""
+	sharedTitle := len(parsed) > 1
+	for index, item := range parsed {
+		title := strings.TrimSpace(item.Title)
+		if index == 0 {
+			sharedEpisodeTitle = title
+			continue
+		}
+		if title != sharedEpisodeTitle {
+			sharedTitle = false
+			break
+		}
+	}
+	seriesIntro := strings.TrimSpace(wire.Intro)
 	episodes := make([]CatalogEpisode, 0, len(parsed))
 	for i, item := range parsed {
 		episodeID, err := v103WireString(item.ID)
@@ -447,6 +461,10 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		if known {
 			playable = !*item.DisablePlay
 		}
+		episodeTitle := strings.TrimSpace(item.Title)
+		if episodeTitle == "" || episodeTitle == seriesIntro || (sharedTitle && episodeTitle == sharedEpisodeTitle) {
+			episodeTitle = fmt.Sprintf("第%d集", number)
+		}
 		cover := item.EpisodeCover
 		if cover == "" {
 			cover = item.Cover
@@ -460,9 +478,10 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 			return CatalogSeriesDetail{}, fmt.Errorf("episode %d: %w", i+1, err)
 		}
 		episodes = append(episodes, CatalogEpisode{
-			ID: episodeID, SeriesID: episodeSeriesID, Number: number, Title: strings.TrimSpace(item.Title),
+			ID: episodeID, SeriesID: episodeSeriesID, Number: number, Title: episodeTitle,
 			DurationSeconds: item.Duration, Playable: playable, PlayabilityKnown: known,
-			Vertical: item.Vertical, IsNew: item.IsNew, CoverURL: cover, ContentType: item.ContentType,
+			Vertical: item.Vertical, IsNew: item.IsNew, CoverURL: cover,
+			CoverExpiresAt: catalogNewReleaseURLExpiry(cover), ContentType: item.ContentType,
 			CommentCount: commentCount, DiggCount: diggCount,
 		})
 	}
