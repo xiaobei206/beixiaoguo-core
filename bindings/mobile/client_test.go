@@ -1138,7 +1138,6 @@ func TestMobilePersonFacadeRoundTripsProfileAndWorks(t *testing.T) {
 	}
 }
 
-
 func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
@@ -1172,22 +1171,30 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 	client := newTestMobileClient(t, server, &memoryProfileStore{})
 	defer client.Close()
 	panelJSON, err := client.ShortFilterPanel("comic_series")
-	if err != nil { t.Fatal(err) }
-	var panelEnvelope struct {
-		Data []core.CatalogShortFilterRow `json:"data"`
-		Profile string `json:"profile_json"`
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := json.Unmarshal([]byte(panelJSON), &panelEnvelope); err != nil { t.Fatal(err) }
+	var panelEnvelope struct {
+		Data    []core.CatalogShortFilterRow `json:"data"`
+		Profile string                       `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(panelJSON), &panelEnvelope); err != nil {
+		t.Fatal(err)
+	}
 	if len(panelEnvelope.Data) != 1 || panelEnvelope.Data[0].Key != "genre" || panelEnvelope.Profile == "" {
 		t.Fatalf("panel envelope = %#v", panelEnvelope)
 	}
 	pageJSON, err := client.ShortFilter(`{"genre":["comic_series"]}`, "")
-	if err != nil { t.Fatal(err) }
-	var pageEnvelope struct {
-		Data core.CatalogShortFilterPage `json:"data"`
-		Profile string `json:"profile_json"`
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := json.Unmarshal([]byte(pageJSON), &pageEnvelope); err != nil { t.Fatal(err) }
+	var pageEnvelope struct {
+		Data    core.CatalogShortFilterPage `json:"data"`
+		Profile string                      `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(pageJSON), &pageEnvelope); err != nil {
+		t.Fatal(err)
+	}
 	if len(pageEnvelope.Data.Items) != 1 || pageEnvelope.Data.Items[0].Title != "Mobile Filter Work" ||
 		pageEnvelope.Data.HasMore || pageEnvelope.Profile != panelEnvelope.Profile {
 		t.Fatalf("page envelope = %#v", pageEnvelope)
