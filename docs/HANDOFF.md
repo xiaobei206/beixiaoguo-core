@@ -1,3 +1,40 @@
+# 当前交接（2026-12-04，Client.Close 生命周期实现与精确 CI 完成）
+
+## 本轮接手核验
+
+- 已先读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`，并复核 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/DECISIONS.md` 与 `Makefile`。本轮只修改 `xiaobei206/beixiaoguo-core`；OpenHongguo/lvguo 仅作只读参考。
+- 本轮接手时 GitHub `main` HEAD 为 `75e8922ee356010fea2de42c2b29be920e25bd75`（docs-only）。更早的 HANDOFF/ROADMAP 代码 checkpoint 已过时；本轮重新确认精确运行时代码 SHA 与 Actions，不沿用旧 CI 结论。
+- 精确前置代码/测试 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8` 的 Go CI #47317694004 与 Mobile bindings CI #47317694046 均已 success；它们只作为本轮开始时的基线，不覆盖本轮新增代码。
+- 重新审查 `client.go`、`transport.go`、`errors.go` 与 `client_test.go`，确认此前 `Client.Close()` 只关闭 idle connections；没有拒绝 Close 后的新请求，也不能取消正在执行的 RoundTripper、已返回的 response body 或 ProfileStore callback。公开 `Do/DoSigned` 与各高层 operation 已有统一 budget wrapper，response body 的 request slot 由 `boundedResponseBody.finish()` 管理。
+
+## 本轮实现与原子提交
+
+- 运行时代码实现提交：[`20dd3fe6e437554f1d2940bb27acd1920d979dbd`](https://github.com/xiaobei206/beixiaoguo-core/commit/20dd3fe6e437554f1d2940bb27acd1920d979dbd) — `fix: enforce client close lifecycle cancellation`。
+- 格式修复及最终验证提交：[`3e50eed1364abb174b97f05d67ed325ad4488a58`](https://github.com/xiaobei206/beixiaoguo-core/commit/3e50eed1364abb174b97f05d67ed325ad4488a58) — `style: format client lifecycle tests`。最终验证 SHA 包含前述完整实现；后续文档更新不改变该运行时代码快照。
+- `client.go` 增加私有 Client 生命周期锁、closed 状态和根 context。每个通过 `withOperationBudgetLimit` 的公开操作在同一 lifecycle lock 下 admission；Close 幂等地标记 closed 并取消根 context，后续调用以稳定 `CodeCanceled` 拒绝。
+- operation context 用引用计数管理：普通操作返回后，如果 Do 已返回仍需读取的 response body，则 body 保留 operation 引用；EOF、显式 Close、请求 deadline 或 Client.Close 触发 `boundedResponseBody.finish()`，一次性关闭 body、取消 request context 并释放 request slot/operation 引用。这样不会在 `Do` 返回时过早取消正常响应体。
+- `LoadProfile`、`SaveProfile`、`DeleteProfile` 也在同一个 Client 生命周期上下文中执行；Delete 仍使用现有 device lock。未引入新依赖、未修改公开 API/签名/协议。
+- 新增 `client_lifecycle_test.go`，覆盖：关闭取消在途 RoundTripper 并拒绝后续请求；关闭取消已返回 body 的阻塞 Read、底层 body 只 Close 一次且 request slot 释放；关闭取消 ProfileStore.Load 并拒绝后续 LoadProfile；16 个并发 Close 幂等。ADR-0023 已写入 `docs/DECISIONS.md`。
+
+## 精确测试和 CI 证据
+
+- 首次实现 SHA `20dd3fe6e437554f1d2940bb27acd1920d979dbd` 的 Go CI #47325223191 两个 Go job 因 `client_lifecycle_test.go` 一处 gofmt 空格对齐不一致而在 `make fmt-check` 停止；job log 明确指出格式差异，本次没有把它记为测试通过。
+- 修正后的最终 SHA `3e50eed1364abb174b97f05d67ed325ad4488a58`：
+  - Go CI [#47325304437](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47325304437)：completed/success。Go 1.26.x 与 1.27.x 两个 job 均通过依赖/API drift guards、module verify、gofmt、vet、`go test ./...`、`go test -race ./...` 与 `go build ./...`。
+  - Mobile bindings CI [#47325304505](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47325304505)：completed/success。Android AAR job `145014972098`、iOS device+simulator XCFramework job `145014972485`、上传产物复验 job `145015835188` 均 completed/success；artifact re-verification 验证两端 SHA-256、source commit/run ID、Go sums、public API snapshots 与 notices 一致。
+  - 本地没有可用的项目 Go 工具链/checkout：容器 Go 1.23.2，而项目要求 Go 1.26；shallow clone 因 DNS 无法解析 github.com 失败。因此本轮**没有**声称本地 gofmt/test/race/vet/build 通过。上述是 GitHub Actions 对精确 SHA 的真实执行结果。
+- 没有进行真实 upstream、Passport 注册、授权媒体/DRM 解密或 Android/iOS/TV 实机验收；CI 不代表这些门禁完成。
+
+## 审查结论、限制与下一轮优先级
+
+- 本轮解决了 HANDOFF 中记录的 Client.Close 生命周期缺口；operation context 覆盖高层 budget wrapper 与 ProfileStore API。Close 触发取消，但不会等待忽略 context 的自定义 Transport/ProfileStore callback；注入实现仍必须遵守 context contract。这个边界已经写入 ADR-0023。
+- 下一最高优先级：将现有 `playbackIdentityCache` 以**受 Client 控制的私有 exchange seam** 接入 playback operation；provider 不得持有独立 Transport 或直接发 HTTP，只能通过 Client 提供的受限请求构造/交换能力。所有注册/刷新 exchange 必须共享当前 playback operation context、同一 request budget、`doWithPolicy`、并发槽位、timeout、响应体上限与 redirect policy。先补 fake provider/RoundTripper 测试，覆盖预算耗尽、caller cancel、Client.Close、single-flight、失败回滚和 catalog `ProfileStore` 字节不变。
+- 没有 deterministic Passport 请求向量/协议证据前，不实现 Passport wire format，也不猜测 empty-200/`110001` 的身份刷新触发条件；不能将 MiniReel identity cache 单元测试说成播放链路完成。
+- 随后继续 M2 已映射 series secondary metadata 的类型错配、极端边界与 Mobile JSON parity，以及 M3 Dynamic terminal/error/DRM-KeyMaterial、no-scene Multi fallback 的独立契约测试。不得重复实现已有 multi-season、related IDs、`CatalogNovel` 和 secondary metadata。
+- 根 LICENSE、依赖再分发法律确认、M2/M3/M4 独立审核、M5 消费端集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable Release/tag。
+
+---
+
 # 当前交接（2026-12-04 19:02 +0800，复核 main/CI 并确定 identity exchange 下一步）
 
 ## 本轮接手复核
