@@ -33,12 +33,16 @@ func TestMobileSeriesRecommendationsReturnsDataAndProfile(t *testing.T) {
 	client := newTestMobileClient(t, server, &memoryProfileStore{})
 	defer client.Close()
 	resultJSON, err := client.SeriesRecommendations("7100000000000701")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	var envelope struct {
 		Data core.CatalogSeriesRecommendations `json:"data"`
 		Profile string `json:"profile_json"`
 	}
-	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil { t.Fatal(err) }
+	if err := json.Unmarshal([]byte(resultJSON), &envelope); err != nil {
+		t.Fatal(err)
+	}
 	if envelope.Data.CellTitle != "Related" || len(envelope.Data.Items) != 1 ||
 		envelope.Data.Items[0].ID != "7100000000000702" || envelope.Data.Items[0].Title != "Mobile Recommendation" || envelope.Profile == "" {
 		t.Fatalf("mobile recommendations envelope = %#v", envelope)

@@ -12,7 +12,7 @@ import (
 
 const (
 	maxCatalogSeriesRecommendationCells = 128
-	v103DetailRelatedVideoShowType       = 160
+	v103DetailRelatedVideoShowType      = 160
 )
 
 var _ CatalogExtrasProtocol = V103CatalogProtocol{}
