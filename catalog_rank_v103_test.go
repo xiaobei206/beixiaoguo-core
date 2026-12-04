@@ -178,6 +178,10 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 	}
 	defer client.Close()
 
+	if _, err := client.GetCatalogRankRows(context.Background(), CatalogRankRowsOptions{CellID: "   "}); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("whitespace-only cell ID error = %v, want invalid_argument", err)
+	}
+
 	groups, err := client.GetCatalogRankGroups(context.Background())
 	if err != nil {
 		t.Fatal(err)

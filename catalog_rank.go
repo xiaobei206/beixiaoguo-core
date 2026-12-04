@@ -112,7 +112,8 @@ func (c *Client) GetCatalogRankRows(ctx context.Context, options CatalogRankRows
 	if options.Offset < 0 || options.Offset > maxCatalogRankOffset {
 		return CatalogRankPage{}, newCoreError(CodeInvalidArgument, operation, errors.New("ranking offset is outside its allowed range"))
 	}
-	if len(options.CellID) > 64 || hasControlChars(options.CellID) {
+	if len(options.CellID) > 64 || hasControlChars(options.CellID) ||
+		(options.CellID != "" && strings.TrimSpace(options.CellID) != options.CellID) {
 		return CatalogRankPage{}, newCoreError(CodeInvalidArgument, operation, errors.New("ranking cell ID is invalid"))
 	}
 

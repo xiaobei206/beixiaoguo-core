@@ -33,6 +33,7 @@ const (
 	CodeDeviceActivation        ErrorCode = "device_activation"
 	CodeDeviceRejected          ErrorCode = "device_rejected"
 	CodeHTTPStatus              ErrorCode = "http_status"
+	CodeContentUnavailable      ErrorCode = "content_unavailable"
 )
 
 // CoreError carries a stable code and operation name without formatting the
