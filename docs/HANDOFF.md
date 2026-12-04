@@ -1,3 +1,30 @@
+# 当前交接（2026-12-04，核验 subtitle/right-text CI 并恢复 M3 工作）
+
+## 本轮接手事实与审查
+
+- 已重新读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`；同时检查 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`Makefile`，以及 MiniReel identity audit、Dynamic migration 和 OpenHongguo/lvguo absorption status。历史暂停档案与本轮维护者明确恢复开发的指令冲突，以较新的恢复指令为准；OpenHongguo 仍只读。
+- 当前远程 main HEAD：`7e579cd381e625dbcf2fe5f58e390825d27a2f49`（docs-only，提交信息 `docs: track pending series text bounds CI`）；其代码父链最新测试 SHA：`daf2f8d0765db112e0705142f957633291dd1f60`。
+- 已核实 SHA `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run `47311472274`：completed/success，Go 1.27.x 与 Go 1.26.x 两个 job 均 success；Mobile bindings CI run `47311472282`：completed/success，Android AAR (armv7 + arm64)、iOS XCFramework (device + simulator)、上传后 artifact re-verification 三个 job 均 success。此证据只绑定该精确测试 SHA；本轮未在当前执行环境 checkout 仓库或本地运行 Go 命令。
+- 该 SHA 新增 subtitle 与 episode right-text 的 512-byte 接受、513-byte 拒绝回归测试。测试使用合成输入；不构成真实上游响应、授权媒体或实机验收证据。
+- 复核 M3 档案后确认：Core Dynamic 路线已具备 client/signer、terminal HTTP、空/畸形响应 fallback、cancel/timeout、shared request budget 等自动化覆盖；MiniReel 独立播放身份仍只是研究审计，尚未实现。现有 `V103PlaybackProtocol` 的播放请求仍直接接收 catalog `DeviceProfile`，因此不能声称播放身份隔离已经存在。
+- M3 开发前置约束：保持 playback identity 与 catalog `DeviceProfile` / `ProfileStore` 隔离；所有注册、激活、播放、retry、fallback 共用现有预算；single-flight/TTL/失败回滚必须可测；仅在协议证据支持的 route-local empty-200 / `110001` 条件下考虑一次刷新；401/403、429、5xx、取消、超时和 malformed response 不得触发身份轮换。Passport TT/Gorgon 等协议实现须先有独立可审计契约和确定性向量；不得复制 GPL-3.0 lvguo 源码或引入运行时依赖。
+
+## 本轮提交与测试
+
+- 本轮未修改运行时代码、公共 API、依赖或 OpenHongguo；未创建 Release/tag。
+- 本轮文档事实更新提交见本段之后的 Git 历史；代码测试证据仍为 `daf2f8d0765db112e0705142f957633291dd1f60` 及上述两个精确 SHA Actions run。
+- 本轮未执行本地 `go test`、`go test -race`、`go vet`、mobile bind；原因是当前会话使用 GitHub connector 进行远程仓库操作，没有本地仓库 checkout/toolchain。不得将远程 CI 描述为本地测试。
+
+## 下一轮最高优先级（继续自动化开发）
+
+1. M3 MiniReel：先建立 Core 自有的私有 playback identity lifecycle 设计/接口和 fake transport 测试切片；优先实现可独立验证的 TTL、generation-aware single-flight、并发取消/失败回滚与 catalog ProfileStore 隔离，不先臆造 Passport wire format。
+2. 审计现有 Client 请求预算、并发槽位与 playback preflight 调用路径，证明新增 identity registration/activation/retry 均被统一预算计数；若现有接口无法注入独立身份，先做最小私有端口改造并保留现有行为。
+3. 按 clean-room 原则继续核实 MiniReel registration/activation/query/signature 确定性协议向量；没有合法、可复现证据时保持协议接入和 live verification 为 PENDING。
+4. 并行补齐 M2 series 附属字段及 Mobile JSON parity 审查；不要重复实现已存在的 `CatalogNovel`、多季/关联 ID。
+5. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 App 集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍为 PENDING。不得创建 stable tag/Release。
+
+---
+
 # 当前交接（2026-12-04，series subtitle/right-text 边界回归）
 
 ## 本轮接手核验与实际变更
