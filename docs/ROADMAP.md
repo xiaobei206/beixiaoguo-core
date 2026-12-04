@@ -422,3 +422,10 @@ These are implemented slices, not a declaration that every old SDK endpoint has 
 - 新增 `TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected`，覆盖真实 Core Passport provider + 合成加密注册响应 + V103 Dynamic route 的第二次 110001 终止性；确认仅两次注册/激活、两次 Dynamic 请求、没有第三次注册，catalog ProfileStore 不变。
 - 代码/测试 SHA：`488320902ba2cb8ac7035a76e88e5cca53654ff6`。精确 SHA Go CI #47366693161（Go 1.26/1.27）与 Mobile bindings CI #47366693131（Android/iOS）已触发；截至本次记录均 in_progress，不能宣称通过，artifact verifier 尚未完成。
 - 下一步仍是 Passport provider 刷新注册失败端到端覆盖、CI 复核及独立 M2/M3/M4 targeted review。线上服务、授权 DRM、实机、M5、LICENSE/法律门禁仍未验证/待维护者处理。
+
+
+## 2026-12-04 Dynamic second-rejection follow-up
+
+- 代码/测试 SHA：`380b9ce434de4447008b19a6380e946b6bd0f8f2`。新增真实 Passport provider 的 Dynamic 第二次 110001 终止性端到端 fake-transport 覆盖：刷新身份再次被拒绝后只进行两次注册/激活和两次 Dynamic 请求，不发生第三次注册。
+- 前一 SHA `4883209` 的 Go CI vet 因测试将值类型 `PlaybackResolution` 与 nil 比较而失败；`380b9ce` 已移除该错误断言。修复 SHA 的 Go CI #47366903076、Mobile bindings CI #47366902957 已触发；记录时 Go 两个版本与 Android/iOS 构建均进行中，尚无通过结论。
+- 继续任务：核验精确 SHA CI，补 Passport 刷新注册失败的真实 provider fake-transport 覆盖，再请求独立 M2/M3/M4 targeted review。真实 upstream、授权 DRM、实机、M5、LICENSE/legal 门禁保持开放。
