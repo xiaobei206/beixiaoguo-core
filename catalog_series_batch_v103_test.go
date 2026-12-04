@@ -146,7 +146,7 @@ func TestGetSeriesBatchUsesCoreLifecycleAndReturnsInputOrder(t *testing.T) {
 	}))
 	defer server.Close()
 	protocol := V103CatalogProtocol{
-		APIOrigin: server.URL,
+		APIOrigin:   server.URL,
 		RandomInt31: func() (int32, error) { return 9, nil },
 	}
 	deviceProtocol := &fixtureDeviceProtocol{origin: server.URL}
