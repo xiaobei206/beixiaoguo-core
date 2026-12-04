@@ -1,3 +1,29 @@
+# 当前交接（2026-12-04，复核 M3 MiniReel 身份边界与精确 CI）
+
+## 本轮接手核验
+
+- 已读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`；复核 `AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`docs/M2_PROTOCOL_BOUNDARIES.md`、MiniReel identity audit、Dynamic migration 与 series compatibility 记录。
+- 当前 main HEAD：`160317ee66bd1c31721d8b5b174debb89d0ec8ec`（docs-only，`docs: clarify handoff commit chain`）；其代码/测试基线：`daf2f8d0765db112e0705142f957633291dd1f60`。main 的最新文档链与代码测试 SHA 分开记录，不把 docs-only SHA 冒充代码测试 SHA。
+- 精确代码 SHA `daf2f8d0765db112e0705142f957633291dd1f60` 的 Go CI run `47311472274` completed/success：Go 1.27.x job `144967646835`、Go 1.26.x job `144967647306` 均通过依赖/发布/API guards、module verify、gofmt、vet、tests、race、build。Mobile bindings CI run `47311472282` completed/success：Android AAR job `144967647861`、iOS XCFramework job `144967647242`、上传产物复验 job `144968714527` 均 success，复验包含 checksum、source SHA 与 API snapshots。
+- 复核 `device.go` 与 `playback.go`：当前 `ResolvePlayback` 预检仍通过 `ensureActiveDevice` 使用 catalog `DeviceProfile`；V103 playback adapter 的请求身份参数仍由该 profile 提供。没有独立 MiniReel playback identity provider/cache，也没有将其与 `ProfileStore` 隔离的实现。
+- MiniReel audit 已明确参考项目注册 payload、Passport TT 加密/签名与 Core 现有 V103 注册协议并不等价。当前仓库没有足以实现 Passport wire contract 的独立确定性向量；因此本轮不臆造注册/签名协议，也不接入 GPL-3.0 源码。未经协议证据先把随机本地身份注入 V103 query 会制造伪兼容，故本轮没有提交运行时代码。
+- 本轮重新核验了上一轮代码 SHA 的真实 Actions jobs；没有在当前环境 checkout 仓库，未执行本地 Go 测试、race、vet 或 mobile bind。CI 结果仅绑定上述精确 SHA；合成 fixture 不代表线上服务、授权媒体或实机验收。
+
+## 本轮提交与状态
+
+- 本轮仅更新本交接文件；无运行时代码、公共 API、依赖或 Release/tag 变更。
+- 本次文档提交 SHA 由本次 GitHub Contents API 返回值记录；该 docs-only SHA 不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
+- 未完成正式独立 M2/M3/M4 review；根 LICENSE、依赖再分发审查、M5 集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍为 PENDING。
+
+## 下一轮最高优先级（继续实际开发）
+
+1. 在不实现 Passport wire format 的前提下，先完成 M3 最小可注入身份端口：检查 `Client` 初始化/关闭、播放预检与 request-budget context 的真实结构；设计一个仅内部使用、默认保持现有 catalog profile 行为的 provider 边界，并用 fake provider 测 TTL、generation-aware single-flight、取消、失败回滚和 catalog `ProfileStore` 字节不变。此切片必须证明所有身份获取/刷新网络交换都经过统一预算与并发槽位；若无法证明则不接入网络实现。
+2. 独立建立 MiniReel Passport registration/signing 的 clean-room 契约来源和确定性向量；在证据缺失前不声称协议实现完成，不触发空响应刷新或 `110001` 轮换。
+3. 继续审计 M2 series 附属字段的 Mobile JSON parity 与类型/边界；不重复实现已存在的 `CatalogNovel`、多季/关联 ID、secondary_infos、subtitles/right-text。
+4. M2/M3/M4 独立审核、根 LICENSE/依赖再分发确认、M5 App 集成、真实服务/授权媒体与设备验收仍由对应责任方完成；不得创建 stable tag/Release。
+
+---
+
 # 当前交接（2026-12-04，核验 subtitle/right-text CI 并恢复 M3 工作）
 
 ## 本轮接手事实与审查
