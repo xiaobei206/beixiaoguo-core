@@ -1,3 +1,11 @@
+## Mobile CI 状态快照（2026-12-05 00:28 +0800）
+
+- 精确代码/测试 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI 双版本已 success（run #47375887138）。
+- Mobile run [#47375887130](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887130)：Android AAR job #145190744291 completed/success，已上传 artifact #15862127685（13,042,425 bytes）；iOS XCFramework job #145190745054 仍 queued，artifact verifier 未完成。Mobile 不标记全绿。
+- 在双平台产物 verifier 结束前不做新的运行时代码/测试 push，以免取消当前 iOS queue；可继续只读审计并维护交接。下一次 source commit 的精确 SHA 必须重新通过 Go 与 Mobile workflow。
+
+---
+
 ## CI 最终进度补充（2026-12-05 00:27 +0800）
 
 - 当前代码/测试 SHA `396f11c3ea5a3840828f83a4ded64c6f372c5352` 的 Go CI [#47375887138](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47375887138) 已 completed/success：Go 1.26.x job #145190737201 和 Go 1.27.x job #145190736652 均通过 guards、module verify、gofmt、vet、test、race、build；API baseline 在 Go 1.27 成功，在 Go 1.26 按策略跳过。
