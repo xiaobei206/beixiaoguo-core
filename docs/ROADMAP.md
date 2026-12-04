@@ -1,3 +1,16 @@
+## 2026-12-04 自动化进度补充（Dynamic second-rejection terminality test）
+
+当前代码/测试 SHA：`445eb026606e9b5493ecd9537f4831718be1b34e`。本轮修正新增 Passport provider + Dynamic 第二次 110001 终止性 E2E 测试中的断言矛盾：测试原先先要求 ResolvePlayback 不得返回错误，随后又要求同一调用必须返回错误。现改为要求返回错误并检查稳定码 `CodeDeviceRejected`。
+
+- 修复提交：`445eb026606e9b5493ecd9537f4831718be1b34e`（仅修改 `playback_v103_identity_routes_test.go`）。
+- 精确 SHA Go CI #47368019606：Go 1.26.x #145163021863、Go 1.27.x #145163021484 均 completed/success，guards、module verify、gofmt、vet、go test 均通过。
+- 精确 SHA Mobile CI #47368019643 在本记录写入时仍 queued；须后续核对 Android AAR、iOS XCFramework 和 artifact verifier。前一 SHA `f106617...` 的 Mobile success 不可替代 445 SHA 证据。
+- 前一 SHA `f106617...` 的 Go CI #47367430636 双版本因上述测试逻辑矛盾在 go test 阶段失败；已保留失败历史，不计通过。
+- 下一步：补充真实 Passport provider 刷新注册失败（HTTP 非 2xx）的端到端 fake-transport 场景，验证不激活失败身份、不重试被拒绝身份、保留原始 CodeDeviceRejected、记录 refresh diagnostics 且不修改 catalog ProfileStore；随后请求独立 M2/M3/M4 targeted review。
+- 所有线上 Passport、授权 DRM/媒体、持续播放、旧设备性能和实机结论仍未验证；LICENSE/法律、M5 与 owner sign-off 门禁保持开放。
+
+---
+
 ## 2026-12-04 自动化进度补充（current main：代码/测试 SHA 5bccc4a）
 
 当前代码/测试 SHA：5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06。相对前一 docs/main HEAD c6e50a4fd2d50445260cb1d856972486d368cbdf，Compare 为 4 commits，只有 playback_v103_identity_routes_test.go 改动（+240 行），无生产源码、公开 Go/mobile API、依赖或绑定实现变化。
