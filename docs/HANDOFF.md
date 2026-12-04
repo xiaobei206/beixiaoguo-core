@@ -2251,3 +2251,10 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 本节代码 SHA：`547c1116a2095931bbdd37d41b8565ee558cd050`。
 - 本节文档提交 SHA：以本次 GitHub 更新返回值为准。
 - CI：Go run `47373288005` queued（查询时）；Mobile / artifact re-verification 未确认。
+
+
+### CI 结果校正（2026-12-05 00:12 +0800）
+- Go CI run `47373288005` 对代码 SHA `547c1116a2095931bbdd37d41b8565ee558cd050` 已 completed/failure：Go 1.26.11 与 1.27.4 均在 `make fmt-check` 失败，原因仅为新增测试 map literal 的 key/value 对齐；因此 vet/test/race/build 均 skipped，不能声称测试逻辑已通过。
+- 已按日志完成最小 gofmt 修正，提交 `7c782cc5222a111472f00a15dad475a283ef50b9`（`style: format fallback key isolation test`）。截至本次记录，尚未查询到该 SHA 的 Go/Mobile workflow run；等待触发与最终结果。
+- 前一 SHA 的 Mobile CI run `47373287916`：Android job 在 gomobile 工具安装阶段因新 push 被取消；iOS job 当时仍在 Bind 阶段。该 run 不作为当前修复 SHA 的双平台产物证据。
+- main 当前文档 HEAD 在本节提交之前为 `7a3ef11fdc271cf044fc52ae6838bd7730c60855`；本次 HANDOFF 文档提交 SHA 以 GitHub 返回值为准。当前代码/测试 SHA 为 `7c782cc5222a111472f00a15dad475a283ef50b9`。
