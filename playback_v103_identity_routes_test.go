@@ -1417,7 +1417,6 @@ func TestV103DynamicRouteDoesNotReregisterAfterRefreshedIdentityIsRejected(t *te
 	}
 }
 
-
 func TestV103DynamicPassportRefreshRegistrationHTTPFailureIsTerminal(t *testing.T) {
 	const episodeID = "episode-dynamic-passport-refresh-http-failure"
 	now := time.Date(2026, 12, 5, 0, 30, 0, 0, time.UTC)
