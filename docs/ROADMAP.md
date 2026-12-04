@@ -1,3 +1,11 @@
+## CI 最终轮询（2026-12-05 00:05）
+
+- `0a9beaef12d933fa0d60ba755a009216d6b07455` Go CI #47370391262 completed/success：Go 1.26.x/1.27.x dependency, format, vet, test, race, build 全部成功。
+- Mobile CI #47370391280 的 Android AAR job success（Bind/archive verify/upload）；iOS XCFramework job 最后查询仍 queued，artifact verifier 未完成。Mobile 整体不标记通过。
+- 下一步：核验 iOS 与 artifact verifier 后继续 M3 自动化审计。本地测试未执行。
+
+---
+
 ## CI 进度补充（2026-12-05 00:04 +0800）
 
 - 精确代码 SHA `0a9beaef12d933fa0d60ba755a009216d6b07455`：Go CI #47370391262 两个 Go 版本的 module verify、gofmt、vet、普通测试均通过；race tests 正在运行，build 尚未执行完成。Go workflow 尚未最终完成。
