@@ -1174,8 +1174,8 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 	panelJSON, err := client.ShortFilterPanel("comic_series")
 	if err != nil { t.Fatal(err) }
 	var panelEnvelope struct {
-		Data []core.CatalogShortFilterRow ` + bt + `json:"data"` + bt + `
-		Profile string ` + bt + `json:"profile_json"` + bt + `
+		Data []core.CatalogShortFilterRow `json:"data"`
+		Profile string `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(panelJSON), &panelEnvelope); err != nil { t.Fatal(err) }
 	if len(panelEnvelope.Data) != 1 || panelEnvelope.Data[0].Key != "genre" || panelEnvelope.Profile == "" {
@@ -1184,8 +1184,8 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 	pageJSON, err := client.ShortFilter(`{"genre":["comic_series"]}`, "")
 	if err != nil { t.Fatal(err) }
 	var pageEnvelope struct {
-		Data core.CatalogShortFilterPage ` + bt + `json:"data"` + bt + `
-		Profile string ` + bt + `json:"profile_json"` + bt + `
+		Data core.CatalogShortFilterPage `json:"data"`
+		Profile string `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(pageJSON), &pageEnvelope); err != nil { t.Fatal(err) }
 	if len(pageEnvelope.Data.Items) != 1 || pageEnvelope.Data.Items[0].Title != "Mobile Filter Work" ||
