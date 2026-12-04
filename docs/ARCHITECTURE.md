@@ -77,6 +77,8 @@ beixiaoguo-core/
 
 `single V5 → multi V5 → video_tab → legacy`
 
+2026-12-04 新增的 Dynamic 兼容证据与 OpenHongguo 的独立实现见 [Dynamic 播放迁移报告](compatibility/2026-12-04-lvguo-dynamic-playback.md) 和 [OpenHongguo 吸收记录](https://github.com/xiaobei206/openhongguo/blob/main/docs/lvguo-core-absorption-2026-12-04.md)。这不把 v1.0.3 历史基线改写成“已验证 Dynamic”，而是要求 M3 后续路线扩展考虑 `video_tab → single → dynamic → compatibility multi → legacy`，并对当前 Core 的路线顺序、总请求预算和每条路线终止条件补充独立回归测试。
+
 路线协调器应拆分以下职责：
 
 - RoutePlan：本次调用允许尝试的路线和顺序。
