@@ -867,3 +867,30 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 3. 单独审查 series secondary metadata 的 Mobile JSON 序列化与 additive API baseline guard；确认未知 Kind、空数组、omitempty 与零值在 Go/Mobile JSON 两侧语义稳定。若现有 façade 自动序列化已足够，则用测试证明而非增加重复 API。
 4. Passport wire contract、route-local empty-200/`110001` 精确刷新条件缺少证据时保持 PENDING；401/403、429、5xx、cancel、timeout、malformed response 不得触发身份轮换。
 5. M2/M3/M4 独立 review、根 LICENSE/依赖再分发法律确认、M5 App 集成、真实 upstream/授权媒体、Android/iOS/TV 实机与低端设备性能验收仍为 PENDING；不得创建 stable tag/Release。
+
+
+---
+
+# 当前交接（2026-12-04 18:12 +0800，重新核验 main / CI 并完成 M2 字段审计）
+
+## 当前事实
+
+- 本轮接手时远程 `main` HEAD：`00cf584f67af7b78e65698c924026430f218b301`（`docs: refresh Core handoff after series audit`）。其最近代码祖先为 `daf2f8d0765db112e0705142f957633291dd1f60`；其后的提交链为 docs-only（HANDOFF/ROADMAP），未改变运行时代码。
+- 已重新读取 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`README.md`、`docs/PROJECT_CHARTER.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`，并核对 M3 MiniReel identity audit、Dynamic migration、OpenHongguo/lvguo absorption status。历史暂停文字由维护者本轮恢复开发的明确指令覆盖；OpenHongguo 仍只读。
+- 精确代码 SHA `daf2f8d0765db112e0705142f957633291dd1f60`：Go CI run [47311472274](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472274) completed/success，Go 1.27.x、Go 1.26.x 两个 job 均 success；Mobile bindings CI run [47311472282](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47311472282) completed/success，Android AAR (armv7 + arm64)、iOS XCFramework (device + simulator)、上传产物复验三个 job 均 success。结果只绑定该代码 SHA，不把 docs-only main HEAD 当成代码 CI SHA。
+- 本轮复核 `catalog_v103.go`：series 附属字段已映射 subtitles、episode right-text、secondary_infos、hot/play/follow/digg counters、video_platform、age_gate，以及相关 novel metadata。字幕/right-text 512-byte 边界测试存在；secondary_infos 的 kind/content/schema 限额与控制字符校验已在 parser 实现。没有发现足够证据支持修改运行时行为；避免为制造提交而添加重复测试。
+- M3 审计确认 `ResolvePlayback` 仍通过 `ensureActiveDevice` 取得 catalog `DeviceProfile`，`V103PlaybackProtocol` 仍以该 profile 构造播放 query/header。Core 尚无独立 MiniReel playback identity provider/cache。Passport TT/Gorgon 的 clean-room 确定性协议向量仍缺失；本轮不臆造 wire format、不将随机身份注入现有 V103 builder、不复制 GPL-3.0 lvguo 源码。
+- 当前执行环境通过 GitHub connector 远程读写，没有本地 checkout/toolchain。本轮未执行本地 `go test`、`go test -race`、`go vet` 或 mobile bind；未执行线上服务、授权媒体、DRM 解密或设备实测。
+
+## 本轮交付
+
+- 本轮完成 main/CI 核验、M2 series 附属字段 parser 边界审查及 M3 身份生命周期/请求预算边界复核。没有确认到安全且可独立落地的运行时代码修复，因此不提交未接入的 identity/cache 占位代码；本轮仅提交交接与路线状态校准。
+- 本 HANDOFF 更新提交 SHA：待本次 GitHub Contents API 返回后补记；本提交为 docs-only，不改变代码验证基线 `daf2f8d0765db112e0705142f957633291dd1f60`。
+- 未创建 Release/tag，未修改依赖、公共 API 或许可证。
+
+## 下一轮最高优先级（必须继续自动化开发）
+
+1. M3：基于当前 Core 的 `withOperationBudget`、`requestSlots`、`doWithPolicy` 与 playback preflight 实际调用链，设计并实现能在同一 operation budget 内执行的私有 playback identity provider；先落可测试的 provider/state 接口，再接 fake registration transport。测试必须证明 catalog `ProfileStore` 字节不变、TTL、generation-aware single-flight、取消/失败回滚、请求计数与并发槽位统一受限；禁止嵌套 operation budget 或绕过 Client I/O。
+2. 在 identity provider 接入后，补 route-local empty-200 / `110001` 精确错误矩阵和单次 refresh/retry；401/403、429、5xx、cancel、timeout、malformed response、普通业务错误不得触发身份轮换。Passport 协议缺少可审计向量时，协议 adapter 保持 PENDING。
+3. M2：继续对系列附属字段做 Mobile JSON parity / 类型错配审计，重点核对实际 gomobile façade 输出与 API snapshots；只修复可证明的丢字段、类型错误或边界缺陷，不重复已完成的字段实现。
+4. M2/M3/M4 独立审核、根 LICENSE 与依赖再分发确认、M5 集成、真实 upstream/授权媒体与 Android/iOS/TV 实机验收仍为 PENDING。不得创建 stable tag/Release。
