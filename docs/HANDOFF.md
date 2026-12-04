@@ -2265,3 +2265,9 @@ The Go CI matrix passed formatting, vet, unit tests, race tests and package buil
 - 同一 SHA Mobile bindings CI run `47373425550` 已创建，查询时 queued；Android、iOS、artifact re-verification 尚无 job 结果。
 - 最新 main HEAD（本次文档更新前）为 `66562698c88aa64e366d6e1786eed91a1022c658`，包含本 HANDOFF 状态记录；运行时代码/测试 SHA 仍为 `7c782cc5222a111472f00a15dad475a283ef50b9`。
 - 下一轮首先轮询以上两条精确 SHA workflow，直至 Go 双版本 race/build 与 Android/iOS/artifact verifier 全部最终完成；任何失败按 job log 修复。此时不得用 `547c111` 的 fmt 失败或旧 SHA 通过结果替代当前证据。
+
+
+### 00:14 +0800 CI 复查快照
+- Go CI `47373425436`：Go 1.26.11 与 1.27.4 的 module/license/API guards、module verify、gofmt、vet、普通 `go test` 均 success；两版本 race tests 正在运行，build 尚 pending。
+- Mobile CI `47373425550`：Android AAR job `145182358525` 正在安装 Android SDK/NDK，iOS XCFramework job `145182357890` queued；artifact re-verification 尚 pending。
+- 因 race/build 与双平台产物验证未结束，当前精确代码 SHA `7c782cc5222a111472f00a15dad475a283ef50b9` 的整体 Go/Mobile CI 均保持 pending，不作全绿声明。
