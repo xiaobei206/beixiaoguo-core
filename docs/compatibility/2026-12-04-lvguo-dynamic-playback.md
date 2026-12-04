@@ -54,6 +54,12 @@ Dynamic 使用自己的 body builder 和 `PathPlaybackDynamic`，复用 OpenHong
 - lvguo 的 `MiniReelDevice` 播放身份有独立缓存与空响应刷新/重新注册路径；OpenHongguo 当前复用同一持久化匿名 `DeviceProfile` 并针对 110001 做有界轮换。这些生命周期差异值得独立审计，但尚无证据证明它们就是用户遇到 110001 的根因。
 - OpenHongguo 当前 Dynamic CI 先有一次 gofmt 失败（run [#47265405791](https://github.com/xiaobei206/openhongguo/actions/runs/47265405791)，只失败于 `internal/protocol/parse_test.go` 格式门禁）；已提交 `b77982b` 修正，修正后精确 SHA CI 状态必须重新查询，不能引用前一轮失败或更早的绿灯作为通过证据。
 
+### 身份生命周期差异（独立任务，不混入 Dynamic request builder）
+
+lvguo 使用专用的 `MiniReelDevice` 播放身份缓存；播放 route 返回空响应时，可强制重新获取/注册该身份并重试该 route。OpenHongguo 当前把目录和播放请求都放在同一个持久化匿名 `DeviceProfile` 上，播放 `ErrAnonymousLimited`（所有当前路由尝试结束后）或播放业务码 `110001` 会触发 bounded `withFreshDevice` profile rotation，再从 VideoTab 开始重试整条路线。它与 Green 的 route-local playback identity refresh 不是同一种机制，也没有证据证明它就是 110001 的根因。
+
+Core 后续应作为独立兼容切片研究 `MiniReelDevice` 的注册 endpoint、字段、有效期、刷新触发、并发去重和持久化。若确认对 Core 有益，可在 device/playback port 边界设计独立的 playback identity state；不得简单把它覆写到通用 catalog device profile，也不得无界地每条 route 注册新身份。该切片需要专用 fake-server/fixture 与并发、空响应、失败回滚和预算测试。
+
 ## 4. Beixiaoguo Core 迁移实施顺序
 
 Core 已有 M3 播放协调器、Route/Failure 分类、每次操作请求预算、诊断和逐 Stream KeyMaterial 隔离约束。迁移时要复用这些设计，不要照搬 Green Rust 的缓存、架构或全局状态。
