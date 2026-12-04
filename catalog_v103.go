@@ -428,13 +428,13 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 	var wire struct {
 		ShowAt []int `json:"ShowInEpisodeIndex"`
 		Book struct {
-			ID        json.RawMessage `json:"book_id"`
-			Title     string          `json:"book_name"`
-			Short     string          `json:"book_short_name"`
-			Status    json.RawMessage `json:"creation_status"`
-			Reads     json.RawMessage `json:"read_count"`
-			Tags      string          `json:"tags"`
-			Cover     string          `json:"thumb_url"`
+			ID     json.RawMessage `json:"book_id"`
+			Title  string          `json:"book_name"`
+			Short  string          `json:"book_short_name"`
+			Status json.RawMessage `json:"creation_status"`
+			Reads  json.RawMessage `json:"read_count"`
+			Tags   string          `json:"tags"`
+			Cover  string          `json:"thumb_url"`
 		} `json:"book_info"`
 	}
 	if err := json.Unmarshal(raw, &wire); err != nil {
