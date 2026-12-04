@@ -115,7 +115,7 @@ func validateCatalogSeriesDetail(requestedID string, detail *CatalogSeriesDetail
 		return errors.New("series season index is outside its limit")
 	}
 	for name, value := range map[string]string{
-		"related album ID": detail.RelatedAlbumID,
+		"related album ID":      detail.RelatedAlbumID,
 		"related novel book ID": detail.RelatedNovelBookID,
 	} {
 		if len(value) > 64 || strings.TrimSpace(value) != value || hasControlChars(value) {
