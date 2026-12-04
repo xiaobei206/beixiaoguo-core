@@ -1,12 +1,14 @@
-## 2026-12-05 当前代码 SHA、CI 与 M3 诊断修复
+## 2026-12-05 当前代码 SHA、CI 与下一项自动化修复（00:56 +0800）
 
-- 当前代码/测试 SHA：`b2e0f0c21eea21e8acbebddea8572608c53f536f`（`fix: reject malformed primary Passport identity fields`）。
-- 连续三个原子源码提交分别处理：Passport registration 的 HTTP status/business/field diagnostics（`32f7659`）；避免 malformed `klink_egdi` 被空 legacy alias 覆盖（`836f256`）；避免 malformed `device_id_str` / `install_id_str` 被合法 alias 隐藏（`b2e0f0c`）。增加的自动化覆盖包括 HTTP 401/403/404/429/500/503 分类和状态提取、business rejection、malformed business code、missing/non-numeric IDs、primary 字段错误类型、EGDI 错误类型/非法值。
-- SHA `32f7659...` 的 Go CI #47379222364 与 Mobile CI #47379222175 均 completed/success（Android AAR、iOS XCFramework 和 artifact re-verification 全绿）。SHA `836f256...` 的 Go CI #47379686699 success，但对应 Mobile run #47379686748 被后续 source push 取消。
-- 当前 SHA Go CI [#47380109083](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380109083) completed/success：Go 1.26.x/1.27.x 的 guards、module verify、format、vet、test、race 和 build 均通过；1.26 API baseline 按策略跳过，1.27 baseline 成功。
-- 当前 SHA Mobile CI [#47380108986](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380108986) 仍未完成：Android AAR job #145205616635 success；iOS XCFramework job #145205616292 最近查询 queued，artifact verifier pending。不得宣称双平台验证全绿。
-- 下一项确认的自动化缺口：resolver 初始 Passport registration error 的 diagnostics attempt（`Stage: "identity"`）没记录 HTTPStatus；refresh error 已记录。应补 status 提取及 fake-transport HTTP 503 初始注册回归，并验证响应 body 不泄露。当前 Mobile job 完成前避免 source push。
-- 本地 Go 测试未执行；fixture/CI 不证明 live upstream acceptance、授权 DRM/解密、M5 集成或物理设备连续播放。Root LICENSE/legal、独立 M2/M3/M4 review、M5、live/DRM、低端设备测量和实机验收保持 PENDING；不发布 stable。
+- 审查/文档更新前 main HEAD：`760ade7dcd2eb8c55258baf1c80819e1a71c87fe`；当前代码/测试 SHA：`b2e0f0c21eea21e8acbebddea8572608c53f536f`。
+- 精确 SHA Go CI [#47380109083](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380109083) completed/success：Go 1.26.x 与 1.27.x 的 release/dependency/API guards、module verify、format、vet、tests、race、build 均成功；Go 1.26 API baseline 按策略 skipped，Go 1.27 baseline success。
+- 精确 SHA Mobile CI [#47380108986](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47380108986) 仍 queued；Android AAR job #145205616635 success，iOS XCFramework job #145205616292 queued，artifact re-verification 尚未执行。当前不声明 Mobile、iOS 或双平台产物验证通过。本轮再次查询，run/job 状态未变化。
+- 确认尚未修复的 M3 diagnostics 缺口：`playback.go` 初始 `Stage: "identity"` failure attempt 漏记 HTTP status；refresh identity failure 已记。下一步用 `playbackFailureHTTPStatus(identityErr)` 补齐，并加初次 Passport registration HTTP 503 fake-transport E2E，验证 status=503、响应 body 不泄露、请求与激活数量及现有回退语义不变。
+- `passport_identity.go` 的非 2xx/解密/JSON/字段错误目前不回显 response body；主字段 malformed 类型及 alias fallback 已有先前修复和回归。当前未发现新的、更高优先级确认缺陷。
+- 本轮未推 source/test commit，原因是当前精确 SHA Mobile run 的 iOS job 仍 queued，上一轮交接明确要求先不取消它；本地 Go 工具链未运行。此处仅为实际源码审计与 CI 状态更新，不把它记为源码修复或本地测试通过。
+- CI 队列结束后立即完成上述初始身份 HTTPStatus 修复和测试；针对新 SHA 重新验证 Go 1.26/1.27、Android、iOS 与 artifact verifier。随后继续 Dynamic terminality/cancel/budget、Passport diagnostics 脱敏与 KeyMaterial route ownership 自动化覆盖。
+- Root LICENSE/legal、当前 SHA 独立 M2/M3/M4 review、M5 consumer integration、真实 upstream/授权媒体/DRM、老设备测量和 Android/iOS/TV 实机验收继续 PENDING；不发布 stable。
+
 ---
 
 ## Mobile CI 状态快照（2026-12-05 00:28 +0800）
