@@ -66,7 +66,7 @@ type Options struct {
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
 	// PlaybackRequestBudget bounds device preflight, route attempts and fallback
-	// variants. Zero selects 14 exchanges, the v1.0.3 worst-case route budget;
+	// variants. Zero selects 15 exchanges, the v1.0.3 worst-case route budget;
 	// non-playback operations retain their separate default 4-exchange budget.
 	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.

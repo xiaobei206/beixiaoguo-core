@@ -78,7 +78,7 @@ Tag：`v1.0.3`
 - 固定保留 v1.0.3 route order，不采纳 lvguo-core 当前不同的 route priority。
 - single/multi 空成功响应最多两次；video_tab 第二 host 尝试需 adapter 只在有证据的空/404/405 情况启动；Legacy 一次。
 - 401/403、429、5xx、签名失败、取消、超时、budget 与设备拒绝保守终止；404/405 必须由 adapter 提供 route/variant-specific evidence 才能降级。
-- 默认播放预算 14：设备注册/激活最多 2 + single 2 + multi 2 + video_tab 2 + legacy 1 + fallback 全局 5。它使用现有 Client requestBudget 传递、并发槽位和响应体限制，不创建无界请求。
+- 默认播放预算 15：设备注册/激活最多 2 + video_tab 2 + single 2 + Dynamic 1 + multi 2 + legacy 1 + fallback 全局 5。路线最大尝试数从 V103 adapter 读取并由回归测试校验，防止新增路由后默认预算低于最坏情况。它使用现有 Client requestBudget 传递、并发槽位和响应体限制，不创建无界请求。
 - fallback 仅在 primary 无兼容流或解析/校验失败时进入；备用成功后替换原 candidate，不合并不同响应的 streams。
 - KeyMaterial 私有化并按 stream 绑定；不进入普通 JSON、默认格式化或诊断。明文/加密混合情况独立表达。当前只校验 Base64 包装 envelope 的边界，不声称已实现 Spade 派生。
 - V5 使用既有 Core Signer；Legacy adapter 必须构造自己的预签名请求。video_tab signing body override 专用于 bodyless GET + non-nil empty signer input。

@@ -719,6 +719,19 @@ func TestPlaybackRequestBudgetConfigurationIsBounded(t *testing.T) {
 	if _, err := NewClient(Options{PlaybackRequestBudget: -1}); ErrorCodeOf(err) != CodeInvalidArgument {
 		t.Fatalf("negative playback budget error = %v", err)
 	}
+
+	protocol := NewV103PlaybackProtocol()
+	routeAttempts := 0
+	for _, route := range playbackRouteOrder {
+		routeAttempts += protocol.MaxRouteAttempts(route)
+	}
+	const maxDevicePreflightAttempts = 2
+	wantDefaultBudget := maxDevicePreflightAttempts + routeAttempts + len(playbackFallbackVariants)
+	if defaultPlaybackRequestBudget != wantDefaultBudget {
+		t.Fatalf("default playback budget = %d, want %d (device=%d routes=%d fallback=%d)",
+			defaultPlaybackRequestBudget, wantDefaultBudget,
+			maxDevicePreflightAttempts, routeAttempts, len(playbackFallbackVariants))
+	}
 }
 
 func TestPlaybackFallbackVariantsHaveOneGlobalFiveRequestCap(t *testing.T) {
