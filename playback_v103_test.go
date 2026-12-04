@@ -1569,7 +1569,7 @@ func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
 					return nil, request.Context().Err()
 				default:
 					t.Errorf("canceled Dynamic request advanced to %s %s", request.Method, request.URL)
-					return nil, errors.New("unexpected route after Dynamic cancellation")
+					return nil, fmt.Errorf("unexpected route after Dynamic cancellation")
 				}
 			})
 
