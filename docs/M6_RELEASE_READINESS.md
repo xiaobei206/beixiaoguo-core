@@ -1,5 +1,13 @@
 # M6 Release Readiness
 
+## 2026-12-04 M2/M4 checkpoint — public release calendar, exact-SHA pipeline green
+
+- Latest code-bearing main SHA: [`222ba843fcfb8853c2e2ec6b82bbdf6446269656`](https://github.com/xiaobei206/beixiaoguo-core/commit/222ba843fcfb8853c2e2ec6b82bbdf6446269656). It adds the v1.0.3 public release-calendar endpoint and mobile façade, bounded/date-bound pagination, parser/request validation, tests and API-baseline update.
+- Go CI [run #47253033175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033175): **success** on Go 1.26.x and 1.27.x, including dependency and API checks, gofmt, vet, tests, race and build.
+- Mobile bindings CI [run #47253033259](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033259): **success** for Android AAR job #144773455071, iOS XCFramework job #144773455391 and post-upload re-verification #144774165079. Artifacts #15801468960 (Android) and #15802822134 (iOS) were downloaded and their SHA256SUMS, exact source SHA/run ID, GO-SUMS, PUBLIC-API and third-party notices were checked. Download digests: Android `bbd664e67a5cd94b50e5eade2a38994c26150de5327f2881f415690a6059259c`; iOS `8809b1ceaa65a1ca9f5ac79417df759080cb3392e60d2f651521095eae65b58b`.
+- This is automated source/build verification only. It does **not** establish live API acceptance, authorized media, real playback, physical device behavior or independent review.
+- Root `LICENSE`, independent license/redistribution review, independent M2/M3/M4 reviews, live upstream/device validation, M5 consumer-app integration and physical Android/iOS/TV acceptance remain open. All twelve acceptance declarations remain `PENDING`; no stable tag/release.
+
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
 ## 2026-12-04 M6 checkpoint — exact-SHA pipeline green
@@ -13,7 +21,7 @@
 
 ## 1. Exact implementation baseline
 
-- The latest fully verified code/artifact checkpoint is `181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c` (Go run #47244893800 and Mobile run #47244893746). The latter produced both platform artifacts and passed post-upload re-verification.
+- The latest fully verified code/artifact checkpoint is `222ba843fcfb8853c2e2ec6b82bbdf6446269656` (Go run #47253033175 and Mobile run #47253033259). The latter produced Android artifact #15801468960 and iOS artifact #15802822134 and passed post-upload re-verification job #144774165079.
 
 ## 2. Blocking release gates
 
@@ -25,7 +33,7 @@
 | Current SHA independent M2/M3/M4 review | OPEN | Existing review outcomes apply only to their recorded earlier SHAs. A fresh reviewer must inspect the release candidate SHA. |
 | M2 live upstream protocol/device validation | OPEN | Local fixtures and Actions do not demonstrate live registration, heartbeat, catalog or signature acceptance. |
 | M3 authorized media/DRM and real playback validation | OPEN | Parser/route CI does not demonstrate device decryption or sustained playback. |
-| M4 current source two-platform artifacts | PASS at `86c0517`; latest release gate changes pending CI | Android/iOS artifacts and post-upload re-verification passed at `86c0517`. Later preflight/API baseline changes need their own green CI. Physical-device/API compatibility remains separately open. |
+| M4 current source two-platform artifacts | PASS at `222ba843` | Android AAR and iOS XCFramework built at the exact code SHA; Mobile run #47253033259 passed and uploaded artifacts #15801468960/#15802822134. Post-upload re-verification #144774165079 checked SHA-256 manifests, exact source SHA/run ID, module sums, API snapshots and notices. Physical-device/API compatibility remains separately open. |
 | M5 consuming-app integration | OPEN | Belongs to the separate `xiaobei206/beixiaoguo-android` repository; this Core-only work must not silently modify it. |
 | Final maintainer physical-device acceptance | OPEN | Owner plans to perform this once development is finished; do not substitute fixture tests or CI for it. |
 | Version tag, release assets, checksums and notes | NOT STARTED | Do not create a stable tag until every blocking gate is closed. |

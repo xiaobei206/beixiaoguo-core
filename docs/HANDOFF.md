@@ -1,5 +1,16 @@
 # 会话交接档案（Handoff）
 
+## 2026-12-04 M2/M4 update — public release-calendar endpoint merged and exact-SHA CI green
+
+- Current code-bearing main SHA: `222ba843fcfb8853c2e2ec6b82bbdf6446269656` (feature commit `878ebfcc1b5a9cacfa6038372aeef21ba3128e99`, followed by formatting/date-binding, missing-import and vet fixes; all are on main).
+- Migrated the public v1.0.3 上新日历 endpoint `/reading/user/subscribe/list/v1/` into Core: bounded/date-bound opaque cursor, selected-date and session continuation, released/upcoming rows, calendar dates, metadata/URL validation, existing device lifecycle/signer/request budgets, and a gomobile `NewReleases(date,cursor)` wrapper. Added protocol/parser/lifecycle/pagination/negative tests and froze the public API baseline.
+- Source comparison used only `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba`; that repository was not modified and no external repository dependency was added.
+- Go CI [run #47253033175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033175): **success** on Go 1.26.x and 1.27.x. Both jobs passed release-preflight regression tests, dependency-inventory guard, public-API baseline guard (Go 1.27 job), dependency verification, gofmt, vet, unit tests, race tests and package build.
+- Mobile bindings CI [run #47253033259](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47253033259): **success**. Android AAR job #144773455071 and iOS XCFramework job #144773455391 passed; post-upload re-verification job #144774165079 passed. Artifacts: Android #15801468960 (download SHA-256 `bbd664e67a5cd94b50e5eade2a38994c26150de5327f2881f415690a6059259c`), iOS #15802822134 (download SHA-256 `8809b1ceaa65a1ca9f5ac79417df759080cb3392e60d2f651521095eae65b58b`). Re-verification checked each internal SHA256SUMS, exact Core SHA and run ID, matching GO-SUMS/API snapshots/third-party notices, and notice embedding in platform frameworks.
+- Two intermediate CI failures were corrected before the green SHA: `878ebfc` failed gofmt; `64295e6` failed vet for an unused loop index. The final green result applies to `222ba843...`, not those intermediate commits.
+- Next automatable M2 work: continue parity review and migrate category front/landing (`/reading/bookapi/new_category/front/v1/`, `/reading/bookapi/new_category/landing/v1/`) with bounded paging/filter validation and regression tests; then continue other justified v1.0.3 endpoints.
+- Still PENDING: root LICENSE decision, dependency/legal/redistribution approval, independent M2/M3/M4 reviews for current candidate, live upstream/device validation, authorized-media/real playback validation, M5 consumer-app integration, physical Android/iOS/TV acceptance and owner sign-off. No stable tag or release.
+
 > 新会话请先读本文件、根目录 AGENTS.md、ROADMAP、REVIEW_PROCESS 和相关审核报告。开始新工作前核对 main HEAD；下面的 CI 证据明确绑定到已验证的源码 commit。
 
 
