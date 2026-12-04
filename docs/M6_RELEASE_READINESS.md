@@ -2,14 +2,13 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
-## 2026-12-04 M6 checkpoint — latest code and CI
+## 2026-12-04 M6 checkpoint — release preflight API gate
 
-- Latest code/test SHA: [`e406597ef1a7ca4f964734de961ccb786b18b7e9`](https://github.com/xiaobei206/beixiaoguo-core/commit/e406597ef1a7ca4f964734de961ccb786b18b7e9), `test: normalize inventory command log newline`.
-- Go CI [run #47244495645](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244495645) and Mobile bindings CI [run #47244495684](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244495684) were in progress at this update; no final outcome is claimed yet.
-- Previous failures revealed two flaws in the release-preflight regression fixture. `8f693e1` modified a fake inventory checker without committing it, so preflight correctly hit the dirty-tree gate first; `eb32754` committed that fixture. The next run then showed the successful fake command log had a doubled backslash rather than a newline; `e406597` corrects the fixture. The current run must confirm both the negative and positive paths.
-- The API baseline gate from `38b3eae` remains in the tree, with the snapshot generated from the previously verified artifact. It is a regression tripwire only; independent API review remains pending.
-- Last fully green Go + Android/iOS + post-upload artifact verification is still SHA `86c0517` (Go run #47238916260; Mobile run #47238916200). It must not be attributed to `e406597`.
-- Root `LICENSE`, license/redistribution review, independent M2/M3/M4 review, live protocol/authorized-media validation, M5 app integration and physical Android/iOS/TV acceptance remain open. No stable tag/release.
+- Latest release-preflight change is [`181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c`](https://github.com/xiaobei206/beixiaoguo-core/commit/181395ff05d34bbd84f5cf51cbd61f0a2cb26f5c): preflight now runs dependency-license inventory validation, then public API baseline validation, before module verification and Go build/test checks.
+- Its Go CI [run #47244893800](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893800) and Mobile bindings CI [run #47244893746](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47244893746) were in progress at the latest status check; do not infer a green result before both finish.
+- The added preflight tests cover missing API baseline, a failing API comparator, and proof that Go verification does not continue after API drift. Prior exact-SHA Go+Mobile green is `e406597` (Go #47244495645, Mobile #47244495684); it includes the fixed dependency-gate test but predates the new API-preflight invocation.
+- The broader public API comparison remains a drift guard, not independent approval. `API_FREEZE` remains PENDING.
+- Root `LICENSE`, legal/redistribution notices, independent M2/M3/M4 review, live protocol/authorized-media validation, M5 app integration, and physical Android/iOS/TV acceptance remain open. No stable tag/release.
 
 
 ## 1. Exact implementation baseline
