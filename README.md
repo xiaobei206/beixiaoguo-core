@@ -1,13 +1,12 @@
 # Beixiaoguo Core
 
-> **Current implementation snapshot (2026-12-04):** Generic v1.0.3 catalog/search/detail signing now uses the full local sign_v3 header family, branch-0 ticket selection and shared Gorgon/Helios randomness. Exact source SHA `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4` passed Go CI on Go 1.26/1.27; its Android AAR job passed, while its iOS XCFramework job is still queued. Live upstream acceptance, consumer-app integration and physical-device playback remain unverified. See [the handoff](docs/HANDOFF.md), [roadmap](docs/ROADMAP.md) and [M6 release readiness](docs/M6_RELEASE_READINESS.md).
-
+> **Current implementation snapshot (2026-12-04):** Latest `main` commit `d3c56b8356af1d64a68bb85a689f3405aeb2e764` embeds pinned third-party license notices in mobile artifacts. Go CI [run #47246968939](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47246968939) and Mobile bindings CI [run #47246968932](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47246968932) both completed successfully for this exact SHA. Live upstream acceptance, independent M2/M3/M4 review, consuming-app integration and physical-device playback remain unverified. See [the handoff](docs/HANDOFF.md), [roadmap](docs/ROADMAP.md) and [M6 release readiness](docs/M6_RELEASE_READINESS.md).
 
 > A lightweight, cross-platform media protocol and playback core.
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** 当前源码验证基线为 `7d214ffba6985b33f39041a9a9dbaaa4557e1cb4`。Go CI [run #47191051962](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051962) 的 Go 1.26.x/1.27.x 全部通过；Mobile bindings [run #47191051491](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47191051491) 的 Android AAR job 成功、iOS XCFramework job 尚在排队。先前 SHA `dfec7ff` 的双平台成功记录仍有效，但不替代当前 SHA 的 iOS 结果。根目录 LICENSE、独立 M3/M4 审核、M5 消费端集成、真实服务/设备验证和 M6 stable release 门禁仍开放；不声称 stable 或实机验收通过。详见 [HANDOFF](docs/HANDOFF.md) 与 [M6 release readiness](docs/M6_RELEASE_READINESS.md)。
+**Status:** 当前 `main` HEAD 为 `d3c56b8356af1d64a68bb85a689f3405aeb2e764`。该精确 SHA 的 Go CI [run #47246968939](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47246968939) 与 Mobile bindings CI [run #47246968932](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47246968932) 均已完成并成功。CI 成功不代表真实上游协议、授权媒体/DRM、消费端集成或 Android/iOS/TV 实机验收通过。根目录 LICENSE/法律确认、当前 SHA 的独立 M2/M3/M4 审核、M5 消费端集成和最终设备验收仍是开放门禁；不声称 stable 或实机验收通过。详见 [HANDOFF](docs/HANDOFF.md)、[ROADMAP](docs/ROADMAP.md) 与 [M6 release readiness](docs/M6_RELEASE_READINESS.md)。
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -32,7 +31,8 @@ M3 已有通用播放协调器、v1.0.3 route adapter、parser、codec fallback 
 
 当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
 
-本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。M4 的 `bindings/mobile` façade 与 Android AAR/iOS XCFramework 构建工作流已进入 `main`；首次两端产物已由 run #6 生成并通过结构检查。最新改动的 CI 状态、产物对应 SHA、未完成的审核和人工验收门禁以 [HANDOFF](docs/HANDOFF.md) 为准。Android UI 集成与旧设备验收属于 M5/最终阶段，不能由绑定 CI 代替。
+本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。M4 的 `bindings/mobile` façade 与 Android AAR/iOS XCFramework 构建工作流已进入 `main`；最新主线精确 SHA 的双平台移动绑定 CI 结果见顶部状态与 [HANDOFF](docs/HANDOFF.md)。Android UI 集成与旧设备验收属于 M5/最终阶段，不能由绑定 CI 代替。
+
 ## Quick start
 
 ```sh
@@ -61,6 +61,7 @@ make bench
 | File | Purpose |
 |---|---|
 | [AGENTS.md](AGENTS.md) | Mandatory working rules for every human or AI contributor |
+| [GPT handoff development prompt](docs/GPT_HANDOFF_PROMPT.md) | Full persistent instructions for Rotator-driven GPT review, development, commits and session handoff |
 | [Project charter](docs/PROJECT_CHARTER.md) | Goals, scope, non-goals and constraints |
 | [Architecture](docs/ARCHITECTURE.md) | Intended package boundaries and dependency rules |
 | [Roadmap](docs/ROADMAP.md) | Milestones and acceptance gates |
@@ -101,7 +102,6 @@ The core resolves catalog and playback data and exposes a stable platform-neutra
 ## Working language
 
 Project documentation, issue summaries, handoffs and user-facing explanations should primarily be in **Chinese**. Keep code identifiers, public API names, protocol fields and conventional commit messages in English where appropriate.
-
 
 ## Stable release readiness
 
