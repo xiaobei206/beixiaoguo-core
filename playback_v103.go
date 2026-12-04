@@ -21,7 +21,7 @@ const (
 	v103PlaybackVersionCode        = "74332"
 	v103PlaybackVersionName        = "7.4.3.32"
 	v103PlaybackLegacyPath         = "/novel/player/video_model/v1/"
-	v103PlaybackDynamicPath       = "/novel/player/multi_video_model/player/v1/"
+	v103PlaybackDynamicPath        = "/novel/player/multi_video_model/player/v1/"
 	v103PlaybackMaxRepresentations = 32
 )
 
