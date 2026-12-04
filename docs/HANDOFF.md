@@ -32,7 +32,8 @@
 
 - `9a0da65342119d544f23885697180c9216a1a6f7` — 多季/关联 ID 元数据（PR #8）。
 - `7172b3b5c4483b16e27e53967f505f5157cb8027` — `CatalogNovel` / `video_relate_book` 解析、验证、单条/批量回归与 additive API baseline（PR #10）。
-- 历史 docs-only handoff PR #9 squash SHA `ab435678518f023ead4aa2c20bc598719562891b`；后续 main doc metadata commit `8f334ca0ce03b735e0da61cf786b0bd82dcb8cfe`。本次文档刷新在 PR 中合并后，应另记录文档 merge SHA。
+- 历史 docs-only handoff PR #9 squash SHA `ab435678518f023ead4aa2c20bc598719562891b`；后续 main doc metadata commit `8f334ca0ce03b735e0da61cf786b0bd82dcb8cfe`。
+- 本轮文档交接 PR #11 squash SHA：`65b46206b2af37b2281220d9cc8ba47a77eb0537`（README、HANDOFF、ROADMAP、GPT_HANDOFF_PROMPT、M6 readiness 与系列兼容记录更新；docs-only，不改变代码验证 SHA `7172b3b5c4483b16e27e53967f505f5157cb8027`）。
 
 ---
 
