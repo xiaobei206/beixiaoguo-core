@@ -2,14 +2,14 @@
 
 **Current state:** Release preparation only. No stable version/tag is approved or created.
 
-## 2026-12-04 M6 automation checkpoint
+## 2026-12-04 M6 checkpoint — verified current commit
 
-- Current `main` HEAD: [`0566a9f1591a32d6de014cff8dae11e51b53c64b`](https://github.com/xiaobei206/beixiaoguo-core/commit/0566a9f1591a32d6de014cff8dae11e51b53c64b), `test: validate dependency license evidence links`.
-- Last fully green Go + mobile build checkpoint remains [`bc32ff583c1fb84d42238578668f96117cc8aba3`](https://github.com/xiaobei206/beixiaoguo-core/commit/bc32ff583c1fb84d42238578668f96117cc8aba3): Go CI [run #47236271940](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271940) passed on Go 1.26.x/1.27.x; Mobile bindings CI [run #47236271974](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47236271974) generated and checksum-verified Android AAR artifact #15787738626 and iOS XCFramework artifact #15789068406. These artifacts are for `bc32ff5`, not the current HEAD.
-- A later CI pass initially failed closed because the dependency inventory contained only the four direct/tool declarations and omitted nine entries present in the full `go list -m all` graph. The manifest now has 13 rows, and the checker also rejects missing/unrecognized license evidence. That earlier failure is a known, addressed defect; do not claim the new guard passed until CI passes after the fix.
-- At the time of this update, the latest full-artifact workflow visible in Actions is run [#47238011196](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238011196), SHA `5c6dbb8ec801d83d44338fad7bf628209015e10f`, still in progress; Go run [#47238011175](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238011175) for the same SHA is pending. Both predate current HEAD `0566a9f`; the current HEAD has no confirmed green result yet.
-- New automation in the tree includes: fail-closed release-preflight regression tests; exact inventory drift and license-evidence checks; a mobile-facade name/signature allowlist; build metadata and `PUBLIC-API.txt` snapshots generated for fixed `linux/amd64` semantics; and a post-upload job that re-downloads both platform artifacts, checks SHA-256 manifests/source SHA/run ID, and compares module sums/API snapshots. The post-upload job itself still requires a green Actions run before it can be relied on.
-- Release gates remain open. No root `LICENSE`, no stable tag/release, and no claim of live upstream, authorized-media playback, physical-device, M5 app, or independent M2/M3/M4 approval. All entries in `docs/release/ACCEPTANCE.md` remain `PENDING` until reviewed evidence is attached to the exact release SHA.
+- Current verified `main` HEAD: [`86c0517f53cbee3f985d0f5379ea913d8b12e651`](https://github.com/xiaobei206/beixiaoguo-core/commit/86c0517f53cbee3f985d0f5379ea913d8b12e651), `docs: refresh M6 status and release gates`.
+- Exact-SHA Go CI [run #47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260): **success** on both Go 1.26.x and Go 1.27.x.
+- Exact-SHA Mobile bindings CI [run #47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200): **success** for Android AAR (armv7 + arm64), iOS XCFramework (device + simulator), and the post-upload re-verification job.
+- Post-upload verification re-downloaded both artifacts and passed SHA-256 manifest checks, exact `core_commit` / `workflow_run_id` checks, and byte-for-byte comparisons of `GO-SUMS.txt` and `PUBLIC-API.txt` across Android/iOS. This is the first confirmed green evidence for the new artifact re-verification job.
+- Latest mainline work since the previous checkpoint is committed atomically; no long-lived feature branch was used. The current HEAD is a documentation checkpoint and does not change Go source/API or artifact contents.
+- M6 remains **release preparation, not stable-release approval**. Root `LICENSE` is absent and must be selected by the maintainer; the 12 entries in `docs/release/ACCEPTANCE.md` remain `PENDING`. Automated CI is not evidence of live upstream protocol parity, authorized-media playback, physical Android/iOS/TV acceptance, independent M2/M3/M4 review, or M5 app integration. Do not create a stable tag or GitHub Release.
 
 ## 1. Exact implementation baseline
 

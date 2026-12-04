@@ -1,6 +1,6 @@
 # 路线规划（Roadmap）
 
-**当前状态（2026-12-04）：** M1.1 独立审核已通过。M2 搜索、详情、分集、Suggestions/Cues/HotSearch/ShortRank、匿名设备与完整 sign_v3 头族已在 main，并有 fixture/双版本 Go CI；真实上游与完整 legacy endpoint parity 仍未关闭。M3 路由、fallback、codec 过滤和动态 DASH 解析有本地 fixture，真实授权媒体/设备持续播放及当前 SHA 独立复审仍开放。M4 最新完整双平台产物绿灯是 SHA `bc32ff5`（Go CI #47236271940、Mobile CI #47236271974）；该 AAR/XCFramework 并非当前提交的产物。M5 消费端在独立 `beixiaoguo-android` 仓库，尚未在本 Core 任务中集成。M6 已增加 release preflight 隔离回归测试、13 项 Go 模块图与 license evidence 漂移门禁、mobile API 名称/签名 allowlist、固定 `linux/amd64` 的 API 快照、平台构建 provenance 和上传后 artifact 下载复验 job。当前 main HEAD 为 `0566a9f1591a32d6de014cff8dae11e51b53c64b`；Actions 尚无该精确 SHA 的确认绿灯。最新可见 Go run #47238011175（SHA `5c6dbb8`）为 pending，Mobile run #47238011196（同 SHA）为 in progress，二者均旧于 HEAD。根 `LICENSE` 缺失、API/许可证独立审核、M2/M3 实际线上协议、M4 实机、M5 消费端集成与维护者 sign-off 均仍开放；不创建 stable tag/release。最新交接见 [HANDOFF](HANDOFF.md) 与 [M6 release readiness](M6_RELEASE_READINESS.md)。
+**当前状态（2026-12-04）：** M1.1 独立审核已通过。M2/M3 的协议、目录和播放能力已进入 main 并有本地 fixture/CI，但真实上游、授权媒体及设备验收仍未关闭。M4 最新精确 SHA 双平台绿灯为 `86c0517`：Go CI [#47238916260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916260) 两个 Go 版本通过；Mobile CI [#47238916200](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47238916200) 的 Android AAR、iOS XCFramework 与上传后重新下载复验全部通过。M5 消费端仍在独立 `beixiaoguo-android` 仓库，本 Core 任务未代替其集成。M6 自动化已覆盖 13 项 Go 模块图/许可证证据、release preflight、mobile API allowlist、固定平台 API 快照、工具链 provenance、双平台产物哈希与上传后复验。根 `LICENSE` 仍缺失，独立 M2/M3/M4 评审、真实协议/媒体、Android/iOS/TV 实机、M5 集成与维护者签字仍开放；`docs/release/ACCEPTANCE.md` 全部保持 PENDING，不创建 stable tag/release。
 路线是阶段门禁，不是按日期承诺。每个阶段必须满足验收标准后才能标记完成。
 
 ## 总览
@@ -11,9 +11,9 @@
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 搜索/详情/分集、建议/提示、热搜和短剧/演员榜单已在 main；完整 sign_v3 头族已集成并通过精确 SHA 双版本 Go CI。完整旧 SDK endpoint parity、真实服务协议/设备验收仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | 四路线、fallback 恢复、ByteVC2/VVC 过滤、动态 DASH video/audio parser 与资源上限已有 fixture/CI；真实授权媒体/设备持续播放、Spade 解包和当前 SHA 独立审核仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `bc32ff5` 双平台 CI 与 checksum 门禁通过；当前 HEAD `0566a9f` 仍待精确 SHA CI，独立 M4 审核和真实 App/设备集成仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA `86c0517` 的 Go CI、Android AAR、iOS XCFramework 与上传后产物复验全部通过；独立 M4 审核和真实 App/设备集成仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 13 项模块/license inventory、release-preflight 负向回归、mobile API allowlist、provenance 与上传后产物复验 job 已实现；当前 HEAD CI 仍待验证。根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | SHA `86c0517` 的 Go CI、双平台构建及上传后复验均通过；根 LICENSE、独立审核、M5/App/实机验收未完成；不得创建 stable release |
 
 ---
 
