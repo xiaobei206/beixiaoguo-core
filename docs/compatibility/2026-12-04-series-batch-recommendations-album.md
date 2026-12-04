@@ -33,3 +33,9 @@ All test fixtures are synthetic. The latest code SHA `7172b3b5c4483b16e27e53967f
 ## 2026-12-04 follow-up: series secondary metadata
 
 Core's shared V1.0.3 single/batch series parser now also maps `series_sub_title_list` to `Subtitles`, `episode_right_text` to `RightText`, and `secondary_infos` rows to `CatalogSecondaryInfo` (`Kind`, `Text`, `Schema`). Unknown `data_type` values are preserved. Public detail metadata also retains `video_platform`, `age_gate_info.age_gate`, `hot_score`, `series_play_cnt`, `followed_cnt`, and `digg_cnt`; string/numeric counter encodings are accepted. Bounded parser tests cover single and batch paths. Live service schema and physical-device verification remain pending.
+
+## 2026-12-04 follow-up: series detail secondary metadata — merged
+
+Code SHA `1cbe5c91ecbf091ee385a3d6c3755605701eb6b9` (PR #12) maps the remaining series-level fields found in the OpenHongguo `Series` model/parser: `series_sub_title_list` → `Subtitles`, `episode_right_text` → `RightText`, `secondary_infos` → `SecondaryInfos` (`CatalogSecondaryInfo.Kind/Text/Schema`), `video_platform` → `Platform`, `age_gate_info.age_gate` → `AgeGate`, `hot_score` → `Heat`, `series_play_cnt` → `PlayCount`, `followed_cnt` → `FollowCount`, and `digg_cnt` → `DiggCount`. Unknown secondary row kinds are preserved; invalid lengths, counts, control characters and negative metrics are rejected. Both single and batch detail paths use the same parser.
+
+Exact merged-main CI: Go [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375) and Mobile bindings [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333) both success. Fixtures are synthetic; live service schema and physical-device verification remain pending.

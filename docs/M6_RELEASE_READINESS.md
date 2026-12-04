@@ -1,3 +1,13 @@
+## Latest checkpoint — series detail secondary metadata (2026-12-04)
+
+- Latest code-bearing main SHA: [`1cbe5c91ecbf091ee385a3d6c3755605701eb6b9`](https://github.com/xiaobei206/beixiaoguo-core/commit/1cbe5c91ecbf091ee385a3d6c3755605701eb6b9) from PR #12.
+- Exact-main-SHA Go CI [#47293194375](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194375) and Mobile bindings CI [#47293194333](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47293194333): both **success**. Go dual-version checks, Android AAR, iOS XCFramework and upload artifact re-verification passed.
+- PR #12 head `b2516386efb9e941eee2a99c41537e9fc7ceb82a` PR checks also passed (#47292734479 / #47292734327). PR-head Android/iOS artifacts #15820641215 / #15820716245 were generated; main push workflow reran against the merged code SHA.
+- This checkpoint adds subtitles/right-text/secondary-info rows/platform/age gate/public series counters; combined series detail parity now includes the earlier `CatalogNovel` and relationship metadata.
+- Synthetic fixtures and CI do not prove live upstream acceptance, DRM playback, sustained authorized media or physical-device support. Root LICENSE, independent reviews/API freeze, M5 app integration, real upstream/device verification and maintainer sign-off remain **PENDING**. No stable release is approved.
+
+---
+
 # M6 Release Readiness
 
 ## 2026-12-04 latest M2/M4 checkpoint — related Novel model and API baseline
