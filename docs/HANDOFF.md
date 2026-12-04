@@ -13,7 +13,7 @@
 ## 本轮交付、提交与下一步
 
 - 本轮完成最新 main/代码差异与精确 SHA Actions 的复核；没有证据支持擅自构造 Passport wire format，因此未做不安全的协议接入或运行时改动。
-- 本交接文档本次原子提交 SHA：待 GitHub Contents API 返回后由提交记录确认；该 docs-only 提交不会改变代码验证 SHA `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
+- 本轮 HANDOFF 首次原子提交：`e1cc31b1b1b11eb951377e77c0b1c10a8a238439`；随后 ROADMAP 原子提交：`105ed8fdc7ac85b9170ac8039cf5a0bd909da45e`。当前读取到的 main HEAD 为 `105ed8fdc7ac85b9170ac8039cf5a0bd909da45e`（ROADMAP docs-only）；本段记录的代码验证 SHA 仍为 `5449448ec0e61a5c712827e84b29b7e8148ddfc8`。
 - 下一最高优先级是把 identity provider 生命周期从孤立 cache 推进到 Client playback operation 的可证明边界：先审计 `withOperationBudget`、`requestSlots`、`ResolvePlayback` 的真实调用链，定义 provider 如何接收已预算的 operation context/受控 exchange callback，避免嵌套预算或绕过并发槽位；以 fake provider/transport 验证预算耗尽、取消、Close、ProfileStore 字节隔离和失败回滚。没有协议向量前仍不实现 Passport 网络协议或触发空响应/110001 身份轮换。
 - 随后补齐 route-local empty-200 / `110001` 的证据矩阵、Dynamic route 的 terminal/error/DRM-KeyMaterial 集成测试，并继续 M2 Mobile JSON parity 审计。不得重复实现已存在的 Series/Novel/secondary metadata。
 - 根 LICENSE、依赖再分发确认、M2/M3/M4 独立审核、M5 消费端集成、真实服务/授权媒体/DRM 与 Android/iOS/TV 实机验收仍为 PENDING；不创建 stable Release/tag。
