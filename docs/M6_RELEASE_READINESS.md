@@ -8,7 +8,7 @@
 - The new route has deterministic body and fake-transport regression tests. No live upstream/wire acceptance, authorized-media decryption, sustained playback, Passport production provider, or physical Android/iOS/TV device validation is claimed. The current execution container has Go 1.23.2 (< required Go 1.26+), so no local Go commands were run.
 - Root `LICENSE`, independent dependency redistribution approval, current-SHA independent M2/M3/M4 review, Passport production wire integration, live upstream/device verification, M5 consumer-app integration and owner sign-off remain **PENDING**. No stable tag or release is approved.
 
-## 2026-12-04 latest M2/M4 checkpoint — related Novel model and API baseline
+## Previous M2/M4 checkpoint — related Novel model and API baseline (before the latest M3 playback slice)
 
 - Latest code-bearing main SHA: [`7172b3b5c4483b16e27e53967f505f5157cb8027`](https://github.com/xiaobei206/beixiaoguo-core/commit/7172b3b5c4483b16e27e53967f505f5157cb8027). Adds `CatalogNovel` and `CatalogSeriesDetail.Novel` for V1.0.3 `video_relate_book`, in addition to the previously merged multi-season/relationship IDs. The additive root Go API baseline was updated; an implementation-level API review is recorded, but independent API freeze approval is still pending.
 - Go CI [run #47290965500](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47290965500): **success** on Go 1.26.x job #144899003327 and Go 1.27.x job #144899003121, including API/dependency/release guards, module verification, gofmt, vet, tests, race tests and package builds.
@@ -37,9 +37,9 @@
 - Root `LICENSE`, independent license/redistribution notice approval, independent M2/M3/M4 review, real upstream/authorized-media validation, M5 consumer app integration, and physical Android/iOS/TV acceptance remain open. All twelve acceptance declarations stay `PENDING`; no stable tag/release.
 
 
-## 1. Exact implementation baseline (latest SHA supersedes older checkpoint below)
+## 1. Exact implementation baseline
 
-- The latest Go-verified code checkpoint is `7172b3b5c4483b16e27e53967f505f5157cb8027` (Go run #47290965500). Android AAR #15819133107 and iOS XCFramework #15819663225 are built from the same SHA; Mobile CI #47290965508 and re-verification job #144899769937 passed. Physical-device/API acceptance remains separately open.
+- The latest M3 code-bearing checkpoint is `478ddc072b0882325fd4a1af3c17de158e984c00`; exact-SHA Go run #47338791623 and Mobile run #47338791787 both completed/success, including Android AAR, iOS XCFramework and post-upload artifact re-verification. The earlier M2/M4 checkpoint below remains historical evidence for the Novel API addition. Physical-device/API acceptance remains separately open.
 
 ## 2. Blocking release gates
 
