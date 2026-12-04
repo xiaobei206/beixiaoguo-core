@@ -301,7 +301,8 @@ func validateCatalogShortFilterRows(rows []CatalogShortFilterRow) error {
 		return errors.New("short-filter panel exceeds its row limit")
 	}
 	seenKeys := make(map[string]struct{}, len(rows))
-	for rowIndex, row := range rows {
+	for rowIndex := range rows {
+		row := &rows[rowIndex]
 		if !validCatalogShortFilterKey(row.Key) || strings.TrimSpace(row.Name) == "" ||
 			len(row.Name) > 128 || hasControlChars(row.Name) ||
 			len(row.Options) > maxCatalogShortFilterOptions {

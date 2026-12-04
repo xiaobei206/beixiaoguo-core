@@ -227,7 +227,6 @@ func TestCatalogShortFilterPanelAndContentPagination(t *testing.T) {
 	}
 }
 
-
 func TestCatalogShortFilterRejectsAmbiguousPanelRowsItemsAndCursorHistory(t *testing.T) {
 	rows := []CatalogShortFilterRow{{
 		Key: "genre", Name: " 类型 ",
