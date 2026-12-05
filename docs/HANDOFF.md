@@ -2,7 +2,7 @@
 
 ## 本轮接手复核（2026-12-05 14:28 +0800）
 
-- 本轮开始时远程 `main` HEAD：`da4d1c0e3fa94974280aef1a5e660c4904743dbe`。其后仅更新 README、ROADMAP、M6 与 HANDOFF 状态文档；这些提交不改变代码/测试基线。
+- 本轮开始时远程 `main` HEAD：`da4d1c0e3fa94974280aef1a5e660c4904743dbe`。其后仅更新 README、ROADMAP、M6 与 HANDOFF 状态文档；README 的旧“状态文档同步前 HEAD”表述也已修正（`d055f8f5dc43a46e8797fca5ef2e23f2259ddf57`）。这些提交不改变代码/测试基线；HANDOFF 写入前的 main HEAD 为该 README 修正提交。
 - 当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。重新查询精确 SHA：Go CI #47485048094 completed/success（Go 1.26/1.27 必需步骤均成功；Go 1.26 API baseline 按策略 skipped，Go 1.27 passed）；Mobile CI #47485047994 completed/success（Android AAR、iOS XCFramework、paired artifact verifier 全部 success）。
 - 重新读取 `GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md`、`PROJECT_CHARTER.md`、`REVIEW_PROCESS.md`、`M6_RELEASE_READINESS.md` 与 Makefile。发现并修正了文档未明确区分本轮开始时 main HEAD 与代码/测试 SHA 的表述。
 - 本轮未修改源码/测试；未运行本地 Go 工具链。独立 V3 参考向量尚未取得，不能声称密码学 golden verification。根 LICENSE/legal、独立 M2/M3/M4 review、M5、真实 upstream/授权 DRM、低资源测量与实机验收仍 PENDING。
