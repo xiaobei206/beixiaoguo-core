@@ -1,4 +1,13 @@
-## Current verification snapshot — 2026-12-05 22:28 +0800
+## Current verification snapshot — 2026-12-05 22:35 +0800
+
+- Verified remote `main` before this status sync: `74f31f2088530c8bb0a2e0b16635edc7af60d005`. GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` reports 12 later commits, all limited to README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-file changes.
+- Current source/test SHA remains `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, differential tests `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`.
+- Exact-SHA Go CI [#47530887110](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47530887110) completed/success: Go 1.26 job #145707602319 and Go 1.27 job #145707602058. Exact-SHA Mobile CI [#47530886917](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47530886917) completed/success: Android AAR #145707603905, iOS device+simulator XCFramework #145707603581 and paired artifact verifier #145708179372. This proves CI/package provenance only, not app or device acceptance.
+- This session audited the short-rank and hot-search parser/preflight paths. Short-rank checks aggregate cells, work+actor rows, nested selectors and actor subtitles before typed expansion. Hot-search checks aggregate outer/Lynx cells, rows, topics, boards and topic secondary-info, and rejects nested board fan-out. No deterministic defect was established in these inspected paths; no speculative code change was made.
+- No local Go commands were run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
+- Next executable work: continue M2 parser audit on remaining response parsers, focusing on duplicate-member semantics, nested fan-out and aggregate allocation before typed decode; add a fix only with a reproducible mismatch or missing bound.
+- PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
+
 
 - Current source/test SHA: `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation commit `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, regression-test commit `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`. The later status-document commits do not change source or tests.
 - Parser audit fix: a later duplicate top-level `"data": null` resets the destination map under Go `encoding/json`; streaming preflight now clears its unique-key set and overflow flag on null. Differential regression cases cover object→null and object→null→object duplicate-member sequences.
