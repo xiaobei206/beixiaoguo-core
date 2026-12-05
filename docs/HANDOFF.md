@@ -1,5 +1,14 @@
 ## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
+- 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。实现提交：`e631ead78e70cd3225afddbec1bb8c3ea331d26b`（跨 cell preflight）、`5e87ec3ed132f82c9e15edf5face979d8142b8f6`（覆盖 fallback 候选）；测试提交：`221e7f83ddf34daed52641cd61ca160772289a01`、`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。当前 main HEAD / 代码测试 SHA：`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。
+- 实际缺陷：`ParseSeriesRecommendationsResponse` 原本仅限制单 cell 100 rows 和总 cell 128；多个 fallback cells 可能逐一展开，最大 128×100 行，而最终只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，跨所有 cells 累计 `video_data` 和 `cell_data` 两个候选列表，整体限制为现有公开结果上限 100。必须统计两者：当 `video_data` 存在但解析后没有可用 item 时，原解析逻辑仍会 fallback 到 `cell_data`。保留原 per-cell 限额、show_type=160 优先和 fallback 顺序。
+- 测试覆盖跨 cell 合计 100 接受、101 拒绝，以及非空但无有效 ID 的 `video_data` 触发 `cell_data` fallback 时也计入 aggregate；旧单 cell / cell 数超限测试保留。
+- 精确 SHA `3ca3f241ad34c0bf4e78c6069336a583821f65f3` 的 Go CI [#47522995643](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47522995643) 与 Mobile bindings CI [#47522995585](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47522995585) 查询时均 pending。此前 `221e7f83...` Go #47522739707 在两个 Go 版本的格式检查失败（仅多余空行，后续步骤 skipped）；格式修复 SHA `3c1f717...` 的 CI 被后续提交取消；`5e87ec3...` 的 Go #47522981183 曾 in_progress、Mobile #47522981223 cancelled。不能将这些中间 SHA 视为通过。
+- 本轮未提供本地 Go 工具链，未运行本地 gofmt、vet、go test、race、build 或 diff-check；CI 是唯一自动化验证，等待当前精确 SHA。无真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
+- 下一步：检查 #47522995643 与 #47522995585 的所有必需 jobs，失败则修复；通过后继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
+
+## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+
 - 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。本轮源码实现提交 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`，测试提交 `221e7f83ddf34daed52641cd61ca160772289a01`，格式修复提交及当前代码/测试 SHA 为 `3c1f717574524484eb0e2a56a706708c110b1d7e`。
 - 实际发现 `ParseSeriesRecommendationsResponse` 仅限制单 cell 100 rows 和总 cell 128；遍历多个 fallback cells 时，可能依次展开最多 128×100 行，最终却只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，在 typed recommendation row 展开前累计每个 cell 的有效列表（`video_data`，为空时回退 `cell_data`），总量不得超过现有公开结果上限 100；保留原单 cell 限制及 show_type=160 / fallback 选择顺序。
 - 回归测试覆盖跨 cell 合计 100 接受、101 拒绝；旧的单 cell 超限和 cell 数超限测试保留。初次测试提交触发 Go CI #47522739707，两个 Go 版本均在格式检查失败，日志确认唯一差异是新测试函数前多一个空行；未运行 vet/tests/race/build。已在 `3c1f717...` 修复格式。
