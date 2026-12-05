@@ -1,0 +1,77 @@
+package core
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestV103SearchPreflightBoundsAggregateVideoFanout(t *testing.T) {
+	makeTab := func() map[string]any {
+		rows := make([]any, maxCatalogAuxiliaryItems)
+		for i := range rows {
+			videos := make([]any, maxCatalogAuxiliaryItems)
+			for j := range videos {
+				videos[j] = map[string]any{
+					"title": "work",
+					"video_detail": map[string]any{"series_title": "work"},
+				}
+			}
+			rows[i] = map[string]any{"video_data": videos}
+		}
+		return map[string]any{"tab_type": 11, "data": rows}
+	}
+	tabs := []any{makeTab(), makeTab()}
+	body, err := json.Marshal(map[string]any{"code": 0, "search_tabs": tabs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = (V103CatalogProtocol{}).ParseSearchResponse(200, body)
+	if err == nil || !strings.Contains(err.Error(), "search aggregate video count exceeds its limit") {
+		t.Fatalf("expected aggregate video budget error, got %v", err)
+	}
+}
+
+func TestV103SearchPreflightChecksAggregateBeforeTypedVideoDecode(t *testing.T) {
+	makeTab := func(malformedFirst bool) map[string]any {
+		rows := make([]any, maxCatalogAuxiliaryItems)
+		for i := range rows {
+			videos := make([]any, maxCatalogAuxiliaryItems)
+			for j := range videos {
+				title := "valid"
+				if malformedFirst && i == 0 && j == 0 {
+					title = "invalid"
+				}
+				videos[j] = map[string]any{"title": title, "video_detail": map[string]any{"series_title": 7}}
+			}
+			rows[i] = map[string]any{"video_data": videos}
+		}
+		return map[string]any{"tab_type": 11, "data": rows}
+	}
+	body, err := json.Marshal(map[string]any{"code": 0, "search_tabs": []any{makeTab(true), makeTab(false)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = (V103CatalogProtocol{}).ParseSearchResponse(200, body)
+	if err == nil || !strings.Contains(err.Error(), "aggregate video count exceeds its limit") {
+		t.Fatalf("expected preflight aggregate error before typed decode, got %v", err)
+	}
+}
+
+func TestV103SearchPreflightAcceptsExactAggregateVideoLimit(t *testing.T) {
+	rows := make([]any, maxCatalogAuxiliaryItems)
+	for i := range rows {
+		videos := make([]any, maxCatalogAuxiliaryItems)
+		for j := range videos {
+			videos[j] = map[string]any{"series_id": "7100000000000101", "video_detail": map[string]any{"series_title": "Fixture"}}
+		}
+		rows[i] = map[string]any{"video_data": videos}
+	}
+	body, err := json.Marshal(map[string]any{"code": 0, "search_tabs": []any{map[string]any{"tab_type": 11, "data": rows}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (V103CatalogProtocol{}).ParseSearchResponse(200, body); err != nil {
+		t.Fatalf("exact aggregate video limit rejected: %v", err)
+	}
+}
