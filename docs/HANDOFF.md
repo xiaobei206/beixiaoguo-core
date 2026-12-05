@@ -1,5 +1,6 @@
 ## 当前接力摘要 — 2026-12-05 20:13 +0800
 
+- 本轮交接状态正文的 HANDOFF 提交 SHA：`e40c0043eb2ddb21f5573236e72e0aba0e2c24bb`（本次提交仅补记该精确 SHA，不改变源码/测试状态或 CI 证据）。
 - 本轮审计开始时远程 `main` HEAD：`1d0d6f1924ef06ebd56d1000559acf071227b477`。最后源码/测试 SHA：`286e0aa5a18767f87c7806c92194c0518c1f9f74`。Compare 显示其后 21 个提交仅改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP；没有源码、测试、workflow、依赖或生成物变更。以下状态文档按 README → ROADMAP → M6 → HANDOFF 顺序同步；本提交为最后一次状态文档写入。
 - 对精确代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 重新查询 Actions：Go CI [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success，Go 1.26.x job `145664450190`、Go 1.27.x job `145664450059` 均 success（1.26 API-baseline step 按 policy skipped）；Mobile bindings CI [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success，Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact verifier `145664901506` 均 success。以上只证明该源码/测试 SHA。
 - 完成 batch/detail 响应资源边界审计：`MaxResponseBodyBytes` 默认 8 MiB，可配置；batch 输入/响应各最多 10 IDs；envelope 字节数受 bounded response reader 限制；逐行 detail parse 复用 episode/subtitles/secondary_infos 既有预检。存在受 body cap 约束的 RawMessage 与 per-row wrapper 复制，但没有证据证明当前路径有无界跨 ID fan-out，因此不加猜测性的 aggregate cap。
