@@ -1,9 +1,9 @@
-## 2026-12-05 14:40 接手审查校正
+## 2026-12-05 14:44 接手审查校正
 
-- 本轮开始时 main HEAD：文档-only `30b56750494c651e6a9f4065e76171d6cbdf956d`；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
-- 精确 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Android AAR、iOS XCFramework、paired verifier 均成功。未运行本地 Go 工具链。
-- series/detail 附属字段与 mobile JSON façade 已由现有实现和测试覆盖，本轮源码复核确认，不再作为未完成开发任务。独立 M2/M3/M4 review 仍 PENDING。
-- 适用于 FQNovel V103 的独立 SignRequestV3 参考向量、根 LICENSE/legal、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和实机验收仍 PENDING；不创建 stable tag/Release。
+- 当前远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确代码 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier jobs 全部成功。未运行本地 Go 工具链。
+- 本轮检索未发现可审计的 FQNovel V103 SignRequestV3 独立参考向量；不同签名协议资料不作为 oracle。series/detail 附属字段和 mobile JSON façade 已由现有代码/测试覆盖。独立 M2/M3/M4 review 仍 PENDING。
+- 根 LICENSE/legal、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
 
 ## 当前状态回核（2026-12-05 14:38 +0800）
 
