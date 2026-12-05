@@ -294,7 +294,6 @@ func (p V103CatalogProtocol) BuildHotSearchRequest(profile DeviceProfile, now ti
 	return request, nil
 }
 
-
 // preflightHotSearchCollections bounds every nested hot-search collection before
 // typed decoding can allocate its row slices. The same per-collection limits
 // used by the parser are applied to outer Lynx cells, board cells, rows,
@@ -344,8 +343,8 @@ func preflightHotSearchCollections(body []byte) error {
 		}
 		cells, err := check(lynx, maxCatalogHotBoards, "Lynx cells")
 		if err != nil {
-		return err
-	}
+			return err
+		}
 		for cellIndex, rawCell := range cells {
 			if err := preflightHotSearchCell(rawCell, check, 0); err != nil {
 				return fmt.Errorf("hot-search cell %d: %w", cellIndex+1, err)
