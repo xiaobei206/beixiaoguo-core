@@ -1,9 +1,9 @@
 ## Current development snapshot — 2026-12-05
 
-- Current code/test SHA: `3f09ccfc9a4ad50964f5d0b2825660de00cc77a9`. Current `main` HEAD before this status sync: `3f09ccfc9a4ad50964f5d0b2825660de00cc77a9`.
-- Parser hardening now checks discover `tab_item` and person-profile `user_tag.sub_title_list` / `user_expand.sub_title_list` array lengths before decoding typed slices. Regression tests cover arrays larger than `maxCatalogAuxiliaryItems`.
-- Exact-SHA Go CI [#47496663682](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496663682) was queued at the latest check; no Go jobs have completed for this SHA. Exact-SHA Mobile bindings CI [#47496663696](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496663696) was pending; Android/iOS jobs and paired artifact verifier are not yet verified.
-- Previous attempt SHA `41fd82ae2e4c7d2e637eef05d2651bcdbe00f6ee` failed both Go jobs at `make fmt-check`; the logs identified formatting-only diffs in the new parser/tests. Formatting corrections are included in `3f09ccf...`; the failed run is retained as history, not treated as current validation.
+- Current code/test SHA: `4ac68be08de3e6265dbe36dfe1b60bbd9f214fde`. Current `main` HEAD before this status sync: `4ac68be08de3e6265dbe36dfe1b60bbd9f214fde`.
+- Parser hardening checks discover `tab_item` and person-profile `user_tag.sub_title_list` / `user_expand.sub_title_list` array lengths before decoding typed slices. Regression tests cover arrays larger than `maxCatalogAuxiliaryItems`.
+- Exact-SHA Go CI [#47496734094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734094) was in progress at the latest check (Go 1.26.x and 1.27.x jobs running). Exact-SHA Mobile bindings CI [#47496734142](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734142) was pending; Android/iOS jobs and paired artifact verifier are not yet verified.
+- Previous code/test SHA `3f09ccfc9a4ad50964f5d0b2825660de00cc77a9` failed both Go jobs at `make fmt-check`; logs identified one remaining formatting diff in `catalog_discover_v103.go`. Corrected in `4ac68be...`. Earlier `41fd82a...` also failed formatting checks; both failures are retained as history, not treated as current validation.
 - No local Go toolchain was available; local gofmt/vet/test/race/build were not run. Do not claim the current SHA passes until both exact-SHA workflows and all required jobs complete successfully.
 - Live upstream, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5 consumer integration, physical-device acceptance, root LICENSE/legal approval and stable-release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
