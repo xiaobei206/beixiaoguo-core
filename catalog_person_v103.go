@@ -57,18 +57,14 @@ func (p V103CatalogProtocol) ParsePersonProfileResponse(status int, body []byte)
 					Avatar string `json:"user_avatar"`
 				} `json:"base_info"`
 				Tag struct {
-					Titles []struct {
-						Text string `json:"text"`
-					} `json:"sub_title_list"`
+					Titles json.RawMessage `json:"sub_title_list"`
 				} `json:"user_tag"`
 				Rel struct {
 					Fans  json.RawMessage `json:"fans_num"`
 					Likes json.RawMessage `json:"recv_digged_count"`
 				} `json:"user_relation"`
 				Expand struct {
-					Labels []struct {
-						Text string `json:"text"`
-					} `json:"sub_title_list"`
+					Labels json.RawMessage `json:"sub_title_list"`
 				} `json:"user_expand"`
 			} `json:"ugc_user"`
 		} `json:"data"`
@@ -83,6 +79,11 @@ func (p V103CatalogProtocol) ParsePersonProfileResponse(status int, body []byte)
 	if code != "" && code != "0" {
 		return CatalogPerson{}, fmt.Errorf("person profile returned service code %s", code)
 	}
+	if err := v103RequireJSONArrayLimit(env.Data.User.Tag.Titles, maxCatalogAuxiliaryItems, "person tags"); err != nil { return CatalogPerson{}, err }
+	if err := v103RequireJSONArrayLimit(env.Data.User.Expand.Labels, maxCatalogAuxiliaryItems, "person labels"); err != nil { return CatalogPerson{}, err }
+	var titles, labels []struct { Text string `json:"text"` }
+	if len(env.Data.User.Tag.Titles) > 0 && string(env.Data.User.Tag.Titles) != "null" { if err := json.Unmarshal(env.Data.User.Tag.Titles, &titles); err != nil { return CatalogPerson{}, fmt.Errorf("decode person tags: %w", err) } }
+	if len(env.Data.User.Expand.Labels) > 0 && string(env.Data.User.Expand.Labels) != "null" { if err := json.Unmarshal(env.Data.User.Expand.Labels, &labels); err != nil { return CatalogPerson{}, fmt.Errorf("decode person labels: %w", err) } }
 	id, err := v103WireString(env.Data.User.ID)
 	if err != nil {
 		return CatalogPerson{}, err
@@ -97,12 +98,12 @@ func (p V103CatalogProtocol) ParsePersonProfileResponse(status int, body []byte)
 	}
 	person := CatalogPerson{UserID: id, Name: strings.TrimSpace(env.Data.User.Base.Name), Description: env.Data.User.Base.Desc,
 		AvatarURL: env.Data.User.Base.Avatar, Followers: fans, Likes: likes, Tags: []string{}, Labels: []string{}}
-	for _, x := range env.Data.User.Tag.Titles {
+	for _, x := range titles {
 		if strings.TrimSpace(x.Text) != "" {
 			person.Tags = append(person.Tags, strings.TrimSpace(x.Text))
 		}
 	}
-	for _, x := range env.Data.User.Expand.Labels {
+	for _, x := range labels {
 		if strings.TrimSpace(x.Text) != "" {
 			person.Labels = append(person.Labels, strings.TrimSpace(x.Text))
 		}
