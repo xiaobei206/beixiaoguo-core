@@ -92,15 +92,15 @@ func preflightV103SearchCollections(body []byte) error {
 
 func v103SearchJSONArray(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
 	raw = bytes.TrimSpace(raw)
+	if err := v103RequireJSONArrayLimit(raw, limit, "search "+name); err != nil {
+		return nil, fmt.Errorf("search %s count exceeds its limit: %w", name, err)
+	}
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
 		return nil, nil
 	}
 	var items []json.RawMessage
 	if err := json.Unmarshal(raw, &items); err != nil {
 		return nil, fmt.Errorf("decode search %s: %w", name, err)
-	}
-	if len(items) > limit {
-		return nil, fmt.Errorf("search %s count exceeds its limit", name)
 	}
 	return items, nil
 }
