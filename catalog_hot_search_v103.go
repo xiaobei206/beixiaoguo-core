@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	maxCatalogHotRows   = 20
-	maxCatalogHotBoards = 20
-	maxCatalogHotTopics = 20
+	maxCatalogHotRows        = 20
+	maxCatalogHotBoards      = 20
+	maxCatalogHotTopics      = 20
 	maxCatalogHotText        = 256
 	maxCatalogHotTotalCells  = maxCatalogHotBoards * maxCatalogHotBoards
 	maxCatalogHotTotalRows   = maxCatalogHotRows * maxCatalogHotBoards
@@ -420,8 +420,8 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		}
 		secondary, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info")
 		if err != nil {
-		return err
-	}
+			return err
+		}
 		if err := budget.add(&budget.secondary, len(secondary), maxCatalogHotTotalInfo, "topic secondary info"); err != nil {
 			return err
 		}
