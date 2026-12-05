@@ -230,8 +230,7 @@ func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) 
 
 	first := makeBody(maxCatalogSeriesBatchIDs, false)
 	first = first[:len(first)-2]
-	second := makeBody(1, false)
-	second = second[len(`{"code":0,"data":`):]
+	second := []byte(`{"7100000000000910":null}}`)
 	splitData := append(append(append([]byte(nil), first...), []byte(`,"data":`)...), second...)
 	if err := preflightV103SeriesBatchData(splitData); err == nil {
 		t.Fatal("duplicate data members exceeding the aggregate ID limit were accepted")
