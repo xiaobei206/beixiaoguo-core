@@ -10,6 +10,7 @@
 - 最新代码/测试提交 [e17bef9](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8) 只修改 playback_v103_identity_routes_test.go，增加普通 Multi 和 no-scene Multi 的 Passport refresh 注册 HTTP 503 终止性回归；没有生产源码、公开 Go/mobile API、依赖、绑定实现或发布资产变更。
 - 新增强制的状态同步规矩：区分 main HEAD、代码/测试 SHA、Actions 覆盖 SHA 与双平台产物验证 SHA；HANDOFF 顶部为权威当前状态；README/ROADMAP/M6 只做一致的精简镜像；取消、失败、排队或跳过不得记为全绿；提交后必须重新读取文件并核对最新 HEAD。
 - 已同步的文档为 docs/GPT_HANDOFF_PROMPT.md、AGENTS.md、README.md、docs/ROADMAP.md、docs/M6_RELEASE_READINESS.md 和本文件。历史记录保留，但当前状态不再从旧 checkpoint 推断。
+- 最终回读另外发现 README 中仍残留一条把历史 SHA `5bccc4a` 写成最新的 Status 句，已由 [7fa30b5](https://github.com/xiaobei206/beixiaoguo-core/commit/7fa30b500f01e0a5287b14c5ba785fb9dc52ba25) 修正；M6 中旧的 `Current implementation note` / `Current conclusion` 标题已由 [ff6deb1](https://github.com/xiaobei206/beixiaoguo-core/commit/ff6deb17ca7befa36232a59c46f75d1fecd59758) 明确标为历史。对照代码/测试 SHA e17 到该文档 HEAD 的 diff，变更仅涉及六份文档，没有源码、测试、生成物、workflow 或依赖变更。
 
 ## 精确 SHA Actions — e17bef9023695fc590cc598e7f1e41ab92019be8
 
