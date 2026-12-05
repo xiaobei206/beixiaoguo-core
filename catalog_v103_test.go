@@ -565,3 +565,32 @@ func TestV103SearchRequestUsesPersistedGuestCookie(t *testing.T) {
 		t.Fatalf("request without ttreq unexpectedly included guest cookies: %q", request.Header.Get("Cookie"))
 	}
 }
+
+
+func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
+	makeBody := func(video any) []byte {
+		encoded, err := json.Marshal(video)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return append(append([]byte(`{"code":0,"data":{"video_data":`), encoded...), []byte(`}}`)...)
+	}
+
+	tooManyVideoRows := make([]any, maxCatalogAuxiliaryItems+1)
+	for i := range tooManyVideoRows {
+		tooManyVideoRows[i] = map[string]any{"series_id_str": "7100000000000101"}
+	}
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, makeBody(tooManyVideoRows)); err == nil {
+		t.Fatal("oversized series video_data array was accepted")
+	}
+
+	tooManyEpisodes := make([]any, maxCatalogAuxiliaryItems+1)
+	for i := range tooManyEpisodes {
+		tooManyEpisodes[i] = map[string]any{"vid": "episode"}
+	}
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, makeBody(map[string]any{
+		"series_id_str": "7100000000000101", "series_title": "Fixture", "video_list": tooManyEpisodes,
+	})); err == nil {
+		t.Fatal("oversized series video_list array was accepted")
+	}
+}
