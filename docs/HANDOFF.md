@@ -1,4 +1,4 @@
-## 当前接力摘要（2026-12-05 16:xx +0800）
+## 当前接力摘要（2026-12-05）
 
 - 本轮状态文档同步前远程 `main` HEAD：`72bdea3b2a767cef3afa9e65ae56379a22d10987`（README、ROADMAP、M6 状态镜像已更新）；最后代码/测试 SHA：`6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`。本 HANDOFF 为本轮最后一次状态文档写入。
 - 本轮继续 M2 parser “先限量再展开”审计，修复 `ParsePersonWorksTabsResponse` 与 `ParsePersonWorksResponse`：
