@@ -1,12 +1,12 @@
-## 2026-12-05 当前状态快照（821db28 malformed nested Dynamic model 回退测试 — Go fmt 失败，Mobile 运行中）
+## 2026-12-05 当前状态快照（04501ab gofmt 修正 — CI 待完成）
 
-- 当前代码/测试 SHA：[821db28da8d92242b2be6048c1b1fd39df76a597](https://github.com/xiaobei206/beixiaoguo-core/commit/821db28da8d92242b2be6048c1b1fd39df76a597)。新增 malformed nested Dynamic model 用例，检查内层 `dynamic_video: []` 被诊断为 `PlaybackFailureInvalidResponse`，并在既有策略下进入 Multi。
-- Go CI [#47484254250](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254250) 在 `fmt-check` 失败，后续 vet/test/race/build 均跳过；当前只有 map fixture 的 `video_id` 字段需要 gofmt 对齐。
-- Mobile CI [#47484254197](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254197) 仍 in_progress；Android/iOS 与 paired artifact verifier 尚无最终结论。
-- 最近完整 Go+Mobile 全绿 SHA 为 `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`（Go #47484000064、Mobile #47484000090、verifier #145561746433 success）。对应 Android/iOS artifacts 不覆盖新 SHA 821db28。
+- 当前代码/测试 SHA：[04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；只修正 malformed nested Dynamic fixture 中 `video_id` 字段的 gofmt 对齐，测试逻辑不变。
+- Go CI [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) 当前 queued；Mobile CI [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) 当前 in_progress，尚无当前 SHA 的最终结果。
+- 父 SHA `821db28da8d92242b2be6048c1b1fd39df76a597` 的 Go CI #47484254250 在 `fmt-check` 失败，后续 Go 测试被跳过；同一 SHA 的 Mobile CI #47484254197 与 artifact verifier 成功，但不构成完整 CI 通过。
+- 最近完整 Go+Mobile 全绿 SHA 为 `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`，包含 Go #47484000064、Mobile #47484000090 与 verifier #145561746433。其产物不覆盖当前 SHA。
 - 本地 Go 工具链未运行。CI/fixture 不证明真实上游、获授权媒体/DRM、持续播放或实机。
 
-**下一步：** 等 821db28 的 Mobile 构建与复验结束后，按失败日志只修复 map 字段缩进，再重跑完整 Go 1.26/1.27 与双平台门禁。通过后继续 M3 fixture / signing golden vector 审计，并请求独立 M2 carry-forward/M3/M4 review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
+**下一步：** 检查 04501ab 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired verifier。CI 全绿后，继续按明确协议风险推进 M3 fixture / signing golden-vector 工作，并请求独立 M2 carry-forward/M3/M4 review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
 
 ---
 
@@ -154,9 +154,9 @@ M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewe
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 设备生命周期、签名/Transport 边界及多个目录 vertical slice 已实现；当前 main 的 DeviceProtocol Body 关闭、GET/HEAD 五状态 redirect 和 Transport GoDoc 均有对应代码/测试，精确 SHA Go CI 通过；相关历史 carry-forward 等待独立 re-review。真实注册/激活业务语义、真实目录协议/签名证据、设备闭环、生产 Store 责任、旧 Android 资源测量与 License 决策仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Passport TT/Gorgon、MiniReel registration/activation、独立 playback identity cache、一次 same-route refresh 已实现；自动化覆盖 VideoTab/Single/Dynamic/Multi/no-scene、并发 singleflight、refresh failure、budget exhaustion、重复 110001 不得第三次注册、protected DASH KeyMaterial 隔离及注册 wire contract。真实服务 acceptance、真实 route adapter/响应 fixture、Spade unwrap/ContentKey、授权 DRM 解密、持续播放和独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 最近完整双平台产物复验 SHA 4430896；当前 SHA 821db28 的 Go fmt-check 失败，Mobile 构建和 paired verifier 仍运行。修复后需对新 SHA 重验；独立 M4 review、消费端集成和实机验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 最近完整双平台复验 SHA 4430896；父 SHA 821db28 的 Mobile + verifier 成功但 Go fmt-check 失败；当前 SHA 04501ab 为格式修正，Go/Mobile CI 待最终结果。独立 M4 review、消费端集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前 SHA 821db28 的 Go fmt-check 失败且 Mobile CI 尚在运行；根 LICENSE、依赖法律/再分发、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前 SHA 04501ab 的 Go/Mobile CI 尚未闭环；根 LICENSE、依赖法律/再分发、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
 
 ---
 
