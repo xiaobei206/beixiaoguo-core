@@ -79,11 +79,25 @@ func (p V103CatalogProtocol) ParsePersonProfileResponse(status int, body []byte)
 	if code != "" && code != "0" {
 		return CatalogPerson{}, fmt.Errorf("person profile returned service code %s", code)
 	}
-	if err := v103RequireJSONArrayLimit(env.Data.User.Tag.Titles, maxCatalogAuxiliaryItems, "person tags"); err != nil { return CatalogPerson{}, err }
-	if err := v103RequireJSONArrayLimit(env.Data.User.Expand.Labels, maxCatalogAuxiliaryItems, "person labels"); err != nil { return CatalogPerson{}, err }
-	var titles, labels []struct { Text string `json:"text"` }
-	if len(env.Data.User.Tag.Titles) > 0 && string(env.Data.User.Tag.Titles) != "null" { if err := json.Unmarshal(env.Data.User.Tag.Titles, &titles); err != nil { return CatalogPerson{}, fmt.Errorf("decode person tags: %w", err) } }
-	if len(env.Data.User.Expand.Labels) > 0 && string(env.Data.User.Expand.Labels) != "null" { if err := json.Unmarshal(env.Data.User.Expand.Labels, &labels); err != nil { return CatalogPerson{}, fmt.Errorf("decode person labels: %w", err) } }
+	if err := v103RequireJSONArrayLimit(env.Data.User.Tag.Titles, maxCatalogAuxiliaryItems, "person tags"); err != nil {
+		return CatalogPerson{}, err
+	}
+	if err := v103RequireJSONArrayLimit(env.Data.User.Expand.Labels, maxCatalogAuxiliaryItems, "person labels"); err != nil {
+		return CatalogPerson{}, err
+	}
+	var titles, labels []struct {
+		Text string `json:"text"`
+	}
+	if len(env.Data.User.Tag.Titles) > 0 && string(env.Data.User.Tag.Titles) != "null" {
+		if err := json.Unmarshal(env.Data.User.Tag.Titles, &titles); err != nil {
+			return CatalogPerson{}, fmt.Errorf("decode person tags: %w", err)
+		}
+	}
+	if len(env.Data.User.Expand.Labels) > 0 && string(env.Data.User.Expand.Labels) != "null" {
+		if err := json.Unmarshal(env.Data.User.Expand.Labels, &labels); err != nil {
+			return CatalogPerson{}, fmt.Errorf("decode person labels: %w", err)
+		}
+	}
 	id, err := v103WireString(env.Data.User.ID)
 	if err != nil {
 		return CatalogPerson{}, err
