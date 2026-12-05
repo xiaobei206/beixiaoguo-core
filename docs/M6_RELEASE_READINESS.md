@@ -1,4 +1,15 @@
-## Current verification snapshot — 2026-12-05 22:42 +0800
+## Current release gate snapshot — 2026-12-05 (SeriesBatch mobile JSON nesting)
+
+- **Current source/test SHA:** `98aef087ea4127b87bafab196a8d30086bb2e1da`; the newest source/test commit is `fix: bound SeriesBatch JSON nesting`. The current `main` status and exact evidence are maintained in [docs/HANDOFF.md](HANDOFF.md).
+- **Exact-SHA Go CI:** [run #47580379185](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379185) completed/success. Go 1.26 and Go 1.27 jobs passed; the Go 1.27 public API baseline passed and the Go 1.26 API-baseline step was skipped by workflow policy. Benchmarks and heap-profile evidence were uploaded.
+- **Exact-SHA Mobile bindings CI:** [run #47580379215](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379215) completed/success. Android AAR, iOS device+simulator XCFramework and paired artifact verification jobs passed; the verifier checked checksums, source-SHA provenance and matching API snapshots.
+- **Release readiness:** these results establish source/fixture and CI packaging evidence only. The scoped M2 parser hardening is closed; independent M2/M3/M4 review, independent SignRequestV3 oracle, live upstream acceptance, authorized DRM/media and sustained playback, M5 integration, low-resource and physical-device acceptance, root LICENSE/legal review and explicit maintainer release authorization remain PENDING. No stable tag or Release is authorized.
+- **Next required review:** an independent Reviewer should target `98aef087ea4127b87bafab196a8d30086bb2e1da` for M2 carry-forward/M3/M4, including strict mobile JSON, SeriesBatch nesting, activation semantics, series-batch budgets, playback route/error behavior and per-stream KeyMaterial. Developer self-review is not independent sign-off. Only reopen source work for a reproducible defect or source-backed behavior difference.
+- **Local test limitation:** the worktree and required Go toolchain were not mounted, so no local test, build, race, formatting or `git diff --check` result is claimed.
+
+---
+
+## Historical verification snapshot — 2026-12-05 22:42 +0800
 
 - Current source/test SHA: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`; later main commits in this status sync are documentation-only. The exact current main HEAD is recorded in `docs/HANDOFF.md`. Source implementation: `f706d507b65fe18abd6252c2ee76c66709c99f4d`; regression-test commit: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`.
 - Classic rank-groups parser now streams a token preflight before decoding its interface tree, enforcing its existing 12-level/512-node limits before allocation. Regression tests cover exactly 512 nodes, 513 nodes, nesting overflow and trailing JSON.
@@ -9,7 +20,7 @@
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
 
-## Current verification snapshot — 2026-12-05 22:35 +0800
+## Historical verification snapshot — 2026-12-05 22:35 +0800
 
 - Verified remote `main` before this status sync: `74f31f2088530c8bb0a2e0b16635edc7af60d005`. GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` reports 12 later commits, all limited to README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-file changes.
 - Current source/test SHA remains `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, differential tests `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`.
@@ -28,7 +39,7 @@
 - Next executable work: continue M2 parser compatibility and aggregate resource-boundary audit (duplicate envelope members, nested fan-out and malformed inputs), then inspect other catalog parsers for equivalent bounded-preflight semantic drift.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:28 +0800
+## Historical verification snapshot — 2026-12-05 22:28 +0800
 
 - Current source/test SHA: `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation commit `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, regression-test commit `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`.
 - Parser audit found a compatibility edge: a later duplicate top-level `"data": null` resets the destination map under Go `encoding/json`, but streaming preflight previously retained keys from earlier duplicate data members and could reject a response the typed decoder would accept. Preflight now clears its unique-key set and overflow flag on null. Differential cases cover object→null and object→null→object sequences.
@@ -37,7 +48,7 @@
 - Next executable work: verify both exact-SHA workflows/jobs, inspect failures if any, then continue M2 parser compatibility and aggregate resource-boundary audit. Preserve the 8 MiB response cap and existing map decode semantics.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:31 +0800
+## Historical verification snapshot — 2026-12-05 22:31 +0800
 
 - Current source/test SHA: `899251d8a59ae0fe9ae3673f94d39bd3aa41165e` (isolated series-batch parser benchmark fixture); workflow SHA: `fa5ac0b6837f5e455061ec12213167ebeba834ef` (runs both isolated parser and near-response-limit benchmark families).
 - Exact workflow-SHA Go CI [#47529950335](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47529950335) completed/success. Go 1.26 job #145704670910 and Go 1.27 job #145704671190 passed guards, dependency/license checks, formatting, vet, unit tests, race tests, build, five-sample benchmarks, heap-profile capture and artifact upload. Go 1.26 API-baseline step was policy-skipped; Go 1.27 baseline passed.
@@ -48,7 +59,7 @@
 - No local Go commands were run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
+## Historical verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
 
 - Verified remote `main` HEAD: `7b98b50688cf7e1f335799fe1da0237b4415d4fc` (`style: normalize handoff snapshot spacing`). The prior 22:06 snapshot named `4e78faeb3cd81d639489956a1d67dcdf15f8e302` as its handoff HEAD; the actual current main has advanced to the SHA above.
 - GitHub compare `3114fc694b8f4cd7c478eef789a888829d658339...7b98b50688cf7e1f335799fe1da0237b4415d4fc`: 13 commits ahead, 4 files changed only: `README.md`, `docs/HANDOFF.md`, `docs/M6_RELEASE_READINESS.md`, `docs/ROADMAP.md`. No source, test, workflow, dependency or generated-file changes. Last code/test SHA remains `3114fc694b8f4cd7c478eef789a888829d658339`.

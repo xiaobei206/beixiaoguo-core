@@ -1,4 +1,17 @@
-## Current verification snapshot — 2026-12-05 (v1.0.7 short-play search filters)
+## Current milestone snapshot — 2026-12-05 (SeriesBatch mobile JSON nesting)
+
+- **Single current-state source:** [docs/HANDOFF.md](HANDOFF.md) records exact SHA, CI runs, artifacts and the next task. Current source/test SHA: `98aef087ea4127b87bafab196a8d30086bb2e1da`; the main commits after it are documentation-only.
+- **M2:** the scoped parser/resource-boundary close-out is complete. The latest code slice routes `SeriesBatch` JSON through the shared 64-container preflight before typed decoding. Do not reopen the broad parser sweep without a reproducible gap or independent review finding.
+- **v1.0.7 compatibility:** bounded series batching, search filters, device-activation semantics, playback-route guards and the other listed automatable compatibility slices remain implemented with fixture coverage. The matrix distinguishes these source/test results from live-service and device acceptance.
+- **Exact-SHA Go CI:** [run #47580379185](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379185) completed/success on `98aef087ea4127b87bafab196a8d30086bb2e1da`; both Go 1.26 and Go 1.27 jobs passed. The Go 1.27 public API baseline passed; the Go 1.26 API-baseline step was skipped by workflow policy.
+- **Exact-SHA Mobile bindings CI:** [run #47580379215](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379215) completed/success on the same SHA. Android AAR, iOS device+simulator XCFramework and paired artifact re-verification all passed, including checksums, source provenance and matching API snapshots.
+- **Validation limits:** the worktree and required local Go toolchain were not available, so no local commands or `git diff --check` are claimed. CI does not establish live upstream acceptance, authorized DRM/media playback, consumer-app integration, low-resource performance or physical-device behavior.
+- **Next task:** an independent Reviewer should assess M2 carry-forward/M3/M4 against fixed source/test SHA `98aef087ea4127b87bafab196a8d30086bb2e1da`, including strict mobile JSON, the SeriesBatch nesting fix, activation semantics, series-batch budgets, playback route/error behavior and per-stream KeyMaterial. Developer self-review is not independent sign-off.
+- **PENDING gates:** independent M2/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement; M5 consumer-app integration; physical Android/iOS/TV acceptance; root LICENSE/legal sign-off; public API freeze and explicit stable-release authorization. No stable tag or Release is authorized.
+
+---
+
+## Historical verification snapshot — 2026-12-05 (v1.0.7 short-play search filters; superseded)
 
 - **Remote `main` before this status-document sync:** `db31fed6ec88cf96be67dd55b45e11aa89251309`; this is also the latest source/test SHA. This status sync does not change code.
 - **Source-backed parity gap:** pinned OpenHongguo v1.0.7 `sdk/catalog.go` supports a bounded allowlist of SearchOptions.Filters serialized as `selected_items`. Core's previous search builder omitted this field and the mobile façade exposed only the legacy three-argument call.
@@ -11,6 +24,7 @@
 - **PENDING gates:** independent M2/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement; M5 consumer-app integration; physical Android/iOS/TV acceptance; root LICENSE/legal sign-off; explicit stable-release authorization. No stable tag or Release is authorized.
 
 ---
+
 
 ## Historical verification snapshot — 2026-12-05 (bounded v1.0.7 series-batch chunking)
 
