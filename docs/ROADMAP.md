@@ -1,11 +1,10 @@
-## Current development snapshot — 2026-12-05 17:29 +0800
+## Current development snapshot — 2026-12-05 17:32 +0800
 
-- Current code/test SHA: `a40efd0ac7f9e5d962bbe4ef55b84442f6dd2d89` (release-calendar `categories` / `rec_tags` RawMessage preflight implementation plus boundary tests and formatting fix).
-- `ParseNewReleasesResponse` now checks each item's category and recommendation-tag array lengths before typed decoding; oversized malformed-element regressions and exact-limit acceptance tests were added.
-- CI history for this slice: Go CI #47503303364 on test SHA `569a6bf...` failed only at `make fmt-check`; log identified unformatted compact test statements. Fixed in `a40efd0...`. Mobile CI #47503303337 for `569a6bf...` was still in progress at last query and does not cover the formatting-fix SHA.
-- Exact-SHA Actions for `a40efd0...`: Go CI [#47503412438](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503412438) queued; Mobile bindings CI [#47503412434](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503412434) pending. No job results or artifact verifier results yet.
-- No local Go formatting, vet, tests, race, build, or full diff-check was executed. Do not claim local validation.
-- Next: inspect exact-SHA CI and fix any failure; then continue the remaining auxiliary parser preflight audit.
+- Current code/test SHA: `f7cbdcbef8db9a5d8c8c8529bea379ce4e52a460` (implementation `ea375e3139c548dd5fc30ac58457c7ffa4a41313`; formatting correction `f7cbdcb...`).
+- Release-calendar `categories` and `rec_tags` are preflighted as RawMessage arrays against the existing 20-item limits before typed decoding. Oversized malformed-element and exact-limit tests were added.
+- Go CI #47503412438 on `a40efd0...` failed at `make fmt-check`; logs identified one struct-field alignment and one extra blank line. Both were fixed in the latest commits. Its vet/tests/race/build were skipped.
+- Exact-SHA Actions for `f7cbdcb...` have just been triggered; final job results and Android/iOS artifact verification are pending. No local Go checks were executed.
+- Next: verify exact-SHA Go 1.26/1.27 and Mobile jobs, repair any failure, then continue remaining auxiliary parser preflight audit.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
