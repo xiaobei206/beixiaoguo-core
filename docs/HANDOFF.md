@@ -1,5 +1,17 @@
 ## 当前接力摘要（2026-12-05）
 
+- 当前代码/测试 SHA：`037e1198266a0ecc5944ed2eedd67943a1ab5560`。当前 main 在本 HANDOFF 写入前的状态文档 HEAD：`ef923b0e2c4f7c4a4827fe872700a25edb422c31`。
+- 本轮修复 `ParseShortFilterResponse` 的先解码后限量问题：`selector_rows` 改为 RawMessage，先执行 `v103RequireJSONArrayLimit(maxCatalogShortFilterRows)`；每行 `items` 也先以 RawMessage 检查 `maxCatalogShortFilterOptions`，之后才解码 typed row/options。实现 commit：`ce1a43f7bebc403d879b1aada1ed4fc94c54bfcb`。
+- 回归测试覆盖 rows 超限、单行 options 超限、rows/options 恰好达到配置上限。测试与修正 commits：`8c5f2f2fe2468b659c428af6cb82ff04647f6a23`、`cf3529d1e136b540b12ab0243b9c6cbca3fa7ed4`、`ee305422e86cb97c83c7852ae7ecf2ea6f87f730`；gofmt 修复 commits：`1fe2b5d562d75f73cfebe8ef9e43393f10bf870b`、最终 SHA `037e1198266a0ecc5944ed2eedd67943a1ab5560`。
+- 精确 SHA Actions 当前状态：Go CI [#47495807533](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807533) 与 Mobile bindings CI [#47495807515](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807515) 均 in_progress。已回读 jobs：Go 1.26 正在 Run tests、Go 1.27 正在 Run race tests；iOS 正在 Bind XCFramework、Android 正在安装 SDK/NDK。尚无 workflow/job 全部成功结论，paired artifact verifier 也未完成；不得写通过。
+- 前一测试 SHA `8c5f2f2...` 的 Go CI #47495581379 因 gofmt 失败（测试函数前多余空行及 VideoData 字段对齐）而失败；已查看 job logs 并在上述两个格式提交修复。前一 SHA Mobile CI #47495581417 success，但不作为当前 SHA 证据。
+- 本会话没有本地 Go 工具链，未本地执行 gofmt/vet/test/race/build；当前精确 SHA Actions 正在实际运行。
+- 状态文档提交链：README `a3a1f0ff21a8c8c06058836e55224a917c24a615` → ROADMAP `47df4fc9a74d68e6b7c192dee17cf5fa746a6309` → M6 `ef923b0e2c4f7c4a4827fe872700a25edb422c31` → 本 HANDOFF（最后写入）。
+- 仍 PENDING：独立 M2/M3/M4 review、真实上游/授权媒体/DRM、低资源实测、根 LICENSE/legal、M5、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
+- 下一轮最高优先级：完成 SHA `037e119...` 的 Go/Mobile CI 及 paired artifact verifier 回核；然后继续审计 discover tabs、search-cues、person profile tags/labels/works tabs 是否在 typed decode 前执行数组上限，并推进独立 M2/M3/M4 targeted review。
+
+## 当前接力摘要（2026-12-05）
+
 - 本轮核实并开发 `main`：当前写入本摘要前远程 main HEAD 为 `1fc40f5fe5cad4c04e669e23a1c615e6edcbae9a`（状态文档提交）；最后代码/测试 SHA 为 `ee305422e86cb97c83c7852ae7ecf2ea6f87f730`。
 - 发现 `ParseShortFilterResponse` 在检查 selector row/option 数量前，已将其直接解码为嵌套 typed slices，违反“先限量再展开”资源边界。实现提交 `ce1a43f7bebc403d879b1aada1ed4fc94c54bfcb` 将 `selector_rows` 与每行 `items` 改为 RawMessage，并在 typed decode 前调用 `v103RequireJSONArrayLimit`；超限输入现在在分配完整 typed slice 前被拒绝。
 - 测试提交 `8c5f2f2fe2468b659c428af6cb82ff04647f6a23` 添加超限/边界用例；`cf3529d1e136b540b12ab0243b9c6cbca3fa7ed4`、最终测试 SHA `ee305422e86cb97c83c7852ae7ecf2ea6f87f730` 为 fixture 修整提交。覆盖 selector rows 超限、单行 options 超限，以及两者恰好达到配置上限时可正常解析。
