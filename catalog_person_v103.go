@@ -298,7 +298,7 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 	}
 	type workRow struct {
 		Video *struct {
-			ID json.RawMessage `json:"video_id"`
+			ID     json.RawMessage `json:"video_id"`
 			Common struct {
 				Title string `json:"title"`
 				Intro string `json:"intro"`
