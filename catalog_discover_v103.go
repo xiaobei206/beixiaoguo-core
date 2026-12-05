@@ -170,7 +170,9 @@ func (p V103CatalogProtocol) ParseDiscoverTabResponse(statusCode int, body []byt
 		Cells    json.RawMessage `json:"cell_data"`
 	}
 	if len(envelope.Data.Tabs) > 0 && string(envelope.Data.Tabs) != "null" {
-		if err := json.Unmarshal(envelope.Data.Tabs, &tabs); err != nil { return CatalogDiscoverTab{}, fmt.Errorf("decode discover tabs: %w", err) }
+		if err := json.Unmarshal(envelope.Data.Tabs, &tabs); err != nil {
+			return CatalogDiscoverTab{}, fmt.Errorf("decode discover tabs: %w", err)
+		}
 	}
 	result := CatalogDiscoverTab{Items: []CatalogItem{}}
 	for _, tab := range tabs {
