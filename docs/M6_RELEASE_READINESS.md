@@ -1,3 +1,9 @@
+## 接手复核（2026-12-05 14:35 +0800）
+
+- 当前 main HEAD：文档-only `8225e7c8e3db484caf9ecb0794290f0d4af5b505`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA Go CI #47485048094 的 Go 1.26.x/1.27.x jobs 均 completed/success；Mobile CI #47485047994 的 Android AAR、iOS XCFramework、paired artifact verifier 均 completed/success。
+- 本轮未运行本地 Go 工具链。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量及实机验收仍 PENDING；不得创建 stable tag/Release。
+
 ## 接手复核补充（2026-12-05 14:32 +0800）
 
 - 当前 main 最近提交：文档-only `ded158064d4c70ca189becfbe28b36cb06feb9a7`；代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
