@@ -127,7 +127,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 			return CatalogPage{}, fmt.Errorf("decode search tabs: %w", err)
 		}
 	}
-	code, err := v103WireString(envelope.Code)
+	code, err := v103WireString(codeRaw)
 	if err != nil {
 		return CatalogPage{}, fmt.Errorf("decode search response code: %w", err)
 	}
@@ -305,6 +305,10 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series response: %w", err)
 	}
+	return p.parseSeriesDetailData(envelope.Code, envelope.Data.VideoData, envelope.Data.RelatedBook)
+}
+
+func (p V103CatalogProtocol) parseSeriesDetailData(codeRaw, videoData, relatedBook json.RawMessage) (CatalogSeriesDetail, error) {
 	code, err := v103WireString(envelope.Code)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series response code: %w", err)
@@ -312,10 +316,10 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if code != "" && code != "0" {
 		return CatalogSeriesDetail{}, fmt.Errorf("series returned service code %s", code)
 	}
-	if err := v103RequireObjectListLimit(envelope.Data.VideoData, maxCatalogAuxiliaryItems, "series video_data"); err != nil {
+	if err := v103RequireObjectListLimit(videoData, maxCatalogAuxiliaryItems, "series video_data"); err != nil {
 		return CatalogSeriesDetail{}, err
 	}
-	rows, err := v103ObjectList(envelope.Data.VideoData)
+	rows, err := v103ObjectList(videoData)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data: %w", err)
 	}
@@ -412,7 +416,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
-	novel, err := parseV103RelatedNovel(envelope.Data.RelatedBook)
+	novel, err := parseV103RelatedNovel(relatedBook)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode related novel: %w", err)
 	}
