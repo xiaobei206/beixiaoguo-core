@@ -373,42 +373,15 @@ Call ProfileJSON before reset when the current profile must be backed up.
 ResetProfile is intentionally manual; the Core never rotates identity by itself.
 */
 func (c *Client) ResetProfile() (string, error) {
-	if c == nil {
-		return "", errors.New("client_closed")
+	inner, ctx, operationID, cancel, err := c.beginExclusiveOperation()
+	if err != nil {
+		return "", err
 	}
-	c.mu.Lock()
-	if c.closed || c.inner == nil {
-		c.mu.Unlock()
-		return "", errors.New("client_closed")
-	}
-	if c.resetting {
-		c.mu.Unlock()
-		return "", errors.New("profile_reset_in_progress")
-	}
-	c.resetting = true
-	for _, cancel := range c.active {
-		cancel()
-	}
-	inner := c.inner
-	timeout := c.operationTimeout
-	if timeout <= 0 {
-		timeout = defaultOperationTimeout
-	}
-	c.operations.Add(1)
-	c.mu.Unlock()
-
-	defer func() {
-		c.mu.Lock()
-		c.resetting = false
-		c.mu.Unlock()
-		c.operations.Done()
-	}()
+	defer c.finishExclusiveOperation(operationID, cancel)
 
 	// beginOperation adds to activeOperations while holding mu. Setting
-	// resetting under the same lock above prevents any further additions.
+	// resetting in beginExclusiveOperation prevents any further additions.
 	c.activeOperations.Wait()
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
 	if err := inner.DeleteProfile(ctx); err != nil {
 		return "", mobileCoreError(err)
 	}
@@ -419,40 +392,13 @@ func (c *Client) ResetProfile() (string, error) {
 // old one first. It drains active calls, commits through Core's atomic profile
 // replacement, and returns the new profile_json for encrypted app-side storage.
 func (c *Client) ReplaceDeviceProfile() (string, error) {
-	if c == nil {
-		return "", errors.New("client_closed")
+	inner, ctx, operationID, cancel, err := c.beginExclusiveOperation()
+	if err != nil {
+		return "", err
 	}
-	c.mu.Lock()
-	if c.closed || c.inner == nil {
-		c.mu.Unlock()
-		return "", errors.New("client_closed")
-	}
-	if c.resetting {
-		c.mu.Unlock()
-		return "", errors.New("profile_reset_in_progress")
-	}
-	c.resetting = true
-	for _, cancel := range c.active {
-		cancel()
-	}
-	inner := c.inner
-	timeout := c.operationTimeout
-	if timeout <= 0 {
-		timeout = defaultOperationTimeout
-	}
-	c.operations.Add(1)
-	c.mu.Unlock()
-
-	defer func() {
-		c.mu.Lock()
-		c.resetting = false
-		c.mu.Unlock()
-		c.operations.Done()
-	}()
+	defer c.finishExclusiveOperation(operationID, cancel)
 
 	c.activeOperations.Wait()
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
 	profile, err := inner.ReplaceDeviceProfile(ctx)
 	if err != nil {
 		return "", mobileCoreError(err)
@@ -472,6 +418,46 @@ func (c *Client) ReplaceDeviceProfile() (string, error) {
 		return "", errors.New("serialization_failed")
 	}
 	return string(encoded), nil
+}
+
+func (c *Client) beginExclusiveOperation() (*core.Client, context.Context, uint64, context.CancelFunc, error) {
+	if c == nil {
+		return nil, nil, 0, nil, errors.New("client_closed")
+	}
+	c.mu.Lock()
+	if c.closed || c.inner == nil {
+		c.mu.Unlock()
+		return nil, nil, 0, nil, errors.New("client_closed")
+	}
+	if c.resetting {
+		c.mu.Unlock()
+		return nil, nil, 0, nil, errors.New("profile_reset_in_progress")
+	}
+	c.resetting = true
+	for _, cancel := range c.active {
+		cancel()
+	}
+	timeout := c.operationTimeout
+	if timeout <= 0 {
+		timeout = defaultOperationTimeout
+	}
+	operationID := c.nextOperation
+	c.nextOperation++
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	c.active[operationID] = cancel
+	inner := c.inner
+	c.operations.Add(1)
+	c.mu.Unlock()
+	return inner, ctx, operationID, cancel, nil
+}
+
+func (c *Client) finishExclusiveOperation(operationID uint64, cancel context.CancelFunc) {
+	cancel()
+	c.mu.Lock()
+	delete(c.active, operationID)
+	c.resetting = false
+	c.mu.Unlock()
+	c.operations.Done()
 }
 
 // ProfileJSON returns the current anonymous profile for encrypted app-side

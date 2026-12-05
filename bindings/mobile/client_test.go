@@ -426,12 +426,16 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 }
 
 func newTestMobileClientWithDeviceProtocol(t *testing.T, server *httptest.Server, store *memoryProfileStore, deviceProtocol core.DeviceProtocol) *Client {
+	return newTestMobileClientWithProfileStore(t, server, store, store, deviceProtocol)
+}
+
+func newTestMobileClientWithProfileStore(t *testing.T, server *httptest.Server, profileStore core.ProfileStore, snapshotStore *memoryProfileStore, deviceProtocol core.DeviceProtocol) *Client {
 	t.Helper()
 	inner, err := core.NewClient(core.Options{
 		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
 			return server.Client().Transport.RoundTrip(request)
 		}),
-		ProfileStore:             store,
+		ProfileStore:             profileStore,
 		Device:                   testDevice(),
 		DeviceProtocol:           deviceProtocol,
 		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
@@ -447,7 +451,24 @@ func newTestMobileClientWithDeviceProtocol(t *testing.T, server *httptest.Server
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newClient(inner, store)
+	return newClient(inner, snapshotStore)
+}
+
+type blockingDeleteProfileStore struct {
+	core.ProfileStore
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (s *blockingDeleteProfileStore) Delete(ctx context.Context) error {
+	s.once.Do(func() { close(s.entered) })
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-s.release:
+		return errors.New("delete released without cancellation")
+	}
 }
 
 func TestMobileReplaceDeviceProfileReturnsCommittedProfileJSON(t *testing.T) {
@@ -1345,5 +1366,140 @@ func TestMobileShortFilterFacadeReturnsPanelPagesAndProfile(t *testing.T) {
 		nextEnvelope.Data.Items[0].Title != "Mobile Filter Work Two" || nextEnvelope.Data.HasMore ||
 		nextEnvelope.Data.Cursor != "" || nextEnvelope.Profile != panelEnvelope.Profile {
 		t.Fatalf("continued page envelope = %#v", nextEnvelope)
+	}
+}
+
+func TestCancelAndCloseStopReplaceDeviceProfile(t *testing.T) {
+	for _, action := range []string{"cancel", "close"} {
+		t.Run(action, func(t *testing.T) {
+			entered := make(chan struct{})
+			release := make(chan struct{})
+			var releaseOnce sync.Once
+			releaseRequest := func() { releaseOnce.Do(func() { close(release) }) }
+			defer releaseRequest()
+
+			registrations := 0
+			var enteredOnce sync.Once
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				switch request.URL.Path {
+				case "/register":
+					registrations++
+					if registrations == 1 {
+						_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"fixture-egdi"}`))
+						return
+					}
+					enteredOnce.Do(func() { close(entered) })
+					select {
+					case <-request.Context().Done():
+					case <-release:
+					}
+				case "/activate":
+					writer.WriteHeader(http.StatusNoContent)
+				default:
+					http.NotFound(writer, request)
+				}
+			}))
+			defer server.Close()
+
+			store := &memoryProfileStore{}
+			client := newTestMobileClientWithDeviceProtocol(t, server, store, replacementTestDeviceProtocol{origin: server.URL})
+			defer client.Close()
+			if _, err := client.EnsureActiveDevice(); err != nil {
+				t.Fatalf("EnsureActiveDevice: %v", err)
+			}
+			before := client.ProfileJSON()
+
+			result := make(chan error, 1)
+			go func() {
+				_, err := client.ReplaceDeviceProfile()
+				result <- err
+			}()
+			select {
+			case <-entered:
+			case <-time.After(2 * time.Second):
+				t.Fatal("replacement registration did not reach the blocking request")
+			}
+
+			if action == "close" {
+				closed := make(chan struct{})
+				go func() {
+					client.Close()
+					close(closed)
+				}()
+				select {
+				case <-closed:
+				case <-time.After(2 * time.Second):
+					releaseRequest()
+					t.Fatal("Close did not cancel and drain profile replacement")
+				}
+			} else {
+				client.Cancel()
+			}
+
+			select {
+			case err := <-result:
+				if err == nil || err.Error() != string(core.CodeCanceled) {
+					t.Fatalf("profile replacement error = %v, want %q", err, core.CodeCanceled)
+				}
+			case <-time.After(2 * time.Second):
+				releaseRequest()
+				t.Fatal("profile replacement did not stop after cancellation")
+			}
+			if action == "cancel" && client.ProfileJSON() != before {
+				t.Fatal("canceled profile replacement changed the committed profile")
+			}
+		})
+	}
+}
+
+func TestCancelStopsResetProfile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/register":
+			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"fixture-egdi"}`))
+		case "/activate":
+			writer.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	blockingStore := &blockingDeleteProfileStore{
+		ProfileStore: store,
+		entered:      make(chan struct{}),
+		release:      make(chan struct{}),
+	}
+	defer close(blockingStore.release)
+	client := newTestMobileClientWithProfileStore(t, server, blockingStore, store, replacementTestDeviceProtocol{origin: server.URL})
+	defer client.Close()
+	if _, err := client.EnsureActiveDevice(); err != nil {
+		t.Fatalf("EnsureActiveDevice: %v", err)
+	}
+	before := client.ProfileJSON()
+
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.ResetProfile()
+		result <- err
+	}()
+	select {
+	case <-blockingStore.entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("profile deletion did not reach the blocking store")
+	}
+
+	client.Cancel()
+	select {
+	case err := <-result:
+		if err == nil || err.Error() != string(core.CodeCanceled) {
+			t.Fatalf("profile reset error = %v, want %q", err, core.CodeCanceled)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("profile reset did not stop after Cancel")
+	}
+	if client.ProfileJSON() != before {
+		t.Fatal("canceled profile reset changed the committed profile")
 	}
 }
