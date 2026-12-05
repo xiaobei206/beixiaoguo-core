@@ -271,4 +271,3 @@ func TestSignRequestV3UpdatesExistingTicketFieldsInPlace(t *testing.T) {
 		t.Fatalf("x-ss-req-ticket = %q, want query ticket %q", got, queryValue(query, "_rticket"))
 	}
 }
-
