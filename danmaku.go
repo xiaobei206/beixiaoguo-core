@@ -67,12 +67,12 @@ type danmakuProtocol interface {
 }
 
 type danmakuWindow struct {
-	Items       []Danmaku
-	StartMS     int64
-	EndMS       int64
-	Total       int64
-	HasMore     bool
-	NextStartMS int64
+	Items         []Danmaku
+	StartMS       int64
+	EndMS         int64
+	Total         int64
+	HasMore       bool
+	NextStartMS   int64
 	ServiceCursor string
 }
 
@@ -86,8 +86,8 @@ type danmakuCursor struct {
 }
 
 type danmakuDurationCache struct {
-	mu      sync.Mutex
-	values  map[string]int64
+	mu     sync.Mutex
+	values map[string]int64
 }
 
 func danmakuDurationKey(seriesID, episodeID string) string {
@@ -403,7 +403,7 @@ func (p V103CatalogProtocol) parseDanmakuResponse(statusCode int, body []byte) (
 	}
 	var rows []struct {
 		Comment *struct {
-			ID json.RawMessage `json:"comment_id"`
+			ID     json.RawMessage `json:"comment_id"`
 			Common struct {
 				Content struct {
 					Text string `json:"text"`
@@ -414,7 +414,7 @@ func (p V103CatalogProtocol) parseDanmakuResponse(statusCode int, body []byte) (
 				Offset json.RawMessage `json:"offset_time"`
 			} `json:"expand"`
 			Stat struct {
-				Likes   json.RawMessage `json:"digg_count"`
+				Likes    json.RawMessage `json:"digg_count"`
 				PlusOnes json.RawMessage `json:"add_one_count"`
 			} `json:"stat"`
 		} `json:"comment"`

@@ -35,16 +35,16 @@ func TestV103DanmakuRequestUsesV5ProfileAndSignatureFamily(t *testing.T) {
 		t.Fatal(err)
 	}
 	var decoded struct {
-		AID int `json:"aid"`
-		Count int `json:"count"`
-		Cursor string `json:"cursor"`
-		GroupID string `json:"group_id"`
-		CommentType int `json:"comment_type"`
-		Param struct {
-			BookID string `json:"book_id"`
-			Start int64 `json:"start_offset_time"`
-			Duration int64 `json:"playlet_item_duration"`
-			Guide []int `json:"need_danmaku_guide_type"`
+		AID         int    `json:"aid"`
+		Count       int    `json:"count"`
+		Cursor      string `json:"cursor"`
+		GroupID     string `json:"group_id"`
+		CommentType int    `json:"comment_type"`
+		Param       struct {
+			BookID   string `json:"book_id"`
+			Start    int64  `json:"start_offset_time"`
+			Duration int64  `json:"playlet_item_duration"`
+			Guide    []int  `json:"need_danmaku_guide_type"`
 		} `json:"business_param"`
 	}
 	if err := json.Unmarshal(body, &decoded); err != nil {
