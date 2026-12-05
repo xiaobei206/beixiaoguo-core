@@ -1,15 +1,13 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **同步前 main HEAD：** `22c90aa702f3ebf5e555c88defa954568fafb56f`（本轮后续仅有状态文档提交）。
-- **当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)，新增 Dynamic 响应体超限终止性回归测试。
-- **Go CI：** [47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238)，in_progress；尚未标记通过。
-- **Mobile CI：** [47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326)，in_progress；Android、iOS 与 paired artifact verifier 需要全部成功后方能关闭当前 SHA 构建门禁。
-- **最近完整双平台产物复验 SHA：** `39a4764dc02c2df18df0cf48375560b2aa14603e`；Android artifact #15917187346（13,046,678 bytes）、iOS artifact #15917485953（20,213,019 bytes），verifier job #145558983800 success。它们不属于 177c297。
-- **本地测试：** 本轮未运行 Go 工具链。
-- **发布阻塞项：** 根 `LICENSE` 文件不存在；依赖许可证/再分发确认、API freeze、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
-- **证据边界：** 合成 fixture、fake transport、Go CI 和绑定产物复验不证明真实线上协议、DRM 或设备播放。
+- **当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)。本次只增加 Dynamic 响应体超限终止性回归测试。
+- **Go CI：** [#47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238) completed/success。Go 1.27.x 与 Go 1.26.x 两个 job 均成功（Go 1.26 API baseline 按工作流策略 skipped，其余适用步骤成功）。
+- **Mobile CI：** [#47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326) completed/success。Android AAR job #145559586060、iOS XCFramework job #145559585737、paired artifact verifier #145560287969 均成功。
+- **当前 SHA 双平台产物：** Android artifact #15916883674（13,047,890 bytes，ZIP SHA-256 `9ac08c0bb0b03728dd093a0b5ca8a10f3f95fa82ddebcb78699f42b2006be762`）；iOS artifact #15917203139（20,213,036 bytes，ZIP SHA-256 `1ffafc4bb619d60845c38ae4086fdb2adc5dac20156c2cfe343d5a28b5aa3208`）。Verifier 确认 checksum、源码 commit/workflow ID、模块 sums、PUBLIC-API 快照和第三方 Notice 对齐并嵌入产物。
+- **本地测试：** 未执行 Go 工具链。合成测试/CI 不证明真实上游、获授权 DRM/媒体或设备播放。
+- **发布阻塞项：** 根 `LICENSE` 文件尚不存在；依赖许可证/再分发确认、API freeze、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
 
-本文件后续章节是历史 checkpoint，只适用于各自写明的 SHA。当前状态以 [HANDOFF](HANDOFF.md) 为权威入口。
+历史 checkpoint 仅适用于其各自 SHA。当前状态以 [HANDOFF](HANDOFF.md) 为权威入口。
 
 ---
 
