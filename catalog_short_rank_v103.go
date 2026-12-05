@@ -251,6 +251,7 @@ func preflightShortRankCollections(body []byte) error {
 	if err != nil {
 		return err
 	}
+	nestedSelectorCount := 0
 	for _, rawSelector := range selectors {
 		var selector struct {
 			Sub struct {
@@ -262,11 +263,17 @@ func preflightShortRankCollections(body []byte) error {
 		if err := json.Unmarshal(rawSelector, &selector); err != nil {
 			return fmt.Errorf("decode short-rank selector: %w", err)
 		}
-		if _, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors"); err != nil {
+		boards, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors")
+		if err != nil {
 			return err
+		}
+		nestedSelectorCount += len(boards)
+		if nestedSelectorCount > maxShortRankSelectors {
+			return errors.New("short-rank aggregate nested selector count exceeds its limit")
 		}
 	}
 	rowCount := 0
+	subtitleRowCount := 0
 	for _, rawCell := range cells {
 		var cell struct {
 			Videos json.RawMessage `json:"video_data"`
@@ -294,8 +301,13 @@ func preflightShortRankCollections(body []byte) error {
 			if err := json.Unmarshal(rawActor, &actor); err != nil {
 				return fmt.Errorf("decode short-rank actor: %w", err)
 			}
-			if _, err := check(actor.Details, maxShortRankItems, "actor subtitle rows"); err != nil {
+			details, err := check(actor.Details, maxShortRankItems, "actor subtitle rows")
+			if err != nil {
 				return err
+			}
+			subtitleRowCount += len(details)
+			if subtitleRowCount > maxShortRankItems {
+				return errors.New("short-rank aggregate actor subtitle count exceeds its limit")
 			}
 		}
 	}
