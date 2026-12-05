@@ -6,7 +6,7 @@
 - 最新精确 SHA Go CI [#47506899417](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506899417)：Go 1.26.x / 1.27.x 两个 jobs 均 completed/success，formatting、vet、tests、race、build 全部 success。Mobile bindings CI [#47506899411](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506899411)：Android AAR 与 iOS device+simulator XCFramework 的 bind、archive verification、provenance/checksum、upload 均 completed/success；paired uploaded-artifact re-verification 也 completed/success。Go 双版本与 Mobile 双平台/paired verifier 对该 SHA 全部闭环；不代表真实上游、授权媒体/DRM 或实机验收。
 - 失败记录：#47506639566（SHA `0305e482...`）、#47506708173（SHA `2ca3baf...`）、#47506764322（SHA `1e4f0efd...`）均在 gofmt 阶段失败；实际日志定位到测试/helper 格式问题，最终在 `f873d2a...` 修正。失败 SHA 的 vet/tests/race/build 均 skipped，不计通过。
 - 前一代码/测试 SHA `ae37320b91cc5d7af28d89e62f4625e7fab405e7` 的 Go CI #47506055451 与 Mobile CI #47506055427 曾双端 success，但不覆盖本轮热搜改动。本轮未运行本地 Go 工具链。
-- 下一轮最高优先级：继续跟踪 SHA `f873d2a...` 的 Go 1.26/1.27 全部步骤，以及 Mobile Android/iOS/paired verifier；若失败读取 job logs 后按证据修复。CI 闭环后继续 M2 auxiliary parser 聚合预算审计。
+- 下一轮最高优先级：以代码/测试 SHA `f873d2a...` 为基线，继续 M2 auxiliary parser 聚合预算审计，重点检查跨 outer Lynx cell、board、rows/topics 的总量预算与早停边界；新增可复现 oversized-malformed / exact-limit fixtures，再执行精确 SHA Go/Mobile CI。当前 Go 双版本及 Mobile 双平台/paired verifier 已全部通过。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
 
 ## 当前接力摘要（2026-12-05 17:39 +0800）
