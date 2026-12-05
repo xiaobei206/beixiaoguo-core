@@ -25,7 +25,7 @@
 - 必须分别记录 main HEAD、最后源码/测试 SHA、Actions 实际覆盖的 SHA，以及最近一次完整 Android+iOS 产物复验成功的 SHA。文档-only commit 不等于新的代码/测试验证；源码、测试、生成物、workflow 或依赖变更则必须重新核对 CI。
 - 必须查询精确 SHA 的 Go CI、Mobile CI 和全部必需 jobs。只有所有适用的必需 job 均 completed/success 才能写“通过”；queued/in_progress 是待完成，cancelled/failure/timed_out/必需 job skipped 是未闭环。单端构建成功不能写成双平台成功。
 - 更新时保留失败记录和历史 checkpoint，但要明确标成历史；不得把旧 SHA 的 CI、AAR、XCFramework 或 verifier 结果搬到新 SHA 名下。
-- 每轮状态改动须同步 HANDOFF、ROADMAP、README、M6 release readiness。提交后重新读回文件并核实主线 HEAD、文档当前区和 Actions 证据；如果主线前进或证据变化，重新审计，不可依赖旧快照。
+- 每轮状态改动须同步 HANDOFF、ROADMAP、README、M6 release readiness。写入顺序为先修正 README/ROADMAP/M6，最后更新 HANDOFF 顶部权威摘要；HANDOFF 之后只能回读，不再改写其他状态文档。若回读发现问题，必须修补并再次刷新 HANDOFF，再完整回读核验。若主线前进或证据变化，重新审计，不可依赖旧快照。
 - 详细执行流程以 docs/GPT_HANDOFF_PROMPT.md 的“当前状态文档同步规矩”为准。
 
 ## 3. 架构规则
