@@ -2,13 +2,13 @@
 
 - 编制日期：2026-12-05
 - 目标代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`
-- 编制时 main HEAD：`ddb93967e17d5ccfb34845bee3ce8d3e9b2ce856`
+- 最近核验 main HEAD：`eabb59a2f5c1af24e24d4cf5e96e108ee396e6bf`
 - 性质：**Developer-prepared evidence index；不是独立审核报告，不作 PASS / PASS WITH CARRY-FORWARD 结论。**
 - 用途：减少下一位独立 Reviewer 的资料定位成本；Reviewer 必须自行读取源码、测试、完整 diff 和 GitHub Actions，并独立判断每项 Carry-forward。
 
 ## 1. 目标快照与 CI
 
-代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 是当前已知最后一个源码/测试变更 SHA。它的提交说明为 `style: format sign_v3 edge tests`，父提交为 `5e7e95872a8054ca57d98c64ac5e338e7730ce24`。从该 SHA 到编制时 main HEAD 的 compare 为 75 个后续提交；提交差异文件清单需由 Reviewer 重新确认，当前交接记录此前多次核对为仅 README、HANDOFF、M6、ROADMAP 文档。
+代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 是当前已知最后一个源码/测试变更 SHA。它的提交说明为 `style: format sign_v3 edge tests`，父提交为 `5e7e95872a8054ca57d98c64ac5e338e7730ce24`。从该 SHA 到最近核验 main HEAD `eabb59a2f5c1af24e24d4cf5e96e108ee396e6bf` 的 GitHub compare 为 79 个后续提交；完整文件清单为 `README.md`、`docs/HANDOFF.md`、`docs/M6_RELEASE_READINESS.md`、`docs/ROADMAP.md`、`docs/compatibility/2026-12-05-independent-review-evidence-index.md`，均为文档，无源码、测试、依赖或 workflow 变更。
 
 | Workflow | Run | Head SHA | 结果 | 必需 job |
 |---|---:|---|---|---|
@@ -67,7 +67,7 @@ M3 阶段 carry-forward：
 
 ## 5. 独立 Reviewer 的明确待办
 
-1. 重新核实 default branch、main HEAD、代码/测试 SHA、完整 compare 文件列表及所有必要前序提交。
+1. 重新核实 default branch（main）、当前 main HEAD、代码/测试 SHA、完整 compare 文件列表及所有必要前序提交；本次已核实 HEAD 为 `eabb59a2f5c1af24e24d4cf5e96e108ee396e6bf`，compare 为 79 commits / 上述五份文档。
 2. 按 `docs/REVIEW_PROCESS.md` 逐项检查 M2/M3 原始报告和所有 re-review，核对 Carry-forward 是否被后续代码实际解决。
 3. 对当前目标 SHA 的关键路径重新读源码和测试；特别检查 Body 生命周期、MaxInt64 response limit、DeviceDescriptor 构造校验、请求预算、Host authority 与错误码保持。
 4. 对当前目标 SHA 精确核查 Go CI、Mobile CI 的 run head SHA、job 和 artifact verifier；不得把历史 SHA 的结果移植到新代码 SHA。
