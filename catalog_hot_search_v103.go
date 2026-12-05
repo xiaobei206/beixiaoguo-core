@@ -322,15 +322,15 @@ func preflightHotSearchCollections(body []byte) error {
 	budget := &hotSearchPreflightBudget{}
 	check := func(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
 		raw = bytes.TrimSpace(raw)
+		if err := v103RequireJSONArrayLimit(raw, limit, "hot-search "+name); err != nil {
+			return nil, fmt.Errorf("hot-search %s count exceeds its limit: %w", name, err)
+		}
 		if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
 			return nil, nil
 		}
 		var rows []json.RawMessage
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, fmt.Errorf("decode hot-search %s: %w", name, err)
-		}
-		if len(rows) > limit {
-			return nil, fmt.Errorf("hot-search %s count exceeds its limit", name)
 		}
 		return rows, nil
 	}
