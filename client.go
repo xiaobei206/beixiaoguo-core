@@ -79,38 +79,38 @@ type Options struct {
 // Client is the platform-neutral Core facade. Its stateful components are safe
 // for concurrent use; injected stores and legacy transports must also be safe.
 type Client struct {
-	transport                Transport
-	httpClient               *http.Client
-	profileStore             ProfileStore
-	requestTimeout           time.Duration
-	maxResponseBodyBytes     int64
-	maxProfileBytes          int64
-	maxRequestBodyBytes      int64
-	requestBudgetLimit       int
-	requestSlots             chan struct{}
-	deviceLock               chan struct{}
-	device                   DeviceDescriptor
-	deviceProtocol           DeviceProtocol
-	catalogProtocol          CatalogProtocol
-	catalogExtrasProtocol    CatalogExtrasProtocol
-	catalogDiscoveryProtocol CatalogDiscoveryProtocol
-	catalogRankingProtocol   CatalogRankingProtocol
-	personProtocol           PersonProtocol
-	shortFilterProtocol      ShortFilterProtocol
-	seriesProtocol           SeriesProtocol
-	playbackProtocol         PlaybackProtocol
-	playbackRequestBudget    int
-	personWorksRequestBudget int
-	signer                   Signer
-	clock                    func() time.Time
-	activatedDeviceID        string
-	lifecycleMu              sync.Mutex
-	closed                   bool
-	operations               map[*clientOperation]struct{}
-	playbackIdentityCache    *playbackIdentityCache
+	transport                 Transport
+	httpClient                *http.Client
+	profileStore              ProfileStore
+	requestTimeout            time.Duration
+	maxResponseBodyBytes      int64
+	maxProfileBytes           int64
+	maxRequestBodyBytes       int64
+	requestBudgetLimit        int
+	requestSlots              chan struct{}
+	deviceLock                chan struct{}
+	device                    DeviceDescriptor
+	deviceProtocol            DeviceProtocol
+	catalogProtocol           CatalogProtocol
+	catalogExtrasProtocol     CatalogExtrasProtocol
+	catalogDiscoveryProtocol  CatalogDiscoveryProtocol
+	catalogRankingProtocol    CatalogRankingProtocol
+	personProtocol            PersonProtocol
+	shortFilterProtocol       ShortFilterProtocol
+	seriesProtocol            SeriesProtocol
+	playbackProtocol          PlaybackProtocol
+	playbackRequestBudget     int
+	personWorksRequestBudget  int
+	signer                    Signer
+	clock                     func() time.Time
+	activatedDeviceID         string
+	lifecycleMu               sync.Mutex
+	closed                    bool
+	operations                map[*clientOperation]struct{}
+	playbackIdentityCache     *playbackIdentityCache
 	playbackProfileGeneration atomic.Uint64
-	danmakuDurations         danmakuDurationCache
-	playbackIdentityProvider playbackIdentityProvider
+	danmakuDurations          danmakuDurationCache
+	playbackIdentityProvider  playbackIdentityProvider
 }
 
 // NewClient creates a Client without doing network or storage I/O and without
