@@ -120,7 +120,102 @@ func TestSignRequestV3RejectsInvalidBaseAndTimestamp(t *testing.T) {
 			t.Errorf("invalid base URL accepted: %q", base)
 		}
 	}
-	if _, _, err := SignRequestV3("https://api5-normal-sinfonlinea.fqnovel.com/path", nil, 0, "device", "7.4.3.32", nil, testV3Entropy()); err == nil {
-		t.Fatal("zero timestamp accepted")
+	for _, timestamp := range []int64{0, -1, -1000} {
+		if _, _, err := SignRequestV3("https://api5-normal-sinfonlinea.fqnovel.com/path", nil, timestamp, "device", "7.4.3.32", nil, testV3Entropy()); err == nil {
+			t.Errorf("non-positive timestamp %d accepted", timestamp)
+		}
 	}
 }
+
+
+func TestEncodeQueryEscapesUTF8ReservedBytesAndPreservesOrder(t *testing.T) {
+	pairs := [][2]string{
+		{"关键词", "中文 空格&=+%/?"},
+		{"dup", "first"},
+		{"dup", "第二"},
+	}
+	const want = "%E5%85%B3%E9%94%AE%E8%AF%8D=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC%26%3D%2B%25%2F%3F&dup=first&dup=%E7%AC%AC%E4%BA%8C"
+	if got := encodeQuery(pairs); got != want {
+		t.Fatalf("encoded query = %q, want %q", got, want)
+	}
+
+	longValue := strings.Repeat("x", 8*1024) + "终&=+"
+	longWant := "payload=" + strings.Repeat("x", 8*1024) + "%E7%BB%88%26%3D%2B"
+	if got := encodeQuery([][2]string{{"payload", longValue}}); got != longWant {
+		t.Fatalf("long payload encoding mismatch: got length %d, want %d", len(got), len(longWant))
+	}
+}
+
+func TestSignRequestV3EmptyBodyAndSpecialQuery(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	pairs := [][2]string{
+		{"aid", "8662"},
+		{"device_id", "7100000000000011"},
+		{"iid", "7100000000000012"},
+		{"keyword", "中文 空格&=+%/?"},
+	}
+	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", []byte{}, testV3Entropy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const encodedKeyword = "keyword=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC%26%3D%2B%25%2F%3F"
+	if !strings.Contains(query, encodedKeyword) {
+		t.Fatalf("special query value was not encoded correctly: %s", query)
+	}
+	emptyMD5 := md5.Sum([]byte{})
+	if got, want := headers["x-ss-stub"], strings.ToUpper(hex.EncodeToString(emptyMD5[:])); got != want {
+		t.Fatalf("empty-body x-ss-stub = %q, want %q", got, want)
+	}
+	if headers["Content-Type"] == "" {
+		t.Fatal("non-nil empty body must retain body headers")
+	}
+
+	_, noBodyHeaders, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := noBodyHeaders["x-ss-stub"]; ok {
+		t.Fatal("nil body must not emit x-ss-stub")
+	}
+	if _, ok := noBodyHeaders["Content-Type"]; ok {
+		t.Fatal("nil body must not emit Content-Type")
+	}
+}
+
+func TestSignRequestV3PreservesTicketAroundSecondBoundary(t *testing.T) {
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	pairs := [][2]string{{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"}}
+	cases := []struct {
+		name      string
+		nowMillis int64
+		wantTS    string
+	}{
+		{name: "last millisecond of second", nowMillis: 1_800_000_000_999, wantTS: "1800000000"},
+		{name: "first millisecond of next second", nowMillis: 1_800_000_001_000, wantTS: "1800000001"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entropy := testV3Entropy()
+			entropy.NowSecs = 0
+			query, headers, err := SignRequestV3(base, pairs, tc.nowMillis, "7100000000000011", "7.4.3.32", nil, entropy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := queryValue(query, "ts"); got != tc.wantTS {
+				t.Fatalf("query ts = %q, want %q", got, tc.wantTS)
+			}
+			if got := headers["x-khronos"]; got != tc.wantTS {
+				t.Fatalf("x-khronos = %q, want %q", got, tc.wantTS)
+			}
+			ticket, err := strconv.ParseInt(queryValue(query, "_rticket"), 10, 64)
+			if err != nil {
+				t.Fatalf("parse _rticket: %v", err)
+			}
+			if ticket < tc.nowMillis || ticket >= tc.nowMillis+128 {
+				t.Fatalf("_rticket = %d, want [%d, %d)", ticket, tc.nowMillis, tc.nowMillis+128)
+			}
+		})
+	}
+}
+
