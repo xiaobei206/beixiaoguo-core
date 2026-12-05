@@ -239,3 +239,44 @@ func TestReplaceDeviceProfileDoesNotStartRegistrationAfterCancellation(t *testin
 		t.Fatalf("registration calls=%d after canceled context, want 0", gotRegistrations)
 	}
 }
+
+func TestPlaybackIdentityCacheInvalidateCancelsActiveRefresh(t *testing.T) {
+	cache, err := newPlaybackIdentityCache(time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(cache.close)
+
+	started := make(chan struct{})
+	result := make(chan error, 1)
+	go func() {
+		_, _, err := cache.get(context.Background(), false, time.Now(), func(ctx context.Context) (playbackIdentity, error) {
+			close(started)
+			<-ctx.Done()
+			return playbackIdentity{}, ctx.Err()
+		})
+		result <- err
+	}()
+
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		t.Fatal("identity refresh did not start")
+	}
+	cache.invalidate()
+
+	select {
+	case err := <-result:
+		if !errors.Is(err, errPlaybackIdentityInvalidated) {
+			t.Fatalf("in-flight refresh error=%v, want invalidation sentinel", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("in-flight identity refresh did not finish after invalidation")
+	}
+	cache.mu.Lock()
+	hasValue := cache.hasValue
+	cache.mu.Unlock()
+	if hasValue {
+		t.Fatal("invalidated in-flight refresh published a stale identity")
+	}
+}
