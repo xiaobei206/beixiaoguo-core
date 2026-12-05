@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -215,15 +216,15 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 
 func preflightShortRankCollections(body []byte) error {
 	check := func(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
-		if len(raw) == 0 || string(raw) == "null" {
+		if err := v103RequireJSONArrayLimit(raw, limit, "short-rank "+name); err != nil {
+			return nil, fmt.Errorf("short-rank %s count exceeds its limit: %w", name, err)
+		}
+		if len(bytes.TrimSpace(raw)) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 			return nil, nil
 		}
 		var rows []json.RawMessage
 		if err := json.Unmarshal(raw, &rows); err != nil {
 			return nil, fmt.Errorf("decode short-rank %s: %w", name, err)
-		}
-		if len(rows) > limit {
-			return nil, fmt.Errorf("short-rank %s count exceeds its limit", name)
 		}
 		return rows, nil
 	}
