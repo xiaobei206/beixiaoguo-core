@@ -194,7 +194,6 @@ func TestV103SeriesRecommendationsPreflightsCollectionsBeforeExpansion(t *testin
 	}
 }
 
-
 func TestV103SeriesRecommendationsPreflightsAggregateRowsAcrossCells(t *testing.T) {
 	protocol := v103Protocol()
 	row := `{"series_id":"7100000000000705","title":"Related work"}`
