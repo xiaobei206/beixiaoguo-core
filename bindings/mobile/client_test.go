@@ -1376,7 +1376,6 @@ func TestCancelAndCloseStopReplaceDeviceProfile(t *testing.T) {
 			release := make(chan struct{})
 			var releaseOnce sync.Once
 			releaseRequest := func() { releaseOnce.Do(func() { close(release) }) }
-			defer releaseRequest()
 
 			registrations := 0
 			var enteredOnce sync.Once
@@ -1404,6 +1403,9 @@ func TestCancelAndCloseStopReplaceDeviceProfile(t *testing.T) {
 			store := &memoryProfileStore{}
 			client := newTestMobileClientWithDeviceProtocol(t, server, store, replacementTestDeviceProtocol{origin: server.URL})
 			defer client.Close()
+			// Release the test server handler before Close drains operations on any
+			// failure path, so a broken cancellation assertion cannot hang cleanup.
+			defer releaseRequest()
 			if _, err := client.EnsureActiveDevice(); err != nil {
 				t.Fatalf("EnsureActiveDevice: %v", err)
 			}
@@ -1471,9 +1473,10 @@ func TestCancelStopsResetProfile(t *testing.T) {
 		entered:      make(chan struct{}),
 		release:      make(chan struct{}),
 	}
-	defer close(blockingStore.release)
 	client := newTestMobileClientWithProfileStore(t, server, blockingStore, store, replacementTestDeviceProtocol{origin: server.URL})
 	defer client.Close()
+	// Unblock the store before Close drains operations on any failure path.
+	defer close(blockingStore.release)
 	if _, err := client.EnsureActiveDevice(); err != nil {
 		t.Fatalf("EnsureActiveDevice: %v", err)
 	}
