@@ -81,6 +81,9 @@ func (p V103CatalogProtocol) ParseHotSearchResponse(statusCode int, body []byte)
 	if statusCode < 200 || statusCode >= 300 {
 		return CatalogHotSearch{}, fmt.Errorf("unexpected hot-search HTTP status %d", statusCode)
 	}
+	if err := preflightHotSearchCollections(body); err != nil {
+		return CatalogHotSearch{}, err
+	}
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data []struct {
@@ -289,4 +292,84 @@ func (p V103CatalogProtocol) BuildHotSearchRequest(profile DeviceProfile, now ti
 		return nil, err
 	}
 	return request, nil
+}
+
+
+// preflightHotSearchCollections bounds every nested hot-search collection before
+// typed decoding can allocate its row slices. The same per-collection limits
+// used by the parser are applied to outer Lynx cells, board cells, rows,
+// topics, and topic secondary text.
+func preflightHotSearchCollections(body []byte) error {
+	check := func(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
+		raw = bytes.TrimSpace(raw)
+		if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+			return nil, nil
+		}
+		var rows []json.RawMessage
+		if err := json.Unmarshal(raw, &rows); err != nil {
+			return nil, fmt.Errorf("decode hot-search %s: %w", name, err)
+		}
+		if len(rows) > limit {
+			return nil, fmt.Errorf("hot-search %s count exceeds its limit", name)
+		}
+		return rows, nil
+	}
+	var envelope struct {
+		Data json.RawMessage `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return fmt.Errorf("decode hot-search collection envelope: %w", err)
+	}
+	outerCells, err := check(envelope.Data, maxCatalogHotBoards, "outer cells")
+	if err != nil { return err }
+	for outerIndex, rawOuter := range outerCells {
+		var outer struct { Lynx json.RawMessage `json:"lynx_data"` }
+		if err := json.Unmarshal(rawOuter, &outer); err != nil {
+			return fmt.Errorf("decode hot-search outer cell %d: %w", outerIndex+1, err)
+		}
+		lynx := bytes.TrimSpace(outer.Lynx)
+		if len(lynx) == 0 || bytes.Equal(lynx, []byte("null")) { continue }
+		if lynx[0] == '"' {
+			var encoded string
+			if err := json.Unmarshal(lynx, &encoded); err != nil {
+				return fmt.Errorf("decode hot-search Lynx cell %d string: %w", outerIndex+1, err)
+			}
+			lynx = bytes.TrimSpace([]byte(encoded))
+		}
+		cells, err := check(lynx, maxCatalogHotBoards, "Lynx cells")
+		if err != nil { return err }
+		for cellIndex, rawCell := range cells {
+			if err := preflightHotSearchCell(rawCell, check); err != nil {
+				return fmt.Errorf("hot-search cell %d: %w", cellIndex+1, err)
+			}
+		}
+	}
+	return nil
+}
+
+func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int, string) ([]json.RawMessage, error)) error {
+	var cell struct {
+		Rows json.RawMessage `json:"video_data"`
+		Topics json.RawMessage `json:"video_topic"`
+		Boards json.RawMessage `json:"cell_data"`
+	}
+	if err := json.Unmarshal(raw, &cell); err != nil { return err }
+	if _, err := check(cell.Rows, maxCatalogHotRows, "video rows"); err != nil { return err }
+	topics, err := check(cell.Topics, maxCatalogHotTopics, "topics")
+	if err != nil { return err }
+	boards, err := check(cell.Boards, maxCatalogHotBoards, "board cells")
+	if err != nil { return err }
+	for topicIndex, rawTopic := range topics {
+		var topic struct { Secondary json.RawMessage `json:"secondary_info_list"` }
+		if err := json.Unmarshal(rawTopic, &topic); err != nil {
+			return fmt.Errorf("decode topic %d: %w", topicIndex+1, err)
+		}
+		if _, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info"); err != nil { return err }
+	}
+	for boardIndex, rawBoard := range boards {
+		if err := preflightHotSearchCell(rawBoard, check); err != nil {
+			return fmt.Errorf("board cell %d: %w", boardIndex+1, err)
+		}
+	}
+	return nil
 }
