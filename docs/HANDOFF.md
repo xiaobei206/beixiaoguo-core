@@ -1,15 +1,15 @@
 ## 当前接力摘要（2026-12-05）
 
-- 本轮状态文档写入前远程 `main` HEAD：`4067206242ea4e4a93eb7af4c2d483a4b4c6e34e`（README、ROADMAP、M6 状态镜像已同步）；最后代码/测试 SHA：`624998a7222e6addee0a520f8d0e52cddc0afaf9`。本 HANDOFF 为本轮最后一次状态文档写入。
-- 本轮继续 M2 parser “先限量再展开”审计，发现 `v103AppendDiscoverVideo` 的 `video_detail.video_list` 与 `video_detail.video_detail_list` 原先作为 typed slices 在长度校验前展开。现改为 `json.RawMessage`，分别调用 `v103RequireJSONArrayLimit(maxCatalogAuxiliaryItems)` 后再走现有 object-list 解析；episode count fallback 使用已校验的 video list 长度。
-- 回归测试覆盖 video_list 超限、video_detail_list 超限，以及两者同时恰好达到配置上限时接受。现有 discover tab/cell-change fixtures 与 Core lifecycle/budget 测试继续保留。
+- 本轮状态文档写入前远程 `main` HEAD：`9ad6f0bac2003fde0d27db96c8193c8b4187dd0d`（README、ROADMAP、M6 状态镜像已更新）；最后代码/测试 SHA：`624998a7222e6addee0a520f8d0e52cddc0afaf9`。本 HANDOFF 为本轮最后一次状态文档写入。
+- 本轮继续 M2 parser “先限量再展开”审计，修复 `v103AppendDiscoverVideo` 中 `video_detail.video_list` 与 `video_detail.video_detail_list` 在 typed slice 展开前未限制长度的问题。两字段改为 `json.RawMessage`，分别执行 `v103RequireJSONArrayLimit(maxCatalogAuxiliaryItems)` 后再解析；episode count fallback 使用已校验列表长度。
+- 回归测试覆盖 video_list 超限、video_detail_list 超限，以及两者同时恰好达到配置上限时接受；原有 discover tab/cell-change fixtures 与 Core lifecycle/request-budget 测试保持覆盖。
 - 原子提交链：实现 `dfd5d3687f1e9e936fcc790e54c3dcb2daacf289`；测试 `8c6c8a45ed77e3c36aeef1d4659d9b5662a7914e`；测试空行修正 `83d24bf3bb7caf93a8d94b64f0a02dd1947645c8`；源码 gofmt 修正及最后代码/测试 SHA `624998a7222e6addee0a520f8d0e52cddc0afaf9`。
-- 中间失败如实保留：Go CI `#47498221004`（SHA `83d24bf...`）与 `#47498371142`（SHA `924c02f...`）均在 Check formatting 失败；第二次定位为本轮 struct 字段间距不符合 gofmt，已在最终代码/测试 SHA 修正。相应 Mobile runs 被后续 push 取消，不计入通过。
+- 中间失败如实保留：Go CI `#47498221004`（SHA `83d24bf...`）与 `#47498371142`（SHA `924c02f...`）均在 Check formatting 失败；第二次定位为本轮 struct 字段间距不符合 gofmt，已在最终代码/测试 SHA 修正。对应 Mobile runs 因后续 push 被取消，不计入通过。
 - 精确 SHA `624998a...` 的 Go CI [#47498430899](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430899) completed/success：Go 1.26 job #145606733701、Go 1.27 job #145606733440 均成功；formatting、vet、tests、race tests、package builds 全部 success。Go 1.26 API-baseline 按 workflow policy skipped，Go 1.27 API-baseline success。
-- 同一精确 SHA 的 Mobile bindings CI [#47498430862](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430862) 在本 HANDOFF 写入前仍 in_progress：Android AAR job #145606822401 completed/success；iOS device+simulator XCFramework job #145606822292 in_progress。paired artifact verifier 尚未出现/完成，不能宣称双平台 CI 或产物复验通过。后续会话必须继续轮询该 run。
-- 未获得项目要求版本的本地 Go 工具链；本轮本地 gofmt/vet/go test/race/build 均未执行。自动化证据仅来自上述精确 SHA Actions。
-- 当前未关闭门禁：iOS XCFramework 与 paired artifact verifier（本轮 Mobile workflow 未完成）、独立 M2 carry-forward/M3/M4 review、真实上游与授权媒体/DRM、V103 SignRequestV3 同协议独立 oracle、低资源测量、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
-- 下一轮最高优先级：首先轮询精确 SHA `624998a...` 的 Mobile run #47498430862，确认 iOS 与 paired verifier；随后继续审计 discover 的 `video_data`、`video_detail_list`、`book_data`、嵌套 `cell_data` 等仍经 `v103ObjectList` 直接展开的集合，明确各自应使用的数组/节点预算并补齐超限与上限正向测试。并行推进独立 Reviewer 固定 SHA targeted review；开发者自查不得替代独立审核。
+- 同一精确 SHA 的 Mobile bindings CI [#47498430862](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430862) completed/success：Android AAR #145606822401、iOS device+simulator XCFramework #145606822292、paired artifact verifier #145607373812 均 success。Android artifact #15923941183（13,069,396 bytes；SHA-256 `c7c7db66adaa2a3331800298ff7de65f88bd47b5910022822c1b6635fb4d41d8`）；iOS artifact #15923771563（20,238,177 bytes；SHA-256 `8b6f77dec44b4445565f0d4bc30e7d0c0179ace42a11c3a583eb481482efd7cc`）。两者均报告 source SHA `624998a...`；paired verifier 的下载、checksum、source SHA 与 matching API snapshots 检查全部成功。
+- 未获得项目要求版本的本地 Go 工具链；本轮本地 gofmt/vet/go test/race/build 均未执行。Go 与 Android/iOS 自动化证据来自精确 SHA 的 GitHub Actions；不代表真实上游、授权媒体/DRM 或实机播放成功。
+- 当前未关闭门禁：独立 M2 carry-forward/M3/M4 review、真实上游与授权媒体/DRM、V103 SignRequestV3 同协议独立 oracle、低资源测量、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+- 下一轮最高优先级：继续审计 discover 的 `video_data`、`video_detail_list`、`book_data`、嵌套 `cell_data` 等仍经 `v103ObjectList` 直接展开的集合，明确各自应使用的数组/节点预算并补齐超限与上限正向测试；同时推进独立 Reviewer 固定 SHA targeted review。开发者自查不得替代独立审核。
 
 ## 历史接力摘要
 
