@@ -493,7 +493,7 @@ func TestV103CategoryParsersAcceptExactCollectionLimits(t *testing.T) {
 	}
 	landingBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
 		"book_info": books,
-		"rule": map[string]any{"category_dim_theme": options},
+		"rule":      map[string]any{"category_dim_theme": options},
 	}})
 	if err != nil {
 		t.Fatal(err)
