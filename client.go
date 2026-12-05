@@ -40,8 +40,12 @@ type Options struct {
 	// response-body reads. Zero selects 4. It is independent of HTTP/2 streams.
 	MaxConcurrentRequests int
 	// RequestBudget is the maximum exchanges per standard high-level operation,
-	// including followed redirects. Zero selects 4; PersonWorks has its own budget.
+	// including followed redirects. Zero selects 4; PersonWorks, SeriesBatch and
+	// playback have dedicated operation budgets.
 	RequestBudget int
+	// SeriesBatchRequestBudget bounds device preflight, all batch chunks and fallbacks.
+	// Zero selects 10 exchanges for up to 20 unique IDs; values above 64 are rejected.
+	SeriesBatchRequestBudget int
 	// Device describes the anonymous device profile created on first use.
 	Device DeviceDescriptor
 	// DeviceProtocol builds/parses registration and activation wire messages.
@@ -101,6 +105,7 @@ type Client struct {
 	playbackProtocol          PlaybackProtocol
 	playbackRequestBudget     int
 	personWorksRequestBudget  int
+	seriesBatchRequestBudget  int
 	signer                    Signer
 	clock                     func() time.Time
 	activatedDeviceID         string
@@ -118,11 +123,15 @@ type Client struct {
 func NewClient(options Options) (*Client, error) {
 	if options.RequestTimeout < 0 || options.MaxResponseBodyBytes < 0 ||
 		options.MaxProfileBytes < 0 || options.MaxConcurrentRequests < 0 || options.RequestBudget < 0 ||
-		options.PlaybackRequestBudget < 0 || options.PersonWorksRequestBudget < 0 {
+		options.PlaybackRequestBudget < 0 || options.PersonWorksRequestBudget < 0 ||
+		options.SeriesBatchRequestBudget < 0 {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("resource limits must not be negative"))
 	}
 	if options.PlaybackRequestBudget > maxPlaybackRequestBudget {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("PlaybackRequestBudget must not exceed 64"))
+	}
+	if options.SeriesBatchRequestBudget > maxSeriesBatchRequestBudget {
+		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("SeriesBatchRequestBudget must not exceed 64"))
 	}
 	if options.MaxRequestBodyBytes < 0 || options.MaxRequestBodyBytes > maxConfigurableRequestBodyBytes {
 		return nil, newCoreError(CodeInvalidArgument, "client.new", errors.New("MaxRequestBodyBytes must be between 0 and 8 MiB"))
@@ -167,6 +176,10 @@ func NewClient(options Options) (*Client, error) {
 	if personWorksBudget == 0 {
 		personWorksBudget = defaultPersonWorksRequestBudget
 	}
+	seriesBatchBudget := options.SeriesBatchRequestBudget
+	if seriesBatchBudget == 0 {
+		seriesBatchBudget = defaultSeriesBatchRequestBudget
+	}
 	clock := options.Clock
 	if clock == nil {
 		clock = time.Now
@@ -196,6 +209,7 @@ func NewClient(options Options) (*Client, error) {
 		playbackProtocol:         options.PlaybackProtocol,
 		playbackRequestBudget:    playbackBudget,
 		personWorksRequestBudget: personWorksBudget,
+		seriesBatchRequestBudget: seriesBatchBudget,
 		signer:                   options.Signer,
 		clock:                    clock,
 		playbackIdentityCache:    identityCache,

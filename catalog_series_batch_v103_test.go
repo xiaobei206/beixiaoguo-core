@@ -201,6 +201,135 @@ func TestGetSeriesBatchUsesCoreLifecycleAndReturnsInputOrder(t *testing.T) {
 	}
 }
 
+
+func TestGetSeriesBatchChunksTwentyIDsInOrderAndSharesOneBudget(t *testing.T) {
+	ids := make([]string, maxCatalogSeriesBatchTotalIDs)
+	for index := range ids {
+		ids[index] = fmt.Sprintf("71000000000010%02d", index+1)
+	}
+	var batches [][]string
+	var requests []string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case "/register":
+			_, _ = w.Write([]byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`))
+		case "/activate":
+			w.WriteHeader(http.StatusNoContent)
+		case v103SeriesBatchPath:
+			var body struct {
+				SeriesIDs string `json:"series_id"`
+				Scene     string `json:"dr_scene"`
+			}
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("decode batch request: %v", err)
+			}
+			chunk := strings.Split(body.SeriesIDs, ",")
+			if len(chunk) == 0 || len(chunk) > maxCatalogSeriesBatchIDs || body.Scene != "player" ||
+				r.Method != http.MethodPost || r.Header.Get("x-medusa") == "" || r.Header.Get("x-ss-stub") == "" {
+				t.Errorf("unexpected signed batch request: url=%s headers=%v body=%#v", r.URL, r.Header, body)
+			}
+			batches = append(batches, append([]string(nil), chunk...))
+			data := make(map[string]any, len(chunk))
+			for _, id := range chunk {
+				if id == ids[4] {
+					continue // The upstream may omit an unknown/unavailable series.
+				}
+				data[id] = map[string]any{"video_data": map[string]any{
+					"series_id": id, "series_title": "Series " + id, "video_list": []any{},
+				}}
+			}
+			payload, err := json.Marshal(map[string]any{"code": 0, "data": data})
+			if err != nil {
+				t.Errorf("encode batch response: %v", err)
+				return
+			}
+			_, _ = w.Write(payload)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	protocol := V103CatalogProtocol{
+		APIOrigin:   server.URL,
+		RandomInt31: func() (int32, error) { return 9, nil },
+	}
+	client, err := NewClient(Options{
+		RoundTripper:             server.Client().Transport,
+		ProfileStore:             &memoryProfileStore{},
+		Device:                   testDevice(),
+		DeviceProtocol:           &fixtureDeviceProtocol{origin: server.URL},
+		SeriesProtocol:           protocol,
+		Signer:                   NewV103Signer(),
+		RequestBudget:            3,
+		SeriesBatchRequestBudget: defaultSeriesBatchRequestBudget,
+		MaxConcurrentRequests:    1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	tooMany := append(append([]string(nil), ids...), "7100000000001099")
+	if _, err := client.GetSeriesBatch(context.Background(), tooMany); ErrorCodeOf(err) != CodeInvalidArgument {
+		t.Fatalf("21 distinct IDs error = %v, want invalid argument", err)
+	}
+	if len(requests) != 0 {
+		t.Fatalf("oversized input performed requests before validation: %v", requests)
+	}
+
+	input := append([]string(nil), ids...)
+	input = append(input, ids[0], ids[10])
+	got, err := client.GetSeriesBatch(context.Background(), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(batches) != 2 {
+		t.Fatalf("batch requests = %d, want 2: %#v", len(batches), batches)
+	}
+	if strings.Join(batches[0], ",") != strings.Join(ids[:10], ",") ||
+		strings.Join(batches[1], ",") != strings.Join(ids[10:], ",") {
+		t.Fatalf("chunk boundaries/order = %#v", batches)
+	}
+	if len(got) != len(ids)-1 {
+		t.Fatalf("returned %d series, want %d (one upstream omission)", len(got), len(ids)-1)
+	}
+	outputIndex := 0
+	for index, id := range ids {
+		if index == 4 {
+			continue
+		}
+		if got[outputIndex].ID != id {
+			t.Fatalf("result[%d] ID = %s, want %s", outputIndex, got[outputIndex].ID, id)
+		}
+		outputIndex++
+	}
+	wantRequests := "POST /register,GET /activate,POST " + v103SeriesBatchPath + ",POST " + v103SeriesBatchPath
+	if actual := strings.Join(requests, ","); actual != wantRequests {
+		t.Fatalf("request sequence = %s, want %s", actual, wantRequests)
+	}
+}
+
+func TestNewClientValidatesSeriesBatchRequestBudget(t *testing.T) {
+	for _, budget := range []int{-1, maxSeriesBatchRequestBudget + 1} {
+		if client, err := NewClient(Options{SeriesBatchRequestBudget: budget}); ErrorCodeOf(err) != CodeInvalidArgument {
+			if client != nil {
+				_ = client.Close()
+			}
+			t.Errorf("SeriesBatchRequestBudget=%d error = %v, want invalid argument", budget, err)
+		}
+	}
+	client, err := NewClient(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.seriesBatchRequestBudget != defaultSeriesBatchRequestBudget {
+		t.Fatalf("default series batch budget = %d, want %d", client.seriesBatchRequestBudget, defaultSeriesBatchRequestBudget)
+	}
+	_ = client.Close()
+}
+
+
 func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) {
 	makeBody := func(count int, duplicate bool) []byte {
 		var body strings.Builder
