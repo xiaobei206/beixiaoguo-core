@@ -1,14 +1,16 @@
-## 当前接力摘要 — 2026-12-05 18:54 +0800
+## 当前接力摘要 — 2026-12-05 19:02 +0800
 
-- 最新远程 `main` HEAD（本次 HANDOFF 写入前）：`4cb56ef8d20d4b520e8f2ee3ce079d4dbe0b0c11`（`docs: record verified release calendar CI`）。本轮 README、ROADMAP、M6 状态镜像提交依次为 `b77e1a1c25bea12137d68c11ebaa6bdab20f9f89`、`a9908a06778a6f7cb0b7ffcec0cc6751bd5518fa`、`4cb56ef8d20d4b520e8f2ee3ce079d4dbe0b0c11`，均为文档-only；本 HANDOFF 是本轮最后一次状态文档写入。
-- 最后源码/测试 SHA：`ffa40bbbc89934be0dfe805e203b6f92dc6cb326`。本轮源码实现 `dc72df186b1ae4e90dce264b0af0e1b9add3d897`，回归测试 `360e0ae5e7c57feb5588d08cd2b45152b56096c9`，格式修正尝试 `5cfe816787d97f9295a7a918745913bcf980e8e4`、`c36a66f2e6483c3a87853618ef02f5455233f37e` 仍未通过 fmt-check，最终格式修正提交为 `ffa40bbbc89934be0dfe805e203b6f92dc6cb326`。
-- M2 release-calendar parser 的 typed-slice-before-limit 缺陷已修复：`subscribe_items` 原先在解码为 typed slice 后才检查 50 项上限；`calendar_schema.date_list` 原先在解码为 `[]string` 后才检查 31 天上限。现均先保留 `json.RawMessage`，预检上限后再 typed decode，既有公共模型与输出映射不变。测试覆盖超限且首元素类型畸形时优先返回限量错误，以及 50 项/31 天精确上限接受。
-- 精确 SHA Go CI [#47512014321](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512014321) completed/success：Go 1.26.x job `145649237917` 与 Go 1.27.x job `145649238152` 均通过脚本/license、module verify、format、vet、tests、race、build；Go 1.26 API baseline 按 workflow policy skipped，Go 1.27 baseline success。
-- 精确 SHA Mobile bindings CI [#47512014314](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512014314) completed/success：iOS XCFramework job `145649261758`、Android AAR job `145649261979`、paired uploaded-artifact re-verification job `145649647593` 全部 success。包含 iOS device+simulator、Android armv7+arm64、NOTICE、archive verification、provenance/checksums 与双端 source-SHA/API snapshot 配对复验。
-- 历史失败如实保留：Go CI #47511894959（SHA `dc72df...`）、#47511917206（SHA `360e0ae...`）、#47511965387（SHA `c36a66f...`）均在 formatting 阶段失败；日志定位为源码 struct 字段缩进/对齐及测试空行，已在后续提交修正。失败 SHA 的 vet/tests/race/build 被 skipped，不计通过。
-- 本轮未运行本地 Go 工具链；无真实 upstream、获授权媒体/DRM、低资源测量或 Android/iOS/TV 实机验证。CI 产物成功不替代这些验证。
-- 下一轮最高优先级：继续审查剩余 catalog parsers 的聚合嵌套扇出和 typed-slice-before-limit，重点 person-works nested sub-tabs 与 category filter structures；只对确认缺陷添加 oversized-malformed / exact-limit fixtures，随后执行精确 SHA Go/Mobile CI。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 明确授权；不得创建 stable tag/Release。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`4d1a6af947a4171020047994f5eaf3e3acf3c119`（README `9c3d87da82117f5f7cdcad5b433ea9a2e6ce0adc` → ROADMAP `6a3e7d66a625e9b654a182ccda1d1d09a0bd0930` → M6 `4d1a6af947a4171020047994f5eaf3e3acf3c119`，均为状态文档镜像提交）；本 HANDOFF 是本轮最后一次状态文档写入。
+- 当前最后源码/测试 SHA：`beb0586f3fcbe3d9a978525eeb27adbafb18eb2e`。前一完整验证源码/测试 SHA `ffa40bbbc89934be0dfe805e203b6f92dc6cb326` 的 Go/Mobile CI 和双平台 paired artifact verifier 成功，但不覆盖本轮代码。
+- M2 `ParsePersonWorksTabsResponse` 原先只限制每个 parent 的 `sub_tabs` 最多 20 项；父级最多 20 项，因此聚合可达 400 个子项。现新增总量上限 100：先将每组 child 数组解码为 `[]json.RawMessage` 并累计，再统一进行 typed decode；超过 100 时提前拒绝。单组既有 20 项上限、父级既有上限、选项优先级和返回模型均未改变。
+- 回归测试：102 个 malformed child entries 分布在 6 个 parent 中，必须先得到 aggregate total-limit error，而不是先触发 child 字段类型错误；恰好 100 个有效 child entries（5×20）必须接受且不改变未命中“剧作”时的选择结果。
+- 原子提交：实现 `40b602bc39baa9ebbbe527ff3d41a5eae2359590`；测试 `40e8122e31b29d17d325039e4cce90b49e95c910`；溢出 fixture 修正 `78c2ff1a514619363e33e8718dd15e2a7be97c0a`；格式修正 `441f51ba395d6945f7dd7882bb386fab050f814c`、最终 SHA `beb0586f3fcbe3d9a978525eeb27adbafb18eb2e`。
+- 精确 SHA Go CI [#47512611837](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512611837)：记录时仍 in_progress。Go 1.26.x / 1.27.x formatting 均 success，vet 正在运行，tests/race/build 尚未完成；不得宣称 Go CI 通过。
+- 精确 SHA Mobile bindings CI [#47512611852](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512611852)：记录时 in_progress；Android AAR 与 iOS device+simulator XCFramework jobs 正在运行，尚无 paired artifact re-verification 结论。M4 双端产物验证 pending。
+- 失败记录：Go #47512547088（SHA `40e8122...`）和 #47512575298（SHA `78c2ff1...`）均由实际日志确认在 gofmt 阶段失败，分别定位为新增空行及常量对齐；已在最终 SHA 修正。其 vet/tests/race/build 被 skipped，不计为通过。中间 superseded SHA 的 workflow 被后续 push 取消，也不计通过。
+- 本轮未运行本地 Go 工具链；未执行真实 upstream、获授权媒体/DRM、低资源实测或 Android/iOS/TV 实机验证。
+- 下一轮最高优先级：先核验 `beb0586...` 精确 SHA 的 Go 两版本全部 jobs、Android AAR、iOS XCFramework 与 paired artifact verifier；若失败读取日志修复。CI 闭环后继续审计 category filter structures 和剩余 M2 parser aggregate fan-out / response-shape parity。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 明确授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
 
