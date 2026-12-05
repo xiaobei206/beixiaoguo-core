@@ -1,12 +1,12 @@
 ## 2026-12-05 当前状态快照（已重新核对 GitHub main 与精确 SHA Actions）
 
-- 本次状态审计开始时，main HEAD 为 [9a3fb6193e3d29ffcb5557a34de78cd2cda41bd6](https://github.com/xiaobei206/beixiaoguo-core/commit/9a3fb6193e3d29ffcb5557a34de78cd2cda41bd6)；该提交仅修正文档 Markdown，不修改源码/测试。最新代码/测试 SHA 仍为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。
-- 精确 SHA Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) 已 completed/success：Go 1.26.x job #145223004545 与 Go 1.27.x job #145223004906 的依赖/发布保护、module verify、格式检查、vet、普通测试、race tests、build 均成功；Go 1.27 API baseline 成功，Go 1.26 按 workflow policy 跳过。
-- 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 的整体结论为 **failure / 未闭环**：Android AAR job #145223009104 success，artifact #15866251314（13,047,480 bytes）；iOS XCFramework job #145223008914 cancelled；artifact re-verification job #145232567097 skipped。此前完整双平台产物复验通过的 SHA 为历史基线 5bccc4a，不可替代 e17 的 iOS 证据。
-- 本次最新代码增量是测试：真实 Core Passport identity provider + synthetic TT-data 注册响应 + fake RoundTripper，覆盖普通 Multi/no-scene Multi 的 110001 后刷新注册 HTTP 503，验证终止性、原始错误码、请求预算、诊断状态与 catalog ProfileStore 不变。没有新增生产源码、公共 Go/mobile API、依赖或绑定实现。
-- 这些结果是精确 SHA 的 CI 证据；当前执行环境未运行本地 Go 工具链。Synthetic fixtures 不证明真实线上签名/注册接受、授权 DRM 解密、持续播放或 Android/iOS/TV 实机行为。
+- 当前 main 已有后续文档-only 状态提交；最近代码/测试 SHA 仍为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。当前 main HEAD 以本轮最后 HANDOFF 提交为准，相关提交均未改源码/测试。
+- 精确 SHA Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success：Go 1.26.x job #145223004545 与 Go 1.27.x job #145223004906 的依赖/发布保护、module verify、格式、vet、test、race、build 均成功；Go 1.27 API baseline success，Go 1.26 按 workflow policy skipped。
+- 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 已重新运行此前 cancelled 的 iOS job。重试 Android AAR job #145556539137 completed/success；iOS XCFramework job #145556538172 截至当前 in_progress，绑定、NOTICE、archive verifier、provenance/checksum、上传及最终双平台 verifier 尚未全部完成。Mobile workflow 当前不标记通过。
+- 最近代码增量仍为 e17bef9 的 Passport refresh 注册 HTTP 503 终止性测试；本轮未修改生产代码、测试、API、依赖或绑定。本地 Go 工具链未运行。
+- Synthetic fixture/fake transport 不证明真实上游、授权 DRM、持续播放或设备验收。
 
-**下一项：** 对代码/测试 SHA e17bef9023695fc590cc598e7f1e41ab92019be8 重新执行/闭合 Mobile bindings CI，取得 iOS XCFramework 与最终产物 verifier 的同 SHA 结果；其后继续 M3 定向独立复审和自动化缺口审查。根 LICENSE/法律、独立 M2/M3/M4 review、M5 集成、真实服务/授权媒体、老设备资源测量和维护者签署保持 PENDING；不创建 stable tag/Release。
+**下一项：** 等待并核实 e17bef9 同 SHA 的 iOS XCFramework job 和最终双平台 artifact verifier；若失败，读取具体 job logs 后最小修复。其后继续 M3 自动化审计（Dynamic/route terminality、受保护 stream 的 KeyMaterial/Selection 所有权），并在固定 SHA 后请求独立 M2/M3/M4 targeted review。根 LICENSE/legal、M5、真实上游/授权媒体、旧设备资源测量、Android/iOS/TV 实机和维护者签署保持 PENDING；不创建 stable tag/Release。
 
 ---
 
