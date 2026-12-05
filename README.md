@@ -1,4 +1,15 @@
-## Current development snapshot — 2026-12-05 17:5x +0800
+## Current development snapshot — 2026-12-05 18:0x +0800
+
+- Remote `main` HEAD before this documentation sync and latest code/test SHA: `e1797417599bde24ffdce2ceb38566910d9dac02`.
+- M2 hot-search aggregate-budget audit found that per-collection limits still allowed fan-out across multiple outer Lynx cells. Added shared preflight counters before typed decoding: at most 400 total Lynx cells, 400 video rows, 400 topics, 400 topic secondary-info rows, and 20 nested board cells, while preserving the existing per-collection limits and one-level board nesting.
+- Added regression coverage for aggregate video-row overflow across separate outer cells and acceptance at the exact 400-row aggregate limit. The existing oversized-malformed per-collection and exact-20 tests remain.
+- Atomic change chain: runtime implementation `9f714cdc2c2a6259becb7e11a56d5960c32eb2da`; aggregate tests `f76cec81e6a9a0807f6cb8408f9a966221c5d1e4`; formatting/fix commits `3c16c7f86438365281497aa629061d46bf5118a6`, `bd45c851208f2cd6b736264f49974581848579ca`, `bdb917c2ba8afc5ef2aa20048593a121f1d5c7e2`, `832dfcc5f4541aa5cff1013afc998a182e6010a5`, final gofmt correction `e1797417599bde24ffdce2ceb38566910d9dac02`.
+- Exact-SHA Go CI [#47507565290](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565290) completed/success: Go 1.26 job #145635219054 and Go 1.27 job #145635219266 both passed formatting, vet, tests, race tests and builds. Exact-SHA Mobile bindings CI [#47507565284](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565284) completed/success: Android AAR #145635289980, iOS device+simulator XCFramework #145635289450, and paired uploaded-artifact verifier #145635704254 all passed.
+- Intermediate Go CI attempts on earlier commits failed only at formatting; actual logs were inspected and corrections are included in the final SHA. Those failed attempts' vet/tests/race/build steps were skipped and are not passing evidence. No local Go toolchain was run.
+- Next: continue M2 auxiliary-parser aggregate fan-out audit, especially short-rank selector/cell nested collections and cross-cell row/subtitle totals; add malformed-first-item and exact-aggregate fixtures where a concrete gap exists, then rerun exact-SHA Go/Mobile CI.
+- Remaining gates: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
+
+## Historical snapshot superseded by the current handoff — 2026-12-05 17:5x +0800
 
 - Remote `main` HEAD before this status sync: `f873d2ad4a03fa719048cf6b16c5ae72b967d1f6` (latest code/test SHA).
 - M2 `ParseHotSearchResponse` now preflights RawMessage collections before typed decode: outer data, Lynx inline/string arrays, cell `video_data`, `video_topic`, `cell_data`, nested board rows/topics and `secondary_info_list`. Board nesting is capped at one level. Added oversized-malformed cases for all four nested collection types and exact-limit video-row acceptance. No public model/output mapping change.
