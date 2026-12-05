@@ -1,4 +1,4 @@
-## Current development snapshot — 2026-12-05 18:0x +0800
+## Current development snapshot — 2026-12-05 18:01 +0800
 
 - Remote `main` HEAD before this documentation sync and latest code/test SHA: `e1797417599bde24ffdce2ceb38566910d9dac02`.
 - M2 hot-search aggregate-budget audit found that per-collection limits still allowed fan-out across multiple outer Lynx cells. Added shared preflight counters before typed decoding: at most 400 total Lynx cells, 400 video rows, 400 topics, 400 topic secondary-info rows, and 20 nested board cells, while preserving the existing per-collection limits and one-level board nesting.
