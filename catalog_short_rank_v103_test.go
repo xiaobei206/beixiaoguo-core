@@ -175,6 +175,31 @@ func TestV103ShortRankParserRejectsOversizedCollections(t *testing.T) {
 	}
 }
 
+func TestV103ShortRankParserPreflightsNestedCollections(t *testing.T) {
+	protocol := v103Protocol()
+	oversized := func(row string) string {
+		return strings.TrimSuffix(strings.Repeat(row+",", maxShortRankItems+1), ",")
+	}
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"nested selector items", `{"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[{"sub_cell_selector":{"outer_row":{"items":[` + oversized(`{"selector_item_id":"x"}`) + `]}}}]}}}}`},
+		{"cell_data", `{"data":{"cell_view":{"cell_data":[` + oversized(`{"video_data":[]}`) + `]}}}`},
+		{"video_data", `{"data":{"cell_view":{"cell_data":[{"video_data":[` + oversized(`{"series_id":"1","title":7}`) + `]}]}}}`},
+		{"ugc_user_data", `{"data":{"cell_view":{"cell_data":[{"ugc_user_data":[` + oversized(`{"user_info":7}`) + `]}]}}}`},
+		{"actor subtitle rows", `{"data":{"cell_view":{"cell_data":[{"ugc_user_data":[{"sub_title_list":[` + oversized(`{"content":7}`) + `]}]}]}}}`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := protocol.ParseShortRankResponse(http.StatusOK, []byte(tc.body))
+			if err == nil || !strings.Contains(err.Error(), "exceeds its limit") {
+				t.Fatalf("error = %v, want preflight limit error", err)
+			}
+		})
+	}
+}
+
 func TestShortRankCoreLifecyclePaginationAndCursorBinding(t *testing.T) {
 	var requests []string
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
