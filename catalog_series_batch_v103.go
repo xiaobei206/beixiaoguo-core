@@ -73,6 +73,7 @@ func preflightV103SeriesBatchData(body []byte) error {
 	if token != json.Delim('{') {
 		return errors.New("series batch envelope is not an object")
 	}
+	seenDataIDs := make(map[string]struct{}, maxCatalogSeriesBatchIDs)
 	dataTooLarge := false
 	for decoder.More() {
 		keyToken, err := decoder.Token()
@@ -93,9 +94,7 @@ func preflightV103SeriesBatchData(body []byte) error {
 		if err != nil {
 			return fmt.Errorf("decode series batch data: %w", err)
 		}
-		tooLarge := false
 		if dataToken == json.Delim('{') {
-			seen := make(map[string]struct{}, maxCatalogSeriesBatchIDs)
 			for decoder.More() {
 				rowToken, err := decoder.Token()
 				if err != nil {
@@ -105,11 +104,11 @@ func preflightV103SeriesBatchData(body []byte) error {
 				if !ok {
 					return errors.New("series batch row key is not a string")
 				}
-				if _, exists := seen[rowID]; !exists {
-					if len(seen) == maxCatalogSeriesBatchIDs {
-						tooLarge = true
+				if _, exists := seenDataIDs[rowID]; !exists {
+					if len(seenDataIDs) == maxCatalogSeriesBatchIDs {
+						dataTooLarge = true
 					} else {
-						seen[rowID] = struct{}{}
+						seenDataIDs[rowID] = struct{}{}
 					}
 				}
 				if err := skipV103JSONValue(decoder); err != nil {
@@ -124,7 +123,6 @@ func preflightV103SeriesBatchData(body []byte) error {
 				return fmt.Errorf("skip invalid series batch data: %w", err)
 			}
 		}
-		dataTooLarge = tooLarge
 	}
 	if _, err := decoder.Token(); err != nil {
 		return fmt.Errorf("close series batch envelope: %w", err)
