@@ -1,4 +1,18 @@
-## Current verification snapshot — 2026-12-05 (bounded v1.0.7 series-batch chunking)
+## Current verification snapshot — 2026-12-05 (v1.0.7 short-play search filters)
+
+- **Remote `main` before this status-document sync:** `db31fed6ec88cf96be67dd55b45e11aa89251309`; this is also the latest source/test SHA. This status sync does not change code.
+- **Source-backed parity gap:** pinned OpenHongguo v1.0.7 `sdk/catalog.go` supports a bounded allowlist of SearchOptions.Filters serialized as `selected_items`. Core's previous search builder omitted this field and the mobile façade exposed only the legacy three-argument call.
+- **Implementation:** `CatalogSearchOptions.Filters` accepts five pinned values, rejects unknown values and over-limit input (16 raw entries), and removes duplicates in first-seen order. The V103 builder adds comma-joined `selected_items` only when supplied, after the existing search parameters. Additive `SearchCatalogWithOptions(optionsJSON)` uses strict, size-bounded JSON; existing `SearchCatalog(query,cursor,pageSize)` remains unchanged. The Core parser remains limited to `tab_type=11`.
+- **Regression coverage:** `TestV103BuildSearchRequestAddsDeduplicatedFilters`, `TestV103BuildSearchRequestRejectsInvalidFilters`, `TestDecodeCatalogSearchOptionsIsStrictAndBounded`, and the mobile façade's explicit method/signature allowlist. These tests do not claim live server acceptance.
+- **Exact-SHA Go CI:** [run #47574661534](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47574661534), exact head SHA `db31fed6ec88cf96be67dd55b45e11aa89251309`, completed/success. Go 1.26 job #145845121063 and Go 1.27 job #145845120757 both passed; Go 1.27 public API baseline passed and Go 1.26 baseline was policy-skipped. Benchmark artifacts: #15955906337 (Go 1.26) and #15956180618 (Go 1.27).
+- **Exact-SHA Mobile bindings CI:** [run #47574661460](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47574661460), same head SHA, completed/success. Android AAR job #145845120674, iOS device+simulator XCFramework job #145845120970 and paired verifier #145845663223 all passed. Artifacts: Android #15955896921 (13,333,903 bytes); iOS #15955103412 (20,670,581 bytes). The verifier checked artifact hashes, source provenance and matching public API snapshots; generated selector inventory and consumer app/device tests were not performed in this round.
+- **Local test limitation:** no repository worktree or local Go toolchain was mounted; no local Go command or local `git diff --check` was run. Automated results are from the exact-SHA Actions above. No live endpoint acceptance, protected media/DRM playback, low-resource measurement or consumer-device validation is claimed.
+- **Next action:** independent Reviewer to assess M2 carry-forward/M3/M4 against fixed source/test SHA `db31fed6ec88cf96be67dd55b45e11aa89251309`, including new filter validation/query order and mobile JSON API alongside existing batch, activation, playback-route and per-stream KeyMaterial paths. Developer self-review is not independent sign-off.
+- **PENDING gates:** independent M2/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement; M5 consumer-app integration; physical Android/iOS/TV acceptance; root LICENSE/legal sign-off; explicit stable-release authorization. No stable tag or Release is authorized.
+
+---
+
+## Historical verification snapshot — 2026-12-05 (bounded v1.0.7 series-batch chunking)
 
 - **Remote `main` before this status-document sync:** `de303eba027db98cab4322a6bc72381df7346244`. Compare from previous main `74e50465279aa97007c914170737cb684bfb254a` is two commits ahead, zero behind, with only three source/test files changed: `client.go`, `catalog_series_batch.go`, and `catalog_series_batch_v103_test.go`. The first commit `b3502949e87afb06076afd28f1e74f9ba5090f12` implements the feature; `de303eba027db98cab4322a6bc72381df7346244` is the immediate formatting correction and final source/test SHA.
 - **Source-backed compatibility gap and fix:** pinned OpenHongguo v1.0.7 `sdk/series.go` deduplicates arbitrary input and sequentially issues `multi_video_detail` requests in chunks of ten. Core previously rejected any input longer than ten. Core now accepts at most 20 distinct IDs (maximum 40 raw entries), sends up to two sequential chunks of ten, deduplicates in first-seen order, omits missing rows, and keeps the same operation context/budget across device preflight, both chunks and eligible fallbacks. Per-request builder/parser limits remain ten. New `Options.SeriesBatchRequestBudget` defaults to 10 and is configurable up to 64.
@@ -12,7 +26,7 @@
 
 ---
 
-## Current verification snapshot — 2026-12-05 (v1.0.7 activation parity / exact-SHA Go and mobile CI)
+## Historical verification snapshot — 2026-12-05 (v1.0.7 activation parity / exact-SHA Go and mobile CI)
 
 - **Current source/test SHA:** `296d0c3a13312f11c234faf355dbad5cdf31b93f`; compare base `52b517b0c34881faa9eabbc3f4b74b87daf22cc6`, two commits ahead, three changed files. The production correction is `854c2893c4e796f0dd23bac8c8e953ccdafadb3e`; the current tip is a formatting-only follow-up. No exported API or dependency changed.
 - **M2-Q1 activation semantics:** pinned OpenHongguo v1.0.7 `sdk/client.go` at `d4080728a1ee077ac776314e3a33b9d9b39b1146` only marks the device activated on HTTP 200 and ignores/parses none of the response body. Core now enforces exact 200 using a private optional validator, leaves the body opaque and rejects/cannot cache other 2xx results. Regression tests cover 204 retry, 200 cache and opaque body. Source-level contract resolved; live activation acceptance remains unverified.
