@@ -20,12 +20,14 @@
 - 维护者已明确反馈：v1.0.3 在 Android 和 iOS 真实设备上播放正常、达到当前预期。
 - v1.0.3 Release 已提供 Android AAR、iOS XCFramework、CLI 和相关原生资源。
 - 新 Core 和新 Android 仓库均已创建；初始化时均为空仓库。
+- 当前兼容目标已升级为 OpenHongguo Release `v1.0.7`（2026-12-04，源码 commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`）；v1.0.3 保留为 Core 启动时的历史基线和实机回归参照。
+- v1.0.7 不代表 Core 已完整追平；差异和迁移顺序见 `docs/compatibility/2026-12-05-openhongguo-v1.0.7-migration.md`。
 - 上述事实不代表新项目已迁移代码、已具备构建能力或已通过任何 CI。
 
 ## 3. 目标
 
 1. 形成清晰、可独立测试的协议、签名、设备生命周期、Transport、播放协调、DRM 与诊断模块。
-2. 保持 v1.0.3 已验证行为的可追溯基线，避免架构重写造成无意兼容性回退。
+2. 保留 v1.0.3 已验证行为作为历史回归基线，并持续跟进 OpenHongguo 当前正式 Release（目前为 v1.0.7）的 endpoint-specific 行为。
 3. 使外部协议修复可以被快速研究、最小化吸收，并保留自己的实现与架构。
 4. 让旧 Android 设备也能运行，资源上限可观测、可配置、可测试。
 5. Android 与 iOS 共享同一核心模型、错误语义、播放选择和密钥语义。

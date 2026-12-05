@@ -65,10 +65,10 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 | Device heartbeat / EGDI 生命周期 | 普通设备与 MiniReel 播放身份分离；普通设备约 6h heartbeat | 已有普通设备 heartbeat；MiniReel playback identity 另有独立 2h generation-aware cache。真实 EGDI/heartbeat 服务端策略尚未验证 | 明确身份作用域，避免共用 heartbeat 语义；等待脱敏服务端证据验证 EGDI 生命周期 |
 | 结构化安全诊断 | Open 记录静态错误分类/状态/route，避免打印敏感消息 | Core 有统一诊断与脱敏规则 | 持续核对错误分类、route 标签和无敏感数据日志 |
 | DRM 与 per-stream KeyMaterial | 需要保持 Stream 与密钥材料配对 | Dynamic 已有多 representation KeyMaterial 隔离测试 | 任何新 route 都要补 DRM/key pairing fixture |
-| 资源/请求预算与并发刷新 | Green 有 bounded route attempts，但强制刷新存在并发重复注册风险 | Core 有共享 playback budget；MiniReel 未迁移 | 采用 generation-aware 单次刷新，所有预检和重试计入总预算 |
+| 资源/请求预算与并发刷新 | Green 有 bounded route attempts；旧版本曾有并发刷新风险 | Core 已有共享 playback budget + Client-owned 2h generation-aware MiniReel identity cache；同 route 最多 refresh/retry 一次 | 保留有界预算和身份隔离；剩余差异是 MiniReel retry 后是否增加 shared-profile reset fallback |
 | Search/Person/filters/recommendation parity | 持续观察上游 API 变化 | 多数已迁移，详见 HANDOFF/ROADMAP | 按 pinned SDK contract 与真实差异逐项核实，不做盲目“全量同步” |
 
-## 4.1 Core MiniReel/Passport 独立实现状态（2026-12-04）
+## 4.1 Core MiniReel/Passport 独立实现状态（2026-12-05 更新；旧 checkpoint 保留）
 
 - Core 最新生产实现 checkpoint：`2ecf296192badc1a4b20f32a8af1483d3736c00e`。OpenHongguo 行为参考 main `d4080728a1ee077ac776314e3a33b9d9b39b1146`；其 Gorgon legacy permutation 修正来自 `fdbb9e31a9a53d92d26276d9a43c9731c6955d57`。
 - Core 独立实现 `internal/passport` TT-data 加/解密与 MiniReel legacy Gorgon，不引入 lvguo 运行时依赖、不复制 GPL 源码。实现用于默认 V103 phone/ContentType=1 的 Passport registration + best-effort activation；注入自定义 `Transport`、`*http.Client` 或 `RoundTripper` 不自动启用 provider。
@@ -91,4 +91,4 @@ OpenHongguo 已在 main 完成独立的 Go 协议和 Client 级播放身份缓�
 - OpenHongguo 的 MiniReel 当前不是“未通过 CI”：精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node CI [#47287183240](https://github.com/xiaobei206/openhongguo/actions/runs/47287183240) success；后续 docs-only SHA `d3adf12673d5f933ffdfa5324174cd834a8de928` 的 CI [#47287252060](https://github.com/xiaobei206/openhongguo/actions/runs/47287252060) success。
 - Route-local empty/110001 refresh and retry, generation-aware single-flight, 2h TTL, independent catalog identity and invalidation after bounded shared-profile reset are implemented and covered by fake-server CI.
 - This is still not live-service-verified. MiniReel registration acceptance, playback continuity, authorized-media behavior and physical Android/iOS/TV tests remain PENDING.
-- Core is intentionally paused by maintainer instruction. Do not port code, alter Core milestones, or create a Core Release until the maintainer explicitly resumes work. Keep this handoff as the current migration intelligence.
+- Superseded by the maintainer's 2026-12-05 instruction to resume Core development and align its target to OpenHongguo v1.0.7. This file remains the historical lvguo/MiniReel record; current v1.0.7 gaps and priorities are in [the migration matrix](2026-12-05-openhongguo-v1.0.7-migration.md).

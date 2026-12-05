@@ -1,6 +1,12 @@
-# 稳定行为基线：openhongguo v1.0.3
+# 历史起始行为基线：openhongguo v1.0.3
 
-本文件记录新项目启动时已知的行为基准。它用于回归比较，不代表新项目已经实现这些能力。
+本文件只记录 Core 于 2026-12-03 启动时的历史行为基准，用于回归比较；它不是当前最新兼容目标。
+
+## 当前兼容目标（2026-12-05）
+
+- 当前正式 Release：[v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7)，源码 commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`。
+- Core 当前必须以 v1.0.7 的 endpoint-specific 请求、签名、host fallback 和 API 行为作为迁移目标；v1.0.3 仅作为历史起点和真实设备回归参照。
+- 差异和验收见 [v1.0.7 迁移矩阵](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md)。
 
 ## 1. 来源与版本
 

@@ -1,12 +1,12 @@
-## Current verification snapshot — 2026-12-05 22:42 +0800
+## Current verification snapshot — 2026-12-05 23:05 +0800
 
-- Current source/test SHA: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`; later main commits in this status sync are documentation-only. The exact current main HEAD is recorded in `docs/HANDOFF.md`. Source implementation: `f706d507b65fe18abd6252c2ee76c66709c99f4d`; regression-test commit: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`.
-- Classic rank-groups parser now streams a token preflight before decoding its interface tree, enforcing its existing 12-level/512-node limits before allocation. Regression tests cover exactly 512 nodes, 513 nodes, nesting overflow and trailing JSON.
-- Exact-SHA Go CI [#47532228865](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228865) completed/success: Go 1.26.x job #145711838460 and Go 1.27.x job #145711838171 passed guards, dependency/license inventory, formatting, vet, tests, race tests, build, five-sample benchmark, heap-profile capture and evidence upload. Go 1.27 public API baseline passed; Go 1.26 baseline was policy-skipped.
-- Exact-SHA Mobile bindings CI [#47532228875](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228875) completed/success: Android AAR job #145711810894, iOS device+simulator XCFramework job #145711811089 and paired artifact verifier #145712307471 all passed. Artifacts: Android #15937752984 (13,185,474 bytes; SHA-256 `a323caa38fff97c2006eda7884a3d131067d3c8a5176d610af2af5a9e0e521d5`); iOS #15937134341 (20,417,244 bytes; SHA-256 `c3d33e1bcdf9f585ca2e544df9ce9f895e710afb402bcd437f144ea504cfd3fd`). The verifier confirmed checksums, source SHA and matching API snapshots. This is CI packaging/provenance evidence, not consuming-app or physical-device acceptance.
-- No local Go commands were run because the repository worktree/toolchain is not mounted in this session. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
-- Next executable task: continue M2 parser compatibility/resource audit across remaining response parsers, prioritizing duplicate JSON member semantics, nested fan-out and aggregate allocation before typed decode. Review rank-row and remaining catalog parser preflight semantics for reproducible gaps.
-- PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
+- Current source/test SHA: `82b7594916507589d9c6f0a15fe27b4052531c37`. This includes the classic-rank pagination fix; this documentation update does not change source or tests.
+- Current upstream compatibility target: OpenHongguo `v1.0.7`, released 2026-12-04 at source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`. Core is partially aligned, not yet v1.0.7 parity; see the [migration matrix](docs/compatibility/2026-12-05-openhongguo-v1.0.7-migration.md).
+- Exact-SHA Go CI [#47533259598](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47533259598) completed/success on Go 1.26.x and 1.27.x.
+- Exact-SHA Mobile CI [#47533259619](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47533259619): Android AAR succeeded; iOS XCFramework failed at Upload iOS XCFramework; paired verifier skipped. This SHA is not a dual-platform pass.
+- Last complete Android+iOS artifact verification remains SHA `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e` (run #47532228875), before the pagination fix.
+- No local Go toolchain or live upstream/authorized media/DRM/consumer-app/physical-device test was run for `82b7594`.
+- Next: signer-family correction, mapped V5 host fallback and Danmaku. No stable tag/Release is authorized.
 
 
 ## Current verification snapshot — 2026-12-05 22:35 +0800
@@ -150,7 +150,7 @@
 
 ## Why this project exists
 
-The previous `openhongguo` SDK reached a verified stable point at **v1.0.3**. The owner has confirmed successful real-device playback on both Android and iOS. That release is the behavioral reference for the first generation of Beixiaoguo Core; it is not a codebase that should be casually destabilized.
+Beixiaoguo Core initially started from the verified **v1.0.3** baseline, confirmed by the owner on real Android and iOS devices. The current upstream compatibility target is **OpenHongguo v1.0.7** (released 2026-12-04). Core has absorbed parts of that progression but is not yet at full v1.0.7 parity; see the [v1.0.7 migration matrix](docs/compatibility/2026-12-05-openhongguo-v1.0.7-migration.md). OpenHongguo remains read-only.
 
 The new project exists to:
 
@@ -205,7 +205,7 @@ make bench
 | [Compatibility workflow](docs/COMPATIBILITY.md) | How to study and incorporate `lvguo-core` and other external fixes |
 | [Dynamic playback migration record](docs/compatibility/2026-12-04-lvguo-dynamic-playback.md) | Concrete lvguo Dynamic request/parser/route/DRM guidance, linked to the implemented OpenHongguo reference |
 | [Performance policy](docs/PERFORMANCE.md) | Older-device resource and measurement rules |
-| [v1.0.3 baseline](docs/BASELINE.md) | Verified behavior that must not be accidentally lost |
+| [Historical v1.0.3 baseline](docs/BASELINE.md) | Initial real-device baseline; current target is v1.0.7 |
 | [Test strategy](docs/TESTING.md) | Unit, fixture, binding, CI and real-device validation |
 | [Go toolchain](docs/TOOLCHAIN.md) | Minimum Go version, CI matrix and pinned gomobile tool |
 | [Mobile binding boundary](docs/MOBILE_BINDINGS.md) | Separate Go-native API from future gomobile façade |
@@ -235,7 +235,8 @@ The core resolves catalog and playback data and exposes a stable platform-neutra
 - New core: https://github.com/xiaobei206/beixiaoguo-core
 - New Android app: https://github.com/xiaobei206/beixiaoguo-android
 - Stable reference SDK: https://github.com/xiaobei206/openhongguo
-- Stable reference release: https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.3
+- Current stable reference release: https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7
+- Historical initial baseline: https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.3
 
 ## Working language
 

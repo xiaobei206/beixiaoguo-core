@@ -1,12 +1,26 @@
-## Current verification snapshot — 2026-12-05 22:42 +0800
+## Current verification snapshot — 2026-12-05 23:05 +0800
 
-- Current source/test SHA: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`; later main commits in this status sync are documentation-only. The exact current main HEAD is recorded in `docs/HANDOFF.md`. Source implementation: `f706d507b65fe18abd6252c2ee76c66709c99f4d`; regression-test commit: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`.
-- Classic rank-groups parser now streams a token preflight before decoding its interface tree, enforcing its existing 12-level/512-node limits before allocation. Regression tests cover exactly 512 nodes, 513 nodes, nesting overflow and trailing JSON.
-- Exact-SHA Go CI [#47532228865](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228865) completed/success: Go 1.26.x job #145711838460 and Go 1.27.x job #145711838171 passed guards, dependency/license inventory, formatting, vet, tests, race tests, build, five-sample benchmark, heap-profile capture and evidence upload. Go 1.27 public API baseline passed; Go 1.26 baseline was policy-skipped.
-- Exact-SHA Mobile bindings CI [#47532228875](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228875) completed/success: Android AAR job #145711810894, iOS device+simulator XCFramework job #145711811089 and paired artifact verifier #145712307471 all passed. Artifacts: Android #15937752984 (13,185,474 bytes; SHA-256 `a323caa38fff97c2006eda7884a3d131067d3c8a5176d610af2af5a9e0e521d5`); iOS #15937134341 (20,417,244 bytes; SHA-256 `c3d33e1bcdf9f585ca2e544df9ce9f895e710afb402bcd437f144ea504cfd3fd`). The verifier confirmed checksums, source SHA and matching API snapshots. This is CI packaging/provenance evidence, not consuming-app or physical-device acceptance.
-- No local Go commands were run because the repository worktree/toolchain is not mounted in this session. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
-- Next executable task: continue M2 parser compatibility/resource audit across remaining response parsers, prioritizing duplicate JSON member semantics, nested fan-out and aggregate allocation before typed decode. Review rank-row and remaining catalog parser preflight semantics for reproducible gaps.
-- PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
+- Main HEAD before this documentation-only migration update: `82b7594916507589d9c6f0a15fe27b4052531c37`. Last source/test SHA is the same; latest source change fixes classic-rank pagination when offset is omitted/null.
+- Current upstream reference: OpenHongguo [v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7), source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`, published 2026-12-04. Exact-SHA upstream CI #47289373380 and Release workflow #47289377170 succeeded. v1.0.3 is historical baseline only.
+- Core Go CI #47533259598 completed/success: Go 1.26.x and 1.27.x passed.
+- Core Mobile CI #47533259619 completed with partial failure: Android AAR passed; iOS XCFramework failed at Upload iOS XCFramework; artifact verifier skipped. This SHA is not a dual-platform pass.
+- Last complete Android+iOS artifact verification is source/test SHA `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`, run #47532228875; it predates the current source change.
+- No local Go commands, live upstream, authorized media/DRM, consumer-app or physical-device tests were run for `82b7594`. No stable tag/Release is authorized.
+- Next: P0 signer-family alignment; P1 mapped V5 api5→api3 fallback and Danmaku API; P2 MiniReel final fallback/profile replacement. See [v1.0.7 migration matrix](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md). M2 parser work is a bounded close-out only.
+- PENDING: independent M2/M3/M4 review; independent V3 signing oracle; live upstream; authorized DRM/media; old/physical Android/iOS/TV acceptance; M5; root LICENSE/legal sign-off; release authorization.
+
+## OpenHongguo v1.0.7 parity roadmap
+
+| Priority | Workstream | Core status | Acceptance |
+|---|---|---|---|
+| P0 | Endpoint signer families | Mismatch: generic SignRequestV3 is used on paths Open maps to legacy GET/POST, mobile SignV3GET or V5 | Explicit endpoint allowlist and deterministic query/body/header tests |
+| P1 | V5 api5→api3 failover | Missing for mapped data endpoints; VideoTab B→A is separate | Mapped endpoints only; re-sign per host; retry eligible empty/transport/5xx/101116; auth/rate-limit/cancel terminal; custom origin fail-closed |
+| P1 | Danmaku API | Not implemented | Go API/parser/cursor/time pagination + Android/iOS JSON façade and bounded failure tests |
+| P2 | MiniReel final fallback | 2h isolated identity, Passport exchange, generation-aware refresh and route-local retry already implemented | Budgeted safe fallback with old-profile preservation on failure |
+| P2 | Safe profile replacement | Registration lock exists; DeleteProfile is not atomic replacement | Failed replacement must retain old profile |
+| P3 | M2 parser close-out | Several areas already hardened | One bounded remaining inventory; close when no reproducible defect remains |
+
+Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial. Do not downgrade them merely to copy upstream structure. Live acceptance, authorized DRM/media, independent review, physical-device tests and M5 remain separate gates.
 
 
 ## Current verification snapshot — 2026-12-05 22:35 +0800
