@@ -1,16 +1,11 @@
-## 当前接力摘要 — 2026-12-05 19:16 +0800
+## 当前接力摘要 — 2026-12-05 19:18 +0800
 
-- 本轮最终 HANDOFF 写入前远程 `main` HEAD：`3d4a0212cebf6bdf19cdfaf77ca368a940d1ea87`（README `e2cc83ec5469ac3820fbd0105ad48b751bead4a3` → ROADMAP `f4f9a3bb0bf626bf9f6671c34c6d594b1e775ec2` → M6 `3d4a0212cebf6bdf19cdfaf77ca368a940d1ea87`，均为状态文档镜像提交）；本 HANDOFF 为本轮最后一次状态文档写入。README/ROADMAP/M6 现明确区分最后代码/测试 SHA 与文档-only main 进展。
-- 当前最后源码/测试 SHA：`7110a747550278de332ea79f5f6c0b258375fa12`。本次之后的状态文档提交不改变源码/测试 SHA。
-- 本轮审计发现 `v103RequireJSONArrayLimit` 原先通过 `json.Unmarshal(raw, &[]json.RawMessage)` 一次性保留整个数组，再检查长度。即使响应 Body 有字节上限，超大数组仍会在拒绝前放大 RawMessage slice 的瞬时分配。现改为 `json.Decoder` + `bytes.Reader` 增量计数，每次只持有一个元素 RawMessage，超过上限立即返回；同时检查数组起止 delimiter、拒绝负 limit。所有复用该 helper 的目录 parser 均获得相同改进，原有 collection 上限和 typed decode 行为不变。
-- 原子提交：helper 初始实现 `3d72a0c45fc7a2ef16d1c6e48760213450109c4c`；回归测试 `0e22838492a1e2db1c5d4e59616f1075cbf17ea5`；bytes.Reader/闭合 delimiter 修正及最终代码/测试 SHA `7110a747550278de332ea79f5f6c0b258375fa12`。
-- 新增 `TestV103JSONArrayLimitCountsIncrementally`：覆盖恰好 limit 接受、超过 limit 时先返回数量错误（typed malformed value 不会进入 typed decode）、object 非数组拒绝、负 limit 拒绝。
-- 精确 SHA Go CI [run #47513371119](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371119) **completed/success**：Go 1.26.x job 与 Go 1.27.x job 均 success；module verify、format、vet、tests、race、build 全部 success；Go 1.27 public API baseline success，Go 1.26 baseline 按策略 skipped。
-- 精确 SHA Mobile bindings CI [run #47513371099](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371099) **completed/success**：Android AAR job、iOS device+simulator XCFramework job、paired uploaded-artifact re-verification job 全部 success。上传产物均归属 source SHA `7110a747...`：Android artifact `15930201409`，SHA-256 `fdfef3558c737073216f01b32358488ea236a5f64b423cccf580a2fd69788318`；iOS artifact `15930590444`，SHA-256 `61761a4946b06bb62f16c0082b841b7a98f3fd25652a81d3c0b16feaddc4d54d`。paired verifier 对 source SHA/checksum/API snapshot 匹配的步骤 completed/success。
-- 中间 SHA `3d72a0c...` 与 `0e22838...` 的 Go/Mobile runs 因紧接的下一次 push 被取消；不计入通过证据。前一代码/测试 SHA `1e9d6807c327c3dc777cea059246036a755fb0b5` 的 CI 成功不作为本轮依据。本轮未运行本地 Go 工具链；Go 与 Mobile 验证均来自当前精确 SHA 的 GitHub Actions。
-- 未进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。CI/绑定产物成功不等于真实协议接受、App 集成或物理设备播放成功。
-- 下一轮最高优先级：继续 category-filter 与 M2 剩余 parser 的 aggregate fan-out / response-shape parity 审计，重点逐个检查嵌套对象/数组是否在 typed decode 前具备单项及聚合预算；只有源码契约与资源证据支持时才新增总量 cap，并为 oversized-malformed / exact-limit 路径补 fixture。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 明确授权。不得创建 stable tag/Release。
+- 本轮接手核实的远程 `main` HEAD：`3d4a0212cebf6bdf19cdfaf77ca368a940d1ea87`（该提交仅更新 M6 状态镜像；README / ROADMAP / M6 随后按本轮顺序同步）。最后源码/测试 SHA 仍为 `7110a747550278de332ea79f5f6c0b258375fa12`。
+- 重新查询该精确代码/测试 SHA 的 Actions：Go CI [run #47513371119](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371119) completed/success；Go 1.26.x 与 1.27.x job 均成功，module verify、format、vet、test、race、build 全部 success；Go 1.27 public API baseline success，Go 1.26 baseline 按 workflow policy skipped。Mobile bindings CI [run #47513371099](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371099) completed/success；Android AAR、iOS device+simulator XCFramework、paired uploaded-artifact checksum/source SHA/API snapshot re-verification 三个 job 全部 success。该结果只覆盖 SHA `7110a747...`，不覆盖文档-only main HEAD。
+- 复核最近代码提交 `7110a747...`：`v103RequireJSONArrayLimit` 已由一次性 RawMessage slice 计数改为 Decoder 增量计数；保留单个元素 RawMessage，超过限制立即停止，校验数组开闭 delimiter 并拒绝负 limit。新增测试覆盖 exact-limit、oversized malformed-first-item、非数组和负 limit。该代码与测试 SHA 的 Go/Mobile CI 均已通过；本轮未运行本地 Go 工具链。
+- 本轮没有新增源码/测试变更。已修正 README、ROADMAP、M6 顶部当前状态区，将此前错误的“CI in progress”更新为真实 completed/success，并明确 CI 覆盖 SHA 与文档-only HEAD 的区别。提交顺序：README `6a0a30c9c6ad90e72b39940b8cd0a12640371288` → ROADMAP `66e9bed1ec600aea52385818e1d5500b08473206` → M6 `fa93a9792125459cee047c78d46ae492fb888c6a`；接下来本 HANDOFF 为最后状态文档写入。
+- 下一轮最高优先级：继续 category-filter 与剩余 M2 parser response-shape / aggregate fan-out 审计。必须定位每个 parser 的真实源码调用路径、RawMessage/typed-slice 转换点和现有 item/aggregate limits；只对证实的 typed decode 前预算缺口补实现及 oversized-malformed / exact-limit fixtures，不凭历史候选描述盲改。随后按精确代码/测试 SHA 运行 Go 1.26/1.27 与 Mobile 双平台/paired verifier CI。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源设备测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable Release 明确授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
 
