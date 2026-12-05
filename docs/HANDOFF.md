@@ -1,3 +1,14 @@
+## 当前接力摘要 — 2026-12-05 20:36 +0800
+
+- 本轮接手时实际 main HEAD 为 `65bfff1db3d8155d75fcd6605f056c67ffb74a2c`，并重新核对最近提交。最后源码/测试基线此前为 `df1071df5e14c3d8ef6cf564228f8146ff97ab88`；其后 16 个提交最初仅涉及 README、HANDOFF、M6、ROADMAP 和 benchmark 文档。随后本轮有意新增 CI workflow 改动，故当前 CI/configuration 代码快照提升为 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433`。从该 SHA 到本 HANDOFF 写入前 main HEAD `ccc67404bad5f0dbf7f9a97e0312d0c507f90783` 的 compare 为 3 commits ahead，只有 README、ROADMAP、M6 三份 Markdown；本 HANDOFF 是状态同步最后写入。
+- 本轮实际开发：Go CI 在 Go 1.26.x/1.27.x 两个 matrix job 中新增 `BenchmarkV103SeriesBatchNearResponseLimit` 五次 `-benchmem -count=5` 执行、独立单次 heap profile、`pprof inuse_space/alloc_space` 文本报告，并上传 14 天 Actions artifact。实现提交 `5d3705003d56ba0cd518cbc6172617bdb38c8372`；benchmark 说明文档提交 `382d50c60e75895b44466fe81b484c1f74caff94`。
+- 发现 Mobile bindings CI 原本不会因仅修改 `.github/workflows/go.yml` 而触发。本轮将该路径加入 Mobile workflow 的 push/pull_request filters，使 CI workflow 配置变更也同时触发移动绑定验证。提交 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433`。
+- 最新精确 SHA `7c07e906fc5fbecb5aac6bc55691bc5568f1a433` 的 Go CI [run #47520210560](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47520210560) 与 Mobile bindings CI [run #47520210643](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47520210643) 均已创建，查询时均 `in_progress`。Go 1.26 job `145674745086`、Go 1.27 job `145674745257` 尚未完成；Go 1.27 API baseline success、Go 1.26 API baseline 按矩阵条件 skipped，其他当前完成步骤 success，但 tests/race/build/benchmark/profile/upload 仍 pending 或运行中。Mobile Android job `145674667150`、iOS job `145674667415` 均运行中，构建、归档校验、provenance 与产物上传尚无最终结论。不得写成通过。
+- 前一 SHA `5d3705003d56ba0cd518cbc6172617bdb38c8372` 的 Go CI run #47520154458 也在查询时 in_progress；不把它的结果替代最新 SHA 验证。本轮尚未取得 benchmark 输出、heap profile 或 artifact，因此没有测量结论。
+- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build、benchmark、pprof 或 diff-check；仅通过 GitHub Actions 配置执行计划，自动化结果待精确 SHA job 完成。
+- 下一轮首要任务：检查 #47520210560 / #47520210643 所有 jobs，确认两个 Go 版本都完成五次 benchmark、heap profile、pprof 报告与 artifact 上传；下载并检查 Go 1.26/1.27 artifacts，记录真实 `ns/op`、`B/op`、`allocs/op`、`inuse_space` 和 `alloc_space`，明确不等同峰值 RSS；然后基于数据决定是否存在值得增加 aggregate preflight 的资源放大。随后继续 M2 endpoint/response-shape audit。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream/授权媒体/DRM、低资源设备测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要 — 2026-12-05 20:27 +0800
 
 - 本轮开始时远程 `main` HEAD：`d9786afae59cd9b7e7b7567b33aea75c999f50d5`。从最后源码/测试 SHA `df1071df5e14c3d8ef6cf564228f8146ff97ab88` 到该 HEAD 的 compare 为 12 commits ahead，变更文件仅 README、HANDOFF、M6 readiness、ROADMAP 与 benchmark notes Markdown；无源码、测试、workflow、依赖或生成物变化。故最后代码/测试 SHA 仍为 `df1071df5e14c3d8ef6cf564228f8146ff97ab88`，文档 HEAD 与代码/测试 SHA 分开记录。
