@@ -613,3 +613,71 @@ func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
 		t.Fatal("oversized search video_data array was accepted")
 	}
 }
+
+
+func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
+	makeBody := func(value any) []byte {
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return encoded
+	}
+	tooMany := maxCatalogAuxiliaryItems + 1
+
+	t.Run("search tabs", func(t *testing.T) {
+		tabs := make([]any, tooMany)
+		for i := range tabs {
+			tabs[i] = map[string]any{"tab_type": 1}
+		}
+		if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, makeBody(map[string]any{"code": 0, "search_tabs": tabs})); err == nil {
+			t.Fatal("oversized search_tabs accepted")
+		}
+	})
+	t.Run("search rows", func(t *testing.T) {
+		rows := make([]any, tooMany)
+		for i := range rows {
+			rows[i] = map[string]any{"video_data": []any{}}
+		}
+		body := makeBody(map[string]any{"code": 0, "search_tabs": []any{map[string]any{"tab_type": 11, "data": rows}}})
+		if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, body); err == nil {
+			t.Fatal("oversized search data rows accepted")
+		}
+	})
+	t.Run("nested cards", func(t *testing.T) {
+		cards := make([]any, tooMany)
+		for i := range cards {
+			cards[i] = map[string]any{"series_id": "7100000000000101", "series_title": "Fixture"}
+		}
+		body := makeBody(map[string]any{"code": 0, "search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data": []any{map[string]any{"video_data": []any{map[string]any{"video_detail": map[string]any{"video_detail_list": cards}}}}},
+		}}})
+		if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, body); err == nil {
+			t.Fatal("oversized nested search cards accepted")
+		}
+	})
+}
+
+func TestV103SearchAcceptsCollectionsAtConfiguredLimit(t *testing.T) {
+	rows := make([]any, maxCatalogAuxiliaryItems)
+	for i := range rows {
+		rows[i] = map[string]any{"video_data": []any{}}
+	}
+	tabs := make([]any, maxCatalogAuxiliaryItems)
+	for i := range tabs {
+		tabs[i] = map[string]any{"tab_type": 1}
+	}
+	for name, body := range map[string]any{
+		"tabs": map[string]any{"code": 0, "search_tabs": tabs},
+		"rows": map[string]any{"code": 0, "search_tabs": []any{map[string]any{"tab_type": 11, "data": rows}}},
+	} {
+		encoded, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, encoded); err != nil {
+			t.Errorf("%s exactly at limit rejected: %v", name, err)
+		}
+	}
+}
