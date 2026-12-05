@@ -434,7 +434,6 @@ func TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState(t *testin
 	}
 }
 
-
 func TestV103ActivationRequiresHTTP200AndDoesNotCacheOther2xx(t *testing.T) {
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	var registrations, activations int
