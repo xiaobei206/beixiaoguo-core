@@ -741,6 +741,12 @@ func scanJSONValue(decoder *json.Decoder) error {
 }
 
 func decodeStrictJSON(raw string, target any) error {
+	// The mobile JSON APIs accept object-shaped inputs only. encoding/json
+	// treats a top-level null as a no-op when decoding into a struct or map.
+	trimmed := strings.TrimLeft(raw, " \t\r\n")
+	if trimmed == "" || trimmed[0] != '{' {
+		return errors.New("expected JSON object")
+	}
 	if err := rejectDuplicateJSONMembers(raw); err != nil {
 		return err
 	}

@@ -205,6 +205,7 @@ func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
 	invalid := []string{
 		"",
 		"{",
+		"null",
 		`{"query":"q","unexpected":true}`,
 		`{"query":"first","query":"second"}`,
 		`{"query":"first","\u0071uery":"second"}`,
@@ -225,6 +226,20 @@ func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
 		if _, err := decodeCatalogSearchOptions(raw); err == nil {
 			t.Errorf("invalid catalog search options were accepted: %.80q", raw)
 		}
+	}
+}
+
+func TestDecodeStrictJSONRequiresObjectRoot(t *testing.T) {
+	for _, raw := range []string{"null", "[]", `"value"`, "1", "true"} {
+		var target map[string]any
+		if err := decodeStrictJSON(raw, &target); err == nil {
+			t.Errorf("non-object JSON root was accepted: %s", raw)
+		}
+	}
+
+	var target map[string]any
+	if err := decodeStrictJSON(" \n {\"value\":\"ok\"}", &target); err != nil {
+		t.Fatalf("valid object with leading JSON whitespace was rejected: %v", err)
 	}
 }
 
@@ -257,6 +272,7 @@ func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 		t.Fatalf("decoded options = %+v", options)
 	}
 	for _, invalid := range []string{
+		"null",
 		`{"unknown":true}`,
 		`{"supported_codecs":[""]}`,
 		`{"supported_codecs":["` + strings.Repeat("x", 65) + `"]}`,
