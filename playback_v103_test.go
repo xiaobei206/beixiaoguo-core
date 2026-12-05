@@ -2396,7 +2396,7 @@ func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
 	}
 
 	nestedModel, err := json.Marshal(map[string]any{
-		"video_id": "video-malformed-dynamic",
+		"video_id":      "video-malformed-dynamic",
 		"dynamic_video": []any{},
 	})
 	if err != nil {
