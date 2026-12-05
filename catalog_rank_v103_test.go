@@ -220,6 +220,27 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 	}
 }
 
+func TestV103RankGroupsPreflightBoundsTreeBeforeDecode(t *testing.T) {
+	withinLimit := []byte(`{"code":0,"data":[` + strings.TrimSuffix(strings.Repeat("null,", 509), ",") + `]}`)
+	if err := preflightV103RankGroupsTree(withinLimit); err != nil {
+		t.Fatalf("accepted tree at 512 nodes: %v", err)
+	}
+
+	overLimit := []byte(`{"code":0,"data":[` + strings.TrimSuffix(strings.Repeat("null,", 510), ",") + `]}`)
+	if err := preflightV103RankGroupsTree(overLimit); err == nil || !strings.Contains(err.Error(), "node limit") {
+		t.Fatalf("node-limit error = %v, want node limit", err)
+	}
+
+	deep := []byte(strings.Repeat("[", 13) + "0" + strings.Repeat("]", 13))
+	if err := preflightV103RankGroupsTree(deep); err == nil || !strings.Contains(err.Error(), "nesting") {
+		t.Fatalf("depth-limit error = %v, want nesting limit", err)
+	}
+
+	if err := preflightV103RankGroupsTree([]byte(`{"code":0} {}`)); err == nil || !strings.Contains(err.Error(), "trailing") {
+		t.Fatalf("trailing-data error = %v, want trailing JSON rejection", err)
+	}
+}
+
 func TestV103RankRowsRejectOversizedBookDataArray(t *testing.T) {
 	rows := make([]any, maxCatalogAuxiliaryItems+1)
 	for i := range rows {
