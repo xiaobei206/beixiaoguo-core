@@ -1,6 +1,6 @@
 ## 当前接力摘要 — 2026-12-05 19:16 +0800
 
-- 本轮最终 HANDOFF 写入前远程 `main` HEAD：`fc85405224209d971f3d826c3a2e00fe64619853`（该 HEAD 是上一版 HANDOFF 的文档-only 提交）；本次 HANDOFF 为最后一次状态文档写入。README、ROADMAP、M6 已在本轮先行同步，均将 `7110a747...` 标为最后代码/测试 SHA。
+- 本轮最终 HANDOFF 写入前远程 `main` HEAD：`3d4a0212cebf6bdf19cdfaf77ca368a940d1ea87`（README `e2cc83ec5469ac3820fbd0105ad48b751bead4a3` → ROADMAP `f4f9a3bb0bf626bf9f6671c34c6d594b1e775ec2` → M6 `3d4a0212cebf6bdf19cdfaf77ca368a940d1ea87`，均为状态文档镜像提交）；本 HANDOFF 为本轮最后一次状态文档写入。README/ROADMAP/M6 现明确区分最后代码/测试 SHA 与文档-only main 进展。
 - 当前最后源码/测试 SHA：`7110a747550278de332ea79f5f6c0b258375fa12`。本次之后的状态文档提交不改变源码/测试 SHA。
 - 本轮审计发现 `v103RequireJSONArrayLimit` 原先通过 `json.Unmarshal(raw, &[]json.RawMessage)` 一次性保留整个数组，再检查长度。即使响应 Body 有字节上限，超大数组仍会在拒绝前放大 RawMessage slice 的瞬时分配。现改为 `json.Decoder` + `bytes.Reader` 增量计数，每次只持有一个元素 RawMessage，超过上限立即返回；同时检查数组起止 delimiter、拒绝负 limit。所有复用该 helper 的目录 parser 均获得相同改进，原有 collection 上限和 typed decode 行为不变。
 - 原子提交：helper 初始实现 `3d72a0c45fc7a2ef16d1c6e48760213450109c4c`；回归测试 `0e22838492a1e2db1c5d4e59616f1075cbf17ea5`；bytes.Reader/闭合 delimiter 修正及最终代码/测试 SHA `7110a747550278de332ea79f5f6c0b258375fa12`。
