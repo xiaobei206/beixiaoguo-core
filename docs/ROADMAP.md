@@ -1,11 +1,13 @@
-## 2026-12-05 当前状态快照（04501ab nested Dynamic fixture 格式修正 — Go/Mobile/产物复验全绿）
+## 2026-12-05 当前状态快照（3d0352d SignRequestV3 边界测试 — Go/Mobile/产物复验全绿）
 
-- 当前代码/测试 SHA：[04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；Dynamic 测试覆盖 body-limit、transport error 和 malformed nested model 的终止/降级路径。
-- Go CI [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) 与 Mobile bindings CI [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) 均 completed/success。Go 1.26.x #145562698812、Go 1.27.x #145562699044、Android AAR #145562699268、iOS XCFramework #145562699003、paired verifier #145563144046 全部 success。
-- Android artifact #15918270285（13,047,135 bytes，下载 ZIP SHA-256 `1f42e26f4722b422e66cf3352442596e86d38b0ac07aa62e788c7db611a9becc`）与 iOS artifact #15917159993（20,213,038 bytes，下载 ZIP SHA-256 `e9a39a5acd3580b90c94b85cd0a6bfd7ef0d7dc5506a10e2d7727c7a68da424a`）均通过复验：产物清单、source SHA、workflow run、module sums 与 public API snapshots 一致。
-- 本地 Go 工具链未运行。CI/fixture 不证明真实上游、获授权媒体/DRM、持续播放或实机。
+- 当前代码/测试 SHA：[3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)。本轮新增精确 UTF-8/保留字符 Query 编码向量、8 KiB 参数不截断、V3 空 Body 与 nil Body 的 header 语义差异、秒边界 ts/x-khronos/_rticket 一致性，并扩展非正时间戳拒绝测试。
+- Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired verifier #145565151975 全部成功。
+- Android artifact #15917752871（13,046,728 bytes，ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes，ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：产物 checksum、源码 SHA、workflow run、module sums 与 public API snapshots 一致。
+- 本地 Go 工具链未运行。以上是自动化边界/签名回归，不是由独立设备抓包得出的完整签名黄金向量，也不证明真实上游、获授权 DRM/媒体、持续播放或实机。
 
-**下一步：** 按风险推进 M3 fixture / signing golden-vector 改进，随后请求独立 M2 carry-forward/M3/M4 review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
+**下一步：** 获取有来源的独立签名参考向量，优先核对中文/特殊参数、空 Body、长参数和时间戳的算法输出；随后请求独立 M2 carry-forward/M3/M4 targeted review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
+
+> 此分隔线后的旧状态、排队记录和 CI 结果均为按时间保存的历史 checkpoint，只适用于其中明确注明的 SHA；当前状态以本节为准。
 
 ---
 
@@ -152,10 +154,10 @@ M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewe
 | M0 | 项目章程、架构、兼容、性能、测试、规则和交接档案 | 档案已建立；许可证待维护者确认 |
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 设备生命周期、签名/Transport 边界及多个目录 vertical slice 已实现；当前 main 的 DeviceProtocol Body 关闭、GET/HEAD 五状态 redirect 和 Transport GoDoc 均有对应代码/测试，精确 SHA Go CI 通过；相关历史 carry-forward 等待独立 re-review。真实注册/激活业务语义、真实目录协议/签名证据、设备闭环、生产 Store 责任、旧 Android 资源测量与 License 决策仍开放 |
-| M3 | Playback Resolver、DRM 与兼容修复机制 | Passport TT/Gorgon、MiniReel registration/activation、独立 playback identity cache、一次 same-route refresh 已实现；自动化覆盖 VideoTab/Single/Dynamic/Multi/no-scene、并发 singleflight、refresh failure、budget exhaustion、重复 110001 不得第三次注册、protected DASH KeyMaterial 隔离及注册 wire contract。真实服务 acceptance、真实 route adapter/响应 fixture、Spade unwrap/ContentKey、授权 DRM 解密、持续播放和独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 当前 SHA 04501ab 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired artifact verifier 全部成功；独立 M4 review、消费端集成与实机验收仍开放 |
+| M3 | Playback / signing / identity / DRM KeyMaterial | Current code/test SHA 3d035 adds V3 query, body and timestamp boundary regressions; Go 1.26/1.27, Android, iOS and artifact verifier all pass. Source-backed cryptographic golden vectors, independent M3 review, authorized live DRM and sustained playback remain open |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | SHA 3d035 Go 1.26/1.27, Android AAR, iOS XCFramework and paired artifact verification all successful; independent M4 review, consumer integration and physical-device acceptance remain open |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前 Go/Mobile CI 与双平台产物复验已通过 SHA 04501ab；根 LICENSE、依赖法律/再分发、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | CI/artifact gate green at SHA 3d035; root LICENSE/legal approval, dependency redistribution review, independent M2/M3/M4 reviews, API freeze, M5 integration, live upstream/authorized media and device acceptance, owner sign-off remain pending; no stable release |
 
 ---
 
