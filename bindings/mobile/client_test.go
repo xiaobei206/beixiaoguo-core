@@ -193,6 +193,39 @@ func TestMemoryProfileStoreReturnsIndependentSnapshots(t *testing.T) {
 	}
 }
 
+func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
+	options, err := decodeCatalogSearchOptions(`{"query":"lantern court","cursor":"20","page_size":10,"filters":["content_type_dynamic_comic","content_type_short_play"]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if options.Query != "lantern court" || options.Cursor != "20" || options.PageSize != 10 ||
+		len(options.Filters) != 2 || options.Filters[0] != "content_type_dynamic_comic" {
+		t.Fatalf("decoded options = %+v", options)
+	}
+	invalid := []string{
+		"",
+		"{",
+		`{"query":"q","unexpected":true}`,
+		`{"query":"q"} {}`,
+		`{"query":"q","filters":"content_type_short_play"}`,
+		strings.Repeat(" ", maxOptionsJSONBytes+1),
+	}
+	manyFilters := make([]string, maxMobileCatalogSearchFilters+1)
+	for i := range manyFilters {
+		manyFilters[i] = "content_type_short_play"
+	}
+	manyJSON, err := json.Marshal(map[string]any{"query": "q", "filters": manyFilters})
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid = append(invalid, string(manyJSON))
+	for _, raw := range invalid {
+		if _, err := decodeCatalogSearchOptions(raw); err == nil {
+			t.Errorf("invalid catalog search options were accepted: %.80q", raw)
+		}
+	}
+}
+
 func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 	options, err := decodePlaybackOptions(`{"quality":"1080p","supported_codecs":["h264","hevc"],"preferred_codecs":["hevc"]}`)
 	if err != nil {
@@ -244,6 +277,7 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "ResetProfile", signature: reflect.TypeOf((*Client).ResetProfile)},
 		{name: "ResolvePlayback", signature: reflect.TypeOf((*Client).ResolvePlayback)},
 		{name: "SearchCatalog", signature: reflect.TypeOf((*Client).SearchCatalog)},
+		{name: "SearchCatalogWithOptions", signature: reflect.TypeOf((*Client).SearchCatalogWithOptions)},
 		{name: "SearchCues", signature: reflect.TypeOf((*Client).SearchCues)},
 		{name: "SearchSuggestions", signature: reflect.TypeOf((*Client).SearchSuggestions)},
 		{name: "SeriesBatch", signature: reflect.TypeOf((*Client).SeriesBatch)},

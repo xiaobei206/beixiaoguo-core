@@ -82,6 +82,13 @@ func (p V103CatalogProtocol) BuildSearchRequest(profile DeviceProfile, options C
 		[2]string{"bookstore_tab", "16"},
 		[2]string{"user_is_login", "0"},
 	)
+	selectedItems, err := normalizeCatalogSearchFilters(options.Filters)
+	if err != nil {
+		return nil, err
+	}
+	if selectedItems != "" {
+		pairs = append(pairs, [2]string{"selected_items", selectedItems})
+	}
 	requestURL, err := p.buildURL(v103SearchPath, pairs, now)
 	if err != nil {
 		return nil, err

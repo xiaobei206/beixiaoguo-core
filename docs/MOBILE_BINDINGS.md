@@ -18,6 +18,7 @@ M4 的 `bindings/mobile` 是 Android/iOS 共用的窄 API。以下是当前 `Cli
 ### 搜索、发现、榜单与分类
 
 - `SearchCatalog(query, cursor, pageSize)`：加载一页目录搜索结果。
+- `SearchCatalogWithOptions(optionsJSON)`：用有界 JSON 设置搜索条件，字段为 `query`、`cursor`、`page_size` 和可选 `filters`。过滤值支持 `content_type_short_play`、`content_type_dynamic_comic`、`content_type_ai_dynamic_comic`、`content_type_long_video`、`search_range_unread`；重复过滤值按首次出现顺序去重。
 - `SearchSuggestions(prefix)`、`SearchCues()`：搜索联想与搜索框提示词。
 - `HotSearch()`：加载公开搜索落地页数据。
 - `DiscoverCatalog(channel, cursor)`：加载发现页；续页时原样传回 Core cursor。

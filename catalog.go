@@ -14,6 +14,47 @@ type CatalogSearchOptions struct {
 	Query    string
 	Cursor   string
 	PageSize int
+	// Filters narrows the short-play search tab with upstream selected_items values.
+	// Repeated values are removed in first-seen order; unknown values are rejected.
+	Filters []string
+}
+
+const maxCatalogSearchFilterInputs = 16
+
+const (
+	catalogSearchFilterShortPlay = "content_type_short_play"
+	catalogSearchFilterComic     = "content_type_dynamic_comic"
+	catalogSearchFilterAIComic   = "content_type_ai_dynamic_comic"
+	catalogSearchFilterFilm      = "content_type_long_video"
+	catalogSearchFilterUnwatched = "search_range_unread"
+)
+
+// normalizeCatalogSearchFilters validates the upstream allowlist and preserves
+// first-seen order when the same filter is supplied more than once.
+func normalizeCatalogSearchFilters(filters []string) (string, error) {
+	if len(filters) > maxCatalogSearchFilterInputs {
+		return "", errors.New("too many catalog search filters")
+	}
+	allowed := map[string]struct{}{
+		catalogSearchFilterShortPlay: {},
+		catalogSearchFilterComic:     {},
+		catalogSearchFilterAIComic:   {},
+		catalogSearchFilterFilm:      {},
+		catalogSearchFilterUnwatched: {},
+	}
+	seen := make(map[string]struct{}, len(filters))
+	selected := make([]string, 0, len(filters))
+	for _, filter := range filters {
+		if _, ok := allowed[filter]; !ok {
+			return "", fmt.Errorf("unknown catalog search filter %q", filter)
+		}
+		if _, ok := seen[filter]; ok {
+			continue
+		}
+		seen[filter] = struct{}{}
+		selected = append(selected, filter)
+	}
+	return strings.Join(selected, ","), nil
 }
 
 // CatalogItem is the minimal, player-independent public catalog row.
@@ -60,6 +101,9 @@ func (c *Client) SearchCatalog(ctx context.Context, options CatalogSearchOptions
 	}
 	if options.PageSize < 1 || options.PageSize > 50 {
 		return CatalogPage{}, newCoreError(CodeInvalidArgument, "catalog.search", errors.New("page size must be between 1 and 50"))
+	}
+	if _, err := normalizeCatalogSearchFilters(options.Filters); err != nil {
+		return CatalogPage{}, newCoreError(CodeInvalidArgument, "catalog.search", err)
 	}
 	if c.catalogProtocol == nil {
 		return CatalogPage{}, newCoreError(CodeProtocolUnavailable, "catalog.search", nil)

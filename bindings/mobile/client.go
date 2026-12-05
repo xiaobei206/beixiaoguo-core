@@ -126,10 +126,24 @@ func newClient(inner *core.Client, store *memoryProfileStore) *Client {
 // SearchCatalog searches one bounded catalog page. The returned JSON envelope
 // contains {data: CatalogPage, profile_json: string}; persist the latter.
 func (c *Client) SearchCatalog(query string, cursor string, pageSize int32) (string, error) {
+	return c.searchCatalog(core.CatalogSearchOptions{
+		Query: query, Cursor: cursor, PageSize: int(pageSize),
+	})
+}
+
+// SearchCatalogWithOptions accepts a bounded JSON object with query, cursor,
+// page_size and optional upstream selected_items filters.
+func (c *Client) SearchCatalogWithOptions(optionsJSON string) (string, error) {
+	options, err := decodeCatalogSearchOptions(optionsJSON)
+	if err != nil {
+		return "", errors.New("invalid_argument")
+	}
+	return c.searchCatalog(options)
+}
+
+func (c *Client) searchCatalog(options core.CatalogSearchOptions) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {
-		page, err := c.inner.SearchCatalog(ctx, core.CatalogSearchOptions{
-			Query: query, Cursor: cursor, PageSize: int(pageSize),
-		})
+		page, err := c.inner.SearchCatalog(ctx, options)
 		return page, err
 	})
 }
@@ -588,6 +602,33 @@ func decodeDeviceJSON(raw string, device *core.DeviceDescriptor) error {
 		return err
 	}
 	return device.Validate()
+}
+
+const maxMobileCatalogSearchFilters = 16
+
+func decodeCatalogSearchOptions(raw string) (core.CatalogSearchOptions, error) {
+	if raw == "" {
+		return core.CatalogSearchOptions{}, errors.New("missing catalog search options")
+	}
+	if len(raw) > maxOptionsJSONBytes {
+		return core.CatalogSearchOptions{}, errors.New("catalog search options JSON is too large")
+	}
+	var input struct {
+		Query    string   `json:"query"`
+		Cursor   string   `json:"cursor"`
+		PageSize int32    `json:"page_size"`
+		Filters  []string `json:"filters"`
+	}
+	if err := decodeStrictJSON(raw, &input); err != nil {
+		return core.CatalogSearchOptions{}, err
+	}
+	if len(input.Filters) > maxMobileCatalogSearchFilters {
+		return core.CatalogSearchOptions{}, errors.New("catalog search filters exceed their limit")
+	}
+	return core.CatalogSearchOptions{
+		Query: input.Query, Cursor: input.Cursor, PageSize: int(input.PageSize),
+		Filters: append([]string(nil), input.Filters...),
+	}, nil
 }
 
 func decodePlaybackOptions(raw string) (core.PlaybackOptions, error) {

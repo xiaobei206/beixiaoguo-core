@@ -92,6 +92,45 @@ func TestV103BuildSearchRequestUsesOrderedLegacyQuery(t *testing.T) {
 	}
 }
 
+func TestV103BuildSearchRequestAddsDeduplicatedFilters(t *testing.T) {
+	profile := v103TestProfile(t)
+	request, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{
+		Query: "lantern court",
+		Filters: []string{
+			catalogSearchFilterComic,
+			catalogSearchFilterShortPlay,
+			catalogSearchFilterComic,
+		},
+	}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := request.URL.Query().Get("selected_items"), "content_type_dynamic_comic,content_type_short_play"; got != want {
+		t.Fatalf("selected_items = %q, want %q", got, want)
+	}
+	if got, want := strings.Count(request.URL.RawQuery, "selected_items="), 1; got != want {
+		t.Fatalf("selected_items occurrences = %d, want %d: %s", got, want, request.URL.RawQuery)
+	}
+	if !strings.Contains(request.URL.RawQuery, "user_is_login=0&selected_items=content_type_dynamic_comic%2Ccontent_type_short_play&ts=") {
+		t.Fatalf("selected_items query order differs from pinned upstream contract: %s", request.URL.RawQuery)
+	}
+}
+
+func TestV103BuildSearchRequestRejectsInvalidFilters(t *testing.T) {
+	profile := v103TestProfile(t)
+	for _, filters := range [][]string{
+		{"unknown_filter"},
+		make([]string, maxCatalogSearchFilterInputs+1),
+	} {
+		_, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{
+			Query: "test", Filters: filters,
+		}, time.Now())
+		if err == nil {
+			t.Errorf("invalid filters %#v were accepted", filters)
+		}
+	}
+}
+
 func TestV103BuildSeriesDetailRequestBodyAndHeaders(t *testing.T) {
 	profile := v103TestProfile(t)
 	now := time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC)
