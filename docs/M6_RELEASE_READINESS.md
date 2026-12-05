@@ -1,4 +1,4 @@
-## Current development snapshot — 2026-12-05 16:xx +0800
+## Current development snapshot — 2026-12-05
 
 - Current code/test SHA: `6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`; this was the latest `main` HEAD before this documentation-only status sync.
 - Continued the M2 parser resource-boundary audit in `catalog_person_v103.go`. Person works tabs and nested sub-tabs now arrive as `json.RawMessage` and are size-checked before typed decoding. Person works `data_list` is checked against `maxCatalogPersonItems` before row decoding; each work's `sub_title_list` is checked against `maxCatalogAuxiliaryItems` before tag decoding.
