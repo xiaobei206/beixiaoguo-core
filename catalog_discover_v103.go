@@ -390,12 +390,12 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 		Cover        string          `json:"cover"`
 		EpisodeCount json.RawMessage `json:"episode_cnt"`
 		Detail       struct {
-			Title		string          `json:"series_title"`
-			Intro		string          `json:"series_intro"`
-			Cover		string          `json:"series_cover"`
-			EpisodeCount	json.RawMessage `json:"episode_cnt"`
-			VideoList	json.RawMessage `json:"video_list"`
-			Cards		json.RawMessage `json:"video_detail_list"`
+			Title        string          `json:"series_title"`
+			Intro        string          `json:"series_intro"`
+			Cover        string          `json:"series_cover"`
+			EpisodeCount json.RawMessage `json:"episode_cnt"`
+			VideoList    json.RawMessage `json:"video_list"`
+			Cards        json.RawMessage `json:"video_detail_list"`
 		} `json:"video_detail"`
 	}
 	if err := json.Unmarshal(raw, &video); err != nil {
