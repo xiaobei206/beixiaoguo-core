@@ -1,28 +1,30 @@
-## Current verification snapshot — 2026-12-05 (exact source/test SHA)
+## Current verification snapshot — 2026-12-05
 
-- Exact source/test SHA: `a506af6e6d3bd3dc61c03689ad4272946abb2fb3` (legacy Series fallback and bounded V5 host fallback are in this SHA).
-- Upstream target remains OpenHongguo v1.0.7, pinned at `d4080728a1ee077ac776314e3a33b9d9b39b1146`; v1.0.3 is a historical regression baseline only.
-- Exact-SHA Go CI [#47541714823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714823) completed/success: Go 1.26 job #145741224451 and Go 1.27 job #145741224656 both passed formatting, vet, tests, race tests, package build, five-sample batch-parser benchmark, heap-profile capture and evidence upload. Go 1.27 API-baseline check passed; Go 1.26 API-baseline check is intentionally skipped by matrix policy.
-- Exact-SHA Mobile bindings CI [#47541714766](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714766) completed/success: iOS device+simulator XCFramework #145741254859, Android AAR #145741255130, and paired artifact verifier #145741764041 passed.
-- Current tested behavior: endpoint signer-family dispatch; Series detail, Series batch and ShortRank bounded api5→api3 failover on eligible failures; Series detail/Batch one-shot legacy POST fallback only for empty 2xx, service code 101116, or 404/405. Every attempt is rebuilt/re-signed and shares the operation budget/context. Custom origins are barred from the built-in api3 host; legacy fallback stays on the configured origin.
-- Intermediate feature commits with formatting/import/test-fixture CI failures were corrected; the pass claims above apply only to the exact final SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`.
-- No local Go command was run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, consuming-app, low-resource or physical-device test is claimed. No stable tag or Release was created.
-- Remaining executable work: implement the pinned v1.0.7 Danmaku API/parser/cursor/time pagination and Android/iOS JSON façade; then review MiniReel final fallback/safe profile replacement and close the bounded M2 parser audit.
-- PENDING: independent M2/M3/M4 review; independent SignRequestV3 oracle; live upstream and authorized media/DRM validation; physical-device/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization.
+- Code/test SHA: 9bf57a37daa209d46578e43069c25bb9c5cce14b; it is also the current main HEAD before this documentation-only sync.
+- Upstream behavior reference: OpenHongguo v1.0.7, pinned at d4080728a1ee077ac776314e3a33b9d9b39b1146.
+- Exact-SHA Go CI [#47547480117](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47547480117) passed both Go 1.26 (#145759274432) and Go 1.27 (#145759274720), including format, vet, tests, race tests, package build, five-sample near-limit parser benchmark and heap-profile evidence upload. Go 1.27 public API baseline passed; Go 1.26 API baseline was policy-skipped.
+- Exact-SHA Mobile CI [#47547480122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47547480122) passed Android AAR (#145759370936), iOS device+simulator XCFramework (#145759370646) and paired artifact verifier (#145759920800). Verifier rechecked artifact checksums, source SHA and matching API snapshots/provenance. This is build evidence, not app/device acceptance.
+- Current code status: signer-family mapping; eligible bounded api5→api3 fallback for Series detail, Series batch, ShortRank and Danmaku; narrowly scoped legacy POST fallback for Series detail/Batch; time-window Danmaku API/parser/opaque cursor and Android/iOS JSON façade; safe atomic profile replacement; one budget-reserved whole-playback recovery after confirmed route-local identity refresh/retry rejection.
+- Profile recovery uses a default 43-exchange budget. It starts only when at least 22 budget units remain for a replacement registration plus one full bounded playback pass, and is limited to one replacement attempt per resolve. Failed registration, validation or persistent save leaves the stored profile intact.
+- No local Go command was run because the repository worktree/toolchain is not mounted. No live upstream, independent signing oracle, authorized media/DRM, consumer-app or physical-device test is claimed. No stable tag or Release was created.
 
 ## OpenHongguo v1.0.7 parity roadmap
 
 | Priority | Workstream | Core status | Acceptance |
 |---|---|---|---|
-| P0 | Endpoint signer families | Legacy GET/POST, dedicated SearchSuggest SignV3GET and Mobile V5 dispatch are covered; Series/SeriesBatch qualified-failure legacy POST fallback is implemented on source/test SHA a506af6 and exact-SHA Go/Mobile CI passes | Keep endpoint allowlist; cover body/query/header semantics and only retry explicit recoverable failures |
-| P1 | V5 api5→api3 failover | Implemented for Series detail, Series batch and ShortRank on source/test SHA a506af6; VideoTab B→A remains a separate policy; Danmaku is not yet included | Mapped endpoints only; re-sign per host; retry eligible empty/transport/5xx/101116; auth/rate-limit/cancel terminal; custom origin fail-closed |
-| P1 | Danmaku API | Not implemented | Go API/parser/cursor/time pagination + Android/iOS JSON façade and bounded failure tests |
-| P2 | MiniReel final fallback | 2h isolated identity, Passport exchange, generation-aware refresh and route-local retry already implemented | Budgeted safe fallback with old-profile preservation on failure |
-| P2 | Safe profile replacement | Registration lock exists; DeleteProfile is not atomic replacement | Failed replacement must retain old profile |
-| P3 | M2 parser close-out | Several areas already hardened | One bounded remaining inventory; close when no reproducible defect remains |
+| P0 | Endpoint signer families | Implemented with path-family regression tests | Keep endpoint allowlist; pin query/header/body semantics; independent signing oracle remains pending |
+| P1 | V5 api5→api3 fallback | Implemented for Series detail, Series batch, ShortRank and Danmaku; only configured production origin can use built-in backup; host attempts rebuild/re-sign within the same budget | Keep retries limited to eligible failures; auth/rate-limit/cancel terminal; custom origin must fail closed |
+| P1 | Series/Batch legacy POST fallback | Implemented only for empty 2xx, service code 101116, and 404/405; remains on configured origin | Preserve path allowlist, body replay bounds, fresh signature and same-operation budget |
+| P1 | Danmaku API | Implemented: bounded time-window pages, duration fallback, opaque series/episode-bound cursor, parser, V5 host fallback and mobile JSON façade | Continue regression coverage for cursor mismatch, empty/last page, malformed and oversized responses, cancellation and both mobile bindings |
+| P2 | MiniReel shared-profile recovery | Implemented as a one-shot staged profile replacement followed by at most one bounded whole-playback retry after a confirmed route-local identity refresh/retry failure | Preserve old profile on failure; do not mutate caches after close; no unbounded retries or budget overrun |
+| P3 | M2 parser close-out | Several parser paths already hardened, including series-batch duplicate-null semantics and classic rank-groups pre-allocation bounds | One finite audit of remaining rank-row/discover/full-tree or RawMessage parsers; only fix reproducible issues |
+| Gate | M3/M4/M5/M6 | Automated Core and mobile binding CI passed for current code/test SHA; independent reviews, consumer integration and real-world acceptance remain open | Keep CI, independent review, live authorized media, app integration, device acceptance and release authorization as separate gates |
 
-Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial. Do not downgrade them merely to copy upstream structure. Live acceptance, authorized DRM/media, independent review, physical-device tests and M5 remain separate gates.
+Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial. Do not downgrade them solely to mirror upstream structure. See the v1.0.7 migration matrix (compatibility/2026-12-05-openhongguo-v1.0.7-migration.md) and the authoritative session handoff (HANDOFF.md).
 
+**Next executable work:** one bounded M2 audit of rank rows, discover and remaining full-tree/RawMessage parser entry points. Stop if no reproducible compatibility or resource-bound defect is found; do not restart already-closed parser areas. Do not modify consumer repositories without explicit authorization.
+
+**PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No stable tag or Release is authorized.
 
 ## Historical verification snapshot — 2026-12-05 22:35 +0800
 

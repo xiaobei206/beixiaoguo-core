@@ -10,9 +10,12 @@ M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 
 - `EnsureActiveDevice()`：显式执行设备生命周期预检。
 - `ResolvePlayback(episodeID, optionsJSON)`：返回播放模型、所选流元数据和诊断。
 - `ProfileJSON()`、`ResetProfile()`：保存快照和用户显式重置匿名档案。
+- `ReplaceDeviceProfile()`：先注册并验证新的匿名身份，再原子提交 profile；失败时保留旧档案，成功后返回新的 `profile_json`。
 - `SetOperationTimeoutMillis()`、`Cancel()`、`Close()`：管理操作期限、取消和资源释放。
 
 当前 `ResolvePlayback` 的返回值包含选中流的普通元数据和 protected 状态，但不会序列化或返回 `KeyMaterial` 或原始内容密钥。移动 façade 不提供导出派生内容密钥的 JSON API。后续若要接入受保护媒体，必须遵守内容提供方授权的 DRM/播放器集成契约，不把原始密钥作为普通应用数据暴露。
+
+ReplaceDeviceProfile() 与 ResetProfile() 语义不同：前者是失败安全的 staged registration + atomic replacement，不能先删除旧档案再尝试注册。成功返回的 JSON envelope 含 data.replaced=true 和提交后的 profile_json；应用必须把 profile JSON 写入加密或私有存储。该 Core 功能不意味着上游已接受新身份，也不替代真实 app/device 验收。
 
 ## 类型与所有权边界
 
