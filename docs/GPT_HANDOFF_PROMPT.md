@@ -42,7 +42,7 @@ OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/
 3. **按精确 SHA 查 Actions。** 查询代码/测试 SHA 的 Go CI、Mobile bindings CI 及每个 job。记录 run URL/ID、head SHA、workflow conclusion、各必需 job 的结论和产物 verifier 状态。必要时查看日志/产物清单；只看到 workflow 配置、job 排队或单个平台成功都不能记为整体通过。
 4. **状态词必须严格。** 只有该 SHA 上所有适用的必需 job 均 completed/success 才写“通过”。queued/in_progress 写“待完成”；cancelled、failure、timed_out 或必需 job 被 skipped 写“未通过/未闭环”，并解释原因。Android 成功不能替代 iOS，已有 AAR 不能替代双平台 provenance/checksum/API/NOTICE 复验。
 5. **区分产物基线。** 文档必须明确区分：当前 main HEAD、最后代码/测试 SHA、CI 实际覆盖 SHA，以及“最近一次完整 Android+iOS 产物复验成功的 SHA”。不能把历史 SHA 的成功产物算到新 SHA 上。文档-only 提交没有重新运行 CI 时，应明确说明 CI 仍验证原代码/测试 SHA，而不是声称新文档 commit 的 Actions 通过。
-6. **同步而不是堆叠。** 每轮只保留一个最新的当前状态区；旧状态、失败尝试与中间快照可以留存，但标题必须清晰标为历史记录/查询时快照。更新时同步 HANDOFF、ROADMAP、README、M6 release readiness，并按需同步本规程；将每个改动限于必要文档，避免复制大段重复状态。
+6. **同步而不是堆叠。** 每轮只保留一个最新的当前状态区；旧状态、失败尝试与中间快照可以留存，但标题必须清晰标为历史记录/查询时快照。同步 HANDOFF、ROADMAP、README、M6 release readiness 时，先修正 README/ROADMAP/M6，再更新 HANDOFF 顶部权威摘要，HANDOFF 必须是最后一次状态文档写入。此后只做读取式回核；若回核发现任一文档仍需修改，修补后必须再次刷新 HANDOFF 并重新回核全部相关文档。将每个改动限于必要文档，避免复制大段重复状态。
 7. **提交前后双重核对。** 写入前按 GitHub 的实际代码和 CI 修正文案；完成后重新读取改动文件、检查 diff/链接/Markdown 边界，核实 main 最新 HEAD 与全部文档的当前状态一致。若主线在操作期间前进或 SHA/CI 证据发生变化，停止套用旧结论，重新核对后再完成交接。
 
 
