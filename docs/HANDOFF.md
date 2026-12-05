@@ -1,4 +1,15 @@
-## 当前接力摘要（2026-12-05 17:36 +0800）
+## 当前接力摘要（2026-12-05 17:39 +0800）
+
+- 本轮重新核实远程 `main` 最新提交仍为文档-only `71cf18db33e5777c8e61140229af7e254deb3264`（`docs: record short-rank parser audit handoff`）；最后代码/测试 SHA 仍为 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。最近提交列表中该 HEAD 之后没有新提交；本轮没有源码/测试写入。
+- 对代码/测试 SHA `6fe97f0...` 重新逐 job 核验精确 Actions：
+  - Go CI [run #47504523146](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523146)：Go 1.26.x job #145625718007、Go 1.27.x job #145625718257 均 completed/success。两版本 module verify、format、vet、tests、race、build 均 success；Go 1.26 API baseline step skipped（workflow policy），Go 1.27 baseline success。
+  - Mobile bindings CI [run #47504523114](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523114)：Android AAR job #145626327674、iOS device+simulator XCFramework job #145626327379、paired uploaded-artifact re-verification job #145626765186 均 completed/success。AAR/XCFramework 构建、NOTICE、归档验证、provenance/checksums 与双端上传产物 SHA/API snapshot 配对复验均 success。
+  - 以上是 CI 对 `6fe97f0...` 的证据；不代表真实上游、授权媒体/DRM 或实机验收。
+- 复核本轮工作边界：HANDOFF 指出的短榜与热搜 parser typed-slice 过早展开问题仍是下一项明确源码审计目标；当前未能通过 GitHub code-search connector 返回相关源码结果，因此没有在缺少完整调用路径证据时盲改代码，也没有声称修复。上一轮记录的资源边界候选仍未解决。
+- 本轮未运行本地 Go 工具链；未执行 gofmt、vet、go test、race、build 或 diff-check。无新代码/测试 SHA、无新 CI。
+- 下一轮最高优先级：定位并读取 `ParseShortRankResponse` / `ParseHotSearchResponse` 实际定义与调用链；对 selector 子项、cell_data、video_data、ugc_user_data、actor subtitle rows，以及热搜 video_data/video_topic/secondary_info_list，逐项确认 decode 前的数组预检与聚合预算。先为短榜建立 RawMessage preflight 和 oversized-malformed/exact-limit fixtures，再运行完整 Go 与 Mobile CI；随后处理热搜同类路径。不得仅凭本 HANDOFF 中的候选描述直接改代码。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
+
 
 - 本轮接手核验：远程 `main` HEAD 为 `8d9f0f0d54a9e6d879315669f19d83354bbdcb5c`（`docs: record verified search cue CI handoff`）；最后代码/测试 SHA 仍为 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。HEAD 相对该代码/测试 SHA 的后续提交仅为状态文档同步；未把文档提交误记为新代码验证。
 - 精确 SHA `6fe97f0...` 的 Go CI [#47504523146](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523146) completed/success：Go 1.26.x、Go 1.27.x jobs 均成功；Go 1.26 API baseline step 按 workflow policy skipped。Mobile bindings CI [#47504523114](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523114) completed/success：Android AAR（armv7/arm64）、iOS device+simulator XCFramework、上传产物复验 job 均成功。该证据只覆盖 `6fe97f0...`。
