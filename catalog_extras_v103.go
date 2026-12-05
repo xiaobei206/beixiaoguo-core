@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -211,7 +212,7 @@ func v103RequireJSONArrayLimit(raw json.RawMessage, limit int, label string) err
 	// []json.RawMessage. The response body is byte-bounded, but retaining one
 	// RawMessage per element would still amplify allocations for oversized
 	// collections before the limit could be enforced.
-	decoder := json.NewDecoder(strings.NewReader(string(raw)))
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	token, err := decoder.Token()
 	if err != nil {
 		return fmt.Errorf("decode %s array: %w", label, err)
@@ -230,8 +231,12 @@ func v103RequireJSONArrayLimit(raw json.RawMessage, limit int, label string) err
 			return fmt.Errorf("%s response exceeds its item limit", label)
 		}
 	}
-	if _, err := decoder.Token(); err != nil {
+	closing, err := decoder.Token()
+	if err != nil {
 		return fmt.Errorf("decode %s array: %w", label, err)
+	}
+	if delimiter, ok := closing.(json.Delim); !ok || delimiter != ']' {
+		return fmt.Errorf("decode %s array: expected an array terminator", label)
 	}
 	return nil
 }
