@@ -1,13 +1,13 @@
-## 当前接力摘要 — 2026-12-05 19:42 +0800
+## 当前接力摘要 — 2026-12-05 19:44 +0800
 
-- 本轮状态镜像顺序：README `c8f4e52efdc067faf59b403002995e3e6fa61f2c` → ROADMAP `319f01cea9a9590ed18b2b81a320192101bb1b2f` → M6 `d5c8e4e9c29f6f2984e5fa0c7769059cff1fb448`；更新本 HANDOFF 前远程 `main` HEAD 为 `d5c8e4e9c29f6f2984e5fa0c7769059cff1fb448`。最后源码/测试 SHA 为 `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。
-- 本轮继续 M2 parser 资源边界审计，修复三个 preflight 路径的过早 RawMessage 数组展开：`preflightShortRankCollections`、`preflightHotSearchCollections` 内部 collection checker、`v103SearchJSONArray`。此前它们先 `json.Unmarshal(..., *[]json.RawMessage)` 完整物化数组，再比较长度；现在先调用共享 `v103RequireJSONArrayLimit` 增量计数，超过上限即停止，只有通过既有限额的数组才会被物化用于后续遍历。现有单项限制、聚合限制和输出模型保持不变。
-- 原子源码提交：短榜 `2f050976b7e9994fa18f20fa8c61339e15dd2283`；热搜 `eb2f6c66fe00479f380643a0b70eca753439d743`；搜索预检及最终源码/测试 SHA `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。未新增 API。既有测试覆盖短榜超限 selector/rows、热搜嵌套集合与聚合 rows、搜索聚合 fan-out，以及共享增量数组 helper 的 exact-limit、over-limit、非数组和负 limit。
-- 精确 SHA Go CI [run #47515580301](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580301)（head SHA `90272c7...`）最后查询为 **in_progress**：Go 1.26.x / 1.27.x 两 job 的 guards、module verify、format、vet、普通 tests 均 success；race tests 正在运行，build 尚 pending。Go 1.27 API baseline success，Go 1.26 按 workflow policy skipped。不得将该 workflow 写成 completed/success。
-- 精确 SHA Mobile bindings CI [run #47515580291](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580291)（同一 head SHA）最后查询为 **pending**，jobs 尚未返回；Android AAR、iOS XCFramework、paired artifact verifier 均未验证。没有宣称双平台产物成功。
-- 本轮未运行本地 Go 工具链。gofmt、vet、普通 tests 仅由精确 SHA Go Actions 对应步骤报告 success；race/build 与 Mobile 仍待完成。未进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。
-- 下一轮最高优先级：先对精确 SHA `90272c7...` 复核 Go race/build 与 Mobile Android/iOS/paired verifier 全部 job；如失败，读取日志修复并重新触发精确 SHA 验证。CI 闭环后继续 category-filter parser 审计，重点检查动态 rule-object 的解码边界与其他剩余 eager RawMessage collection materialization；只在源码证据明确时修改，并补 oversized-malformed / exact-limit fixtures。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源设备测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable Release 明确授权。不得创建 stable tag/Release。
+- 本轮状态镜像顺序：README `dab35bbe8ff3619953ef40ce2685c774b4763027` → ROADMAP `7b5db9d044f5f1fd31fcd42749af5092ad6ad566` → M6 `9a3d412af1d4b57098f91cee12042ea20e2b3ff3`；更新本 HANDOFF 前远程 `main` HEAD 为 `9a3d412af1d4b57098f91cee12042ea20e2b3ff3`。最后源码/测试 SHA 为 `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。
+- 本轮修复三个 parser preflight 的 eager RawMessage array materialization：`preflightShortRankCollections`、`preflightHotSearchCollections` 内部 collection checker、`v103SearchJSONArray` 现在都先调用共享 `v103RequireJSONArrayLimit` 增量计数；超过上限即停止，仅对通过既有限额的数组执行后续 RawMessage slice decode。既有 per-collection / aggregate limits、输出映射与公共 API 未变。
+- 原子源码提交：短榜 `2f050976b7e9994fa18f20fa8c61339e15dd2283`；热搜 `eb2f6c66fe00479f380643a0b70eca753439d743`；搜索预检及最终源码/测试 SHA `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。既有回归覆盖短榜超限 selectors/rows、热搜嵌套集合与 aggregate rows、搜索 aggregate fan-out，以及共享 helper exact-limit / over-limit / non-array / negative-limit。
+- 精确 SHA Go CI [run #47515580301](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580301)：**completed/success**。Go 1.26.x job #145660271511、Go 1.27.x job #145660271676 均完成 guards、module verify、format、vet、tests、race、build；Go 1.27 public API baseline success，Go 1.26 按 workflow policy skipped。
+- 精确 SHA Mobile bindings CI [run #47515580291](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580291)：仍为 **pending**，jobs 尚未返回；Android AAR、iOS XCFramework 与 paired artifact verifier 尚未验证。不得将 Go CI 成功写成双平台绑定成功。
+- 本轮未运行本地 Go 工具链；Go 验证来自上述精确 SHA Actions。未进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。
+- 下一轮最高优先级：先核实精确 SHA `90272c7...` 的 Mobile Android/iOS/paired verifier 全部 job；失败则读取日志修复并重新验证。随后继续 category-filter parser 审计，重点动态 rule-object 解码边界和剩余 eager RawMessage collection materialization；仅在源码证据明确时修改，并补 oversized-malformed / exact-limit fixtures。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable Release 明确授权。不得创建 stable tag/Release。
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
 
 - 本次最终 HANDOFF 更新前远程 `main` HEAD：`bcd8fb49b002976a247e2b1144d734b4b89d7a94`（README、ROADMAP、M6 与前一版 HANDOFF 状态同步之后）；最新代码/测试 SHA：`f873d2ad4a03fa719048cf6b16c5ae72b967d1f6`。本 HANDOFF 为本轮最后一次状态文档写入。
