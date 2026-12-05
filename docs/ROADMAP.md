@@ -1,4 +1,11 @@
-## Current development snapshot — 2026-12-05 19:58 +0800
+## Current verification snapshot — 2026-12-05 20:03 +0800
+
+- Verified main HEAD: `87dc595d15b75a16ac235214c837bf4b85b9eadb`; last source/test SHA remains `286e0aa5a18767f87c7806c92194c0518c1f9f74`. GitHub compare confirms the eight commits from source/test SHA to main change only README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-artifact changes.
+- Re-queried exact-SHA Go CI [run #47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) and Mobile bindings CI [run #47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045). Go 1.26.x and 1.27.x jobs completed/success (the Go 1.26 API-baseline step is policy-skipped); Android AAR, iOS device+simulator XCFramework, and paired artifact re-verification jobs all completed/success. These results apply only to `286e0aa5a18767f87c7806c92194c0518c1f9f74`.
+- This session did not modify source/tests and did not run a local Go toolchain. GitHub code-search attempts for `ParseSeriesBatchResponse` / series batch parser returned no indexed matches, so no speculative fix or code-level claim is made. Next: retrieve the exact batch parser source through a reliable repository-content route, then assess cross-ID aggregate episode/secondary metadata materialization against response and per-detail limits before adding tests.
+- Live upstream, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5, root LICENSE/legal decisions and physical-device acceptance remain pending; no stable tag/Release is authorized.
+
+## Historical snapshot — 2026-12-05 19:58 +0800
 
 - Current source/test SHA: `286e0aa5a18767f87c7806c92194c0518c1f9f74`; main HEAD before this status sync: `973ce2e1c480cf8bc0be27fc923cdb8f7933e539`.
 - M2 short-rank parser now enforces aggregate budgets across all selector-board rows (maximum `maxShortRankSelectors`) and all actor subtitle rows (maximum `maxShortRankItems`), in addition to existing per-parent and top-level limits. This prevents individually valid nested collections from multiplying into an oversized aggregate.
