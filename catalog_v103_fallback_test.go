@@ -186,8 +186,80 @@ func TestV103ShortRankAPI3FallbackOnEmptyResponse(t *testing.T) {
 	}
 }
 
-func TestV103API3FallbackFailsClosedForCustomOrigin(t *testing.T) {
+
+func TestV103SeriesDetailFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T) {
+	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
+	type attempt struct {
+		host       string
+		version    string
+		hasTS      bool
+		signature  string
+	}
+	var attempts []attempt
+	signer := &v103FallbackTestSigner{}
+	transport := testTransport(func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/register":
+			return v103FallbackResponse(request, http.StatusOK, []byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`)), nil
+		case "/activate":
+			return v103FallbackResponse(request, http.StatusNoContent, nil), nil
+		case v103SeriesPath:
+			query := request.URL.Query()
+			_, hasTS := query["ts"]
+			attempts = append(attempts, attempt{
+				host: request.URL.Host, version: query.Get("version_name"),
+				hasTS: hasTS, signature: request.Header.Get("X-V103-Fixture-Signature"),
+			})
+			if !hasTS {
+				return v103FallbackResponse(request, http.StatusOK, []byte(`{"code":101116}`)), nil
+			}
+			return v103FallbackResponse(request, http.StatusOK, detailFixture), nil
+		}
+		return nil, fmt.Errorf("unexpected fixture request %s %s", request.Method, request.URL)
+	})
+	client := newV103FallbackTestClient(t, V103CatalogProtocol{}, signer, transport, 5)
+	detail, err := client.GetSeriesDetail(context.Background(), "7100000000000101")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Title != "Lantern Court" {
+		t.Fatalf("legacy fallback detail title = %q", detail.Title)
+	}
+	if len(attempts) != 3 {
+		t.Fatalf("attempts = %#v, want API5 V5, API3 V5 and API5 legacy POST", attempts)
+	}
+	wantHosts := []string{
+		"api5-normal-sinfonlinea.fqnovel.com",
+		"api3-normal-sinfonlinea.fqnovel.com",
+		"api5-normal-sinfonlinea.fqnovel.com",
+	}
+	for i, got := range attempts {
+		if got.host != wantHosts[i] {
+			t.Errorf("attempt %d host = %q, want %q", i+1, got.host, wantHosts[i])
+		}
+		if got.hasTS != (i == 2) {
+			t.Errorf("attempt %d ts presence = %v, want %v", i+1, got.hasTS, i == 2)
+		}
+		wantVersion := v103PlaybackVersionName
+		if i == 2 {
+			wantVersion = v103VersionName
+		}
+		if got.version != wantVersion {
+			t.Errorf("attempt %d version = %q, want %q", i+1, got.version, wantVersion)
+		}
+		if got.signature == "" {
+			t.Errorf("attempt %d missing fixture signature", i+1)
+		}
+	}
+	if attempts[0].signature == attempts[1].signature || attempts[1].signature == attempts[2].signature || signer.calls != 3 {
+		t.Fatalf("fallback reused a signature: attempts=%#v calls=%d", attempts, signer.calls)
+	}
+}
+
+func TestV103SeriesDetailLegacyFallbackOnRouteUnavailable(t *testing.T) {
+	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
 	var hosts []string
+	var legacyTS []bool
 	signer := &v103FallbackTestSigner{}
 	transport := testTransport(func(request *http.Request) (*http.Response, error) {
 		switch request.URL.Path {
@@ -197,18 +269,119 @@ func TestV103API3FallbackFailsClosedForCustomOrigin(t *testing.T) {
 			return v103FallbackResponse(request, http.StatusNoContent, nil), nil
 		case v103SeriesPath:
 			hosts = append(hosts, request.URL.Host)
-			return v103FallbackResponse(request, http.StatusOK, []byte(`{"code":101116}`)), nil
+			_, hasTS := request.URL.Query()["ts"]
+			legacyTS = append(legacyTS, hasTS)
+			if !hasTS {
+				return v103FallbackResponse(request, http.StatusNotFound, []byte("route unavailable")), nil
+			}
+			return v103FallbackResponse(request, http.StatusOK, detailFixture), nil
+		}
+		return nil, fmt.Errorf("unexpected fixture request %s %s", request.Method, request.URL)
+	})
+	client := newV103FallbackTestClient(t, V103CatalogProtocol{}, signer, transport, 4)
+	detail, err := client.GetSeriesDetail(context.Background(), "7100000000000101")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail.Title != "Lantern Court" {
+		t.Fatalf("detail title = %q", detail.Title)
+	}
+	if strings.Join(hosts, ",") != "api5-normal-sinfonlinea.fqnovel.com,api5-normal-sinfonlinea.fqnovel.com" {
+		t.Fatalf("route-unavailable host sequence = %#v", hosts)
+	}
+	if len(legacyTS) != 2 || legacyTS[0] || !legacyTS[1] {
+		t.Fatalf("legacy timestamp markers = %#v", legacyTS)
+	}
+}
+
+func TestV103SeriesBatchFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T) {
+	const seriesID = "7100000000000911"
+	var attempts []struct {
+		host string
+		hasTS bool
+	}
+	signer := &v103FallbackTestSigner{}
+	const batchFixture = `{"code":0,"data":{"7100000000000911":{"video_data":{"series_id_str":"7100000000000911","series_title":"Legacy Batch","episode_cnt":0,"video_list":[]}}}}`
+	transport := testTransport(func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/register":
+			return v103FallbackResponse(request, http.StatusOK, []byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`)), nil
+		case "/activate":
+			return v103FallbackResponse(request, http.StatusNoContent, nil), nil
+		case v103SeriesBatchPath:
+			_, hasTS := request.URL.Query()["ts"]
+			attempts = append(attempts, struct {
+				host string
+				hasTS bool
+			}{host: request.URL.Host, hasTS: hasTS})
+			if !hasTS {
+				return v103FallbackResponse(request, http.StatusOK, []byte(`{"code":101116}`)), nil
+			}
+			return v103FallbackResponse(request, http.StatusOK, []byte(batchFixture)), nil
+		}
+		return nil, fmt.Errorf("unexpected fixture request %s %s", request.Method, request.URL)
+	})
+	client := newV103FallbackTestClient(t, V103CatalogProtocol{}, signer, transport, 5)
+	got, err := client.GetSeriesBatch(context.Background(), []string{seriesID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].ID != seriesID || got[0].Title != "Legacy Batch" {
+		t.Fatalf("legacy batch result = %#v", got)
+	}
+	wantHosts := []string{
+		"api5-normal-sinfonlinea.fqnovel.com",
+		"api3-normal-sinfonlinea.fqnovel.com",
+		"api5-normal-sinfonlinea.fqnovel.com",
+	}
+	if len(attempts) != 3 {
+		t.Fatalf("batch attempts = %#v", attempts)
+	}
+	for i, wantHost := range wantHosts {
+		if attempts[i].host != wantHost {
+			t.Errorf("batch attempt %d host = %q, want %q", i+1, attempts[i].host, wantHost)
+		}
+		if attempts[i].hasTS != (i == 2) {
+			t.Errorf("batch attempt %d legacy marker = %v", i+1, attempts[i].hasTS)
+		}
+	}
+}
+func TestV103API3FallbackFailsClosedForCustomOrigin(t *testing.T) {
+	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
+	var hosts []string
+	var legacyTS []bool
+	signer := &v103FallbackTestSigner{}
+	transport := testTransport(func(request *http.Request) (*http.Response, error) {
+		switch request.URL.Path {
+		case "/register":
+			return v103FallbackResponse(request, http.StatusOK, []byte(`{"device_id_str":"device-fixture-01","install_id_str":"install-fixture-01"}`)), nil
+		case "/activate":
+			return v103FallbackResponse(request, http.StatusNoContent, nil), nil
+		case v103SeriesPath:
+			hosts = append(hosts, request.URL.Host)
+			_, hasTS := request.URL.Query()["ts"]
+			legacyTS = append(legacyTS, hasTS)
+			if !hasTS {
+				return v103FallbackResponse(request, http.StatusOK, []byte(`{"code":101116}`)), nil
+			}
+			return v103FallbackResponse(request, http.StatusOK, detailFixture), nil
 		}
 		return nil, fmt.Errorf("unexpected fixture request %s %s", request.Method, request.URL)
 	})
 	protocol := V103CatalogProtocol{APIOrigin: "https://custom-api.example.invalid"}
 	client := newV103FallbackTestClient(t, protocol, signer, transport, 4)
-	_, err := client.GetSeriesDetail(context.Background(), "7100000000000101")
-	if ErrorCodeOf(err) != CodeProtocol {
-		t.Fatalf("error code = %q, err=%v", ErrorCodeOf(err), err)
+	detail, err := client.GetSeriesDetail(context.Background(), "7100000000000101")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if strings.Join(hosts, ",") != "custom-api.example.invalid" {
+	if detail.Title != "Lantern Court" {
+		t.Fatalf("custom-origin legacy fallback title = %q", detail.Title)
+	}
+	if strings.Join(hosts, ",") != "custom-api.example.invalid,custom-api.example.invalid" {
 		t.Fatalf("custom origin unexpectedly failed over: %#v", hosts)
+	}
+	if len(legacyTS) != 2 || legacyTS[0] || !legacyTS[1] {
+		t.Fatalf("custom origin legacy markers = %#v", legacyTS)
 	}
 }
 

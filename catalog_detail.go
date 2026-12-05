@@ -114,8 +114,13 @@ func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogS
 		backupBuilder := c.v103APIBackupBuilder(c.seriesProtocol, func(protocol V103CatalogProtocol, now time.Time) (*http.Request, error) {
 			return protocol.BuildSeriesDetailRequest(profile, seriesID, now)
 		})
+		legacyBuilder, legacyErr := c.v103LegacyCatalogRequestBuilder(c.seriesProtocol, profile, request, v103SeriesPath)
+		if legacyErr != nil {
+			closeRequestBody(request)
+			return newCoreError(CodeProtocol, "catalog.series.legacy_fallback.build", legacyErr)
+		}
 		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
-			budgeted, profile, request, http.MethodPost, "catalog.series", backupBuilder,
+			budgeted, profile, request, http.MethodPost, "catalog.series", backupBuilder, legacyBuilder,
 		)
 		if err != nil {
 			return err

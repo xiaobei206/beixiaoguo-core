@@ -98,6 +98,38 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 	}
 }
 
+
+func TestV103SignerSelectsLegacyFamilyForSeriesFallbackPOST(t *testing.T) {
+	profile := v103TestProfile(t)
+	protocol := v103Protocol()
+	now := time.Date(2026, 12, 5, 10, 11, 12, 345000000, time.UTC)
+	v5Request, err := protocol.BuildSeriesDetailRequest(profile, "7100000000000101", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := readRequestBodyForV103Test(v5Request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyRequest, err := buildV103LegacyCatalogRequest(protocol, profile, v103SeriesPath, body, now.Add(time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	signed, err := NewV103Signer().Sign(context.Background(), SigningInput{
+		Method: legacyRequest.Method, URL: legacyRequest.URL.String(), Body: body, Profile: profile,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	final, err := url.Parse(signed.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if final.Query().Get("ts") == "" || final.Query().Get("version_name") != v103VersionName {
+		t.Fatalf("legacy fallback query was not signed with legacy profile: %s", final.RawQuery)
+	}
+	assertLegacyV103ArgusLadon(t, signed.Headers)
+}
 func TestV103SignerRejectsMalformedTimestampAndCanceledContext(t *testing.T) {
 	profile := v103TestProfile(t)
 	request, err := v103Protocol().BuildSearchRequest(profile, CatalogSearchOptions{Query: "test"}, time.Date(2026, 12, 3, 10, 11, 12, 345000000, time.UTC))

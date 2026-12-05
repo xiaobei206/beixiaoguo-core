@@ -114,15 +114,29 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		}
 
 	case input.Method == http.MethodPost && (u.Path == v103SeriesPath || u.Path == v103SeriesBatchPath):
-		// The detail and batch endpoints use the 7.4.3.32 Mobile V5 profile.
-		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
 		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, body, nil)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.7 series V5 signing failed: %w", err)
+		if v103RawQueryHasKey(u.RawQuery, "ts") {
+			// A ts-bearing request is the narrowly allowlisted legacy POST escape hatch.
+			pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
+			if err != nil {
+				return Signature{}, err
+			}
+			query, upstreamHeaders, err = v103sign.SignLegacyRequest(
+				u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
+			)
+			if err != nil {
+				return Signature{}, fmt.Errorf("v1.0.7 legacy series POST signing failed: %w", err)
+			}
+		} else {
+			// The primary detail and batch endpoints use the 7.4.3.32 Mobile V5 profile.
+			pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
+			if err != nil {
+				return Signature{}, err
+			}
+			query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, body, nil)
+			if err != nil {
+				return Signature{}, fmt.Errorf("v1.0.7 series V5 signing failed: %w", err)
+			}
 		}
 
 	case input.Method == http.MethodPost && (u.Path == v103AlbumPath || isV103PersonWorksPath(u.Path) || u.Path == v103ShortFilterPath):

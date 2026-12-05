@@ -231,7 +231,7 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 			return v103.BuildShortRankRequest(profile, content, board, cursor.Offset, cursor.Seen, cursor.Session, now)
 		})
 		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
-			budgeted, profile, request, http.MethodGet, "catalog.short_rank", backupBuilder,
+			budgeted, profile, request, http.MethodGet, "catalog.short_rank", backupBuilder, nil,
 		)
 		if err != nil {
 			return err

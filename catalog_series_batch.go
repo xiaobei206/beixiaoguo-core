@@ -68,8 +68,13 @@ func (c *Client) GetSeriesBatch(ctx context.Context, seriesIDs []string) ([]Cata
 		backupBuilder := c.v103APIBackupBuilder(c.seriesProtocol, func(v103 V103CatalogProtocol, now time.Time) (*http.Request, error) {
 			return v103.BuildSeriesBatchRequest(profile, ids, now)
 		})
+		legacyBuilder, legacyErr := c.v103LegacyCatalogRequestBuilder(c.seriesProtocol, profile, request, v103SeriesBatchPath)
+		if legacyErr != nil {
+			closeRequestBody(request)
+			return newCoreError(CodeProtocol, "catalog.series_batch.legacy_fallback.build", legacyErr)
+		}
 		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
-			operation, profile, request, http.MethodPost, "catalog.series_batch", backupBuilder,
+			operation, profile, request, http.MethodPost, "catalog.series_batch", backupBuilder, legacyBuilder,
 		)
 		if err != nil {
 			return err
