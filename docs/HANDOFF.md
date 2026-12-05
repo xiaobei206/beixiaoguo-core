@@ -1,3 +1,12 @@
+## 当前状态回核（2026-12-05 15:5x +0800）
+
+- 本轮接手核实此前代码/测试 SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f` 的 Go CI #47494420973、Mobile bindings CI #47494420994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 均成功。该结果只覆盖 `80d803c...`。
+- 本轮新增 parser 防御：`ParseSearchSuggestionsResponse` 将 `query_result` 改为 RawMessage，并在反序列化成 string slice 前检查数组上限；`query_result_v2` / `suggest_result` 同样先通过 `v103RequireJSONArrayLimit` 预检，再解码 typed rows。新增测试覆盖 plain 与 structured 两种超限输入。
+- 源码提交：`f09f884c283648805515503a3e2b18e075d84552`；测试提交（最后代码/测试 SHA）：`170e491324ba930cb51cfd9aa45b7d071d8ee63d`。状态文档按规程先更新 ROADMAP `985219dcc109afb21fe4629dd89f034c7fc8beab`、README `f7a7697e1913ae99bd2b9fc0bea41849dd5b0d6b`、M6 `73fc4c514fc5d91ed6c5e361fbf0e77ed1f8faa1`；写入本 HANDOFF 前 main HEAD 为 `73fc4c514fc5d91ed6c5e361fbf0e77ed1f8faa1`。
+- 精确 SHA `170e491...` 的 Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) 与 Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) 最近一次查询均为 `in_progress`；jobs 当时尚未返回，不能宣称通过。会话未提供本地 Go 工具链，因此 go test、gofmt、vet、race 与本地构建均未执行。新 SHA 的 AAR/XCFramework/paired verifier 尚无成功证据。
+- 此轮是开发者自查与定向 parser 修复，不是独立审核。真实上游、授权媒体/DRM、低资源实测、独立 M2/M3/M4 review、M5、根 LICENSE/legal 与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+- 下一轮优先继续 M2 endpoint parser 的“先限量再展开”审计，重点检查 discover tabs、search-cues、short-filter selector rows/options、person profile 标签等 typed slice 是否在解码前执行上限检查；同时按独立审核流程推进当前 SHA 的 M2 carry-forward/M3/M4 review。
+
 ## 当前状态回核（2026-12-05 15:43 +0800）
 
 - 本轮最后代码/测试 SHA：`80d803c766c1189c5c660f8dac67fa8929e9f00f`。代码提交 `4cb2d69a3e45fb75e636a7a9f3c4fcd28d6b365f` 增加短榜 parser 的 selector/cell/作品与演员合计行数上限；`cf807e33d908fe77f1a118137ebaa0fe05af99d0` 增加超限测试；`539e92c...` 修正 JSON fixture；`80d803c...` 修复 gofmt。
