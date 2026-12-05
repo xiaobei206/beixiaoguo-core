@@ -1,13 +1,13 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **当前代码/测试 SHA：** [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；Dynamic 回归覆盖响应体超限、传输错误与 malformed nested model 的终止/降级路径。
-- **Go CI：** [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) completed/success。Go 1.26.x job #145562698812 与 Go 1.27.x job #145562699044 均成功；1.26 的 public API baseline 按工作流策略 skipped，1.27 的基线步骤成功。
-- **Mobile bindings CI：** [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) completed/success。Android AAR job #145562699268、iOS XCFramework job #145562699003、paired artifact verifier #145563144046 全部成功。
-- **当前 SHA 双平台产物：** Android artifact #15918270285（13,047,135 bytes；下载 ZIP SHA-256 `1f42e26f4722b422e66cf3352442596e86d38b0ac07aa62e788c7db611a9becc`）；iOS artifact #15917159993（20,213,038 bytes；下载 ZIP SHA-256 `e9a39a5acd3580b90c94b85cd0a6bfd7ef0d7dc5506a10e2d7727c7a68da424a`）。Verifier 明确 PASS：两端产物与 checksum manifests、源码 SHA、workflow run、module sums、PUBLIC-API snapshot 一致；第三方 notices 已生成并嵌入。
-- **本地测试：** 本轮未运行本地 Go 工具链。CI、合成 fixture 与绑定构建不证明真实上游、获授权 DRM/媒体、持续播放或实体设备表现。
-- **发布阻塞项：** 根 `LICENSE` 文件仍不存在；许可证选择与依赖再分发确认、API freeze、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、低资源设备测量、Android/iOS/TV 实机验收及维护者签署仍为 PENDING。不得创建 stable tag/Release。
+- **当前代码/测试 SHA：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；新增 V3 签名 Query、长参数、空 Body 与时间戳边界回归。
+- **Go CI：** [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) completed/success。Go 1.26 job #145564641254 和 Go 1.27 job #145564641377 均成功；格式、vet、普通测试、race 和 build 通过。
+- **Mobile bindings CI：** [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。Android AAR job #145564641026、iOS XCFramework job #145564641268、paired artifact verifier #145565151975 全部成功。
+- **当前 SHA 双平台产物：** Android artifact #15917752871（13,046,728 bytes；下载 ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes；下载 ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：checksums、source SHA、workflow run、module sums 和 public API snapshot 对齐，third-party notices 已嵌入产物。
+- **本地测试：** 本轮未运行本地 Go 工具链。边界回归与 CI 不证明实际上游、独立密码学参考向量、获授权 DRM/媒体或设备播放。
+- **发布阻塞项：** 根 `LICENSE` 文件仍不存在；许可证选择和依赖再分发审批、API freeze、当前 SHA 独立 M2/M3/M4 review、M5 消费端集成、真实上游接受、获授权媒体/DRM、低资源设备测量、Android/iOS/TV 实机验收及维护者签署仍为 PENDING。不得创建 stable tag/Release。
 
-历史 checkpoint 仅适用于各自注明的 SHA。当前接力状态以 [HANDOFF](HANDOFF.md) 为权威入口。
+历史 checkpoint 只适用于其注明的 SHA。当前交接状态以 [HANDOFF](HANDOFF.md) 为准。
 
 ---
 
