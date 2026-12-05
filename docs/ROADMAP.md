@@ -1,13 +1,12 @@
-## Current development snapshot — 2026-12-05 17:17 +0800
+## Current development snapshot — 2026-12-05 17:25 +0800
 
-- Current code/test SHA: `7e644d9415c7c1a7fddd607771302644dc5872ac`.
-- Continued the M2 parser resource-boundary audit and fixed confirmed allocation-before-limit-check gaps in `ParseCategoryFrontResponse` and `ParseCategoryLandingResponse`: category tab types/names, category books, and each supported category filter option array are held as `json.RawMessage`, checked against existing limits before typed-slice decoding, then decoded.
-- Added oversized malformed-element regressions proving preflight rejects before typed decoding, plus exact-limit acceptance for tabs, books, and filter options. Test fixtures now use the supported category filter key `book_status` (the first draft incorrectly used an unsupported key and therefore did not exercise the parser branch).
-- Exact-SHA Actions status: no workflow run had yet been returned for final SHA `7e644d9415c7c1a7fddd607771302644dc5872ac` at the last query. Predecessor SHA `0a689495663ae331dcbc4d9a84056482f529a2bc` Go CI #47502927115 reached tests and failed two new category tests because the test fixture used unsupported key `category_dim_theme`; source parser behavior was not the failure. The fixture now uses `book_status`. Its Mobile CI #47502927146 was still in progress at the last query and does not validate the new final SHA.
-- Earlier Go CI formatting-only failures: #47502786737 (`d4a4fdc...`), #47502843319 (`ffc1d966...`), and #47502885460 (`b2e8393...`); each was corrected in a later atomic commit. Do not count any intermediate run as final-SHA validation.
-- No local repository gofmt/vet/test/race/build or complete diff-check was run. Final SHA still requires exact-SHA Go 1.26/1.27 CI and Android AAR, iOS XCFramework, and paired artifact verification.
-- Next: verify final-SHA Actions and fix any remaining failure. Then continue the M2 nested collection audit through auxiliary endpoints; release-calendar per-item `categories` / `rec_tags` remain the next concrete target.
-- Remaining gates: independent M2 carry-forward/M3/M4 review, a traceable independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
+- Current code/test SHA: `569a6bf1d910c00511277555251f94d73ada5420` (implementation `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`; test commit is the code/test validation target).
+- Continued M2 parser resource-boundary work in `ParseNewReleasesResponse`: release-calendar per-item `categories` and `rec_tags` now remain `json.RawMessage` until their configured array limits are checked, then decode into typed slices.
+- Added malformed oversized-element preflight regressions and exact-limit acceptance coverage for both metadata arrays.
+- Exact-SHA Actions: Go CI [#47503303364](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303364) was `in_progress`; Mobile bindings CI [#47503303337](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303337) was `pending` at the last query. No job conclusion or Android/iOS artifact verifier result was available yet. Earlier code/test SHA `7e644d9...` has Go CI #47503010608 and Mobile CI #47503010618 completed/success (Go 1.26/1.27; Android AAR, iOS XCFramework, paired verifier), but those results do not cover this change.
+- No local Go formatting, vet, unit tests, race tests, build, or complete diff check was executed in this session. Do not claim local validation.
+- Next: inspect the exact-SHA CI jobs and fix any failures; then continue nested RawMessage preflight audit in remaining auxiliary parsers.
+- Remaining gates: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
