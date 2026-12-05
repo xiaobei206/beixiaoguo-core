@@ -1,14 +1,16 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **当前代码/测试 SHA：** [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)，仅增加 Dynamic terminal HTTP 500/502/504 回归用例。
-- **Go CI：** [#47483079737](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079737) queued，尚未验证。
-- **Mobile CI：** [#47483079727](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079727) queued，Android、iOS 与 paired artifact verifier 均尚无本 SHA 最终结论。
-- **最近完整双平台产物复验 SHA：** e17bef9023695fc590cc598e7f1f41ab92019be8；Android/iOS artifact #15866251314/#15917435059 与 paired verifier 成功，但不属于当前 39a4764。
-- **本地测试：** 未运行 Go 工具链。
-- **发布阻塞项：** 根 LICENSE 文件尚不存在；依赖许可证/再分发确认、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM 解密、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
-- **证据边界：** 新增 HTTP 状态矩阵尚待精确 SHA CI 验证；fixture/CI 不证明线上服务或设备播放。
+- **同步前 main HEAD：** `22c90aa702f3ebf5e555c88defa954568fafb56f`（本轮后续仅有状态文档提交）。
+- **当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)，新增 Dynamic 响应体超限终止性回归测试。
+- **Go CI：** [47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238)，in_progress；尚未标记通过。
+- **Mobile CI：** [47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326)，in_progress；Android、iOS 与 paired artifact verifier 需要全部成功后方能关闭当前 SHA 构建门禁。
+- **最近完整双平台产物复验 SHA：** `39a4764dc02c2df18df0cf48375560b2aa14603e`；Android artifact #15917187346（13,046,678 bytes）、iOS artifact #15917485953（20,213,019 bytes），verifier job #145558983800 success。它们不属于 177c297。
+- **本地测试：** 本轮未运行 Go 工具链。
+- **发布阻塞项：** 根 `LICENSE` 文件不存在；依赖许可证/再分发确认、API freeze、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
+- **证据边界：** 合成 fixture、fake transport、Go CI 和绑定产物复验不证明真实线上协议、DRM 或设备播放。
 
-本文件后续章节中的历史 checkpoint 只适用于各自写明的 SHA。新状态与 [HANDOFF](HANDOFF.md)、[ROADMAP](ROADMAP.md) 和 [README](../README.md) 对齐。
+本文件后续章节是历史 checkpoint，只适用于各自写明的 SHA。当前状态以 [HANDOFF](HANDOFF.md) 为权威入口。
+
 ---
 
 ## Historical checkpoint (2026-12-04) — encrypted Passport response and Dynamic route E2E
