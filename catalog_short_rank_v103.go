@@ -15,6 +15,9 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 	if statusCode < 200 || statusCode >= 300 {
 		return CatalogShortRankResponse{}, fmt.Errorf("unexpected short-rank HTTP status %d", statusCode)
 	}
+	if err := preflightShortRankCollections(body); err != nil {
+		return CatalogShortRankResponse{}, err
+	}
 	type selectorItem struct {
 		Name     string          `json:"show_name"`
 		ID       json.RawMessage `json:"selector_item_id"`
@@ -208,6 +211,66 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 		}
 	}
 	return response, nil
+}
+
+func preflightShortRankCollections(body []byte) error {
+	check := func(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
+		if len(raw) == 0 || string(raw) == "null" {
+			return nil, nil
+		}
+		var rows []json.RawMessage
+		if err := json.Unmarshal(raw, &rows); err != nil {
+			return nil, fmt.Errorf("decode short-rank %s: %w", name, err)
+		}
+		if len(rows) > limit {
+			return nil, fmt.Errorf("short-rank %s count exceeds its limit", name)
+		}
+		return rows, nil
+	}
+	var wire struct {
+		Data struct {
+			CellView struct {
+				Selector struct {
+					Outer struct { Items json.RawMessage `json:"items"` } `json:"outer_row"`
+				} `json:"cell_selector"`
+				Cells json.RawMessage `json:"cell_data"`
+			} `json:"cell_view"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &wire); err != nil {
+		return fmt.Errorf("decode short-rank collection envelope: %w", err)
+	}
+	selectors, err := check(wire.Data.CellView.Selector.Outer.Items, maxShortRankSelectors, "selectors")
+	if err != nil { return err }
+	cells, err := check(wire.Data.CellView.Cells, maxShortRankItems, "cells")
+	if err != nil { return err }
+	for _, rawSelector := range selectors {
+		var selector struct {
+			Sub struct { Outer struct { Items json.RawMessage `json:"items"` } `json:"outer_row"` } `json:"sub_cell_selector"`
+		}
+		if err := json.Unmarshal(rawSelector, &selector); err != nil { return fmt.Errorf("decode short-rank selector: %w", err) }
+		if _, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors"); err != nil { return err }
+	}
+	rowCount := 0
+	for _, rawCell := range cells {
+		var cell struct {
+			Videos json.RawMessage `json:"video_data"`
+			Actors json.RawMessage `json:"ugc_user_data"`
+		}
+		if err := json.Unmarshal(rawCell, &cell); err != nil { return fmt.Errorf("decode short-rank cell: %w", err) }
+		videos, err := check(cell.Videos, maxShortRankItems, "video rows")
+		if err != nil { return err }
+		actors, err := check(cell.Actors, maxShortRankItems, "actor rows")
+		if err != nil { return err }
+		rowCount += len(videos) + len(actors)
+		if rowCount > maxShortRankItems { return errors.New("short-rank item count exceeds its limit") }
+		for _, rawActor := range actors {
+			var actor struct { Details json.RawMessage `json:"sub_title_list"` }
+			if err := json.Unmarshal(rawActor, &actor); err != nil { return fmt.Errorf("decode short-rank actor: %w", err) }
+			if _, err := check(actor.Details, maxShortRankItems, "actor subtitle rows"); err != nil { return err }
+		}
+	}
+	return nil
 }
 
 func shortRankWireString(raw json.RawMessage) (string, error) {
