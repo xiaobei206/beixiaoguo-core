@@ -1,12 +1,11 @@
-## 当前接力摘要 — 2026-12-05 20:13 +0800
+## 当前接力摘要 — 2026-12-05 20:17 +0800
 
-- 本轮交接状态正文的 HANDOFF 提交 SHA：`e40c0043eb2ddb21f5573236e72e0aba0e2c24bb`（本次提交仅补记该精确 SHA，不改变源码/测试状态或 CI 证据）。
-- 本轮审计开始时远程 `main` HEAD：`1d0d6f1924ef06ebd56d1000559acf071227b477`。最后源码/测试 SHA：`286e0aa5a18767f87c7806c92194c0518c1f9f74`。Compare 显示其后 21 个提交仅改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP；没有源码、测试、workflow、依赖或生成物变更。以下状态文档按 README → ROADMAP → M6 → HANDOFF 顺序同步；本提交为最后一次状态文档写入。
-- 对精确代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 重新查询 Actions：Go CI [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success，Go 1.26.x job `145664450190`、Go 1.27.x job `145664450059` 均 success（1.26 API-baseline step 按 policy skipped）；Mobile bindings CI [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success，Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact verifier `145664901506` 均 success。以上只证明该源码/测试 SHA。
-- 完成 batch/detail 响应资源边界审计：`MaxResponseBodyBytes` 默认 8 MiB，可配置；batch 输入/响应各最多 10 IDs；envelope 字节数受 bounded response reader 限制；逐行 detail parse 复用 episode/subtitles/secondary_infos 既有预检。存在受 body cap 约束的 RawMessage 与 per-row wrapper 复制，但没有证据证明当前路径有无界跨 ID fan-out，因此不加猜测性的 aggregate cap。
-- 8 MiB wire cap 不能直接当作峰值 heap cap。仍需 benchmark/profile 10-ID 近上限有效响应，量化 RawMessage、wrapper 和 detail 结果同时存活时的分配/峰值；本轮没有运行本地 Go 工具链或测试，没有新源码/测试 SHA、没有新 CI。不是独立审核、线上、授权媒体/DRM 或实机验证。
-- 下一轮最高优先级：添加并运行 10-ID 近上限响应的 benchmark/profile，量化峰值分配后决定是否需要 aggregate preflight；然后继续 M2 未覆盖 endpoint/response-shape contract 审计。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream/授权媒体/DRM、低资源设备测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
+- 本轮开始时远程 `main` HEAD：`a015e6dec016a161921baffc1ca43d0302ba3e39`。最后源码/测试 SHA：`286e0aa5a18767f87c7806c92194c0518c1f9f74`。GitHub compare 显示后续 26 个提交只修改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 四份 Markdown；无源码、测试、workflow、依赖或生成物变更。
+- 精确代码/测试 SHA 的 Go CI [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success：Go 1.26.x job `145664450190` 与 Go 1.27.x job `145664450059` 均 success；Go 1.26 API-baseline step 按 workflow policy skipped。Mobile bindings CI [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success：Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact verifier `145664901506` 均 success。上述验证只适用于代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
+- 重新核验了两条 workflow 的所有 jobs/steps。Compare 明确证明 HEAD 与代码/测试 SHA 之间只有四份状态文档变化；没有把文档 HEAD 冒充代码验证 SHA。
+- 本轮未能通过 GitHub code-search connector 定位 batch parser 的源码路径，因此没有臆测路径、生成 benchmark 或提交未经检查的代码。未运行本地 Go、benchmark、heap profile、gofmt、vet、go test、race、build 或 diff-check；无新代码/测试 SHA、无新 CI。上一轮关于 batch body cap、10-ID 限制和逐行 parser 的源码审计结论仍仅是既有源码审计，峰值 heap 尚未测量。
+- 下一轮最高优先级：先从仓库实际源码树定位 `GetSeriesBatch` / `ParseSeriesBatchResponse` 与现有 fixtures；添加 10-ID、近 8 MiB、有效且受单详情字段上限约束的 benchmark，运行 `-benchmem` 并生成 heap profile，区分 wire cap、累计分配和峰值存活堆。只有测量证实有收益时才增加 aggregate preflight；随后继续 M2 endpoint/response-shape audit。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、同协议独立 SignRequestV3 oracle、真实 upstream/授权媒体/DRM、低资源设备测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要 — 2026-12-05 20:07 +0800
 
