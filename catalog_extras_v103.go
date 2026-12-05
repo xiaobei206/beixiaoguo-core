@@ -203,12 +203,35 @@ func v103RequireJSONArrayLimit(raw json.RawMessage, limit int, label string) err
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
-	var elements []json.RawMessage
-	if err := json.Unmarshal(raw, &elements); err != nil {
+	if limit < 0 {
+		return fmt.Errorf("%s has an invalid item limit", label)
+	}
+
+	// Count incrementally instead of unmarshalling the entire array into a
+	// []json.RawMessage. The response body is byte-bounded, but retaining one
+	// RawMessage per element would still amplify allocations for oversized
+	// collections before the limit could be enforced.
+	decoder := json.NewDecoder(strings.NewReader(string(raw)))
+	token, err := decoder.Token()
+	if err != nil {
 		return fmt.Errorf("decode %s array: %w", label, err)
 	}
-	if len(elements) > limit {
-		return fmt.Errorf("%s response exceeds its item limit", label)
+	if delimiter, ok := token.(json.Delim); !ok || delimiter != '[' {
+		return fmt.Errorf("decode %s array: expected an array", label)
+	}
+	count := 0
+	for decoder.More() {
+		var element json.RawMessage
+		if err := decoder.Decode(&element); err != nil {
+			return fmt.Errorf("decode %s array: %w", label, err)
+		}
+		count++
+		if count > limit {
+			return fmt.Errorf("%s response exceeds its item limit", label)
+		}
+	}
+	if _, err := decoder.Token(); err != nil {
+		return fmt.Errorf("decode %s array: %w", label, err)
 	}
 	return nil
 }
