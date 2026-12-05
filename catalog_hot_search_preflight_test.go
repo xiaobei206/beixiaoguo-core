@@ -79,7 +79,9 @@ func TestHotSearchParserBoundsAggregateRowsAcrossOuterCells(t *testing.T) {
 		return map[string]any{"lynx_data": string(lynx)}
 	}
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{makeOuter(11), makeOuter(10)}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	_, err = (V103CatalogProtocol{}).ParseHotSearchResponse(200, body)
 	if err == nil || !strings.Contains(err.Error(), "aggregate video row count exceeds its limit") {
 		t.Fatalf("expected aggregate row limit error, got %v", err)
@@ -96,9 +98,13 @@ func TestHotSearchParserAcceptsExactAggregateRowLimit(t *testing.T) {
 		cells[i] = map[string]any{"video_data": rows}
 	}
 	lynx, err := json.Marshal(cells)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := (V103CatalogProtocol{}).ParseHotSearchResponse(200, body); err != nil {
 		t.Fatalf("exact aggregate row limit rejected: %v", err)
 	}
