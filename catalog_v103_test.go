@@ -594,3 +594,24 @@ func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
 		t.Fatal("oversized series video_list array was accepted")
 	}
 }
+
+
+func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
+	videos := make([]any, maxCatalogAuxiliaryItems+1)
+	for i := range videos {
+		videos[i] = map[string]any{"series_id_str": "7100000000000101", "title": "Fixture"}
+	}
+	body, err := json.Marshal(map[string]any{
+		"code": 0,
+		"search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data": []any{map[string]any{"video_data": videos}},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, body); err == nil {
+		t.Fatal("oversized search video_data array was accepted")
+	}
+}
