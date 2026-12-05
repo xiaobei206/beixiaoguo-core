@@ -541,7 +541,7 @@ func (p V103CatalogProtocol) ParseCategoryFrontResponse(statusCode int, body []b
 		Code json.RawMessage `json:"code"`
 		Data struct {
 			Config struct {
-				DefaultTab json.RawMessage   `json:"default_tab"`
+				DefaultTab json.RawMessage `json:"default_tab"`
 				Names      json.RawMessage `json:"tab_name_list"`
 				Tabs       json.RawMessage `json:"tab_type_list"`
 			} `json:"category_tab_config"`
@@ -650,10 +650,10 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Offset  json.RawMessage `json:"offset"`
-			HasMore bool            `json:"has_more"`
-			Rule    json.RawMessage `json:"rule"`
-			Books json.RawMessage `json:"book_info"`
+			Offset   json.RawMessage `json:"offset"`
+			HasMore  bool            `json:"has_more"`
+			Rule     json.RawMessage `json:"rule"`
+			Books    json.RawMessage `json:"book_info"`
 			Category struct {
 				ID   json.RawMessage `json:"id"`
 				Name string          `json:"name"`
@@ -688,14 +688,14 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 		return CatalogCategoryLandingPage{}, 0, errors.New("category landing returned too many books")
 	}
 	var books []struct {
-		ID json.RawMessage `json:"book_id"`
-		Title string `json:"book_name"`
-		Author string `json:"author"`
-		Abstract string `json:"abstract"`
-		Cover string `json:"thumb_url"`
-		Category string `json:"category"`
-		Words json.RawMessage `json:"word_number"`
-		Score json.RawMessage `json:"score"`
+		ID       json.RawMessage `json:"book_id"`
+		Title    string          `json:"book_name"`
+		Author   string          `json:"author"`
+		Abstract string          `json:"abstract"`
+		Cover    string          `json:"thumb_url"`
+		Category string          `json:"category"`
+		Words    json.RawMessage `json:"word_number"`
+		Score    json.RawMessage `json:"score"`
 	}
 	if len(envelope.Data.Books) > 0 {
 		if err := json.Unmarshal(envelope.Data.Books, &books); err != nil {
@@ -717,7 +717,7 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category filter %s exceeds its option limit", key)
 			}
 			var options []struct {
-				Name string `json:"name"`
+				Name  string          `json:"name"`
 				Value json.RawMessage `json:"value"`
 			}
 			if len(rawOptions) > 0 {
