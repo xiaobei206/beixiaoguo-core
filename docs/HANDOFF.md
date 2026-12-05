@@ -1,32 +1,33 @@
-# 当前接力摘要 — 2026-12-05（e17bef9 Mobile iOS 重试进行中）
+# 当前接力摘要 — 2026-12-05（e17bef9 Go + Mobile 双平台 CI 闭环）
 
-**当前 main HEAD：** [88ea1886c1a894e964fdd2d23826bbc13f8b43ab](https://github.com/xiaobei206/beixiaoguo-core/commit/88ea1886c1a894e964fdd2d23826bbc13f8b43ab)（文档-only）。
+**当前 main HEAD：** [385c6d72d89621e8bb9192e2ff6c675e4bbd2d8b](https://github.com/xiaobei206/beixiaoguo-core/commit/385c6d72d89621e8bb9192e2ff6c675e4bbd2d8b)（文档-only）。
 **当前代码/测试 SHA：** [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。
 **Actions 覆盖 SHA：** Go CI 与 Mobile bindings CI 均针对 e17bef9；本轮没有源码、测试、生成文件、workflow 或依赖变更。
-**最近完整 Android+iOS 产物复验 SHA：** 历史 5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06；不是当前 e17bef9，不能替代当前产物证据。
+**最近完整 Android+iOS 产物复验 SHA：** e17bef9（本轮 rerun + paired verifier 成功）。
 
 ## 本轮实际工作与复核
 
 - 重新读取并遵守 docs/GPT_HANDOFF_PROMPT.md、AGENTS.md、docs/HANDOFF.md、docs/ROADMAP.md；并核对 README.md、docs/PROJECT_CHARTER.md、docs/REVIEW_PROCESS.md、docs/M6_RELEASE_READINESS.md。
-- 核对 GitHub main 最近提交：本轮开始时最新 main HEAD 为 72b3b8f168afa1deb736caad28cc015a496ff363，之后只提交了状态文档同步，最新 HEAD 为上方 88ea188。没有源码/测试增量。
-- 审核 M3 现有自动化覆盖：playback_v103_identity_routes_test.go 已覆盖 Multi/no-scene refresh、Dynamic refresh 成功/二次拒绝终止、Passport refresh 注册 HTTP 失败、并发共享 refresh、request budget 和初始注册错误脱敏；playback_test.go 已覆盖 no-scene Multi parse failure → Legacy、跨路线 KeyMaterial 隔离、取消/超时、route fallback 和预算边界。本轮未确认足以支持安全新增测试的具体缺口，因此没有制造重复测试或未经测试的源码修改。
-- 对 e17bef9 的 Mobile bindings CI 原始 iOS cancelled job 145223008914 执行了定向 rerun。当前 run 仍是原 workflow [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139)，重试生成的 Android job 145556539137 completed/success；iOS job 145556538172 截至最后查询仍 in_progress，尚无 iOS artifact、paired artifact verifier 或 Mobile workflow 的最终 success 结论。
-- 同 SHA Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success：Go 1.26.x job 145223004545 与 Go 1.27.x job 145223004906 的 guards、module verify、gofmt、vet、test、race、build 全部成功；Go 1.27 API baseline success，Go 1.26 按 workflow policy skipped。
-- 本执行环境未运行本地 Go 工具链；未声称本地测试通过。没有运行真实 upstream、授权媒体/DRM、消费端集成或 Android/iOS/TV 实机测试。
+- 核对 GitHub main：本轮开始时 HEAD 为 72b3b8f；随后只提交状态文档同步，当前 main HEAD 为 385c6d72。以上文档提交均未改变源码/测试。
+- 审核 M3 现有自动化覆盖：playback_v103_identity_routes_test.go 已覆盖 Multi/no-scene refresh、Dynamic refresh 成功/二次拒绝终止、Passport refresh 注册 HTTP 失败、并发共享 refresh、request budget 和初始注册错误脱敏；playback_test.go 已覆盖 no-scene Multi parse failure → Legacy、跨路线 KeyMaterial 隔离、取消/超时、route fallback 和预算边界。本轮未确认足以支持安全新增测试的具体缺口，因此未制造重复测试或未经验证的源码修改。
+- 对 e17bef9 的 Mobile bindings CI 原始 iOS cancelled job 145223008914 执行定向 rerun。Mobile workflow [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 最终 completed/success：Android AAR job 145556539137 success；iOS XCFramework job 145556538172 success；最终产物复验 job 145557030975 success。
+- 精确 SHA Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success：Go 1.26.x job 145223004545 与 Go 1.27.x job 145223004906 的 guards、module verify、gofmt、vet、test、race、build 全部成功；Go 1.27 API baseline success，Go 1.26 按 workflow policy skipped。
+- Android artifact #15866251314：13,047,480 bytes，SHA-256 e45aa3f1249979a347667ef9e4df2e450d79b284faf144d76f93903eda10c118。iOS artifact #15917435059：20,213,042 bytes，SHA-256 2462e6c38cd7fec696629ef0628ec627a073090712997cebbaeb4d07588c2e04。两者的 workflow_run.head_sha 均为 e17bef9；paired verifier 成功检查下载产物 checksums、source SHA 与匹配 API snapshots。
+- 本执行环境未运行本地 Go 工具链；未声称本地 gofmt/vet/test/race/build 通过。没有运行真实 upstream、授权媒体/DRM、消费端集成或 Android/iOS/TV 实机测试。
 
 ## 当前最高优先级
 
-1. 继续轮询 e17bef9 的 iOS XCFramework job 145556538172；完成后核查上传产物和 paired Android+iOS artifact re-verification job。若失败，先读取失败 job logs，再做最小修复；不要将 in_progress/skipped 记为通过。
-2. 在移动绑定闭环期间避免无关源码 push，以免再次取消 iOS；可继续只读 M3 审计。下一轮重点查看 Dynamic route 对取消、deadline、429/5xx、空响应和 parse-error 的终止/降级边界，以及 KeyMaterial 在所有 fallback 分支的来源绑定；只在确认缺少回归时增加测试。
-3. Mobile 闭环后固定新的代码/测试 SHA（如发生代码变更则重新跑 Go + Mobile CI），请求独立 Reviewer 对当前 M2 carry-forward、M3、M4 做 targeted review。开发者自审不代替独立审核。
+1. 继续 M3 自动化缺口审计，重点核对 Dynamic route 对 context cancellation/deadline、429/5xx、空响应、parse-error 的终止/降级边界，以及 KeyMaterial 在所有 fallback 分支的来源绑定；只在确认缺少回归时增加测试并原子提交。
+2. 固定后续代码/测试 SHA 后，重新执行 Go CI 与 Mobile bindings CI；随后请求独立 Reviewer 对当前 M2 carry-forward、M3、M4 做 targeted review。开发者自审不代替独立审核。
+3. 整理 M5 consumer-app 集成交接，但不得跨仓库擅自修改；等待维护者安排集中 DEBUG 与实机验收。
 
 ## 未关闭门禁
 
-根 LICENSE 与依赖法律/再分发确认、当前 SHA 独立 M2/M3/M4 review、M5 consumer-app integration、真实 upstream acceptance、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署均为 **PENDING**。不创建 stable tag/Release。Synthetic fixture、fake transport、Go CI 或单端 AAR 成功均不证明真实线上协议、DRM 或设备持续播放。
+根 LICENSE 与依赖法律/再分发确认、当前 SHA 独立 M2/M3/M4 review、M5 consumer-app integration、真实 upstream acceptance、获授权媒体/DRM 解密、低端设备资源测量、Android/iOS/TV 实机验收和维护者最终签署均为 **PENDING**。不创建 stable tag/Release。Synthetic fixture、fake transport、Go CI 与双平台绑定/产物复验均不证明真实线上协议、DRM 或设备持续播放。
 
 ## 状态文档回读
 
-README、ROADMAP、M6 已按相同代码/测试 SHA 与 iOS 重试状态同步，并在本次 HANDOFF 写入前重新读取确认：三者均记录 e17bef9、Go CI success、Android 重试 success、iOS job in_progress，均未声称 Mobile 双平台通过。当前 HANDOFF 为本轮最后一次状态文档写入；之后仅进行读取式核验。
+README、ROADMAP、M6 已同步记录 e17bef9 的 Go CI success、Mobile CI success、Android/iOS artifacts 和 paired verifier success，并在本次 HANDOFF 写入前重新读取核对。当前 HANDOFF 为本轮最后一次状态文档写入；之后仅进行读取式核验。
 
 
 ---
