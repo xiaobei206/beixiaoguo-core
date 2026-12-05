@@ -270,26 +270,7 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 	var env struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			List []struct {
-				Video *struct {
-					ID     json.RawMessage `json:"video_id"`
-					Common struct {
-						Title string `json:"title"`
-						Intro string `json:"intro"`
-						Cover string `json:"cover"`
-					} `json:"common"`
-					Stat struct {
-						Hot   json.RawMessage `json:"hot"`
-						Plays json.RawMessage `json:"play_cnt"`
-					} `json:"stat"`
-					Expand struct {
-						Count  json.RawMessage `json:"episode_cnt"`
-						Titles []struct {
-							Text string `json:"text"`
-						} `json:"sub_title_list"`
-					} `json:"expand"`
-				} `json:"video"`
-			} `json:"data_list"`
+			List json.RawMessage `json:"data_list"`
 			Info struct {
 				Cursor  string `json:"cursor"`
 				HasMore bool   `json:"has_more"`
@@ -306,11 +287,40 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 	if code != "" && code != "0" {
 		return CatalogPersonWorksResult{}, fmt.Errorf("person works returned service code %s", code)
 	}
-	if len(env.Data.List) > maxCatalogPersonItems {
-		return CatalogPersonWorksResult{}, errors.New("person-works response exceeds its item limit")
+	if err := v103RequireJSONArrayLimit(env.Data.List, maxCatalogPersonItems, "person works"); err != nil {
+		return CatalogPersonWorksResult{}, err
+	}
+	var rows []json.RawMessage
+	if len(env.Data.List) > 0 && string(env.Data.List) != "null" {
+		if err := json.Unmarshal(env.Data.List, &rows); err != nil {
+			return CatalogPersonWorksResult{}, fmt.Errorf("decode person works rows: %w", err)
+		}
+	}
+	type workRow struct {
+		Video *struct {
+					ID     json.RawMessage `json:"video_id"`
+					Common struct {
+						Title string `json:"title"`
+						Intro string `json:"intro"`
+						Cover string `json:"cover"`
+					} `json:"common"`
+					Stat struct {
+						Hot   json.RawMessage `json:"hot"`
+						Plays json.RawMessage `json:"play_cnt"`
+					} `json:"stat"`
+					Expand struct {
+						Count  json.RawMessage `json:"episode_cnt"`
+						Titles json.RawMessage `json:"sub_title_list"`
+					} `json:"expand"`
+				} `json:"video"`
+		}
 	}
 	result := CatalogPersonWorksResult{Items: []CatalogPersonWork{}, HasMore: env.Data.Info.HasMore, NextCursor: env.Data.Info.Cursor}
-	for _, row := range env.Data.List {
+	for _, encodedRow := range rows {
+		var row workRow
+		if err := json.Unmarshal(encodedRow, &row); err != nil {
+			return CatalogPersonWorksResult{}, fmt.Errorf("decode person work row: %w", err)
+		}
 		v := row.Video
 		if v == nil {
 			continue
@@ -334,9 +344,20 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 		if err != nil {
 			return CatalogPersonWorksResult{}, err
 		}
+		if err := v103RequireJSONArrayLimit(v.Expand.Titles, maxCatalogAuxiliaryItems, "person work tags"); err != nil {
+			return CatalogPersonWorksResult{}, err
+		}
+		var tags []struct {
+			Text string `json:"text"`
+		}
+		if len(v.Expand.Titles) > 0 && string(v.Expand.Titles) != "null" {
+			if err := json.Unmarshal(v.Expand.Titles, &tags); err != nil {
+				return CatalogPersonWorksResult{}, fmt.Errorf("decode person work tags: %w", err)
+			}
+		}
 		item := CatalogPersonWork{SeriesID: id, Title: v.Common.Title, Description: v.Common.Intro, CoverURL: v.Common.Cover,
 			CoverExpiresAt: catalogNewReleaseURLExpiry(v.Common.Cover), EpisodeCount: episodes, Heat: heat, Plays: plays, Tags: []string{}}
-		for _, tag := range v.Expand.Titles {
+		for _, tag := range tags {
 			if strings.TrimSpace(tag.Text) != "" {
 				item.Tags = append(item.Tags, strings.TrimSpace(tag.Text))
 			}
