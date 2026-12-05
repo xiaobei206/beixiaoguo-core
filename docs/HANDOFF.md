@@ -1,17 +1,15 @@
 ## 当前接力摘要（2026-12-05）
 
-- 本轮状态文档同步前远程 `main` HEAD：`b5e9c2a7512bea21f5dcdb71320876fd4a796004`（README、ROADMAP、M6 状态镜像已更新）；最后代码/测试 SHA：`6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`。本 HANDOFF 为本轮最后一次状态文档写入。
-- 本轮继续 M2 parser “先限量再展开”审计，修复 `ParsePersonWorksTabsResponse` 与 `ParsePersonWorksResponse`：
-  - `tabs` 和每个 parent 的 `sub_tabs` 均改为 `json.RawMessage`，在 typed slice decode 前通过 `v103RequireJSONArrayLimit(maxCatalogAuxiliaryItems)`。
-  - person works 的 `data_list` 改为 RawMessage，先执行 `maxCatalogPersonItems` 上限检查，再逐行解码；每个有效 work 的 `expand.sub_title_list` 先检查 `maxCatalogAuxiliaryItems` 再解码 tags。
-  - 新增超限回归测试：parent tabs、nested sub-tabs、data_list、work tags。原有正常 profile/works fixture 继续覆盖合法响应。
-- 原子提交链：实现 `504ea89fe5d7321da64194fd16fa7c790852e48f`；tabs 测试 `51d4b4b1e17aaabc9e919e56d14b2ee4cc8472f3`；works 行/tags 实现 `f8bfc4b079a2c0f9c837f49037e159da22ba5e6c`；works 测试 `001118395f3b06d3bcd3bbbb7a2c3414bfa10463`；语法修正 `42651700dea807897a33e08189ab7dfe09703581`；gofmt 修整 `8376f73a38871b003cfa855b0535227f0b693f64`、`4bfffd6b653bb6c4968dc8b7c8e20e15d71a6742`；最终格式修正及代码/测试 SHA `6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`。
-- 精确 SHA `6a7af1389aa1b4064e04e0f8ec787fe8245e2f16` Go CI [#47497507296](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47497507296) completed/success：Go 1.27.x job #145603821726、Go 1.26.x job #145603821959 均 completed/success；guards、module verify、gofmt、vet、tests、race tests、build 均成功。Go 1.27 public API baseline success；Go 1.26 API baseline 按 workflow policy skipped。
-- 同一精确 SHA 的 Mobile bindings CI [#47497507313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47497507313) completed/success：Android AAR #145603907672、iOS device+simulator XCFramework #145603907947、paired artifact verifier #145604439491 全部 success。产物 Android #15922403942（SHA-256 `d609cdc302a7ae5f0a082d05d6d123093ac208a1ef652e96663191f7a6da59de`）与 iOS #15922693532（SHA-256 `eda168421c36fd18ce2ae95c8a8043b11392ee116921e2ef6abd70d6ebf1631d`）均报告相同 source SHA；verifier 下载、checksum、source SHA、matching API snapshots 全部 success。
-- 失败尝试如实保留：#47497379107 与 #47497441183 的 Go jobs 均因 `make fmt-check` 失败，日志定位为本轮 person works decoder/test 的 gofmt 缩进/空行差异；在最终 SHA 修复。两次失败不计入通过证据。
-- 本轮未获得本地 Go 工具链；本地 gofmt/vet/go test/race/build 未执行。精确 SHA 的 GitHub Actions 已实际运行并成功。上述 CI/产物仅证明该 SHA 的 Go 与移动绑定构建/产物校验，不代表真实上游、授权媒体/DRM 或实机播放成功。
-- 当前未关闭门禁：独立 M2 carry-forward/M3/M4 review、真实上游与授权媒体/DRM、V103 SignRequestV3 同协议独立 oracle、低资源测量、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
-- 下一轮最高优先级：继续检查 `search-cues`、discover nested arrays 与 person works 其余嵌套字段是否在 typed decode 前执行长度/深度/字节预算；优先补齐恰好达到上限的正向边界用例。并行推进独立 Reviewer 对 M2 carry-forward/M3/M4 的固定 SHA targeted review；开发者自查不得替代独立审核。
+- 本轮状态文档写入前远程 `main` HEAD：`4067206242ea4e4a93eb7af4c2d483a4b4c6e34e`（README、ROADMAP、M6 状态镜像已同步）；最后代码/测试 SHA：`624998a7222e6addee0a520f8d0e52cddc0afaf9`。本 HANDOFF 为本轮最后一次状态文档写入。
+- 本轮继续 M2 parser “先限量再展开”审计，发现 `v103AppendDiscoverVideo` 的 `video_detail.video_list` 与 `video_detail.video_detail_list` 原先作为 typed slices 在长度校验前展开。现改为 `json.RawMessage`，分别调用 `v103RequireJSONArrayLimit(maxCatalogAuxiliaryItems)` 后再走现有 object-list 解析；episode count fallback 使用已校验的 video list 长度。
+- 回归测试覆盖 video_list 超限、video_detail_list 超限，以及两者同时恰好达到配置上限时接受。现有 discover tab/cell-change fixtures 与 Core lifecycle/budget 测试继续保留。
+- 原子提交链：实现 `dfd5d3687f1e9e936fcc790e54c3dcb2daacf289`；测试 `8c6c8a45ed77e3c36aeef1d4659d9b5662a7914e`；测试空行修正 `83d24bf3bb7caf93a8d94b64f0a02dd1947645c8`；源码 gofmt 修正及最后代码/测试 SHA `624998a7222e6addee0a520f8d0e52cddc0afaf9`。
+- 中间失败如实保留：Go CI `#47498221004`（SHA `83d24bf...`）与 `#47498371142`（SHA `924c02f...`）均在 Check formatting 失败；第二次定位为本轮 struct 字段间距不符合 gofmt，已在最终代码/测试 SHA 修正。相应 Mobile runs 被后续 push 取消，不计入通过。
+- 精确 SHA `624998a...` 的 Go CI [#47498430899](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430899) completed/success：Go 1.26 job #145606733701、Go 1.27 job #145606733440 均成功；formatting、vet、tests、race tests、package builds 全部 success。Go 1.26 API-baseline 按 workflow policy skipped，Go 1.27 API-baseline success。
+- 同一精确 SHA 的 Mobile bindings CI [#47498430862](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430862) 在本 HANDOFF 写入前仍 in_progress：Android AAR job #145606822401 completed/success；iOS device+simulator XCFramework job #145606822292 in_progress。paired artifact verifier 尚未出现/完成，不能宣称双平台 CI 或产物复验通过。后续会话必须继续轮询该 run。
+- 未获得项目要求版本的本地 Go 工具链；本轮本地 gofmt/vet/go test/race/build 均未执行。自动化证据仅来自上述精确 SHA Actions。
+- 当前未关闭门禁：iOS XCFramework 与 paired artifact verifier（本轮 Mobile workflow 未完成）、独立 M2 carry-forward/M3/M4 review、真实上游与授权媒体/DRM、V103 SignRequestV3 同协议独立 oracle、低资源测量、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+- 下一轮最高优先级：首先轮询精确 SHA `624998a...` 的 Mobile run #47498430862，确认 iOS 与 paired verifier；随后继续审计 discover 的 `video_data`、`video_detail_list`、`book_data`、嵌套 `cell_data` 等仍经 `v103ObjectList` 直接展开的集合，明确各自应使用的数组/节点预算并补齐超限与上限正向测试。并行推进独立 Reviewer 固定 SHA targeted review；开发者自查不得替代独立审核。
 
 ## 历史接力摘要
 
