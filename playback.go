@@ -16,9 +16,13 @@ import (
 )
 
 const (
-	maxPlaybackProfileResets     = 1
-	defaultPlaybackRequestBudget = 43
-	maxPlaybackRequestBudget     = 64
+	maxPlaybackProfileResets = 1
+	// A shared-profile recovery reserves one complete bounded playback pass
+	// plus the staged registration request. If this cannot fit, keep the old
+	// profile and return the original playback failure without partial reset.
+	minimumPlaybackRecoveryRequestBudget = 22
+	defaultPlaybackRequestBudget        = 43
+	maxPlaybackRequestBudget             = 64
 )
 
 // PlaybackRoute identifies one protocol family in the v1.0.3 compatibility order.
@@ -476,6 +480,14 @@ func (c *Client) resolvePlaybackBudgeted(
 		}
 		if err := budgeted.Err(); err != nil {
 			resolveErr = contextError(err, "playback.resolve")
+			break
+		}
+		remaining := budget.limit - budget.used.Load()
+		if remaining < int64(minimumPlaybackRecoveryRequestBudget) {
+			allAttempts = append(allAttempts, PlaybackAttempt{
+				Stage: "profile_reset", Failure: PlaybackFailureRequestBudget,
+			})
+			resolveErr = passErr
 			break
 		}
 

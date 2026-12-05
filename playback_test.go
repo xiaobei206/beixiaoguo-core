@@ -1080,6 +1080,10 @@ func TestPlaybackRequestBudgetConfigurationIsBounded(t *testing.T) {
 		t.Fatalf("default playback budget = %d, want %d for a bounded profile-recovery pass (per pass=%d, replacements=%d)",
 			defaultPlaybackRequestBudget, wantDefaultBudget, perPassBudget, maxPlaybackProfileResets)
 	}
+	if minimumPlaybackRecoveryRequestBudget != perPassBudget+1 {
+		t.Fatalf("minimum profile-recovery reserve = %d, want one complete pass plus replacement registration (%d)",
+			minimumPlaybackRecoveryRequestBudget, perPassBudget+1)
+	}
 }
 
 func TestPlaybackFallbackVariantsHaveOneGlobalFiveRequestCap(t *testing.T) {
