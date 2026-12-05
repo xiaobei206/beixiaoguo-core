@@ -1,6 +1,6 @@
 ## 2026-12-05 14:44 接手审查校正
 
-- 当前远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。该代码 commit 仅变更 `internal/v103sign/sign_v3_test.go`；其后提交仅为状态文档同步。
+- 本轮状态文档同步前远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。该代码 commit 仅变更 `internal/v103sign/sign_v3_test.go`；其后提交仅为状态文档同步。
 - 精确代码 SHA 的 Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier jobs 全部 success。未运行本地 Go 工具链。
 - 本轮重新检查 SignRequestV3 实现、固定熵回归及签名兼容档案，并检索 FQNovel V103 SignRequestV3 独立向量。未找到同时具备同协议、可追溯来源和可复现输入/输出的独立 oracle；其他签名协议资料不能替代。不得伪造 golden test 或用实现自身输出自证。
 - series/detail 附属字段与移动 JSON façade 已由现有代码/测试覆盖，不再作为待开发项。下一步准备当前代码 SHA 的独立 M2 carry-forward/M3/M4 targeted review，并继续审计有明确证据的自动化问题。
