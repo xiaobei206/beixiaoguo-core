@@ -1,8 +1,8 @@
-## 2026-12-05 14:35 接手复核
+## 2026-12-05 14:36 状态文档回核
 
-- 当前 main HEAD：文档-only `8225e7c8e3db484caf9ecb0794290f0d4af5b505`；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`，其 commit 文件仅为 `internal/v103sign/sign_v3_test.go`。
-- 精确 SHA Go CI #47485048094：Go 1.26.x、1.27.x jobs completed/success；Mobile CI #47485047994：Android AAR、iOS XCFramework、paired artifact verifier jobs completed/success。
-- 本轮未运行本地 Go 工具链；没有将历史 CI 套用到文档 HEAD。下一项继续审计 series/detail 的附属字段及 Android/iOS façade 一致性。完整证据见 [HANDOFF](HANDOFF.md)。
+- 本次状态同步开始时 main HEAD：文档-only `330e0172dd119640ad05353a6097e524a95850d1`；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA Go CI #47485048094（Go 1.26.x/1.27.x）与 Mobile CI #47485047994（Android AAR、iOS XCFramework、paired verifier）全部 completed/success。
+- 本轮未运行本地 Go 工具链；下轮继续 series/detail 附属字段与跨平台 façade 审计。详情见 [HANDOFF](HANDOFF.md)。
 
 ## 2026-12-05 14:32 接手复核
 
