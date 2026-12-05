@@ -160,7 +160,6 @@ func TestV103ParseShortRankWorkAndActorRows(t *testing.T) {
 	}
 }
 
-
 func TestV103ShortRankParserRejectsOversizedCollections(t *testing.T) {
 	protocol := v103Protocol()
 	selectors := strings.TrimSuffix(strings.Repeat(`{"selector_item_id":"human"},`, maxShortRankSelectors+1), ",")
