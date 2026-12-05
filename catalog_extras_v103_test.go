@@ -505,7 +505,6 @@ func TestV103CategoryParsersAcceptExactCollectionLimits(t *testing.T) {
 	}
 }
 
-
 func TestV103NewReleaseMetadataCollectionsArePreflighted(t *testing.T) {
 	makeBody := func(field string, values []any) []byte {
 		item := map[string]any{"is_online": true, "item_id": "7100000000000901", "name": "Fixture"}
