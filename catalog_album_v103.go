@@ -110,6 +110,9 @@ func (p V103CatalogProtocol) ParseCatalogAlbumResponse(statusCode int, body []by
 	}
 	rows := []json.RawMessage{}
 	if len(bytes.TrimSpace(rowsRaw)) != 0 && !bytes.Equal(bytes.TrimSpace(rowsRaw), []byte("null")) {
+		if err := v103RequireObjectListLimit(rowsRaw, maxCatalogAlbumSeasons, "album season list"); err != nil {
+			return CatalogAlbum{}, err
+		}
 		rows, err = v103ObjectList(rowsRaw)
 		if err != nil {
 			return CatalogAlbum{}, fmt.Errorf("decode album season list: %w", err)
