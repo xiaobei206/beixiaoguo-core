@@ -1,10 +1,10 @@
 # Beixiaoguo Core
 
-**同步前 main HEAD：** [22c90aa702f3ebf5e555c88defa954568fafb56f](https://github.com/xiaobei206/beixiaoguo-core/commit/22c90aa702f3ebf5e555c88defa954568fafb56f)（后续为本轮文档-only 同步提交；代码/测试 SHA 不变）。
-**当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)，仅新增 Dynamic 响应体超限终止性测试。
-- Go CI [47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238) and Mobile bindings CI [47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326) are not yet fully successful (Go CI #47483479238: in_progress; Mobile bindings CI #47483479326: in_progress).
-**最近完整双平台产物复验 SHA：** [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)；Go CI #47483079737、Mobile CI #47483079727 与 verifier job #145558983800 success。Android artifact #15917187346（13,046,678 bytes），iOS artifact #15917485953（20,213,019 bytes）；这些产物不覆盖新的 `177c297`。
-**验证边界：** 本轮未运行本地 Go 工具链；fixture/CI 不证明真实上游、获授权 DRM/媒体、持续播放或实体设备兼容。根 LICENSE、独立审核、API freeze、M5、真实上游与实机验收仍 PENDING；禁止创建 stable Release。
+**当前代码/测试 SHA：** [4430896d8c1cdb17d322cc6c548d12f8b4f7c985](https://github.com/xiaobei206/beixiaoguo-core/commit/4430896d8c1cdb17d322cc6c548d12f8b4f7c985)；仅修正 Dynamic transport-error 回归测试的 gofmt 对齐，没有改变测试逻辑。
+**状态文档同步前 main HEAD：** [4430896d8c1cdb17d322cc6c548d12f8b4f7c985](https://github.com/xiaobei206/beixiaoguo-core/commit/4430896d8c1cdb17d322cc6c548d12f8b4f7c985)；其后仅有文档状态同步提交。
+**当前精确 SHA CI：** Go CI [#47484000064](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484000064) 与 Mobile bindings CI [#47484000090](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484000090) 均 queued。父测试 SHA 47c40c2 的 Go CI [#47483845412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483845412) 因新增测试未按 gofmt 格式化而失败（vet/test/build 均跳过）；该 SHA 的 Mobile CI [#47483845418](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483845418) 及 paired artifact verifier 成功，但不适用于当前 SHA。
+**最近完整 Go+Mobile 全绿 SHA：** [177c297](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)。最近一次 Mobile-only 产物复验属于 SHA 47c40c2：Android artifact #15917482268（13,046,946 bytes，ZIP SHA-256 `830d68816fc8cb37239c237227c5cbed555a805f1370307cc46f65567779617e`），iOS artifact #15917452279（20,213,015 bytes，ZIP SHA-256 `11d4fb3001687042076f5b4f2e1245579329c1074487d0aeaf8d2edb51b2a7d0`）；产物 manifest/source/workflow/API/NOTICE 复验成功，但不覆盖当前 SHA。
+**验证边界：** 本轮未执行本地 Go 工具链。CI/fixture 不证明真实上游、获授权 DRM/媒体、持续播放或实体设备。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实服务/授权媒体与实机验收仍 PENDING；不得创建 stable Release。
 
 > A lightweight, cross-platform media protocol and playback core.
 
@@ -29,7 +29,7 @@ The new project exists to:
 - **M1/M1.1:** Core engineering skeleton, boundaries and baseline workflow are established; M1.1 has a historical independent-review pass for its reviewed SHA.
 - **M2:** Device lifecycle, signing/Transport boundaries and multiple catalog APIs (search, detail/episodes, series metadata, discovery/ranking and related novel data) are implemented with bounded fixture tests. Real upstream request/response acceptance, full protocol evidence, current-SHA independent review and older-device measurement remain open.
 - **M3:** Playback routing, Dynamic/DASH parsing, bounded fallback/request budgets, MiniReel Passport registration/activation, isolated playback identity refresh, diagnostics and per-stream KeyMaterial ownership have substantial synthetic regression coverage. Real upstream acceptance, authorized DRM decryption, sustained media playback and current-SHA independent M3 review are not verified.
-- **M4:** The latest complete Android+iOS build and artifact re-verification checkpoint is code/test SHA 39a4764 (Android artifact #15917187346; iOS artifact #15917485953; verifier job #145558983800). It is not the newer 177c297 test SHA and does not count as physical-device acceptance.
+- **M4:** The most recent Mobile-only Android+iOS artifact build and paired verifier passed for code/test SHA 47c40c2. That SHA's Go CI stopped at `fmt-check` before unit tests, and the current formatting-corrected SHA 4430896 has newly queued Go and Mobile workflows. Do not treat artifacts from earlier SHAs as verification of 4430896.
 - **M5/M6:** Consumer-app integration, Android/iOS/TV device acceptance, release/legal review and maintainer sign-off remain pending. No stable release is approved.
 
 Use [HANDOFF](docs/HANDOFF.md) as the single current status source, [ROADMAP](docs/ROADMAP.md) for milestone scope, and [M6 Release Readiness](docs/M6_RELEASE_READINESS.md) for release gates. Historical CI successes apply only to the exact SHA recorded for them.
