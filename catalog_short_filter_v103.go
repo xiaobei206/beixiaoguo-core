@@ -104,14 +104,7 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 			NextOffset int             `json:"next_offset"`
 			HasMore    bool            `json:"has_more"`
 			SessionID  json.RawMessage `json:"session_id"`
-			Rows       []struct {
-				Type  string `json:"type"`
-				Name  string `json:"row_name"`
-				Items []struct {
-					Name string          `json:"show_name"`
-					ID   json.RawMessage `json:"selector_item_id"`
-				} `json:"items"`
-			} `json:"selector_rows"`
+			Rows       json.RawMessage `json:"selector_rows"`
 			VideoData json.RawMessage `json:"video_data"`
 		} `json:"data"`
 	}
@@ -136,15 +129,34 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 		HasMore:    envelope.Data.HasMore,
 		SessionID:  session,
 	}
-	if len(envelope.Data.Rows) > maxCatalogShortFilterRows {
-		return CatalogShortFilterResult{}, errors.New("short-filter selector response exceeds its row limit")
+	if err := v103RequireJSONArrayLimit(envelope.Data.Rows, maxCatalogShortFilterRows, "short-filter selector rows"); err != nil {
+		return CatalogShortFilterResult{}, err
 	}
-	for _, rawRow := range envelope.Data.Rows {
-		row := CatalogShortFilterRow{Key: rawRow.Type, Name: rawRow.Name, Options: []CatalogShortFilterOption{}}
-		if len(rawRow.Items) > maxCatalogShortFilterOptions {
-			return CatalogShortFilterResult{}, errors.New("short-filter selector row exceeds its option limit")
+	var rawRows []struct {
+		Type  string          `json:"type"`
+		Name  string          `json:"row_name"`
+		Items json.RawMessage `json:"items"`
+	}
+	if len(envelope.Data.Rows) > 0 && string(envelope.Data.Rows) != "null" {
+		if err := json.Unmarshal(envelope.Data.Rows, &rawRows); err != nil {
+			return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter selector rows: %w", err)
 		}
-		for _, rawOption := range rawRow.Items {
+	}
+	for _, rawRow := range rawRows {
+		if err := v103RequireJSONArrayLimit(rawRow.Items, maxCatalogShortFilterOptions, "short-filter selector options"); err != nil {
+			return CatalogShortFilterResult{}, err
+		}
+		var rawOptions []struct {
+			Name string          `json:"show_name"`
+			ID   json.RawMessage `json:"selector_item_id"`
+		}
+		if len(rawRow.Items) > 0 && string(rawRow.Items) != "null" {
+			if err := json.Unmarshal(rawRow.Items, &rawOptions); err != nil {
+				return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter selector options: %w", err)
+			}
+		}
+		row := CatalogShortFilterRow{Key: rawRow.Type, Name: rawRow.Name, Options: []CatalogShortFilterOption{}}
+		for _, rawOption := range rawOptions {
 			value, err := v103WireString(rawOption.ID)
 			if err != nil {
 				return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter option: %w", err)
