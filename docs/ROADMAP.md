@@ -1,3 +1,12 @@
+## 2026-12-05 14:32 接手复核
+
+- 当前 main 最近提交：`ded158064d4c70ca189becfbe28b36cb06feb9a7`（文档-only）；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Go 1.26 API-baseline step skipped 属 workflow policy，其余必需步骤成功；Android、iOS 与 paired verifier 成功。未运行本地工具链。
+- 独立 V3 向量检索结果：公开 TikTok SignerPy 兼容向量与 FQNovel V103 SignRequestV3 协议不匹配，商业 API/逆向文章不构成可审计 oracle；不采纳、不宣称 golden verification。
+- 下一项自动化切片：审计 series/detail 的 `secondary_infos`、subtitles、right-text 等附属字段与跨平台 façade 映射，基于源码和真实 fixture 补测试。完整事实与证据层级见 [HANDOFF](HANDOFF.md)。
+
+---
+
 ## 2026-12-05 接手审计基线
 
 - 本轮开始时远程 `main` HEAD：`da4d1c0e3fa94974280aef1a5e660c4904743dbe`（文档-only）；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
