@@ -228,7 +228,7 @@ func TestV103RankRowsRejectOversizedBookDataArray(t *testing.T) {
 	encoded, err := json.Marshal(map[string]any{
 		"code": 0,
 		"data": map[string]any{
-			"has_more": false,
+			"has_more":  false,
 			"cell_view": map[string]any{"book_data": rows},
 		},
 	})
