@@ -392,7 +392,40 @@ func (function roundTripperFunc) RoundTrip(request *http.Request) (*http.Respons
 	return function(request)
 }
 
+type replacementTestDeviceProtocol struct {
+	origin string
+}
+
+func (p replacementTestDeviceProtocol) BuildRegistrationRequest(_ core.DeviceProfile, _ time.Time) (*http.Request, error) {
+	return http.NewRequest(http.MethodPost, p.origin+"/register", strings.NewReader("{}"))
+}
+
+func (p replacementTestDeviceProtocol) ParseRegistrationResponse(status int, body []byte) (core.RegistrationResult, error) {
+	if status < 200 || status >= 300 {
+		return core.RegistrationResult{}, errors.New("unexpected registration status")
+	}
+	var response struct {
+		DeviceID  string `json:"device_id_str"`
+		InstallID string `json:"install_id_str"`
+		KlinkEGDI string `json:"klink_egdi"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return core.RegistrationResult{}, err
+	}
+	return core.RegistrationResult{
+		DeviceID: response.DeviceID, InstallID: response.InstallID, KlinkEGDI: response.KlinkEGDI,
+	}, nil
+}
+
+func (p replacementTestDeviceProtocol) BuildActivationRequest(_ core.DeviceProfile, _ time.Time) (*http.Request, error) {
+	return http.NewRequest(http.MethodGet, p.origin+"/activate", nil)
+}
+
 func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryProfileStore) *Client {
+	return newTestMobileClientWithDeviceProtocol(t, server, store, fakeDeviceProtocol{origin: server.URL})
+}
+
+func newTestMobileClientWithDeviceProtocol(t *testing.T, server *httptest.Server, store *memoryProfileStore, deviceProtocol core.DeviceProtocol) *Client {
 	t.Helper()
 	inner, err := core.NewClient(core.Options{
 		RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
@@ -400,7 +433,7 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		}),
 		ProfileStore:             store,
 		Device:                   testDevice(),
-		DeviceProtocol:           fakeDeviceProtocol{origin: server.URL},
+		DeviceProtocol:           deviceProtocol,
 		CatalogProtocol:          fakeCatalogProtocol{origin: server.URL},
 		SeriesProtocol:           core.V103CatalogProtocol{APIOrigin: server.URL},
 		CatalogExtrasProtocol:    core.V103CatalogProtocol{APIOrigin: server.URL},
@@ -442,7 +475,7 @@ func TestMobileReplaceDeviceProfileReturnsCommittedProfileJSON(t *testing.T) {
 	t.Cleanup(server.Close)
 
 	store := &memoryProfileStore{}
-	client := newTestMobileClient(t, server, store)
+	client := newTestMobileClientWithDeviceProtocol(t, server, store, replacementTestDeviceProtocol{origin: server.URL})
 	defer client.Close()
 	if _, err := client.EnsureActiveDevice(); err != nil {
 		t.Fatalf("EnsureActiveDevice: %v", err)
