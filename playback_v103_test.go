@@ -2395,6 +2395,21 @@ func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	nestedModel, err := json.Marshal(map[string]any{
+		"video_id": "video-malformed-dynamic",
+		"dynamic_video": []any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	nestedResponse, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{"video_model": string(nestedModel)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	tests := []struct {
 		name        string
 		dynamicBody []byte
@@ -2402,6 +2417,7 @@ func TestV103DynamicInvalidResponsesFallThroughToLegacyMulti(t *testing.T) {
 	}{
 		{name: "empty HTTP 200", dynamicBody: nil, wantFailure: PlaybackFailureEmptyResponse},
 		{name: "malformed Dynamic group", dynamicBody: []byte(`{"code":0,"data":{"1":[]}}`), wantFailure: PlaybackFailureInvalidResponse},
+		{name: "malformed nested Dynamic model", dynamicBody: nestedResponse, wantFailure: PlaybackFailureInvalidResponse},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
