@@ -1,3 +1,11 @@
+
+## 当前状态回核（2026-12-05 15:14 +0800）
+
+- 本轮接手核实远程 `main` HEAD：`ddb93967e17d5ccfb34845bee3ce8d3e9b2ce856`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。compare 为 75 个后续提交；历史记录此前确认后续主要为状态 Markdown 文档，当前 compare 文件清单应由下一位 Reviewer 再次读取确认。
+- 精确代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 的 Go CI #47485048094 与 Mobile bindings CI #47485047994 均 completed/success。逐 job 回读：Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 均 completed/success；Go 1.26 API baseline step 按策略 skipped，Go 1.27 对应 step success。
+- 本轮新增开发者准备材料 `docs/compatibility/2026-12-05-independent-review-evidence-index.md`，提交 `eec5d6738f896157c188dbd03233ee291299234e`。该文件汇总 M2/M3 历史 Finding、carry-forward、当前代码导航和精确 CI 证据；明确标注不是独立审核，不关闭任何 Finding，也不改变阶段状态。
+- 本轮重新核对 `GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`HANDOFF.md`、`ROADMAP.md`、README、PROJECT_CHARTER、REVIEW_PROCESS、M6 与 canonical M2/M3 报告。没有修改产品源码/测试，未运行本地 Go 工具链；无新代码/测试 SHA、无新 CI run。CI 与双平台产物证据仍只适用于 `3d0352d...`，不证明真实上游、授权媒体/DRM、持续播放、性能或实机验收。
+- 下一轮自动化重点：独立 Reviewer 应以 `3d0352d...` 为固定代码目标重新审查 M2/M3 carry-forward，重点复核 Body 生命周期、MaxInt64 response limit、DeviceDescriptor 校验、请求预算、Host authority 与错误码；开发侧继续审查可自动化的协议/解析/跨平台契约，不能等待实机验收而停工。根 LICENSE/legal、真实上游/授权媒体/DRM、低资源测量、M5 与 Android/iOS/TV 实机验收继续 PENDING；不创建 stable tag/Release。
 ## 当前状态回核（2026-12-05 15:11 +0800）
 
 - 本轮状态文档提交链：README `8df5e9c886491c269bfc08d5224f27abdc023094` → ROADMAP `df2970baa3462cf413707a2c4e29ad45c2cdc23a` → M6 `e242806124843d9119578c9245fa7c71dc510bc0` → HANDOFF（前一版交接提交 `71751df717d6d890bb673f8d224db9ff9f6de11f`；本次最终交接更新以本次 GitHub 返回的 commit SHA 为准）。提交后读取验证：main HEAD 为 `71751df717d6d890bb673f8d224db9ff9f6de11f`；代码/测试 SHA 到该 HEAD 的 compare 为 74 个文档-only commits，文件仍仅 README、HANDOFF、M6、ROADMAP。
