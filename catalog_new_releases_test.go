@@ -252,7 +252,6 @@ func TestNewReleasesRejectsInvalidDateBeforeNetwork(t *testing.T) {
 	}
 }
 
-
 func TestV103NewReleasesPreflightOuterArraysBeforeTypedDecode(t *testing.T) {
 	protocol := v103Protocol()
 
