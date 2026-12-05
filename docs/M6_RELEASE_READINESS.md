@@ -1,3 +1,9 @@
+## 接手复核补充（2026-12-05 14:32 +0800）
+
+- 当前 main 最近提交：文档-only `ded158064d4c70ca189becfbe28b36cb06feb9a7`；代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA Go CI #47485048094、Mobile CI #47485047994 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 结果已逐 job 复核。未运行本地 Go 工具链。
+- 未找到可适用于 FQNovel V103 SignRequestV3 的独立 V3 golden vector；公开 TikTok 签名向量不属于同一协议，不作为验证依据。发布门禁维持 PENDING，不产生 stable 发布授权。
+
 ## 2026-12-05 接手审计基线补充
 
 - 本轮开始时 `main` HEAD 为文档-only commit `da4d1c0e3fa94974280aef1a5e660c4904743dbe`；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。该 SHA 的 Go CI #47485048094、Mobile CI #47485047994 及双平台产物 verifier 均成功；文档提交不构成新的源码/测试验证。
