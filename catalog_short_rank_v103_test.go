@@ -180,10 +180,20 @@ func TestV103ShortRankParserPreflightsNestedCollections(t *testing.T) {
 	oversized := func(row string) string {
 		return strings.TrimSuffix(strings.Repeat(row+",", maxShortRankItems+1), ",")
 	}
+	boardsPerSelector := maxShortRankSelectors/2 + 1
+	boards := strings.TrimSuffix(strings.Repeat(`{"selector_item_id":"board"},`, boardsPerSelector), ",")
+	selector := `{"sub_cell_selector":{"outer_row":{"items":[` + boards + `]}}}`
+	selectorsBody := `{"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[` + selector + `,` + selector + `]}}}}}`
+	detailsPerActor := maxShortRankItems/2 + 1
+	details := strings.TrimSuffix(strings.Repeat(`{"content":"detail"},`, detailsPerActor), ",")
+	actor := `{"user_info":{"base_info":{"actor_id_str":"7100000000000101","user_name":"Actor"}},"sub_title_list":[` + details + `]}`
+	actorsBody := `{"data":{"cell_view":{"cell_data":[{"ugc_user_data":[` + actor + `,` + actor + `]}]}}}`
 	cases := []struct {
 		name string
 		body string
 	}{
+		{"aggregate nested selector rows", selectorsBody},
+		{"aggregate actor subtitle rows", actorsBody},
 		{"nested selector items", `{"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[{"sub_cell_selector":{"outer_row":{"items":[` + oversized(`{"selector_item_id":"x"}`) + `]}}}]}}}}}`},
 		{"cell_data", `{"data":{"cell_view":{"cell_data":[` + oversized(`{"video_data":[]}`) + `]}}}`},
 		{"video_data", `{"data":{"cell_view":{"cell_data":[{"video_data":[` + oversized(`{"series_id":"1","title":7}`) + `]}]}}}`},
