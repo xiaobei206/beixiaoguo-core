@@ -75,3 +75,58 @@ func TestV103SearchPreflightAcceptsExactAggregateVideoLimit(t *testing.T) {
 		t.Fatalf("exact aggregate video limit rejected: %v", err)
 	}
 }
+
+
+func TestV103SearchPreflightAcceptsExactAggregateNestedCardLimit(t *testing.T) {
+	videos := make([]any, maxCatalogAuxiliaryItems)
+	for i := range videos {
+		cards := make([]any, maxCatalogAuxiliaryItems)
+		for j := range cards {
+			cards[j] = map[string]any{"title": "card"}
+		}
+		videos[i] = map[string]any{"video_detail": map[string]any{"video_detail_list": cards}}
+	}
+	body, err := json.Marshal(map[string]any{
+		"search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data": []any{map[string]any{"video_data": videos}},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := preflightV103SearchCollections(body); err != nil {
+		t.Fatalf("exact aggregate nested-card limit rejected: %v", err)
+	}
+}
+
+func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testing.T) {
+	videos := make([]any, maxCatalogAuxiliaryItems)
+	for i := range videos {
+		cards := make([]any, maxCatalogAuxiliaryItems)
+		for j := range cards {
+			cards[j] = map[string]any{"title": "card"}
+		}
+		videos[i] = map[string]any{"video_detail": map[string]any{"video_detail_list": cards}}
+	}
+	// A second row contributes one more card without exceeding any individual
+	// collection limit. Its malformed first card must not reach typed decoding.
+	body, err := json.Marshal(map[string]any{
+		"search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data": []any{
+				map[string]any{"video_data": videos},
+				map[string]any{"video_data": []any{
+					map[string]any{"video_detail": map[string]any{"video_detail_list": []any{"malformed"}}},
+				}},
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = (V103CatalogProtocol{}).ParseSearchResponse(200, body)
+	if err == nil || !strings.Contains(err.Error(), "search aggregate card count exceeds its limit") {
+		t.Fatalf("expected aggregate nested-card error before typed decode, got %v", err)
+	}
+}
