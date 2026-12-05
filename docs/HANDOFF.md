@@ -1,7 +1,7 @@
 ## 当前接力摘要（2026-12-05 15:50 +0800）
 
-- 当前 `main` HEAD：`2a98a44035c78e2726ff607ed5768e5dfd3f9720`（本次接手核实的最新提交；当前 HEAD 为文档同步提交）。最后代码/测试 SHA：`037e1198266a0ecc5944ed2eedd67943a1ab5560`。
-- GitHub compare `037e119...` → `2a98a44...`：4 个后续提交，仅修改 README、HANDOFF、M6 release readiness、ROADMAP；无源码、测试、依赖或 workflow 变更。
+- 本次最终 HANDOFF 写入前的 `main` HEAD：`60e7c9509cb2a23fb5fc61e57661779d5925fda6`；本 HANDOFF 提交后 main HEAD 为本条记录对应的新提交 SHA。最后代码/测试 SHA：`037e1198266a0ecc5944ed2eedd67943a1ab5560`。
+- GitHub compare `037e119...` → `60e7c95...`：7 个后续提交，仅修改 README、HANDOFF、M6 release readiness、ROADMAP；无源码、测试、依赖或 workflow 变更。
 - 精确 SHA Go CI [#47495807533](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807533) completed/success。Go 1.26.x 与 1.27.x job 均通过依赖校验、格式、vet、tests、race tests、build；Go 1.26 API-baseline step 按 workflow policy skipped，Go 1.27 对应 step success。
 - 精确 SHA Mobile bindings CI [#47495807515](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807515) completed/success。Android AAR、iOS device+simulator XCFramework、paired uploaded-artifact checksum/source-SHA/API-snapshot verifier 均 completed/success。
 - 本轮没有本地 Go 工具链，未本地执行 gofmt/vet/test/race/build；上述自动化验证来自 GitHub Actions 对精确 SHA `037e119...` 的真实执行。文档-only HEAD 不冒充新的代码/测试 SHA。
