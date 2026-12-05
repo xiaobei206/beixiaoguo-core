@@ -318,6 +318,9 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 	if depth > 12 {
 		return errors.New("discover cell nesting exceeds its limit")
 	}
+	if err := v103RequireJSONArrayLimit(raw, maxCatalogAuxiliaryItems, "discover cells"); err != nil {
+		return err
+	}
 	rows, err := v103ObjectList(raw)
 	if err != nil {
 		return fmt.Errorf("decode discover cell list: %w", err)
@@ -332,6 +335,9 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			return fmt.Errorf("decode discover cell: %w", err)
 		}
 		if encoded := cell["video_data"]; len(encoded) > 0 {
+			if err := v103RequireJSONArrayLimit(encoded, maxCatalogAuxiliaryItems, "discover video_data"); err != nil {
+				return err
+			}
 			videos, err := v103ObjectList(encoded)
 			if err != nil {
 				return fmt.Errorf("decode discover video_data: %w", err)
@@ -349,6 +355,9 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			if err := json.Unmarshal(encoded, &detail); err != nil {
 				return fmt.Errorf("decode discover cell video detail: %w", err)
 			}
+			if err := v103RequireJSONArrayLimit(detail.Cards, maxCatalogAuxiliaryItems, "discover cell video cards"); err != nil {
+				return err
+			}
 			cards, err := v103ObjectList(detail.Cards)
 			if err != nil {
 				return fmt.Errorf("decode discover cell video cards: %w", err)
@@ -360,6 +369,9 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			}
 		}
 		if encoded := cell["book_data"]; len(encoded) > 0 {
+			if err := v103RequireJSONArrayLimit(encoded, maxCatalogAuxiliaryItems, "discover book_data"); err != nil {
+				return err
+			}
 			books, err := v103ObjectList(encoded)
 			if err != nil {
 				return fmt.Errorf("decode discover book_data: %w", err)
@@ -371,6 +383,9 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			}
 		}
 		if nested := cell["cell_data"]; len(nested) > 0 {
+			if err := v103RequireJSONArrayLimit(nested, maxCatalogAuxiliaryItems, "discover nested cell_data"); err != nil {
+				return err
+			}
 			if err := v103ParseDiscoverCellsDepth(nested, out, depth+1, nodes); err != nil {
 				return err
 			}
