@@ -85,12 +85,6 @@ func preflightV103SearchCollections(body []byte) error {
 				if err := budget.add(&budget.cards, len(cards), "card"); err != nil {
 					return err
 				}
-				// video_list is only expanded by the runtime parser when episode_cnt
-				// is absent/zero; retain its existing local cap without adding it to
-				// the aggregate budget because each list is consumed only for a count.
-				if _, err := v103SearchJSONArray(video.Detail.Episodes, maxCatalogAuxiliaryItems, "series video_list"); err != nil {
-					return err
-				}
 			}
 		}
 	}
