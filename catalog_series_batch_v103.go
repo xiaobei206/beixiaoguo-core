@@ -61,7 +61,6 @@ func (p V103CatalogProtocol) BuildSeriesBatchRequest(profile DeviceProfile, seri
 	return request, nil
 }
 
-// ParseSeriesBatchResponse parses the ID-keyed multi_video_detail envelope.
 // preflightV103SeriesBatchData counts unique data-object keys before the typed
 // map decode. The transport bounds response bytes, but a small batch can still
 // carry a large number of tiny, unexpected keys.
@@ -168,6 +167,7 @@ func skipV103JSONContainer(decoder *json.Decoder, opening json.Delim) error {
 	return err
 }
 
+// ParseSeriesBatchResponse parses the ID-keyed multi_video_detail envelope.
 func (p V103CatalogProtocol) ParseSeriesBatchResponse(statusCode int, body []byte) (map[string]CatalogSeriesDetail, error) {
 	if statusCode < 200 || statusCode >= 300 {
 		return nil, fmt.Errorf("unexpected series batch HTTP status %d", statusCode)
