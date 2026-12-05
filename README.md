@@ -1,6 +1,6 @@
 ## Current development snapshot — 2026-12-05
 
-- Current code/test SHA: `037e1198266a0ecc5944ed2eedd67943a1ab5560`. Current `main` HEAD: `2a98a44035c78e2726ff607ed5768e5dfd3f9720`; compare confirms the four commits after the code/test SHA modify only README, HANDOFF, M6 readiness and ROADMAP (no source, tests, dependencies or workflows).
+- Current code/test SHA: `037e1198266a0ecc5944ed2eedd67943a1ab5560`. Current `main` HEAD before this status sync's final HANDOFF commit: `60e7c9509cb2a23fb5fc61e57661779d5925fda6`; compare confirms seven documentation-only commits after the code/test SHA, modifying only README, HANDOFF, M6 readiness and ROADMAP (no source, tests, dependencies or workflows).
 - The short-filter parser hardening and its boundary/over-limit regression tests are included in the code/test SHA above.
 - Exact-SHA Go CI [#47495807533](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807533): completed/success. Go 1.26.x and 1.27.x jobs passed dependency verification, formatting, vet, tests, race tests and builds; the Go 1.26 API-baseline step was skipped by workflow policy, while Go 1.27 API-baseline passed.
 - Exact-SHA Mobile bindings CI [#47495807515](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807515): completed/success. Android AAR, iOS device+simulator XCFramework, and the paired uploaded-artifact checksum/source-SHA/API-snapshot verifier all passed.
