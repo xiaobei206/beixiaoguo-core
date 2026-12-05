@@ -2,7 +2,7 @@
 
 **当前验证快照（2026-12-05；以精确 SHA 的 GitHub Actions 为准）：** 最近代码/测试 SHA 为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success，Go 1.26.x、1.27.x 的格式、vet、测试、race、构建及适用门禁均通过。
 
-> **Mobile CI 正在重试 iOS：** 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 已重新运行此前 cancelled 的 iOS job。重试后的 Android AAR job #145556539137 completed/success；iOS XCFramework job #145556538172 截至当前仍 in_progress，尚未完成 XCFramework 上传及双平台 artifact re-verification。当前不得声称 Mobile workflow 或双平台产物验证通过。
+> **Mobile CI：** 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) completed/success。Android AAR job #145556539137、iOS XCFramework job #145556538172 与最终 artifact re-verification job #145557030975 均 success；Android/iOS 产物均来自 e17bef9，且校验了 checksums、source SHA 与匹配的 API snapshots。
 
 > 测试覆盖使用 synthetic responses/fake transport，不证明真实上游接受、授权媒体/DRM 解密、持续播放或实体设备行为。根 LICENSE、依赖法律/再分发确认、当前 SHA 的独立 M2/M3/M4 审核、M5 消费端集成、旧设备资源测量与维护者最终验收仍未完成；没有获准发布 stable 版本。
 
@@ -10,7 +10,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 is retrying its cancelled iOS job: Android AAR retry succeeded, iOS XCFramework job #145556538172 remains in progress, and paired artifact re-verification is pending. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
+**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 passed: Android AAR job #145556539137, iOS XCFramework job #145556538172 and paired artifact re-verification job #145557030975 all succeeded for the exact SHA. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -32,7 +32,7 @@ The new project exists to:
 - **M1/M1.1:** Core engineering skeleton, boundaries and baseline workflow are established; M1.1 has a historical independent-review pass for its reviewed SHA.
 - **M2:** Device lifecycle, signing/Transport boundaries and multiple catalog APIs (search, detail/episodes, series metadata, discovery/ranking and related novel data) are implemented with bounded fixture tests. Real upstream request/response acceptance, full protocol evidence, current-SHA independent review and older-device measurement remain open.
 - **M3:** Playback routing, Dynamic/DASH parsing, bounded fallback/request budgets, MiniReel Passport registration/activation, isolated playback identity refresh, diagnostics and per-stream KeyMaterial ownership have substantial synthetic regression coverage. Real upstream acceptance, authorized DRM decryption, sustained media playback and current-SHA independent M3 review are not verified.
-- **M4:** For code/test SHA e17bef9, the Android AAR retry succeeded; the previously cancelled iOS XCFramework job is now rerunning (job #145556538172 in progress). Paired artifact verification remains pending; this is **not yet** a verified dual-platform artifact checkpoint.
+- **M4:** Android AAR and iOS XCFramework builds both succeeded for code/test SHA e17bef9; paired artifact re-verification job #145557030975 also succeeded. This is a verified dual-platform CI/artifact checkpoint, not physical-device app acceptance.
 - **M5/M6:** Consumer-app integration, Android/iOS/TV device acceptance, release/legal review and maintainer sign-off remain pending. No stable release is approved.
 
 Use [HANDOFF](docs/HANDOFF.md) as the single current status source, [ROADMAP](docs/ROADMAP.md) for milestone scope, and [M6 Release Readiness](docs/M6_RELEASE_READINESS.md) for release gates. Historical CI successes apply only to the exact SHA recorded for them.
