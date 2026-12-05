@@ -1,12 +1,11 @@
-## Current development snapshot — 2026-12-05 17:34 +0800
+## Current development snapshot — 2026-12-05 17:42 +0800
 
-- Current code/test SHA: `eb94a561e8f5f47138644994e5271c54c79b1a89`.
-- Release-calendar `categories` and `rec_tags` now preflight their RawMessage array lengths (limit 20) before typed decoding; oversized malformed-element and exact-limit tests are included.
-- Go CI #47503522923 on `f7cbdcb...` failed at formatting: the parser's anonymous struct field `Row` needed gofmt alignment. Corrected in `eb94a56...`; the previous run's vet/tests/race/build were skipped.
-- Exact-SHA Go and Mobile workflows for `eb94a56...` have been triggered; all job conclusions and artifact verifier results are pending. No local Go checks were run.
-- Next: verify the latest SHA's Go 1.26/1.27 and Mobile jobs, repair any remaining failure, then continue auxiliary parser preflight audit.
+- Current main/code-test SHA: `53f3a91e529480f7cfef15fb4542fe4bc0230cbd`.
+- The preceding code/test SHA `eb94a561e8f5f47138644994e5271c54c79b1a89` exposed a fixture defect, not a parser regression: exact-limit categories were empty strings, rejected by the existing catalog model validator. Updated the fixture to use valid non-empty category values while preserving the exact 20-item boundary.
+- Exact-SHA Go CI for `eb94a56...` failed in both Go 1.26.11 and 1.27.4 at `go test ./...`: `TestV103NewReleaseMetadataCollectionsAcceptExactLimits` failed with “category 1 is invalid”. Format, vet and module verification passed; race/build were skipped. Mobile CI #47503589750 completed successfully: Android AAR, iOS XCFramework and paired artifact re-verification all succeeded for `eb94a56...` only.
+- For `53f3a91...`, Go CI #47503867543 is queued and Mobile bindings CI #47503867572 is in progress; no test or artifact conclusion is yet available. No local Go checks were run.
+- Next: verify both exact-SHA workflows and all jobs; then continue remaining M2 auxiliary parser preflight audit.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
-
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮核实远程 `main` HEAD：文档-only `8b6a5c1dbf93cec020a13a0aa2723fc6aff63299`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 为 88 个后续提交，变更仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与独立审核证据索引五份 Markdown，无源码、测试、依赖或 workflow 变化。
