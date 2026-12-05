@@ -189,10 +189,10 @@ func TestV103ShortRankAPI3FallbackOnEmptyResponse(t *testing.T) {
 func TestV103SeriesDetailFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T) {
 	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
 	type attempt struct {
-		host       string
-		version    string
-		hasTS      bool
-		signature  string
+		host      string
+		version   string
+		hasTS     bool
+		signature string
 	}
 	var attempts []attempt
 	signer := &v103FallbackTestSigner{}
