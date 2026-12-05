@@ -69,9 +69,13 @@ func TestHotSearchParserBoundsAggregateRowsAcrossOuterCells(t *testing.T) {
 	}
 	makeOuter := func(count int) map[string]any {
 		cells := make([]any, count)
-		for i := range cells { cells[i] = makeCell() }
+		for i := range cells {
+			cells[i] = makeCell()
+		}
 		lynx, err := json.Marshal(cells)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		return map[string]any{"lynx_data": string(lynx)}
 	}
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{makeOuter(11), makeOuter(10)}})
@@ -88,7 +92,9 @@ func TestHotSearchParserAcceptsExactAggregateRowLimit(t *testing.T) {
 		rows[i] = map[string]any{"series_id": i + 1, "title": "title"}
 	}
 	cells := make([]any, maxCatalogHotBoards)
-	for i := range cells { cells[i] = map[string]any{"video_data": rows} }
+	for i := range cells {
+		cells[i] = map[string]any{"video_data": rows}
+	}
 	lynx, err := json.Marshal(cells)
 	if err != nil { t.Fatal(err) }
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
