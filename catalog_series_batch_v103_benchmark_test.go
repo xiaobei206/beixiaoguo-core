@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	seriesBatchBenchmarkIDs       = 10
-	seriesBatchBenchmarkPadding  = 768 << 10
+	seriesBatchBenchmarkIDs     = 10
+	seriesBatchBenchmarkPadding = 768 << 10
 )
 
 // BenchmarkV103SeriesBatchNearResponseLimit measures parser allocations for
