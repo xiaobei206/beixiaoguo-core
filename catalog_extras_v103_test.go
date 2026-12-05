@@ -517,12 +517,16 @@ func TestV103NewReleaseMetadataCollectionsArePreflighted(t *testing.T) {
 		return body
 	}
 	tooManyCategories := make([]any, maxCatalogNewReleaseCategories+1)
-	for i := range tooManyCategories { tooManyCategories[i] = 42 }
+	for i := range tooManyCategories {
+		tooManyCategories[i] = 42
+	}
 	if _, _, _, err := v103Protocol().ParseNewReleasesResponse(http.StatusOK, makeBody("categories", tooManyCategories)); err == nil || strings.Contains(err.Error(), "cannot unmarshal") {
 		t.Fatalf("oversized categories were not rejected before typed decode: %v", err)
 	}
 	tooManyTags := make([]any, 21)
-	for i := range tooManyTags { tooManyTags[i] = 42 }
+	for i := range tooManyTags {
+		tooManyTags[i] = 42
+	}
 	if _, _, _, err := v103Protocol().ParseNewReleasesResponse(http.StatusOK, makeBody("rec_tags", tooManyTags)); err == nil || strings.Contains(err.Error(), "cannot unmarshal") {
 		t.Fatalf("oversized recommendation tags were not rejected before typed decode: %v", err)
 	}
@@ -531,12 +535,18 @@ func TestV103NewReleaseMetadataCollectionsArePreflighted(t *testing.T) {
 func TestV103NewReleaseMetadataCollectionsAcceptExactLimits(t *testing.T) {
 	categories := make([]string, maxCatalogNewReleaseCategories)
 	recTags := make([]any, 20)
-	for i := range recTags { recTags[i] = map[string]any{"content": "heat"} }
+	for i := range recTags {
+		recTags[i] = map[string]any{"content": "heat"}
+	}
 	item := map[string]any{"is_online": true, "item_id": "7100000000000901", "name": "Fixture", "categories": categories, "rec_tags": recTags}
 	body, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"subscribe_items": []any{item}}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	page, _, _, err := v103Protocol().ParseNewReleasesResponse(http.StatusOK, body)
-	if err != nil { t.Fatalf("metadata collections at exact limits rejected: %v", err) }
+	if err != nil {
+		t.Fatalf("metadata collections at exact limits rejected: %v", err)
+	}
 	if len(page.Items) != 1 || len(page.Items[0].Categories) != maxCatalogNewReleaseCategories || page.Items[0].Heat != "heat" {
 		t.Fatalf("unexpected parsed release item: %#v", page.Items)
 	}
