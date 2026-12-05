@@ -566,7 +566,6 @@ func TestV103SearchRequestUsesPersistedGuestCookie(t *testing.T) {
 	}
 }
 
-
 func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
 	makeBody := func(video any) []byte {
 		encoded, err := json.Marshal(video)
@@ -595,7 +594,6 @@ func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
 	}
 }
 
-
 func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
 	videos := make([]any, maxCatalogAuxiliaryItems+1)
 	for i := range videos {
@@ -605,7 +603,7 @@ func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
 		"code": 0,
 		"search_tabs": []any{map[string]any{
 			"tab_type": 11,
-			"data": []any{map[string]any{"video_data": videos}},
+			"data":     []any{map[string]any{"video_data": videos}},
 		}},
 	})
 	if err != nil {
