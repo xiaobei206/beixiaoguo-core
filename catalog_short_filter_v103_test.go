@@ -321,7 +321,6 @@ func TestCatalogShortFilterRejectsInvalidArgumentsBeforeNetwork(t *testing.T) {
 	}
 }
 
-
 func TestV103ShortFilterRejectsOversizedSelectorArraysBeforeTypedDecode(t *testing.T) {
 	protocol := V103CatalogProtocol{}
 	tooManyRows := strings.TrimSuffix(strings.Repeat(`{"type":"genre","row_name":"类型","items":[]},`, maxCatalogShortFilterRows+1), ",")
