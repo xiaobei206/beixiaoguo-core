@@ -74,9 +74,9 @@ func preflightV103SearchCollections(body []byte) error {
 				var video struct {
 					SeriesID    json.RawMessage `json:"series_id"`
 					SeriesIDStr json.RawMessage `json:"series_id_str"`
-					Title       string          `json:"title"`
+					Title       json.RawMessage `json:"title"`
 					Detail      struct {
-						SeriesTitle  string          `json:"series_title"`
+						SeriesTitle  json.RawMessage `json:"series_title"`
 						EpisodeCount int             `json:"episode_cnt"`
 						VideoList    json.RawMessage `json:"video_list"`
 						Cards        json.RawMessage `json:"video_detail_list"`
@@ -85,13 +85,16 @@ func preflightV103SearchCollections(body []byte) error {
 				if err := json.Unmarshal(rawVideo, &video); err != nil {
 					return fmt.Errorf("decode search preflight video %d: %w", videoIndex+1, err)
 				}
-				id, err := v103FirstWireString(video.SeriesIDStr, video.SeriesID)
-				if err != nil {
-					return fmt.Errorf("decode search preflight video %d series ID: %w", videoIndex+1, err)
+				id, idErr := v103FirstWireString(video.SeriesIDStr, video.SeriesID)
+				if idErr != nil {
+					// Do not let a typed-field error mask an aggregate resource
+					// limit elsewhere in the response. The normal parser will
+					// report malformed IDs after this preflight completes.
+					id = ""
 				}
-				title := strings.TrimSpace(video.Detail.SeriesTitle)
+				title := strings.TrimSpace(v103SearchStringIfValid(video.Detail.SeriesTitle))
 				if title == "" {
-					title = strings.TrimSpace(video.Title)
+					title = strings.TrimSpace(v103SearchStringIfValid(video.Title))
 				}
 				// ParseSearchResponse decodes video_list only for a recognized
 				// series item with zero/missing episode_cnt. Count that fan-out
@@ -116,6 +119,22 @@ func preflightV103SearchCollections(body []byte) error {
 		}
 	}
 	return nil
+}
+
+// v103SearchStringIfValid reads a discriminator-like string field for
+// preflight budgeting without making typed parse errors win over resource
+// bounds. The regular typed parser remains responsible for reporting invalid
+// wire types once all aggregate collection limits have been checked.
+func v103SearchStringIfValid(raw json.RawMessage) string {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 {
+		return ""
+	}
+	var value string
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return ""
+	}
+	return value
 }
 
 func v103SearchJSONArray(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
