@@ -105,7 +105,7 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 			HasMore    bool            `json:"has_more"`
 			SessionID  json.RawMessage `json:"session_id"`
 			Rows       json.RawMessage `json:"selector_rows"`
-			VideoData json.RawMessage `json:"video_data"`
+			VideoData  json.RawMessage `json:"video_data"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
