@@ -1,3 +1,14 @@
+## 当前接力摘要（2026-12-05）
+
+- 本轮核实并开发 `main`：当前写入本摘要前远程 main HEAD 为 `1fc40f5fe5cad4c04e669e23a1c615e6edcbae9a`（状态文档提交）；最后代码/测试 SHA 为 `ee305422e86cb97c83c7852ae7ecf2ea6f87f730`。
+- 发现 `ParseShortFilterResponse` 在检查 selector row/option 数量前，已将其直接解码为嵌套 typed slices，违反“先限量再展开”资源边界。实现提交 `ce1a43f7bebc403d879b1aada1ed4fc94c54bfcb` 将 `selector_rows` 与每行 `items` 改为 RawMessage，并在 typed decode 前调用 `v103RequireJSONArrayLimit`；超限输入现在在分配完整 typed slice 前被拒绝。
+- 测试提交 `8c5f2f2fe2468b659c428af6cb82ff04647f6a23` 添加超限/边界用例；`cf3529d1e136b540b12ab0243b9c6cbca3fa7ed4`、最终测试 SHA `ee305422e86cb97c83c7852ae7ecf2ea6f87f730` 为 fixture 修整提交。覆盖 selector rows 超限、单行 options 超限，以及两者恰好达到配置上限时可正常解析。
+- CI 必须按精确 SHA 记录：最终 SHA `ee30542...` 的 Actions runs 与 combined status 在查询时均未返回。前一测试 SHA `8c5f2f2...` 有 Go CI [#47495581379](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495581379)（in_progress）及 Mobile bindings CI [#47495581417](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495581417)（pending）；这些不是最终 SHA 的验证，不能转记为通过。最终 SHA 的 Go/Mobile CI 和双平台产物验证仍 NOT VERIFIED。
+- 本会话未执行本地 Go 工具链：gofmt、vet、go test、race、build 均未本地运行。必须继续查询 `ee30542...` 的 Actions；若未触发，查明原因并确保精确 SHA 验证。
+- 本轮状态镜像提交：README `2c405bf044c6ba300324a725d9b285935d6ed39c` → ROADMAP `bb5737d13a92b4d4d77e58fff9f6e77ca290d000` → M6 `1fc40f5fe5cad4c04e669e23a1c615e6edcbae9a`；本 HANDOFF 为最后写入。
+- 仍 PENDING：独立 M2/M3/M4 review、真实上游与授权媒体/DRM、低资源实测、根 LICENSE/legal、M5、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+- 下一轮最高优先级：先完成 `ee30542...` 精确 Go CI + Mobile CI / artifact verifier；随后继续“先限量再展开”审计，优先 discover tabs、search-cues 与 person profile 的 tags/labels/works tabs；同时将独立 Reviewer 的 M2 carry-forward/M3/M4 review 作为独立门禁推进。
+
 ## 当前状态回核（2026-12-05）
 
 - 本轮接手核实代码/测试 SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f` 的 Go CI #47494420973、Mobile CI #47494420994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 均成功。该结果仅覆盖 `80d803c...`。
