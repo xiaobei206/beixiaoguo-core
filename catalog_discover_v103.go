@@ -387,7 +387,7 @@ func preflightV103DiscoverCellsDepth(raw json.RawMessage, depth int, budget *int
 						}
 					}
 					for _, nested := range []struct {
-						raw json.RawMessage
+						raw  json.RawMessage
 						name string
 					}{{detail.Cards, "card"}, {detail.List, "video"}} {
 						if len(nested.raw) == 0 {
