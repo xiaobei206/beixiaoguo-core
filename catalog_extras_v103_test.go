@@ -415,7 +415,6 @@ func TestV103SearchSuggestionsRejectOversizedArraysBeforeMaterializingRows(t *te
 	}
 }
 
-
 func TestV103CategoryParsersPreflightCollectionLimits(t *testing.T) {
 	protocol := v103Protocol()
 
