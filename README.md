@@ -1,8 +1,8 @@
 # Beixiaoguo Core
 
-**当前验证快照（2026-12-05；以精确 SHA 的 GitHub Actions 为准）：** 最近代码/测试 SHA 为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) 在 Go 1.26.x、1.27.x 上完成成功，包含格式、vet、测试、race、构建与适用的 API/依赖门禁。
+**当前验证快照（2026-12-05；以精确 SHA 的 GitHub Actions 为准）：** 最近代码/测试 SHA 为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success，Go 1.26.x、1.27.x 的格式、vet、测试、race、构建及适用门禁均通过。
 
-> **同一 SHA 的移动绑定尚未通过：** Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 结论为 failure。Android AAR job #145223009104 成功并上传 artifact #15866251314（13,047,480 bytes）；iOS XCFramework job #145223008914 为 cancelled，最终产物复验 job #145232567097 为 skipped。不能把 Android 单端成功写成双平台通过；最近一次完整双平台复验成功仍是历史 SHA 5bccc4a，不能替代当前 SHA 的证据。
+> **Mobile CI 正在重试 iOS：** 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 已重新运行此前 cancelled 的 iOS job。重试后的 Android AAR job #145556539137 completed/success；iOS XCFramework job #145556538172 截至当前仍 in_progress，尚未完成 XCFramework 上传及双平台 artifact re-verification。当前不得声称 Mobile workflow 或双平台产物验证通过。
 
 > 测试覆盖使用 synthetic responses/fake transport，不证明真实上游接受、授权媒体/DRM 解密、持续播放或实体设备行为。根 LICENSE、依赖法律/再分发确认、当前 SHA 的独立 M2/M3/M4 审核、M5 消费端集成、旧设备资源测量与维护者最终验收仍未完成；没有获准发布 stable 版本。
 
