@@ -28,7 +28,7 @@ func (p V103CatalogProtocol) BuildSeriesBatchRequest(profile DeviceProfile, seri
 		}
 		seen[id] = struct{}{}
 	}
-	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	pairs, err := v103PlaybackQueryPairs(profile, p.DeviceType, now)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (p V103CatalogProtocol) BuildSeriesBatchRequest(profile DeviceProfile, seri
 	if err != nil {
 		return nil, err
 	}
-	requestURL, err := p.buildURL(v103SeriesBatchPath, pairs, now)
+	requestURL, err := p.buildV5URL(v103SeriesBatchPath, pairs, now)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +55,7 @@ func (p V103CatalogProtocol) BuildSeriesBatchRequest(profile DeviceProfile, seri
 	if err != nil {
 		return nil, err
 	}
-	if err := p.applyHeaders(request, profile, now, body); err != nil {
+	if err := p.applyV5CatalogHeaders(request, profile, now, body); err != nil {
 		return nil, err
 	}
 	return request, nil

@@ -256,11 +256,11 @@ func (p V103CatalogProtocol) BuildSeriesDetailRequest(profile DeviceProfile, ser
 	if !validV103SeriesID(seriesID) {
 		return nil, errors.New("series ID must be a 4-25 digit identifier")
 	}
-	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	pairs, err := v103PlaybackQueryPairs(profile, p.DeviceType, now)
 	if err != nil {
 		return nil, err
 	}
-	requestURL, err := p.buildURL(v103SeriesPath, pairs, now)
+	requestURL, err := p.buildV5URL(v103SeriesPath, pairs, now)
 	if err != nil {
 		return nil, err
 	}
@@ -283,7 +283,7 @@ func (p V103CatalogProtocol) BuildSeriesDetailRequest(profile DeviceProfile, ser
 	if err != nil {
 		return nil, err
 	}
-	if err := p.applyHeaders(request, profile, now, body); err != nil {
+	if err := p.applyV5CatalogHeaders(request, profile, now, body); err != nil {
 		return nil, err
 	}
 	return request, nil
@@ -733,6 +733,77 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 		return nil, err
 	}
 	return novel, nil
+}
+
+
+// buildV5URL creates a V5 query without the legacy ts parameter. The V5 signer
+// replaces the existing _rticket value in place and signs this exact order.
+func (p V103CatalogProtocol) buildV5URL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {
+	return buildV103V5OriginURL(p.APIOrigin, defaultV103APIOrigin, "APIOrigin", path, pairs, now)
+}
+
+func buildV103V5OriginURL(originText, defaultOrigin, originName, path string, pairs [][2]string, now time.Time) (*url.URL, error) {
+	if now.IsZero() {
+		return nil, errors.New("V5 request timestamp is required")
+	}
+	originText = strings.TrimRight(strings.TrimSpace(originText), "/")
+	if originText == "" {
+		originText = defaultOrigin
+	}
+	origin, err := url.Parse(originText)
+	if err != nil || origin.Host == "" || (origin.Scheme != "https" && origin.Scheme != "http") ||
+		origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" ||
+		(origin.Path != "" && origin.Path != "/") {
+		return nil, fmt.Errorf("%s must be an HTTP(S) origin without path, query, userinfo or fragment", originName)
+	}
+	if !strings.HasPrefix(path, "/") {
+		return nil, errors.New("protocol path must be absolute")
+	}
+	pairs = append([][2]string(nil), pairs...)
+	tickets := 0
+	for i := range pairs {
+		switch pairs[i][0] {
+		case "ts":
+			return nil, errors.New("V5 request query must not contain ts")
+		case "_rticket":
+			tickets++
+			pairs[i][1] = strconv.FormatInt(now.UnixMilli(), 10)
+		}
+	}
+	if tickets != 1 {
+		return nil, errors.New("V5 request query must contain exactly one _rticket")
+	}
+	origin.Path = path
+	origin.RawPath = ""
+	origin.RawQuery = v103EncodeQuery(pairs)
+	return origin, nil
+}
+
+// applyV5CatalogHeaders sets the uncompressed JSON request metadata shared by
+// V5 catalog detail operations. Playback media requests use their own gzip headers.
+func (p V103CatalogProtocol) applyV5CatalogHeaders(request *http.Request, profile DeviceProfile, now time.Time, body []byte) error {
+	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
+	request.Header.Set("User-Agent", v103PlaybackUserAgent(profile.Device))
+	request.Header.Set("x-ss-req-ticket", strconv.FormatInt(now.UnixMilli(), 10))
+	request.Header.Set("sdk-version", "2")
+	request.Header.Set("passport-sdk-version", "5051452")
+	request.Header.Set("x-vc-bdturing-sdk-version", "4.0.3.cn")
+	request.Header.Set("x-xs-from-web", "0")
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json; charset=utf-8")
+		sum := md5.Sum(body)
+		request.Header.Set("x-ss-stub", strings.ToUpper(hex.EncodeToString(sum[:])))
+	}
+	if cookie := v103GuestCookie(profile); cookie != "" {
+		request.Header.Set("Cookie", cookie)
+	}
+	if profile.StoreRegion != "" {
+		request.Header.Set("x-tt-store-region", profile.StoreRegion)
+	}
+	if profile.StoreRegionSrc != "" {
+		request.Header.Set("x-tt-store-region-src", profile.StoreRegionSrc)
+	}
+	return nil
 }
 
 func (p V103CatalogProtocol) buildURL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {

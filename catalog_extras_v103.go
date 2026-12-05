@@ -271,7 +271,7 @@ func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, conten
 			return nil, errors.New("short-rank seen ID is invalid")
 		}
 	}
-	pairs, err := v103DeviceQueryPairs(profile, p.DeviceType)
+	pairs, err := v103PlaybackQueryPairs(profile, p.DeviceType, now)
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +301,7 @@ func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, conten
 		pairs = append(pairs, [2]string{"session_id", session})
 	}
 	pairs = append(pairs, [2]string{"user_is_login", "0"})
-	requestURL, err := p.buildURL(v103RankCellsPath, pairs, now)
+	requestURL, err := p.buildV5URL(v103RankCellsPath, pairs, now)
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ func (p V103CatalogProtocol) BuildShortRankRequest(profile DeviceProfile, conten
 	if err != nil {
 		return nil, err
 	}
-	if err := p.applyHeaders(request, profile, now, nil); err != nil {
+	if err := p.applyV5CatalogHeaders(request, profile, now, nil); err != nil {
 		return nil, err
 	}
 	return request, nil

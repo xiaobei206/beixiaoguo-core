@@ -17,3 +17,11 @@ func SignRequest(path string, pairs [][2]string, nowMillis int64, deviceID, vers
 func SignRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
 	return signRequestV3(baseURL, pairs, nowMillis, deviceID, versionName, body, entropy)
 }
+
+// SignLegacyRequest signs the older GET/POST request family. It intentionally
+// emits timestamp-only Argus/Ladon values and selects the historical non-branch-1
+// ticket, unlike SignRequestV3 and the playback V5 signer.
+func SignLegacyRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
+	return signLegacyRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
+}
+

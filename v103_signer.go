@@ -13,10 +13,9 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103sign"
 )
 
-// V103Signer applies the v1.0.3 request-signature family to allowlisted catalog
-// GETs, person-works and series-detail POSTs, and the explicit V5 playback routes. The request
-// origin and escaped path are always retained;
-// the reference's reading.snssdk.com host is used only inside Medusa's hash.
+// V103Signer dispatches allowlisted requests to their endpoint-specific legacy,
+// mobile sign_v3, or playback V5 signature family. The request origin and escaped
+// path are always retained; the legacy reference host is used only for Medusa.
 type V103Signer struct {
 	v5Mu     sync.Mutex
 	v5Signer *v103sign.PlaybackV5Signer
@@ -37,10 +36,9 @@ func (s *V103Signer) playbackV5Signer(nowMillis int64) *v103sign.PlaybackV5Signe
 	return s.v5Signer
 }
 
-// Sign signs an ordered v1.0.3 catalog request without performing network I/O.
-// The incoming adapter URL must end in ts and _rticket candidates; the signer
-// removes those candidates and chooses branch-0 _rticket from a bounded
-// 128-millisecond search, matching the current sign_v3 compatibility profile.
+// Sign signs one allowlisted adapter request without performing network I/O.
+// Legacy catalog paths require final ts/_rticket placeholders; V5 paths require
+// exactly one _rticket placeholder and intentionally do not carry a ts query.
 func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, error) {
 	if s == nil {
 		return Signature{}, errors.New("v1.0.3 signer is nil")
@@ -63,93 +61,6 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 	var query string
 	var upstreamHeaders map[string]string
 	switch {
-	case input.Method == http.MethodGet && isV103CatalogGETPath(u.Path):
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		if len(input.Body) != 0 {
-			return Signature{}, errors.New("catalog GET signing input must not contain a body")
-		}
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, nil, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 catalog GET signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && u.Path == v103SeriesBatchPath:
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 series-batch signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && u.Path == v103AlbumPath:
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 album-detail signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && isV103PersonWorksPath(u.Path):
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 person-works signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && u.Path == v103ShortFilterPath:
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 short-filter signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && u.Path == v103SeriesPath:
-		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		body := append([]byte{}, input.Body...)
-		query, upstreamHeaders, err = v103sign.SignRequestV3(
-			u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
-		)
-		if err != nil {
-			return Signature{}, fmt.Errorf("v1.0.3 series-detail signing failed: %w", err)
-		}
-	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath || u.Path == v103PlaybackDynamicPath):
-		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
-		if err != nil {
-			return Signature{}, err
-		}
-		var body []byte
-		if input.Body != nil {
-			body = append([]byte{}, input.Body...)
-		}
-		query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, body, nil)
-		if err != nil {
-			return Signature{}, err
-		}
 	case input.Method == http.MethodGet && u.Path == v103PlaybackVideoTabPath:
 		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
 		if err != nil {
@@ -163,6 +74,84 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 		if err != nil {
 			return Signature{}, err
 		}
+
+	case input.Method == http.MethodGet && isV103CatalogGETPath(u.Path):
+		if len(input.Body) != 0 {
+			return Signature{}, errors.New("catalog GET signing input must not contain a body")
+		}
+		if u.Path == v103RankCellsPath && v103RawQueryHasPair(u.RawQuery, "cell_id", v103ShortRankCell) &&
+			!v103RawQueryHasKey(u.RawQuery, "ts") {
+			// ShortRank shares cell/change with classic rank rows but uses V5.
+			pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
+			if err != nil {
+				return Signature{}, err
+			}
+			query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, nil, nil)
+			if err != nil {
+				return Signature{}, err
+			}
+			break
+		}
+		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
+		if err != nil {
+			return Signature{}, err
+		}
+		if u.Path == v103SearchSuggestPath {
+			// Search Suggest is the one catalog GET using the dedicated mobile sign_v3 family.
+			query, upstreamHeaders, err = v103sign.SignRequestV3(
+				u.Scheme+"://"+u.Host+u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, nil, nil,
+			)
+			if err != nil {
+				return Signature{}, fmt.Errorf("v1.0.3 search-suggest signing failed: %w", err)
+			}
+			break
+		}
+		query, upstreamHeaders, err = v103sign.SignLegacyRequest(
+			u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, nil, nil,
+		)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.3 legacy catalog GET signing failed: %w", err)
+		}
+
+	case input.Method == http.MethodPost && (u.Path == v103SeriesPath || u.Path == v103SeriesBatchPath):
+		// The detail and batch endpoints use the 7.4.3.32 Mobile V5 profile.
+		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
+		if err != nil {
+			return Signature{}, err
+		}
+		body := append([]byte{}, input.Body...)
+		query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, body, nil)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.7 series V5 signing failed: %w", err)
+		}
+
+	case input.Method == http.MethodPost && (u.Path == v103AlbumPath || isV103PersonWorksPath(u.Path) || u.Path == v103ShortFilterPath):
+		pairs, ticketMillis, err := splitV103SigningQuery(u.RawQuery)
+		if err != nil {
+			return Signature{}, err
+		}
+		body := append([]byte{}, input.Body...)
+		query, upstreamHeaders, err = v103sign.SignLegacyRequest(
+			u.EscapedPath(), pairs, ticketMillis, input.Profile.DeviceID, v103VersionName, body, nil,
+		)
+		if err != nil {
+			return Signature{}, fmt.Errorf("v1.0.7 legacy catalog POST signing failed: %w", err)
+		}
+
+	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath || u.Path == v103PlaybackDynamicPath):
+		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
+		if err != nil {
+			return Signature{}, err
+		}
+		var body []byte
+		if input.Body != nil {
+			body = append([]byte{}, input.Body...)
+		}
+		query, upstreamHeaders, err = s.playbackV5Signer(nowMillis).Sign(pairs, nowMillis, body, nil)
+		if err != nil {
+			return Signature{}, err
+		}
+
 	default:
 		return Signature{}, errors.New("v1.0.3 signer does not support this method and path")
 	}
@@ -202,7 +191,37 @@ const (
 
 // splitV103PlaybackQuery preserves all query fields and their order. V5 owns
 // the selected _rticket value and writes it back into its original parameter slot.
-func splitV103PlaybackQuery(raw string) ([][2]string, int64, error) {
+func v103RawQueryHasPair(raw, key, value string) bool {
+	matches := 0
+	for _, part := range strings.Split(raw, "&") {
+		name, encoded, ok := strings.Cut(part, "=")
+		if !ok {
+			continue
+		}
+		decodedName, nameErr := url.QueryUnescape(name)
+		decodedValue, valueErr := url.QueryUnescape(encoded)
+		if nameErr == nil && valueErr == nil && decodedName == key && decodedValue == value {
+			matches++
+		}
+	}
+	return matches == 1
+}
+
+func v103RawQueryHasKey(raw, key string) bool {
+	for _, part := range strings.Split(raw, "&") {
+		name, _, ok := strings.Cut(part, "=")
+		if !ok {
+			continue
+		}
+		decodedName, err := url.QueryUnescape(name)
+		if err == nil && decodedName == key {
+			return true
+		}
+	}
+	return false
+}
+
+// splitV103PlaybackQuery preserves all query fields and their order. V5 owns
 	parts := strings.Split(raw, "&")
 	if len(parts) < 2 {
 		return nil, 0, errors.New("playback V5 query is missing its ticket")
@@ -222,6 +241,9 @@ func splitV103PlaybackQuery(raw string) ([][2]string, int64, error) {
 		decodedValue, err := url.QueryUnescape(value)
 		if err != nil {
 			return nil, 0, errors.New("playback V5 query contains an invalid value")
+		}
+		if decodedKey == "ts" {
+			return nil, 0, errors.New("playback V5 query must not contain ts")
 		}
 		if decodedKey == "_rticket" {
 			ticketCount++

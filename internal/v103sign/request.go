@@ -34,6 +34,87 @@ func signRequest(path string, pairs [][2]string, nowMillis int64, deviceID, vers
 	return query, headers
 }
 
+
+// signLegacyRequest implements the legacy catalog GET/POST signature family.
+// It is deliberately separate from signRequestV3: legacy requests select a
+// ticket whose F13 branch is not 1 and use timestamp-only Argus/Ladon headers.
+func signLegacyRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
+	const maxInt64 = int64(^uint64(0) >> 1)
+	if nowMillis <= 0 || nowMillis > maxInt64-32 {
+		return "", nil, fmt.Errorf("legacy signing timestamp is out of range")
+	}
+	if path == "" || !strings.HasPrefix(path, "/") || strings.ContainsAny(path, "?#") || strings.Contains(path, "\\") {
+		return "", nil, fmt.Errorf("legacy signing path must be an absolute path without query or fragment")
+	}
+	if deviceID == "" || versionName == "" || strings.ContainsAny(deviceID, "\r\n") || strings.ContainsAny(versionName, "\r\n") {
+		return "", nil, fmt.Errorf("legacy signing device and version are required")
+	}
+	for _, pair := range pairs {
+		if pair[0] == "ts" || pair[0] == "_rticket" {
+			return "", nil, fmt.Errorf("legacy signing input already contains timestamp fields")
+		}
+	}
+
+	ent := Entropy{}
+	if entropy != nil {
+		ent = *entropy
+	} else {
+		ent = drawEntropy(nowMillis)
+	}
+	hasBody := body != nil
+	bodyMD5 := [16]byte{}
+	if hasBody {
+		bodyMD5 = md5Raw(body)
+	}
+
+	var query string
+	var ticket uint64
+	var khronos uint32
+	for offset := uint64(0); offset < 32; offset++ {
+		ticket = uint64(nowMillis) + offset
+		khronos = uint32(ticket / 1000)
+		withTicket := append([][2]string(nil), pairs...)
+		withTicket = append(withTicket,
+			[2]string{"ts", strconv.FormatUint(uint64(khronos), 10)},
+			[2]string{"_rticket", strconv.FormatUint(ticket, 10)},
+		)
+		candidate := encodeQuery(withTicket)
+		queryHash := sm3Sum([]byte(candidate))
+		if branchOf(queryHash[:], bodyMD5[:], le32(khronos)) != 1 {
+			query = candidate
+			break
+		}
+	}
+	if query == "" {
+		return "", nil, fmt.Errorf("legacy signing ticket branch unavailable within 32 candidates")
+	}
+	if ent.NowSecs == 0 {
+		ent.NowSecs = int64(khronos)
+	}
+
+	rawURL := "https://reading.snssdk.com" + path + "?" + query
+	headers := map[string]string{
+		"Accept":                    "application/json; charset=utf-8,application/x-protobuf",
+		"x-xs-from-web":             "0",
+		"x-ss-req-ticket":           strconv.FormatUint(ticket, 10),
+		"x-tt-request-tag":          "t=0;n=0",
+		"sdk-version":               "2",
+		"passport-sdk-version":      "50561",
+		"x-vc-bdturing-sdk-version": "3.7.2.cn",
+		"x-khronos":                 strconv.FormatUint(uint64(khronos), 10),
+		"x-ladon":                   base64.StdEncoding.EncodeToString(be32(khronos)),
+		"x-argus":                   base64.StdEncoding.EncodeToString(le32(khronos)),
+		"x-gorgon":                  xGorgon(query, body, hasBody, khronos, ent.GorgonRandom),
+		"x-helios":                  assembleHelios(khronos, ent.HeliosRandom),
+		"x-medusa":                  assembleMedusa(rawURL, body, hasBody, khronos, deviceID, versionName, ent),
+	}
+	if hasBody {
+		headers["Content-Type"] = "application/json; charset=UTF-8"
+		headers["x-ss-stub"] = strings.ToUpper(hex.EncodeToString(bodyMD5[:]))
+	}
+	return query, headers, nil
+}
+
 func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
 	if nowMillis <= 0 {
 		return "", nil, fmt.Errorf("signing timestamp must be positive")
