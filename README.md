@@ -1,6 +1,6 @@
 ## Current development snapshot — 2026-12-05 17:0x +0800
 
-- Current main HEAD before this documentation sync: `aa32fda07b650ebf784c6afd6dd2114cdf47ec83`; current code/test SHA: the same commit.
+- Current code/test SHA: `aa32fda07b650ebf784c6afd6dd2114cdf47ec83` (the following commits in this sync update status documents only).
 - Fixed a confirmed parser resource-boundary gap in `ParseSeriesDetailResponse` and `parseV103RelatedNovel`: `series_sub_title_list` (max 16), `secondary_infos` (max 64), and `ShowInEpisodeIndex` (max 64) are now retained as `json.RawMessage`, length-checked before typed-slice decoding, then decoded. This removes allocation-before-limit-check behavior without changing the public model.
 - Added regression coverage proving oversized arrays with incompatible element types fail at preflight rather than typed decoding, plus exact-limit acceptance for all three collections. Existing detail/novel fixtures and validation tests remain in place.
 - Exact-SHA Go CI [#47502141166](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502141166): completed/success. Go 1.26 job #145618325176 and Go 1.27 job #145618325343 passed dependency verification, formatting, vet, tests, race tests and builds. Go 1.27 public API baseline passed; Go 1.26 baseline step was skipped per workflow policy.
