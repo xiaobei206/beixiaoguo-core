@@ -186,7 +186,7 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 			return CatalogRankPage{}, fmt.Errorf("decode rank cell view: %w", err)
 		}
 	}
-	if err := v103RequireDiscoverObjectListLimit(view.BookData, "ranking book rows"); err != nil {
+	if err := v103RequireObjectListLimit(view.BookData, maxCatalogAuxiliaryItems, "ranking book rows"); err != nil {
 		return CatalogRankPage{}, err
 	}
 	rows, err := v103ObjectList(view.BookData)
