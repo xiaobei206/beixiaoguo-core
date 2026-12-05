@@ -1,12 +1,12 @@
-## Current verification snapshot — 2026-12-05 20:23 +0800
+## Current verification snapshot — 2026-12-05 20:24 +0800
 
-- Current remote `main` HEAD before this status sync: `4581027b0f66c40bd92e62cdc54e37e06815dfa1` (M6 status mirror). Current source/test SHA: `df1071df5e14c3d8ef6cf564228f8146ff97ab88`.
+- Current remote `main` HEAD before this status sync: `78b90f3a98c479066ef3fe6ade38bdbc550c8335` (HANDOFF snapshot). Current source/test SHA: `df1071df5e14c3d8ef6cf564228f8146ff97ab88`.
 - Added `BenchmarkV103SeriesBatchNearResponseLimit`: ten valid bounded detail rows, each with a large ignored wire extension, forming a response just below the default 8 MiB cap. Fixture setup is outside the timed loop; reports allocations and bytes processed. Benchmark execution/profile collection remain **not run**.
 - Atomic source commits: initial benchmark `c65e5f7321f75fccd5692562f2351197d555bc25`; Go CI found only gofmt alignment, corrected in `df1071df5e14c3d8ef6cf564228f8146ff97ab88`. Earlier failed SHA is not counted as a pass.
-- Exact-SHA Go CI [run #47519288267](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288267): **completed/success**, Go 1.26.x and 1.27.x jobs both success (Go 1.26 API-baseline step skipped by workflow policy). Exact-SHA Mobile bindings CI [run #47519288286](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288286): Android AAR and iOS XCFramework jobs were still **in_progress** at the latest check; no paired artifact verifier result yet.
+- Exact-SHA Go CI [run #47519288267](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288267): **completed/success**, Go 1.26.x and 1.27.x jobs both success (Go 1.26 API-baseline step skipped by workflow policy). Exact-SHA Mobile bindings CI [run #47519288286](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288286): **completed/success**; Android AAR job, iOS device+simulator XCFramework job, and paired uploaded-artifact checksum/source-SHA/API-snapshot verifier all success.
 - Earlier Go CI #47519243542 for `c65e5f7...` failed at gofmt; vet/tests/race/build were skipped. It is a superseded formatting failure, not a functional test failure.
 - No local Go toolchain, benchmark, heap profile, vet, tests, race, build or diff-check was run. `docs/benchmarks/README.md` now records the command and distinguishes sampled in-use heap from peak RSS.
-- Next: complete exact-SHA Mobile jobs and paired artifact verification; execute the benchmark with `-benchmem -count=5` on Go 1.26/1.27 and capture `inuse_space` / `alloc_space`; decide whether aggregate preflight is justified from measured evidence; continue M2 endpoint/response-shape audit.
+- Next: execute the benchmark with `-benchmem -count=5` on Go 1.26/1.27 and capture `inuse_space` / `alloc_space` profiles; decide whether aggregate preflight is justified from measured evidence; continue M2 endpoint/response-shape audit.
 - Independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource device measurement, M5 integration, root LICENSE/legal decisions, Android/iOS/TV physical-device acceptance and explicit stable Release authorization remain pending. No stable tag/Release is authorized.
 
 ## Historical snapshot — 2026-12-05 19:58 +0800
