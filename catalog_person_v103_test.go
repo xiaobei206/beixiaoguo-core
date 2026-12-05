@@ -358,7 +358,7 @@ func TestV103PersonWorksTabsEnforcesAggregateSubTabBudgetBeforeTypedDecode(t *te
 
 func TestV103PersonWorksTabsAcceptsExactAggregateSubTabBudget(t *testing.T) {
 	protocol := v103Protocol()
-	exactSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":"Other","tab_type":1},`, maxCatalogAuxiliaryItems-1), ",") + `{"name":"Other","tab_type":1}]`
+	exactSubTabs := "[" + strings.Repeat(`{"name":"Other","tab_type":1},`, maxCatalogAuxiliaryItems-1) + `{"name":"Other","tab_type":1}]`
 	parents := make([]string, maxCatalogPersonSubTabsTotal/maxCatalogAuxiliaryItems)
 	for i := range parents {
 		parents[i] = `{"name":"Other","tab_type":1,"sub_tabs":` + exactSubTabs + `}`
