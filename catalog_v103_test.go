@@ -706,7 +706,11 @@ func TestV103SeriesMetadataArraysArePreflightedBeforeTypedDecode(t *testing.T) {
 	for i := range secondary {
 		secondary[i] = map[string]any{"content": "row", "data_type": 1}
 	}
-	body := makeBody("series_sub_title_list", mustJSONForV103Test(t, subtitles))
+	encodedSubtitles, err := json.Marshal(subtitles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := makeBody("series_sub_title_list", string(encodedSubtitles))
 	var decoded map[string]any
 	if err := json.Unmarshal(body, &decoded); err != nil {
 		t.Fatal(err)
@@ -723,7 +727,11 @@ func TestV103SeriesMetadataArraysArePreflightedBeforeTypedDecode(t *testing.T) {
 	}
 
 	showAt := make([]int, 64)
-	novel = `{"ShowInEpisodeIndex":` + mustJSONForV103Test(t, showAt) + `,"book_info":{"book_id":"7100000000000102","book_name":"Novel"}}`
+	encodedShowAt, err := json.Marshal(showAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	novel = `{"ShowInEpisodeIndex":` + string(encodedShowAt) + `,"book_info":{"book_id":"7100000000000102","book_name":"Novel"}}`
 	if _, err := parseV103RelatedNovel(json.RawMessage(novel)); err != nil {
 		t.Fatalf("related-novel episode indices at configured limit rejected: %v", err)
 	}
