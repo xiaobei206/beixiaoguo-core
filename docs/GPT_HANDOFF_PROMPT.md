@@ -33,6 +33,19 @@ OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/
 
 当前代码和 GitHub 实际结果是事实来源。文档若过时或相互矛盾，应先核对源码与 CI，再修正当前状态区；保留历史记录，不得把历史 SHA 的通过结果套用到新 SHA。
 
+### 2.1 当前状态文档同步规矩（强制）
+
+为防止代码、CI 与状态文档再次漂移，必须把“源码/测试快照”和“文档主线 HEAD”分开记录：
+
+1. **SHA 分层。** 每次先核实远程 main HEAD 与最近提交，并通过精确 diff 确认最后一个包含源码或测试变更的 **代码/测试 SHA**。文档提交可以使 main HEAD 前进，但不能被写成新的代码/测试 SHA；反过来，任何源码、测试、生成文件、CI/workflow 或依赖改动都会使先前的代码/测试验证不再自动适用。
+2. **唯一当前状态入口。** docs/HANDOFF.md 最顶部的“当前接力摘要”是唯一的权威当前状态快照。README 的状态段、ROADMAP 的里程碑总览和 M6 的发布门禁段只作精简镜像并链接回 HANDOFF；它们不得各自保留互相冲突的“最新 SHA”或把历史 checkpoint 伪装成当前状态。
+3. **按精确 SHA 查 Actions。** 查询代码/测试 SHA 的 Go CI、Mobile bindings CI 及每个 job。记录 run URL/ID、head SHA、workflow conclusion、各必需 job 的结论和产物 verifier 状态。必要时查看日志/产物清单；只看到 workflow 配置、job 排队或单个平台成功都不能记为整体通过。
+4. **状态词必须严格。** 只有该 SHA 上所有适用的必需 job 均 completed/success 才写“通过”。queued/in_progress 写“待完成”；cancelled、failure、timed_out 或必需 job 被 skipped 写“未通过/未闭环”，并解释原因。Android 成功不能替代 iOS，已有 AAR 不能替代双平台 provenance/checksum/API/NOTICE 复验。
+5. **区分产物基线。** 文档必须明确区分：当前 main HEAD、最后代码/测试 SHA、CI 实际覆盖 SHA，以及“最近一次完整 Android+iOS 产物复验成功的 SHA”。不能把历史 SHA 的成功产物算到新 SHA 上。文档-only 提交没有重新运行 CI 时，应明确说明 CI 仍验证原代码/测试 SHA，而不是声称新文档 commit 的 Actions 通过。
+6. **同步而不是堆叠。** 每轮只保留一个最新的当前状态区；旧状态、失败尝试与中间快照可以留存，但标题必须清晰标为历史记录/查询时快照。更新时同步 HANDOFF、ROADMAP、README、M6 release readiness，并按需同步本规程；将每个改动限于必要文档，避免复制大段重复状态。
+7. **提交前后双重核对。** 写入前按 GitHub 的实际代码和 CI 修正文案；完成后重新读取改动文件、检查 diff/链接/Markdown 边界，核实 main 最新 HEAD 与全部文档的当前状态一致。若主线在操作期间前进或 SHA/CI 证据发生变化，停止套用旧结论，重新核对后再完成交接。
+
+
 ## 3. 持续推进策略
 
 按以下优先级选择具体工作：
@@ -147,4 +160,4 @@ Core 代码完成不等于 M5 消费端集成完成，更不等于 M6 稳定版�
 
 必须同时读取 `AGENTS.md`、`docs/HANDOFF.md` 和 `docs/ROADMAP.md`，核实远程 `main`、最新提交及对应 Actions 真实结果，然后直接审查、开发和修复最高优先级的可执行任务。不要只做规划，不要重复提问，不要等待人工测试才继续自动化开发。
 
-坚持小步原子提交；每轮更新 `docs/HANDOFF.md`，记录精确 SHA、真实测试/CI 结果、未完成事项和下一轮具体任务。不得虚报验证或擅自发布 stable。完成交接且仍有可执行任务时，最终回复最后一行单独输出 `CORE_NEXT_SESSION_TRIGGER_8246`；若只剩必须由维护者/独立审核/实机完成的门禁，则说明原因并停止无意义轮转。
+坚持小步原子提交；每轮更新 `docs/HANDOFF.md`，记录精确 SHA、真实测试/CI 结果、未完成事项和下一轮具体任务。不得虚报验证或擅自发布 stable。 严格区分 main HEAD、代码/测试 SHA 与产物验证 SHA；按精确 SHA 核实所有必需 workflow/job，取消、失败、排队或跳过都不得称为全绿，并同步 HANDOFF、ROADMAP、README、M6 当前状态。完成交接且仍有可执行任务时，最终回复最后一行单独输出 `CORE_NEXT_SESSION_TRIGGER_8246`；若只剩必须由维护者/独立审核/实机完成的门禁，则说明原因并停止无意义轮转。
