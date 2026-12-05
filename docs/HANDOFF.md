@@ -1,3 +1,11 @@
+## 当前状态回核（2026-12-05 15:24 +0800）
+
+- 本轮 HANDOFF 写入前远程 `main` HEAD：文档-only `24ce1d9799110601c11e881f2af526c0e927558c`。最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`；GitHub compare 为 92 个后续提交，变更文件仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与 `docs/compatibility/2026-12-05-independent-review-evidence-index.md` 五份 Markdown，无源码、测试、依赖或 workflow 变化。
+- 精确代码/测试 SHA Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。逐 job 回读：Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 均 success；Go 1.26 API baseline step 按 workflow policy skipped，Go 1.27 对应 step success。没有新 CI run；双平台产物验证只适用于代码/测试 SHA `3d0352d...`。
+- 重新读取 `GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS、M6、独立审核证据索引及相关 M2/M3 review。抽查 `client.go`、`transport.go`、`device.go` 的 Body 生命周期、response limit、请求预算、redirect、Host authority 和设备校验；未确认新的确定性缺陷。属于开发者自查，不是独立审核；本地 Go 工具链/测试未执行。
+- 修正独立审核证据索引的 HEAD/compare：`8b6a5c1...`、88 commits；README、ROADMAP、M6 当前状态镜像已同步。本 HANDOFF 是本轮最后一次状态文档写入。无新代码/测试 SHA、无新 CI run。
+- 下一项最高优先级：继续对 `3d0352d21ca58c444113554d37e921ced9e19bb4` 做可自动化的 M2 endpoint parity / response-shape fixture 审计与补测；独立 Reviewer 需另行完成 M2 carry-forward/M3/M4 targeted review。FQNovel V103 SignRequestV3 同协议独立 oracle 尚未取得。真实上游、授权媒体/DRM、低资源测量、M5、独立审核、根 LICENSE/legal 与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
 ## 当前状态回核（2026-12-05 15:21 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：文档-only `7a4dfbe19144ba432e930b54c15747e84032c0a3`。最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`；GitHub compare 为 87 个后续提交，完整变更文件仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与 `docs/compatibility/2026-12-05-independent-review-evidence-index.md` 五份 Markdown，无源码、测试、依赖或 workflow 变化。
