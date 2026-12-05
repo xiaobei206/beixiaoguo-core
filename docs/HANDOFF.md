@@ -1,4 +1,24 @@
-## Current verification snapshot — 2026-12-05 (v1.0.7 signer-family routing)
+## Current verification snapshot — 2026-12-05 (Series/API3/legacy fallback; exact source/test SHA)
+
+- Remote `main` immediately before this final HANDOFF write: documentation commit `0e34593e4dad3e8558858d6203ac93572c9bd2b0`. This session's documentation-only commits were ROADMAP `f13b724fd78c393cfe03380e5324747547014801` and v1.0.7 migration matrix `0e34593e4dad3e8558858d6203ac93572c9bd2b0`. This HANDOFF is the final status-document write; no other files are planned after it.
+- **Latest source/test SHA: `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`.** Subsequent main commits in this status sync are docs-only. Compare from source/test SHA to pre-HANDOFF main found exactly two changed files: `docs/ROADMAP.md` and `docs/compatibility/2026-12-05-openhongguo-v1.0.7-migration.md`; no source, test, workflow, dependency or generated files changed.
+- Upstream parity target remains OpenHongguo v1.0.7, pinned to `d4080728a1ee077ac776314e3a33b9d9b39b1146`. v1.0.3 remains a historical regression baseline only.
+- Implemented work on source/test SHA `a506af6`:
+  - Endpoint-specific signer-family routing from the previous source baseline remains: legacy GET/POST, dedicated Search Suggest SignV3GET, and Mobile V5 by mapped endpoint. Series detail, Series batch and ShortRank use the 7.4.3.32 Mobile V5 query/header profile with device-derived `rom_version`.
+  - Added one-shot api5→api3 host fallback for Series detail, Series batch and ShortRank only. It is available only for the built-in default production api5 origin; a custom API origin cannot be redirected to the built-in api3 host. Eligible host fallback is limited to transport/timeout when caller context remains live, HTTP 5xx, empty 2xx responses and service code 101116. Each host attempt is rebuilt and re-signed, gets a fresh ticket/signature, and shares the same caller context and operation budget. Authentication/rate-limit and other terminal errors are not intentionally retried.
+  - Added one-shot legacy POST compatibility fallback for Series detail and SeriesBatch only, after V5 host fallback handling, for empty 2xx, service code 101116, or HTTP 404/405. The legacy request uses a path allowlist, snapshots/replays the original validated body under the configured request-body limit, includes the legacy `ts` query marker so `V103Signer` chooses the legacy signing family, and keeps the configured origin. ShortRank explicitly has no legacy POST fallback.
+  - Regression coverage includes API5→API3 sequence, fresh tickets/signatures, Series/Batch/ShortRank success on backup, Series/Batch legacy recovery, 404 route-unavailable path, custom-origin isolation, same-operation budget exhaustion, no auth/rate-limit retry, response classification and legacy signer-family dispatch.
+- Code/test commit sequence for the new bounded host policy: `76a182f71717cb2f4cd405a06a45e88c57b0bbc2` (initial implementation), `884df57445ae877652a7bbd0490a8a4ce57d7e2f` (format correction), `0f6eb386174abf8510cf17d7647c1f6d1b22de29` (missing time import), `549e343c67c26e50ff7d562497cf865d1ae9b591` (host fallback feature/test baseline corrected and exact-SHA green). The Series/Batch legacy fallback followed in `1e9c205b464d766adfff128560cd35c8ec57ad0e`; test-format corrections are `530a0eeb991e3344bea1acd6fcb23b1dc1306599` and final source/test SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`. Intermediate CI format/import/test-fixture failures were repaired; only the final exact SHA below is claimed green.
+- Exact-SHA Go CI [#47541714823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714823) completed/success on source/test SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`: Go 1.26 job #145741224451 and Go 1.27 job #145741224656 both passed formatting, `go vet`, tests, race tests, package builds, five-sample near-limit series-batch parser benchmarks, heap-profile capture and upload. Go 1.27 public-API baseline passed; Go 1.26's API-baseline job is policy-skipped.
+- Exact-SHA Mobile bindings CI [#47541714766](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714766) completed/success on the same SHA: iOS device+simulator XCFramework job #145741254859, Android AAR job #145741255130, paired artifact verifier #145741764041. The verifier checked the SHA-256 manifests, expected source SHA and workflow run ID, matching module sums/public API snapshot/third-party notices, and framework archive contents. This proves build and artifact consistency, not consumer-app or physical-device acceptance.
+- No local Go command was run because a repository worktree/toolchain is not mounted in this session. No live upstream service acceptance, independent SignRequestV3 oracle, authorized media/DRM, low-resource device/TV, consumer-app, or physical-device acceptance is claimed. No stable tag or Release was created.
+- **Next executable work:** implement Danmaku from the pinned v1.0.7 source semantics as a platform-independent Core API/parser and opaque episode-bound cursor, including time-range pagination, duration fallback, bounded/strict response parsing and documented terminal/retry behavior; add Android/iOS JSON façade tests and map API5→API3 host failover to Danmaku only after confirming the exact upstream request/response family. Then review MiniReel final fallback and safe atomic profile replacement; finish the remaining bounded M2 parser close-out.
+- **PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream acceptance; authorized media/DRM; low-resource and physical Android/iOS/TV measurements; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag/Release is authorized.
+
+
+---
+
+## Historical verification snapshot — 2026-12-05 (v1.0.7 signer-family routing)
 
 - Remote `main` immediately before this final HANDOFF write: documentation commit `7d3bc8c11f745a88abf5cf8741c17bfc76a3dda5`. This session's documentation-only status commits are ROADMAP `baf6a1561354bc813622972f2766836b79f360af` and migration matrix `7d3bc8c11f745a88abf5cf8741c17bfc76a3dda5`. This HANDOFF update is the final status-document write.
 - Latest source/test SHA: `9cc08e87d2cbfa7607af5255b67bf7211295600c`. Earlier atomic code/test commits in this sequence: `f4340e69b29b55c848706f73386ecdbf594d60d2` (endpoint-specific signing dispatch and V5 catalog builders), `b2b9ca1d8589f1c07335f13f948ae8d563f7ee4f` (route-family regression coverage and legacy wrapper correction), `9edb2cc78d4be01fe79ae2c374941b5c9d055fc2` (legacy signer test/import), `0e28d241844464ca55e70ed7d1e3f5b777b06919` (restore V5 query parser declaration and correct V5 ticket assertion), and `9cc08e87d2cbfa7607af5255b67bf7211295600c` (gofmt correction). Since `9cc08e8`, only documentation files have changed.
@@ -16,7 +36,7 @@
 
 ---
 
-## Current verification snapshot — 2026-12-05 23:05 +0800
+## Historical verification snapshot — 2026-12-05 23:05 +0800
 
 - Main HEAD before this documentation-only migration update: `82b7594916507589d9c6f0a15fe27b4052531c37`. Last source/test SHA is the same; latest source change fixes classic-rank pagination when offset is omitted/null.
 - Current upstream reference: OpenHongguo [v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7), source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`, published 2026-12-04. Exact-SHA upstream CI #47289373380 and Release workflow #47289377170 succeeded. v1.0.3 is historical baseline only.
@@ -30,7 +50,7 @@
 - Next implementation order: P0 endpoint signer-family correction; P1 mapped V5 api5→api3 failover and Danmaku API; P2 MiniReel final fallback/profile replacement. See [v1.0.7 migration matrix](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md). M2 parser hardening is a bounded close-out only.
 
 
-## Current verification snapshot — 2026-12-05 22:35 +0800
+## Historical verification snapshot — 2026-12-05 22:35 +0800
 
 - Remote `main` immediately before this final HANDOFF write: `6236311b0fa2604c754a48b2537513344070ec50`. The status mirrors were committed first: README `0fb1dfcfbe9c0f9df6af53d5a8ae08c8647f8afa`, ROADMAP `4f5d55bed940140d2ff2e8d5f3b0926a6ce35f60`, M6 readiness `6236311b0fa2604c754a48b2537513344070ec50`; this HANDOFF update is the final status-document write.
 - GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` to pre-HANDOFF main reports 15 documentation-only commits; changed files: README.md, docs/HANDOFF.md, docs/M6_RELEASE_READINESS.md, docs/ROADMAP.md. No source, test, workflow, dependency or generated-file changes.
@@ -42,7 +62,7 @@
 - Next executable task: continue M2 parser compatibility audit across remaining response parsers, prioritizing duplicate JSON member semantics, nested fan-out and aggregate allocation before typed decode. Add code/tests only when a reproducible mismatch or missing bound is demonstrated.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:28 +0800
+## Historical verification snapshot — 2026-12-05 22:28 +0800
 
 - Remote `main` immediately before this final HANDOFF write: `4fc1415c9c522b092b71b8a15905b9732a5b2195`. Status mirrors committed first: README `41ec1e9184733c67cc0a934e8d7a12f53a77c76c`, ROADMAP `a7f5baf8a76c5ca21189edd4ae1cb12f1effc432`, M6 readiness `4fc1415c9c522b092b71b8a15905b9732a5b2195`; this HANDOFF update is the final status-document write.
 - Latest source/test SHA: `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`. Implementation commit `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5` changes only `catalog_series_batch_v103.go`; test commit `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` adds duplicate-null differential cases. No workflow, dependency, generated-file or public API changes.
@@ -53,7 +73,7 @@
 - Next executable work: continue M2 parser compatibility and aggregate resource-boundary audit (duplicate envelope members, nested fan-out and malformed inputs), then inspect other catalog parsers for equivalent bounded-preflight semantic drift.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:28 +0800
+## Historical verification snapshot — 2026-12-05 22:28 +0800
 
 - Remote `main` immediately before this final HANDOFF write: `b0bd710621e01ecf2c6d61652d3ba2ec5e31bf53`. Status mirrors committed first: README `fbffc4d5404fa7a8114338741d33e653ff68b11c`, ROADMAP `b59b5e7a6d5cdd406209549922f1f8bf8b0203b5`, M6 readiness `b0bd710621e01ecf2c6d61652d3ba2ec5e31bf53`; this HANDOFF update is the final status-document write.
 - Latest source/test SHA: `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`. Implementation commit `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5` changes only `catalog_series_batch_v103.go`; test commit `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` adds duplicate-null differential cases. No workflow, dependency, generated-file or public API changes.
@@ -63,7 +83,7 @@
 - Next executable work: verify both exact-SHA workflows and all required jobs, inspect failures if any, then continue M2 parser compatibility and aggregate resource-boundary audit (duplicate envelope members, nested fan-out and malformed inputs) without duplicating coverage.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:33 +0800
+## Historical verification snapshot — 2026-12-05 22:33 +0800
 
 - Remote `main` immediately before this final HANDOFF write: `5a5800aa52dbb8c289727afa2b7c1882b04d510d`. Status mirrors committed first: README `eda126b0eb3e836934e7f75fd21a10242d516613`, ROADMAP `6d9e1d96e758878cad505ef64531474909f83e11`, M6 readiness `5a5800aa52dbb8c289727afa2b7c1882b04d510d`; this HANDOFF update is the final status-document write.
 - Latest source/test SHA: `899251d8a59ae0fe9ae3673f94d39bd3aa41165e`. CI workflow SHA: `fa5ac0b6837f5e455061ec12213167ebeba834ef`; later commits in the current main history are documentation-only. No source/test SHA changed during this status sync.
@@ -75,7 +95,7 @@
 - No local Go commands were run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
+## Historical verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
 
 - Verified remote `main` HEAD before this documentation sync: `7b98b50688cf7e1f335799fe1da0237b4415d4fc`. The prior 22:06 snapshot recorded `4e78faeb3cd81d639489956a1d67dcdf15f8e302`; actual current main had advanced. Compare from last code/test SHA `3114fc694b8f4cd7c478eef789a888829d658339` to `7b98b50688cf7e1f335799fe1da0237b4415d4fc` is 13 commits ahead and changes only README, HANDOFF, M6 readiness and ROADMAP. No source, tests, workflow, dependency or generated files changed. Status mirrors corrected in this sync: README `3d324dbed201b555e89d59310bdcc009e10c912c`, ROADMAP `11d755060edab88bf8e56ded0676c6e92e032b79`, M6 `6ab56846f11d65ff2d287f356357d8a2283bae19`; this HANDOFF write is last.
 - Last code/test SHA remains `3114fc694b8f4cd7c478eef789a888829d658339`. Exact-SHA Go CI [#47528206567](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47528206567): Go 1.26 #145699375480 and Go 1.27 #145699375772 completed/success. Required guards, module/license verification, format, vet, tests, race, build, five-sample benchmark, heap profile and artifact upload succeeded; Go 1.26 API baseline was policy-skipped, Go 1.27 baseline passed.
@@ -105,7 +125,7 @@
 - No source/test changes or new CI runs were made in this session. Local Go commands were not run; CI is the verification evidence for the exact source/test SHA above. No live upstream, authorized-media/DRM, consumer-app or physical-device validation is claimed. No release/tag created.
 - Next automated task: inspect batch-response size limits and add a bounded object-member preflight plus exact-limit/overflow tests only if it materially improves the existing transport bound; then continue remaining M2 parser audit. Independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream/authorized media, low-resource device measurement, M5 integration, root LICENSE/legal and explicit stable-release authorization remain PENDING.
 
-## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+## 历史接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
 - 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。本轮源码实现提交：`e631ead78e70cd3225afddbec1bb8c3ea331d26b`（跨 cell preflight）、`5e87ec3ed132f82c9e15edf5face979d8142b8f6`（覆盖 fallback 候选）；测试提交：`221e7f83ddf34daed52641cd61ca160772289a01`、`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。当前代码/测试 SHA 为 `3ca3f241ad34c0bf4e78c6069336a583821f65f3`。本轮状态文档同步前 main HEAD 精确为 `5291e087903af8d0d1bdf0f1876d2fa44820c9f3`，随后 README、ROADMAP、M6 的成功 CI 镜像更新均为 docs-only；本 HANDOFF 为最后一次状态文档写入。
 - 实际缺陷：`ParseSeriesRecommendationsResponse` 原本仅限制单 cell 100 rows 和总 cell 128；多个 fallback cells 可能逐一展开，最大 128×100 行，而最终只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，跨所有 cells 累计 `video_data` 和 `cell_data` 两个候选列表，整体限制为现有公开结果上限 100。必须统计两者：当 `video_data` 存在但解析后没有可用 item 时，原解析逻辑仍会 fallback 到 `cell_data`。保留原 per-cell 限额、show_type=160 优先和 fallback 顺序。
@@ -114,7 +134,7 @@
 - 前一中间 SHA `221e7f83...` 的 Go CI 因多余空行格式检查失败，后续 SHA 已修正；最终 SHA 的两套 CI 全部成功。未提供本地 Go 工具链，未运行本地 gofmt、vet、go test、race、build 或 diff-check。无真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
 - 下一步：继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
 
-## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+## 历史接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
 - 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。本轮源码实现提交：`e631ead78e70cd3225afddbec1bb8c3ea331d26b`（跨 cell preflight）、`5e87ec3ed132f82c9e15edf5face979d8142b8f6`（覆盖 fallback 候选）；测试提交：`221e7f83ddf34daed52641cd61ca160772289a01`、`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。当前代码/测试 SHA 为 `3ca3f241ad34c0bf4e78c6069336a583821f65f3`。状态文档同步前 main HEAD 为该 SHA；README `0f9cedab...`、ROADMAP `f9609f2...`、M6 `0a9b79d...`、HANDOFF `9dfdae0...` 的历史文档写入随后使 main 前进，均为 docs-only。本轮状态文档同步顺序为 README `1d7e6be2...` → ROADMAP `980264d...` → M6 `0457a770...` → HANDOFF；写入 HANDOFF 前 main HEAD 精确为 `0457a7700816f6298f43598293f0a19b06f416e8`，本次 HANDOFF 是最后一次状态文档写入。
 - 实际缺陷：`ParseSeriesRecommendationsResponse` 原本仅限制单 cell 100 rows 和总 cell 128；多个 fallback cells 可能逐一展开，最大 128×100 行，而最终只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，跨所有 cells 累计 `video_data` 和 `cell_data` 两个候选列表，整体限制为现有公开结果上限 100。必须统计两者：当 `video_data` 存在但解析后没有可用 item 时，原解析逻辑仍会 fallback 到 `cell_data`。保留原 per-cell 限额、show_type=160 优先和 fallback 顺序。
@@ -123,7 +143,7 @@
 - 本轮未提供本地 Go 工具链，未运行本地 gofmt、vet、go test、race、build 或 diff-check；CI 是唯一自动化验证。无真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
 - 下一步：检查 #47522995643 与 #47522995585 的全部必需 jobs，失败则修复；通过后继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
 
-## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+## 历史接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
 - 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。实现提交：`e631ead78e70cd3225afddbec1bb8c3ea331d26b`（跨 cell preflight）、`5e87ec3ed132f82c9e15edf5face979d8142b8f6`（覆盖 fallback 候选）；测试提交：`221e7f83ddf34daed52641cd61ca160772289a01`、`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。当前 main HEAD / 代码测试 SHA：`3ca3f241ad34c0bf4e78c6069336a583821f65f3`。
 - 实际缺陷：`ParseSeriesRecommendationsResponse` 原本仅限制单 cell 100 rows 和总 cell 128；多个 fallback cells 可能逐一展开，最大 128×100 行，而最终只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，跨所有 cells 累计 `video_data` 和 `cell_data` 两个候选列表，整体限制为现有公开结果上限 100。必须统计两者：当 `video_data` 存在但解析后没有可用 item 时，原解析逻辑仍会 fallback 到 `cell_data`。保留原 per-cell 限额、show_type=160 优先和 fallback 顺序。
@@ -132,7 +152,7 @@
 - 本轮未提供本地 Go 工具链，未运行本地 gofmt、vet、go test、race、build 或 diff-check；CI 是唯一自动化验证，等待当前精确 SHA。无真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
 - 下一步：检查 #47522995643 与 #47522995585 的所有必需 jobs，失败则修复；通过后继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
 
-## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+## 历史接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
 - 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。本轮源码实现提交 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`，测试提交 `221e7f83ddf34daed52641cd61ca160772289a01`，格式修复提交及当前代码/测试 SHA 为 `3c1f717574524484eb0e2a56a706708c110b1d7e`。
 - 实际发现 `ParseSeriesRecommendationsResponse` 仅限制单 cell 100 rows 和总 cell 128；遍历多个 fallback cells 时，可能依次展开最多 128×100 行，最终却只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，在 typed recommendation row 展开前累计每个 cell 的有效列表（`video_data`，为空时回退 `cell_data`），总量不得超过现有公开结果上限 100；保留原单 cell 限制及 show_type=160 / fallback 选择顺序。
@@ -141,7 +161,7 @@
 - 未提供本地 Go 工具链，本轮未运行本地 gofmt、vet、go test、race、build 或 diff-check；自动化验证等待精确 SHA Actions。没有真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
 - 下一步：检查 #47522856586 与 #47522856647 的全部必需 jobs，失败则修复；通过后继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
 
-## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+## 历史接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
 - 本轮接手核实的 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`；其后本轮源码实现提交 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`，测试提交 `221e7f83ddf34daed52641cd61ca160772289a01`，当前 main HEAD 与最终代码/测试 SHA 均为 `221e7f83ddf34daed52641cd61ca160772289a01`。与旧代码/测试 SHA `7c1e3a2feda687673004ad41ec1928d7b7588b93` 的 compare 显示仅 README、两个 recommendation 源码/测试文件、HANDOFF、M6、ROADMAP 有变化。
 - 实际发现 `ParseSeriesRecommendationsResponse` 只限制单个 cell 最多 100 rows 和总 cell 数最多 128；但它会遍历多个 fallback cells，逐个展开 `video_data`（为空才用 `cell_data`），直到命中 show_type=160 或记录第一个 fallback。此前最多可在一个响应中依次展开 128×100 行，尽管最终结果仅保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，在逐 cell typed item materialization 前累计所有 cell 的有效 row list，整体限制为现有公开结果上限 100；保留原有单 cell 限制、字段选择及 fallback 顺序。
@@ -150,7 +170,7 @@
 - 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check；自动化证据等待精确 SHA Actions。没有真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
 - 下一步：优先检查 #47522739707 与 #47522739733 的全部必需 jobs，若失败则修复；成功后继续 M2 剩余 catalog parser 的嵌套 preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
 
-## 当前接力摘要 — 2026-12-05（性能证据复核与持续开发）
+## 历史接力摘要 — 2026-12-05（性能证据复核与持续开发）
 
 - 本轮开始时远程 `main` HEAD 为 `bb2dd3b6bb7271e95226502409b96651fe172f24`。与最后代码/测试 SHA `7c1e3a2feda687673004ad41ec1928d7b7588b93` 比较为 12 commits ahead，只有 README、HANDOFF、M6 readiness、ROADMAP 四份 Markdown 改动；无源码、测试、workflow、依赖或生成物变化。本轮状态镜像按 README `63e06c60261e23bc238af62d0b66f4b2b8652fe1` → ROADMAP `802c631dca91ac1829b7b9803b40287b34f1a9a7` → M6 `0cae5c13fe3670f3aeb4c8d0928233d5d102df44` 顺序更新；更新本 HANDOFF 前 main HEAD 为 `0cae5c13fe3670f3aeb4c8d0928233d5d102df44`。本 HANDOFF 是最后一份状态文档写入。
 - 当前代码/测试 SHA 仍为 `7c1e3a2feda687673004ad41ec1928d7b7588b93`，本轮没有修改源码或测试。实现内容：将 `ParseSeriesDetailResponse` 的数据解析提取为 `parseSeriesDetailData(codeRaw, videoData, relatedBook)`；batch row 直接传入 `video_data` 和 `video_relate_book` RawMessages，移除每行 synthetic `json.Marshal({code,data})` envelope，同时保留 related Novel。原子实现提交链为 `5627599319c3799b683b6da109013954c6b7584d`、`eb1dd273acb6f5781e400a720d005704d6df8bd8`、`39817a7bb3b8465864719ebc7750073a535a49b3`、最终 `7c1e3a2feda687673004ad41ec1928d7b7588b93`；中间缺陷提交不作为验证点。
@@ -160,7 +180,7 @@
 - 下一轮最高优先级：继续 M2 series detail/batch 辅助字段和跨父集合资源边界审计。沿真实调用链核对 secondary_infos、subtitles、right-text、related Novel、episodes 的 decode/materialization 顺序，确认现有限额是否在 typed allocation 前生效、batch 多 row 是否可能放大 aggregate；只有发现可达缺陷才添加 aggregate preflight 与 oversized-malformed/exact-limit fixtures。避免重复增加已有单字段限制。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源设备测量、M5 集成、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要 — 2026-12-05 20:36 +0800
+## 历史接力摘要 — 2026-12-05 20:36 +0800
 
 - 本轮接手时实际 main HEAD 为 `65bfff1db3d8155d75fcd6605f056c67ffb74a2c`，并重新核对最近提交。最后源码/测试基线此前为 `df1071df5e14c3d8ef6cf564228f8146ff97ab88`；其后 16 个提交最初仅涉及 README、HANDOFF、M6、ROADMAP 和 benchmark 文档。随后本轮有意新增 CI workflow 改动，故当前 CI/configuration 代码快照提升为 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433`。从该 SHA 到本 HANDOFF 写入前 main HEAD `ccc67404bad5f0dbf7f9a97e0312d0c507f90783` 的 compare 为 3 commits ahead，只有 README、ROADMAP、M6 三份 Markdown；本 HANDOFF 是状态同步最后写入。
 - 本轮实际开发：Go CI 在 Go 1.26.x/1.27.x 两个 matrix job 中新增 `BenchmarkV103SeriesBatchNearResponseLimit` 五次 `-benchmem -count=5` 执行、独立单次 heap profile、`pprof inuse_space/alloc_space` 文本报告，并上传 14 天 Actions artifact。实现提交 `5d3705003d56ba0cd518cbc6172617bdb38c8372`；benchmark 说明文档提交 `382d50c60e75895b44466fe81b484c1f74caff94`。
@@ -171,7 +191,7 @@
 - 下一轮首要任务：检查 #47520210560 / #47520210643 所有 jobs，确认两个 Go 版本都完成五次 benchmark、heap profile、pprof 报告与 artifact 上传；下载并检查 Go 1.26/1.27 artifacts，记录真实 `ns/op`、`B/op`、`allocs/op`、`inuse_space` 和 `alloc_space`，明确不等同峰值 RSS；然后基于数据决定是否存在值得增加 aggregate preflight 的资源放大。随后继续 M2 endpoint/response-shape audit。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream/授权媒体/DRM、低资源设备测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要 — 2026-12-05 20:27 +0800
+## 历史接力摘要 — 2026-12-05 20:27 +0800
 
 - 本轮开始时远程 `main` HEAD：`d9786afae59cd9b7e7b7567b33aea75c999f50d5`。从最后源码/测试 SHA `df1071df5e14c3d8ef6cf564228f8146ff97ab88` 到该 HEAD 的 compare 为 12 commits ahead，变更文件仅 README、HANDOFF、M6 readiness、ROADMAP 与 benchmark notes Markdown；无源码、测试、workflow、依赖或生成物变化。故最后代码/测试 SHA 仍为 `df1071df5e14c3d8ef6cf564228f8146ff97ab88`，文档 HEAD 与代码/测试 SHA 分开记录。
 - 重新核验精确 SHA Actions：Go CI [#47519288267](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288267) completed/success；Go 1.26.x job `145671776196`、Go 1.27.x job `145671776401` 均 success，format/vet/tests/race/build 全部 success；Go 1.26 API baseline step 按 workflow 条件 skipped，Go 1.27 baseline success。Mobile bindings CI [#47519288286](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288286) completed/success；Android AAR `145671865353`、iOS device+simulator XCFramework `145671865588`、paired artifact checksum/source-SHA/API-snapshot verifier `145672311165` 均 success。
@@ -192,7 +212,7 @@
 
 ## 历史接力摘要（本次审计快照前的状态记录）
 
-## 当前接力摘要 — 2026-12-05 19:58 +0800
+## 历史接力摘要 — 2026-12-05 19:58 +0800
 
 - 本轮状态镜像提交顺序：README `6639027442faebd9828b4491d0adf3eee5793cd3` → ROADMAP `ee3662de1b6590d8f1b0f2a470d28d1d59313543` → M6 `240e1f9816d0112e614d11f3abc29cb6983dc42e`；更新本 HANDOFF 前远程 `main` HEAD 为 `240e1f9816d0112e614d11f3abc29cb6983dc42e`。当前最后代码/测试 SHA 为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
 - M2 short-rank parser 资源边界修复：所有 selector 的 board rows 聚合不超过 `maxShortRankSelectors`，所有 actor 的 subtitle rows 聚合不超过 `maxShortRankItems`；仍保留每个父集合自身的原有上限与顶层 items 上限。修复了多个父对象各自未超限、但累计子集合过量的 fan-out。原子提交：实现 `a7be9da2c8a89ed9f641d0377d00509466ad0c78`；聚合超限测试/当前代码测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
@@ -213,7 +233,7 @@
 - 下一轮最高优先级：以代码/测试 SHA `f873d2a...` 为基线，继续 M2 auxiliary parser 聚合预算审计，重点检查跨 outer Lynx cell、board、rows/topics 的总量预算与早停边界；新增可复现 oversized-malformed / exact-limit fixtures，再执行精确 SHA Go/Mobile CI。当前 Go 双版本及 Mobile 双平台/paired verifier 已全部通过。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 17:39 +0800）
+## 历史接力摘要（2026-12-05 17:39 +0800）
 
 - 本轮重新核实远程 `main` 最新提交仍为文档-only `71cf18db33e5777c8e61140229af7e254deb3264`（`docs: record short-rank parser audit handoff`）；最后代码/测试 SHA 仍为 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。最近提交列表中该 HEAD 之后没有新提交；本轮没有源码/测试写入。
 - 对代码/测试 SHA `6fe97f0...` 重新逐 job 核验精确 Actions：
@@ -233,7 +253,7 @@
 - 下一轮最高优先级：先为短榜 parser 建立 RawMessage preflight（selector 子项、cell_data、video_data、ugc_user_data、actor subtitle rows），复用既有 `maxShortRankSelectors` / `maxShortRankItems` 预算并明确子项预算；新增超限 malformed-first-row 与 exact-limit fixture，再核验 Go 1.26/1.27 和 Mobile 双平台 CI。随后处理热搜 parser 相同模式。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 17:32 +0800）
+## 历史接力摘要（2026-12-05 17:32 +0800）
 
 - 本轮状态文档写入前远程 `main` HEAD：`b09d3c4fd16b91a23b0086dd6f67050be42278ad`；状态镜像按 README `1f6d94074ebdb0b2a10ac4d7a679ac375ade916e` → ROADMAP `c2e814e296de39a44327825496e34974e9e2e34e` → M6 `0d02c649c16453193a894f27626340da61b32b28` 顺序更新。本 HANDOFF 为最后一次状态文档写入。
 - 当前最后代码/测试 SHA：`6fe97f01ceb533a1448b1865b8a2294917d147dd`。M2 auxiliary Search Cues parser 将 `data_v1` 保留为 `json.RawMessage`，先使用共享 `v103RequireJSONArrayLimit` 检查既有 20 项上限，再解码 typed rows；保持既有输出语义。实现提交 `d09e1149e6c3de191cd3f97e19b7323406c0ab9a`，测试及修正链最终落在 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。
@@ -245,7 +265,7 @@
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
 
 
-## 当前接力摘要（2026-12-05 17:32 +0800）
+## 历史接力摘要（2026-12-05 17:32 +0800）
 
 - HANDOFF 写入前远程 main HEAD：`76cc8b36df299e6637a94a2de1047c2f815d0a25`（README → ROADMAP → M6 镜像提交后）；最后代码/测试 SHA：`f7cbdcbef8db9a5d8c8c8529bea379ce4e52a460`。本次 HANDOFF 为最后状态文档写入。
 - 修复 M2 release-calendar `categories` / `rec_tags` 的 typed-slice 过早展开：改为 RawMessage 先按既有 20 项限制预检，再解码。实现提交 `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`；测试提交 `569a6bf1d910c00511277555251f94d73ada5420`；gofmt 修正提交 `ea375e3139c548dd5fc30ac58457c7ffa4a41313`、`f7cbdcbef8db9a5d8c8c8529bea379ce4e52a460`。
@@ -255,7 +275,7 @@
 - 下一轮首要任务：按精确 SHA `f7cbdcb...` 检查 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired verifier 全部 job；失败读日志修复。随后继续其余 auxiliary parser 的 RawMessage preflight 审计。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 17:29 +0800）
+## 历史接力摘要（2026-12-05 17:29 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`f4bc0d3dacbbf30b908e854253d821acf611b338`（README → ROADMAP → M6 镜像提交之后）；最后代码/测试 SHA：`a40efd0ac7f9e5d962bbe4ef55b84442f6dd2d89`。本 HANDOFF 为最后一次状态文档写入。
 - M2 release-calendar parser 资源边界修复：`ParseNewReleasesResponse` 的每项 `categories` / `rec_tags` 由 typed slices 改为 `json.RawMessage`，先分别按 20 项上限 preflight，再 typed decode。实现提交 `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`；测试提交 `569a6bf1d910c00511277555251f94d73ada5420`；CI fmt 修正提交/最终代码测试 SHA `a40efd0ac7f9e5d962bbe4ef55b84442f6dd2d89`。
@@ -266,7 +286,7 @@
 - 下一轮最高优先级：检查 `a40efd0...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework、paired verifier 所有 job；如失败读取日志修复并重跑。CI 闭环后继续剩余 auxiliary parser 的嵌套集合预检。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯 SignRequestV3 独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 17:25 +0800）
+## 历史接力摘要（2026-12-05 17:25 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`7b90d622b44a07cf504d3dec22b1b74a28c59bc7`（README → ROADMAP → M6 状态镜像提交之后）；最后代码/测试 SHA：`569a6bf1d910c00511277555251f94d73ada5420`。本 HANDOFF 为最后一次状态文档写入。
 - 继续 M2 parser “先限量再展开”审计，修复 `ParseNewReleasesResponse` 对 release-calendar 每项 `categories` 与 `rec_tags` 的 typed-slice 过早解码：两字段改为 `json.RawMessage`，先用既有上限（20）检查数组长度，再解码为类型化集合。公共模型与上限未改变。
@@ -277,7 +297,7 @@
 - 下一轮最高优先级：检查 SHA `569a6bf...` 的 Go 1.26/1.27 与 Mobile 全部 job；如失败读取日志修复并重新验证。CI 闭环后继续审计剩余 auxiliary parser 的嵌套集合预检。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 17:18 +0800）
+## 历史接力摘要（2026-12-05 17:18 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`beb69df180eef3798e58a94d8c4ddb99fc9e786d`（README → ROADMAP → M6 状态镜像提交之后）；当前最后代码/测试 SHA：`7e644d9415c7c1a7fddd607771302644dc5872ac`。本 HANDOFF 是最后一次状态文档写入。
 - 本轮继续 M2 parser “先限量再展开”审计，修复 category parser 三类资源边界缺陷：
@@ -297,7 +317,7 @@
 - 下一轮最高优先级：核验精确 SHA `7e644d9415c7c1a7fddd607771302644dc5872ac` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired artifact verifier 全部 job；失败按日志修复。随后继续 M2 auxiliary parser 审计，下一项明确目标是 release-calendar 的 per-item `categories` / `rec_tags`，它们目前仍在 typed decode 后才检查长度。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯的 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 16:5x +0800）
+## 历史接力摘要（2026-12-05 16:5x +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`76f8e621051a7ec1074322265e29f809768b62e4`（README、ROADMAP、M6 同步之后）；最后代码/测试 SHA：`fd6e708bc3528601870cc23b924561c5dd514173`。本 HANDOFF 是最后状态文档写入。
 - M2 短筛选 parser 修复：`ParseShortFilterResponse` 对 `video_data` 在 typed slice 解码前执行 `v103RequireJSONArrayLimit`。实现提交 `73374d95bcef36953963b9efb699019207910511`；测试提交 `600b26b06b32d8c1a8bdebdda20253024bd9633f`；格式修正/最终代码测试 SHA `fd6e708bc3528601870cc23b924561c5dd514173`。新增超限拒绝与 exact-limit 接受测试。
@@ -307,7 +327,7 @@
 - 下一轮最高优先级：检查 `fd6e708...` 精确 SHA 的 Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier 所有 job；失败则读取日志修复并重新跑 CI。随后继续 category/detail 等剩余嵌套集合 parser 的 preflight 与 exact-limit 测试。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 同协议独立 oracle、真实上游及获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 16:5x +0800）
+## 历史接力摘要（2026-12-05 16:5x +0800）
 
 - 本轮状态文档写入前远程 `main` HEAD：`30aa108e4e2fb95b81cb0679f7b80cee6ee9b1d3`（README、ROADMAP、M6 顺序同步之后）；最后代码/测试 SHA：`600b26b06b32d8c1a8bdebdda20253024bd9633f`。本 HANDOFF 将作为本轮最后一次状态文档写入；其提交后 main HEAD 再前进一个文档提交。
 - 修复 M2 短筛选 parser 的“先展开后限量”缺陷：`ParseShortFilterResponse` 对 `video_data` 先调用 `v103RequireJSONArrayLimit(..., maxCatalogShortFilterItems, ...)`，再解码 typed item slice；移除了分配后才检查长度的旧逻辑。实现提交：`73374d95bcef36953963b9efb699019207910511`。
@@ -318,7 +338,7 @@
 - 下一轮最高优先级：核查 `600b26b...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier 逐 job 结果；如失败按日志修复并重跑。随后继续剩余嵌套响应 parser 的预检审计，优先 category filter 与 detail 附属集合，并补超限/精确上限测试。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 同协议独立 oracle、真实上游及获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
 
-## 当前接力摘要（2026-12-05 16:54 +0800）
+## 历史接力摘要（2026-12-05 16:54 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`cd21e848f391217cb89efce8d4b37c048e2be889`（README、ROADMAP、M6 状态镜像提交之后）；最后代码/测试 SHA：`860ac987aaadfebc41155c68190a8ab5bf1d0432`。HANDOFF 本次提交之后的 main HEAD 将再前进一个文档提交，代码/测试 SHA 不变。
 - 本轮完成 M2 Search parser 的“先限量再 typed decode”修复：`search_tabs`、每个 tab 的 `data` rows、嵌套 `video_detail_list` cards 均在 RawMessage 阶段经 `v103RequireJSONArrayLimit` 检查 `maxCatalogAuxiliaryItems`，再解码为 typed slices。既有 `video_data` 对象/数组与 fallback `video_list` 上限保持不变。
