@@ -2,7 +2,7 @@
 
 ## 0. 维护者恢复开发优先级（2026-12-04 更新）
 
-维护者已在本轮明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被本次更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止可自动化工作。每轮仍以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID 与 `CatalogNovel`；下一步应审计 `secondary_infos`、subtitles/right-text 等附属字段，不要重复实现已经合并的 Novel 模型。
+维护者已明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止仍可自动完成的工作。每轮以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID、`CatalogNovel`，以及 `secondary_infos`、subtitles/right-text 附属字段映射；v1.0.7 signer-family、受限 V5 fallback、Danmaku 与 MiniReel 有界身份回退也已纳入兼容矩阵。不要重复实现这些已完成项；发现新的差异必须有上游源码、fixture 或失败用例证据。M4 façade API/lifecycle parity 的当前测试 SHA 是 `54db6f932325e565d480287be68e49768dba94d8`，精确 SHA Go 与 Android/iOS CI 均通过，详见 HANDOFF。
 
 OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/retry 已在其精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node fake-server CI 通过；真实服务端接受与实机播放仍未验证。lvguo-core 为 GPL-3.0，只研究可观察行为，不复制源码或引入运行时依赖。Core 对 MiniReel 的实现必须 clean-room 设计并纳入统一请求预算。
 
@@ -18,14 +18,14 @@ OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/
 此前持续多轮的工作出现了“状态核对 → 更新多份文档 → 再次核对”的循环。本节优先于下文旧的逐轮文档同步措辞：
 
 1. **主线目标是完成可用功能，不是增加提交数量。** 默认每个开发切片应改变生产代码行为，或补齐一个消费者实际需要的 API/协议能力。测试应跟随该实现；不要用重复 test-only/docs-only 提交营造进展。
-2. **M2 parser 工作设为有限收尾。** 当前已修复 series-batch duplicate-null map semantics 与 classic rank-groups pre-allocation tree bounds。接下来只对尚未覆盖的 catalog parser 做一次明确范围的收尾检查（rank rows、discover 与仍存在的完整树/RawMessage 入口）；只在能证明语义不一致、超限分配或聚合资源缺口时修改。检查结束且没有确定缺陷，就关闭 Core 侧 M2 parser-hardening，不得无限循环扩大审计范围。
-3. **转向功能完整性，而不是继续叠防御层。** M2 收尾后，以 OpenHongguo 当前正式 Release `v1.0.7`（tag commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`）作为当前 endpoint-specific 兼容目标；`v1.0.3` 只保留为 Core 历史起点。按 [v1.0.7 迁移矩阵](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md) 补齐签名家族、V5 主备 host、Danmaku API 和身份回退行为。
+2. **M2 parser 工作设为有限收尾。** series-batch duplicate-null map semantics、nested JSON depth，以及 classic rank-groups pre-allocation tree bounds 已有修复和精确 CI。rank rows、discover、hot-search、short-rank、series-batch 与已记录的 RawMessage parser inventory 也已完成有界收尾，未发现新的可复现语义/资源缺陷。Core 侧 M2 parser-hardening 现已关闭；只有出现新的可复现缺陷或独立 review finding 时才重开，不得无限循环扩大审计范围。
+3. **以证据维护 v1.0.7 兼容，而不是复活已完成 TODO。** OpenHongguo v1.0.7（tag commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`）仍是 endpoint-specific 兼容目标；`v1.0.3` 只保留为 Core 历史起点。当前迁移矩阵记录的 signer family、受限 V5 主备 host、Series/Batch fallback、Danmaku、MiniReel 身份回退和详情附属字段均已实现并有针对性测试。只对新的上游源码差异或可复现失败补最小修复；不要重复审计已关闭的 parser 清单。
 4. **M3 按实际源码判断，不按旧 TODO 复活任务。** Dynamic request/route、MiniReel 独立播放身份、Passport refresh、请求预算、诊断和 per-stream KeyMaterial 已有实现与 fake-transport 覆盖。只处理当前源码中仍缺失的完整行为；真实服务接受、签名独立 oracle、授权媒体 DRM 解密和持续播放列入外部验收，不以反复合成测试替代。
-5. **M4 的下一目标是消费端可集成性。** 确保 Android/iOS façade 对同一核心行为保持一致、API/数据模型有明确契约。Core 的代码完成后，M5 在独立 Android 仓库推进；未获维护者明确授权，不跨仓修改。
+5. **M4 Core façade parity 已完成当前自动化验收切片。** Go façade、Android AAR 和 iOS device/simulator XCFramework 的 29 个业务方法/API snapshot 已核对一致；exclusive `ResetProfile` / `ReplaceDeviceProfile` 的 per-operation timeout、Cancel 和 Close 均有回归覆盖，精确 SHA CI 通过。独立 M2/M3/M4 review 仍未签署，实机行为仍未验证。Core 后续进入独立 M5 消费端集成；未获维护者明确授权，不跨仓修改。
 6. **文档降频。** HANDOFF 在代码/测试 SHA 或下一项实质任务变化时集中更新；ROADMAP 只在范围/优先级/里程碑变化时更新；README 只在用户可见接口/用法变化时更新；M6 只在发布门禁变化时更新。一次开发批次最多做一个必要的文档同步提交；不得每次 CI 查询都更新四份文档。
 7. **完成定义分层。** “代码实现完成”“Go/移动 CI 通过”“独立审核通过”“真实服务/授权媒体验证”“消费端集成”“实体设备验收”“允许发布”是不同状态。只剩外部门禁时如实报告并停止制造本地测试或文档提交。
 
-**当前下一步：** v1.0.7 是当前兼容目标。先修正 endpoint signer-family 映射（Series/SeriesBatch/ShortRank 等），再实现指定 V5 endpoint 的 api5→api3 有界 fallback，随后补 Danmaku API；MiniReel 主体已实现，只补明确差异。M2 parser 收尾保持有边界。
+**当前下一步：** 将固定代码/测试 SHA `54db6f932325e565d480287be68e49768dba94d8` 交由独立 Reviewer 完成 M2 carry-forward/M3/M4 targeted review，并逐条记录真实 Finding 与 SHA 范围。开发者不得把自己的复核冒充独立审核。只有 reviewer 发现可复现 Core 缺陷或新的 v1.0.7 行为差异时才继续相应代码修复；M5 消费端集成、真实服务/授权媒体验证、低资源测量、实体设备验收和 legal/release 决策分别由其责任方完成。
 
 ## 1. 任务目标
 
