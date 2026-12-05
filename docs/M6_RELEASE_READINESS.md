@@ -1,12 +1,12 @@
-## Current development snapshot — 2026-12-05 16:50 +0800
+## Current development snapshot — 2026-12-05 16:53 +0800
 
-- Current remote main HEAD / code-test SHA: `6a0c23aa0cb5c1e5c4dfff03888a494a7e5a001f` (`test: cover search parser collection limits`); preceding parser implementation commit: `f5bdd469ed4a3dd8e6142652e3aa9c5d0e8f2d8b`.
-- M2 search parser hardening: `search_tabs`, each tab's `data` rows, and nested `video_detail_list` cards are now checked against `maxCatalogAuxiliaryItems` while still RawMessage, before typed slice decoding/allocation. Existing `video_data` and fallback `video_list` checks remain.
-- Added regressions for oversized tabs, rows, and nested cards, plus exact-limit acceptance for tabs and rows. The existing oversized `video_data` regression remains.
-- Exact-SHA CI for `6a0c23a...`: Go CI #47501018060 is pending (Go 1.26 in progress; Go 1.27 queued); Mobile bindings CI #47501017998 is pending and has not exposed jobs yet. No test conclusion or artifact verifier result is available for this SHA.
-- Preceding implementation SHA `f5bdd46...` workflows were superseded/cancelled by the subsequent test commit; do not count them as validation. Previous complete Go + Mobile CI success applies to `0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf` only.
-- Local Go toolchain is unavailable in this environment; gofmt, vet, go test, race, build and local diff checks were not run. Do not infer their result from CI while the current SHA is pending.
-- Next: inspect exact-SHA CI jobs and repair any failures; continue nested detail/search parser preflight and exact-limit coverage, then category filter option/response shape audit.
+- Current code/test SHA: `860ac987aaadfebc41155c68190a8ab5bf1d0432` (`style: format search parser limit tests`); parser implementation is `f5bdd469ed4a3dd8e6142652e3aa9c5d0e8f2d8b`, regression tests were added in `6a0c23aa0cb5c1e5c4dfff03888a494a7e5a001f`.
+- M2 search parser now bounds `search_tabs`, each tab's `data` rows, and nested `video_detail_list` cards before typed slice decoding. Existing `video_data` and fallback `video_list` checks remain.
+- Tests cover oversized tabs/rows/nested cards and exact-limit acceptance for tabs/rows; existing oversized `video_data` regression remains.
+- Exact-SHA CI for `6a0c23a...` Go CI #47501018060 failed at `make fmt-check` only: gofmt requested removal of one extra blank line and alignment of a map literal in `catalog_v103_test.go`. Both Go versions stopped before vet/tests/race/build. This formatting was corrected in `860ac98...`.
+- Exact-SHA CI for `860ac98...`: Go CI #47501108983 is queued; Mobile bindings CI #47501108950 is pending. No current-SHA tests or artifact verifier conclusions are available yet.
+- Previous complete Go + Mobile CI success applies to `0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf` only. Local Go toolchain is unavailable; local gofmt, vet, go test, race, build and diff checks were not run.
+- Next: inspect exact-SHA Go/Mobile jobs and repair any failure; then continue category filter option/response-shape audit and remaining nested detail parser preflight with exact-limit positive tests.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, SignRequestV3 independent oracle, live upstream/authorized media/DRM, low-resource measurements, M5 integration, root LICENSE/legal, physical-device acceptance and stable-release authorization. No stable tag/Release.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
