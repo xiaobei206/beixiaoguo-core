@@ -79,6 +79,7 @@ func (p V103CatalogProtocol) ParseSeriesSeasonsResponse(statusCode int, body []b
 	}
 
 	seasons := make([]CatalogAlbumSeason, 0)
+	totalRows := 0
 	for cellIndex, rawCell := range cells {
 		var cell struct {
 			ShowType  json.RawMessage `json:"show_type"`
@@ -105,8 +106,9 @@ func (p V103CatalogProtocol) ParseSeriesSeasonsResponse(statusCode int, body []b
 		if err != nil {
 			return nil, fmt.Errorf("decode series-seasons cell %d rows: %w", cellIndex+1, err)
 		}
-		if len(rows) > maxCatalogSeriesSeasons || len(seasons)+len(rows) > maxCatalogSeriesSeasons {
-			return nil, errors.New("series-seasons response exceeds its item limit")
+		totalRows += len(rows)
+		if totalRows > maxCatalogSeriesSeasons {
+			return nil, errors.New("series-seasons response exceeds its aggregate item limit")
 		}
 		for rowIndex, rawRow := range rows {
 			season, err := parseV103SeriesSeasonRow(rawRow)
