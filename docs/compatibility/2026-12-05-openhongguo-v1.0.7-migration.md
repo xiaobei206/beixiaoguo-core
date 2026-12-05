@@ -1,10 +1,10 @@
 # OpenHongguo v1.0.7 → Beixiaoguo Core compatibility matrix
 
 - Review date: 2026-12-05
+- Upstream target: OpenHongguo v1.0.7, source SHA `d4080728a1ee077ac776314e3a33b9d9b39b1146`
 - Latest Core source/test SHA: `d068f9df347699f66b070761e28681827bf69c6a` (adds an endpoint-specific mobile sign_v3 query encoder matching the pinned v1.0.7 percent-encoding behavior; the preceding SeriesBatch JSON-depth fix remains in the code baseline).
 - Exact-SHA Go CI: [run #47582815131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815131), completed/success on `d068f9df347699f66b070761e28681827bf69c6a`. Go 1.26 job #145870953716 and Go 1.27 job #145870953550 both passed; Go 1.27 public API baseline passed, Go 1.26 policy-skipped. Benchmark artifacts #15959361504 (Go 1.27) and #15959196605 (Go 1.26).
 - Exact-SHA Mobile bindings CI: [run #47582815129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815129), completed/success on the same SHA. Android AAR job #145870953657, iOS device+simulator XCFramework job #145870953869 and paired verifier #145871474282 all completed/success. The verifier confirmed artifact checksums, source provenance and matching public API snapshots. Artifacts: Android #15959006715 (13,334,429 bytes); iOS #15959121209 (20,681,402 bytes).
-- Exact-SHA Mobile bindings CI: [run #47580379215](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379215), completed/success on the same SHA. Android AAR job #145863223747, iOS device+simulator XCFramework job #145863223619 and paired artifact verifier #145863646911 all completed/success. The verifier confirmed checksums, source provenance and matching public API snapshots. Artifacts: Android #15958351619 (13,334,708 bytes); iOS #15958336664 (20,679,297 bytes).
 - This matrix reflects source, fixtures and the recorded CI evidence only. It does not claim live service acceptance, protected-media/DRM acceptance, consumer-app integration or physical-device acceptance.
 
 ## 1. Current conclusion
