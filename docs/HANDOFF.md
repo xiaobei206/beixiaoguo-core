@@ -1,3 +1,13 @@
+## 本轮接手复核（2026-12-05 14:35 +0800）
+
+- 当前远程 `main` HEAD：文档-only `8225e7c8e3db484caf9ecb0794290f0d4af5b505`。
+- 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`；重新读取该 commit，变更文件仅 `internal/v103sign/sign_v3_test.go`，故其后的文档提交不改变代码/测试基线。
+- 精确 SHA Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094)：completed/success，Go 1.26.x job #145564641254、Go 1.27.x job #145564641377 均 success。
+- 精确 SHA Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994)：completed/success，Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 均 success。
+- 本轮未运行本地 Go 工具链。未执行真实上游、授权 DRM/媒体或实机验证；没有将 CI 结论扩展到这些证据层级。
+- 本轮审查确认当前交接下一项仍为 series/detail 的 `secondary_infos`、subtitles、right-text 等附属字段映射与跨平台 façade 一致性审计。本轮未能从 GitHub code-search connector 获得这些字段的源码命中，因此没有臆测代码位置或修改实现；该项继续列为待执行任务。
+- 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权 DRM、低资源设备测量、Android/iOS/TV 实机验收和维护者签署仍 PENDING；不创建 stable tag/Release。
+
 ## 文档回核补充（2026-12-05 14:33 +0800）
 
 - README 中上一轮的 `da4d1c0...` 起始 HEAD 已明确标注为历史快照，避免与本轮开始时 `ded158064d4c70ca189becfbe28b36cb06feb9a7` 混淆。
