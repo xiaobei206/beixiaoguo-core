@@ -259,7 +259,6 @@ func TestCatalogDiscoverCursorRejectsMalformedAndOversizedTokens(t *testing.T) {
 	}
 }
 
-
 func TestV103DiscoverVideoNestedArraysAreBoundedBeforeDecode(t *testing.T) {
 	list := func(count int) string {
 		return "[" + strings.TrimSuffix(strings.Repeat("null,", count), ",") + "]"
