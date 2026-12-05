@@ -1,13 +1,11 @@
-## 当前接力摘要（2026-12-05 18:01 +0800）
+## 当前接力摘要（2026-12-05 18:11 +0800）
 
-- 本次 HANDOFF 写入前远程 `main` HEAD：`bde1e5fc47956a0b2246cd8a3080607873265a97`（README、ROADMAP、M6 状态镜像及时间戳修正已按顺序更新）；最新代码/测试 SHA：`e1797417599bde24ffdce2ceb38566910d9dac02`。本次 HANDOFF 为最后一次状态文档写入。
-- 本轮继续 M2 `ParseHotSearchResponse` 聚合预算审计。确认原有 RawMessage preflight 虽已限制每个集合，但多组 outer Lynx cells 仍可将多个各自合规的集合扇出累加。新增共享预算状态，在任何 typed decode 前累计并拒绝超过上限的集合：Lynx cells 总计 400、video rows 总计 400、topics 总计 400、topic secondary-info rows 总计 400、board cells 总计 20；原有单集合 20 项上限、输出模型和 board nesting 一层限制保持不变。
-- 新增跨多个 outer cell 的 aggregate video-row overflow 测试，以及恰好 400 rows 的接受测试；既有 oversized-malformed 和 exact-per-collection tests 保留。未改变公共 API 或正常结果映射。
-- 原子提交链：预算实现 `9f714cdc2c2a6259becb7e11a56d5960c32eb2da`；聚合预算测试 `f76cec81e6a9a0807f6cb8408f9a966221c5d1e4`；格式修正 `3c16c7f86438365281497aa629061d46bf5118a6`、`bd45c851208f2cd6b736264f49974581848579ca`、`bdb917c2ba8afc5ef2aa20048593a121f1d5c7e2`、`832dfcc5f4541aa5cff1013afc998a182e6010a5`；最终 gofmt 修正及当前代码/测试 SHA `e1797417599bde24ffdce2ceb38566910d9dac02`。
-- 精确 SHA Go CI [#47507565290](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565290) completed/success：Go 1.26 job #145635219054、Go 1.27 job #145635219266 均成功，format、vet、tests、race、build 全部 success。精确 SHA Mobile bindings CI [#47507565284](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565284) completed/success：Android AAR #145635289980、iOS device+simulator XCFramework #145635289450、paired uploaded-artifact re-verification #145635704254 均成功。
-- 中间 Go CI 失败均发生在 gofmt 阶段；已逐一查看实际 job log，确认格式差异并在最终 SHA 修正。失败尝试的 vet/tests/race/build 被 skipped，不计为通过。未运行本地 Go 工具链；当前自动化证据来自上述精确 SHA GitHub Actions。双平台构建/产物复验不代表真实上游、获授权媒体/DRM 或实机验收。
-- 状态镜像提交顺序：README `99e86ddd0e1c7ed1d005856387a50b80ee795555` → ROADMAP `c187fc8f49c2f8593dd81433509ea0936da3ecda` → M6 `bde1e5fc47956a0b2246cd8a3080607873265a97`；本 HANDOFF 最后写入。
-- 下一轮最高优先级：继续审计 M2 auxiliary parser 聚合 fan-out，重点核查 short-rank selector/sub-cell/cell_data/video_data/ugc_user_data/sub_title_list 的跨 cell 总量预算与早停边界；确认具体缺陷后补 malformed-first-item 与 exact-aggregate fixtures，并重新执行 Go 1.26/1.27 与 Android/iOS paired CI。
+- 本次 HANDOFF 写入前远程 `main` HEAD：`e73e170c227bfcf91282caa1c04c23cebe3671a5`（README `461a1c20089d148ed55947a0595291d58dcd8235` → ROADMAP `d1c15370e0da5124e318a384380f801348555c13` → M6 `e73e170c227bfcf91282caa1c04c23cebe3671a5`）；最新代码/测试 SHA 仍为 `e1797417599bde24ffdce2ceb38566910d9dac02`。本 HANDOFF 为最后一次状态文档写入。
+- 本轮审查了 `catalog_short_rank_v103.go` 的 RawMessage preflight 与 typed decode 边界。确认 top-level selectors/cells 各自最多 20；nested selectors 每个最多 20 且 top-level 最多 20，因此总量上界 400；video/actor rows 使用跨所有 cell 的共享 20-row 计数；actor subtitle 每个最多 20，而 actor rows 聚合最多 20，因此 subtitle 总量上界 400。上述检查均在 typed slice 解码前执行。没有发现可证明的未受限 fan-out 缺陷，因此没有做猜测性运行时代码修改。
+- 现有 `catalog_short_rank_v103_test.go` 已覆盖 oversized malformed-first-entry 的 nested selectors、cell_data、video_data、ugc_user_data、subtitle rows，以及 per-collection exact-limit 接受。此轮仅审计，没有新增测试或改变代码/测试 SHA。
+- 精确代码/测试 SHA `e1797417599bde24ffdce2ceb38566910d9dac02` 的 Go CI [#47507565290](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565290) completed/success：Go 1.26、1.27 的 format、vet、tests、race、build 均成功。Mobile bindings CI [#47507565284](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47507565284) completed/success：Android AAR、iOS device+simulator XCFramework、paired uploaded-artifact verifier 均成功。以上 CI 覆盖代码/测试 SHA，不覆盖本轮文档-only main HEAD；本轮未运行本地 Go 工具链。
+- 状态镜像提交顺序：README `461a1c20089d148ed55947a0595291d58dcd8235` → ROADMAP `d1c15370e0da5124e318a384380f801348555c13` → M6 `e73e170c227bfcf91282caa1c04c23cebe3671a5`；本 HANDOFF 最后写入。
+- 下一轮最高优先级：继续 M2 auxiliary parser 审计，先检查 Search Suggestions / Search Cues 及其嵌套 RawMessage→typed-slice 边界；只有确认具体无界分配或缺失回归后才修改代码，随后执行精确 SHA Go 1.26/1.27 与 Android/iOS paired CI。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
