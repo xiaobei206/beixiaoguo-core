@@ -63,7 +63,7 @@ func (p V103CatalogProtocol) ParseSearchSuggestionsResponse(statusCode int, body
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Plain   []string        `json:"query_result"`
+			Plain   json.RawMessage `json:"query_result"`
 			Rich    json.RawMessage `json:"query_result_v2"`
 			Suggest json.RawMessage `json:"suggest_result"`
 		} `json:"data"`
@@ -81,6 +81,9 @@ func (p V103CatalogProtocol) ParseSearchSuggestionsResponse(statusCode int, body
 	for _, rawRows := range []json.RawMessage{envelope.Data.Rich, envelope.Data.Suggest} {
 		if len(rawRows) == 0 || string(rawRows) == "null" {
 			continue
+		}
+		if err := v103RequireJSONArrayLimit(rawRows, maxCatalogAuxiliaryItems, "suggestions"); err != nil {
+			return nil, err
 		}
 		var rows []struct {
 			Name    string `json:"name"`
@@ -109,8 +112,17 @@ func (p V103CatalogProtocol) ParseSearchSuggestionsResponse(statusCode int, body
 			return items, nil
 		}
 	}
-	items := make([]CatalogSuggestion, 0, len(envelope.Data.Plain))
-	for _, item := range envelope.Data.Plain {
+	if err := v103RequireJSONArrayLimit(envelope.Data.Plain, maxCatalogAuxiliaryItems, "suggestions"); err != nil {
+		return nil, err
+	}
+	var plain []string
+	if len(envelope.Data.Plain) > 0 && string(envelope.Data.Plain) != "null" {
+		if err := json.Unmarshal(envelope.Data.Plain, &plain); err != nil {
+			return nil, fmt.Errorf("decode plain suggestions: %w", err)
+		}
+	}
+	items := make([]CatalogSuggestion, 0, len(plain))
+	for _, item := range plain {
 		if text := strings.TrimSpace(item); text != "" {
 			items = append(items, CatalogSuggestion{Text: text, Keyword: text})
 		}
@@ -177,6 +189,22 @@ func (p V103CatalogProtocol) ParseSearchCuesResponse(statusCode int, body []byte
 		items = append(items, row.Text)
 	}
 	return items, nil
+}
+
+// v103RequireJSONArrayLimit rejects oversized arrays before decoding their
+// potentially expensive element structures into application-facing values.
+func v103RequireJSONArrayLimit(raw json.RawMessage, limit int, label string) error {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	var elements []json.RawMessage
+	if err := json.Unmarshal(raw, &elements); err != nil {
+		return fmt.Errorf("decode %s array: %w", label, err)
+	}
+	if len(elements) > limit {
+		return fmt.Errorf("%s response exceeds its item limit", label)
+	}
+	return nil
 }
 
 func v103IsDecimal(value string) bool {
