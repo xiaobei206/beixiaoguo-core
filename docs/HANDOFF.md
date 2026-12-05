@@ -1,5 +1,15 @@
 ## 当前接力摘要（2026-12-05 16:5x +0800）
 
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`76f8e621051a7ec1074322265e29f809768b62e4`（README、ROADMAP、M6 同步之后）；最后代码/测试 SHA：`fd6e708bc3528601870cc23b924561c5dd514173`。本 HANDOFF 是最后状态文档写入。
+- M2 短筛选 parser 修复：`ParseShortFilterResponse` 对 `video_data` 在 typed slice 解码前执行 `v103RequireJSONArrayLimit`。实现提交 `73374d95bcef36953963b9efb699019207910511`；测试提交 `600b26b06b32d8c1a8bdebdda20253024bd9633f`；格式修正/最终代码测试 SHA `fd6e708bc3528601870cc23b924561c5dd514173`。新增超限拒绝与 exact-limit 接受测试。
+- CI 真实结果：中间测试 SHA `600b26b...` Go CI #47501434916 completed/failure；两个 Go 版本均在 `make fmt-check` 失败，日志仅指出测试文件多一个空行，vet/tests/race/build 因前置格式失败 skipped。已在 `fd6e708...` 修复该格式问题。最终 SHA Go CI #47501540300 查询时 in_progress，Mobile bindings CI #47501540310 pending；尚无最终结论或 Android AAR/iOS XCFramework/paired verifier 结果。前一 SHA `860ac987...` 两套 CI success 不覆盖本轮改动。
+- 本地 Go 工具链不可用；未本地执行 gofmt、vet、go test、race、build 或 diff check。
+- 状态镜像提交顺序：README `89b8cd6b44e476a1606bb40f03124927efce4ab3` → ROADMAP `e5fc6cc41305de523740d0ac07924b524ce79a37` → M6 `76f8e621051a7ec1074322265e29f809768b62e4`；本 HANDOFF 为最后写入。
+- 下一轮最高优先级：检查 `fd6e708...` 精确 SHA 的 Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier 所有 job；失败则读取日志修复并重新跑 CI。随后继续 category/detail 等剩余嵌套集合 parser 的 preflight 与 exact-limit 测试。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 同协议独立 oracle、真实上游及获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+
+## 当前接力摘要（2026-12-05 16:5x +0800）
+
 - 本轮状态文档写入前远程 `main` HEAD：`30aa108e4e2fb95b81cb0679f7b80cee6ee9b1d3`（README、ROADMAP、M6 顺序同步之后）；最后代码/测试 SHA：`600b26b06b32d8c1a8bdebdda20253024bd9633f`。本 HANDOFF 将作为本轮最后一次状态文档写入；其提交后 main HEAD 再前进一个文档提交。
 - 修复 M2 短筛选 parser 的“先展开后限量”缺陷：`ParseShortFilterResponse` 对 `video_data` 先调用 `v103RequireJSONArrayLimit(..., maxCatalogShortFilterItems, ...)`，再解码 typed item slice；移除了分配后才检查长度的旧逻辑。实现提交：`73374d95bcef36953963b9efb699019207910511`。
 - 测试提交/最终代码测试 SHA：`600b26b06b32d8c1a8bdebdda20253024bd9633f`。新增 oversized content array 拒绝与恰好达到配置上限的接受测试。
