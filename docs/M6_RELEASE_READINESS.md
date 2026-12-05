@@ -1,3 +1,10 @@
+## Current verified snapshot — 2026-12-05 15:31 +0800
+
+- Remote `main` HEAD and latest code/test SHA: `539e92c8805ae5d4110a70fb098c28a3208c3394`. This code slice adds parser-side bounds to V103 short-rank selector, cell, and combined work/actor row collections, plus regression coverage.
+- Exact-SHA Go CI [#47494330823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494330823) and Mobile bindings CI [#47494330720](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494330720) were still running at the last query. Go 1.26 formatting was in progress; Go 1.27 queued; Android AAR and iOS XCFramework jobs in progress. No workflow/job is yet claimed successful for this SHA.
+- Previous fully successful Go + Android/iOS artifact verification remains SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` only. No local Go toolchain/test execution was available in this session.
+- No live upstream, authorized media/DRM, low-resource device, or physical-device validation is implied. Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
+
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮核实远程 `main` HEAD：文档-only `8b6a5c1dbf93cec020a13a0aa2723fc6aff63299`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 为 88 个后续提交，变更仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与独立审核证据索引五份 Markdown，无源码、测试、依赖或 workflow 变化。
