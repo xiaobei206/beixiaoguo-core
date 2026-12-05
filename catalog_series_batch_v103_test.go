@@ -195,3 +195,36 @@ func TestGetSeriesBatchUsesCoreLifecycleAndReturnsInputOrder(t *testing.T) {
 		t.Fatalf("request sequence = %s, want %s", actual, want)
 	}
 }
+
+func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) {
+	makeBody := func(count int, duplicate bool) []byte {
+		var body strings.Builder
+		body.WriteString(`{"code":0,"data":{`)
+		for index := 0; index < count; index++ {
+			if index > 0 {
+				body.WriteByte(',')
+			}
+			id := fmt.Sprintf("71000000000009%02d", index)
+			if duplicate {
+				id = "7100000000000901"
+			}
+			encodedID, _ := json.Marshal(id)
+			body.Write(encodedID)
+			body.WriteString(`:null`)
+		}
+		body.WriteString("}}")
+		return []byte(body.String())
+	}
+	if err := preflightV103SeriesBatchData(makeBody(maxCatalogSeriesBatchIDs, false)); err != nil {
+		t.Fatalf("exact-limit data object rejected: %v", err)
+	}
+	if err := preflightV103SeriesBatchData(makeBody(maxCatalogSeriesBatchIDs+1, false)); err == nil {
+		t.Fatal("over-limit data object was accepted")
+	}
+	if err := preflightV103SeriesBatchData(makeBody(maxCatalogSeriesBatchIDs+1, true)); err != nil {
+		t.Fatalf("duplicate keys counted as distinct IDs: %v", err)
+	}
+	if err := preflightV103SeriesBatchData([]byte(`{"code":0,"data":{"broken":`)); err == nil {
+		t.Fatal("malformed data object was accepted")
+	}
+}
