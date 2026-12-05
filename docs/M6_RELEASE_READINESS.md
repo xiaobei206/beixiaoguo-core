@@ -1,8 +1,19 @@
-# M6 Release Readiness
+## 当前发布门禁快照（2026-12-05）
 
-## 2026-12-04 current code/test checkpoint — encrypted Passport response and Dynamic route E2E
+- **代码/测试 SHA：** [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。审计开始时的 main HEAD 是文档-only commit 9a3fb6193e3d29ffcb5557a34de78cd2cda41bd6；随后的状态同步也仅改文档，不修改 Go 源码/测试。
+- **Go CI：** [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success。Go 1.26.x job #145223004545、Go 1.27.x job #145223004906 均通过依赖/发布保护、module verify、格式检查、vet、测试、race 和 build；API baseline 按 workflow 策略通过/跳过。
+- **Mobile CI：** [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) conclusion=failure。Android AAR job #145223009104 success，artifact #15866251314（13,047,480 bytes）；iOS XCFramework job #145223008914 cancelled；artifact re-verification job #145232567097 skipped。**当前 SHA 不能认定双平台绑定或产物复验通过。**
+- **上次双平台产物复验成功的历史 SHA：** 5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06，Go/Mobile 全部成功。但它不能证明当前 e17bef9 的 iOS/产物状态。
+- **发布阻塞项：** 根 LICENSE 文件尚不存在；依赖许可证/再分发确认、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM 解密、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
+- **证据边界：** 本轮 Passport identity refresh failure 场景使用合成响应和 fake transport；CI 通过不证明真实上游接受、授权 DRM 解密或真实设备持续播放。本地 Go 工具链未运行。
 
-- Latest code/test SHA: [5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06](https://github.com/xiaobei206/beixiaoguo-core/commit/5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06). Since docs/main baseline c6e50a4, compare shows only playback_v103_identity_routes_test.go changed (+240 lines); production source, public Go/mobile API, dependencies and binding implementation are unchanged.
+本文件后续章节中的历史 checkpoint 只适用于各自写明的 SHA。不要把它们改写成“当前”状态；新状态只在本段更新，并与 [HANDOFF](HANDOFF.md)、[ROADMAP](ROADMAP.md) 和 [README](../README.md) 对齐。
+
+---
+
+## Historical checkpoint (2026-12-04) — encrypted Passport response and Dynamic route E2E
+
+- Historical code/test SHA at that checkpoint: [5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06](https://github.com/xiaobei206/beixiaoguo-core/commit/5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06). Since docs/main baseline c6e50a4, compare shows only playback_v103_identity_routes_test.go changed (+240 lines); production source, public Go/mobile API, dependencies and binding implementation are unchanged.
 - Added TestV103DynamicRouteUsesPassportProviderEndToEndAfter110001: real Core Passport provider, V103 signer/adapter and ResolvePlayback with synthetic transport; fake server encrypts registration responses using each request seed, which the provider decrypts. Dynamic receives synthetic 110001, refreshes once and succeeds on same-route retry with new device/install/CDID/EGDI identity. Signer headers, ROM version, request sequence/budget and catalog ProfileStore immutability are asserted.
 - Go CI [run #47364996655](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996655): completed/success. Go 1.26.x job #145152264827 and Go 1.27.x job #145152264233 passed release/dependency/API guards, module verification, gofmt, vet, tests, race tests and package builds. Go 1.27 public API baseline passed; Go 1.26 baseline skipped by workflow policy.
 - Mobile bindings CI [run #47364996705](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996705): completed/success. Android AAR job #145152274637, iOS XCFramework job #145152274292 and artifact re-verification job #145153364933 all passed. Android artifact #15854928885 (13,042,227 bytes; ZIP SHA-256 863389984ae2e2acd16a9d0f2d61f0b9d636bf4994dae56e5a97f1de96636253); iOS artifact #15856980304 (20,206,593 bytes; ZIP SHA-256 404c64170381b84e996ecf63732472bb55918409dacb345b4e62d0cfbdd50042). Verifier downloaded both and checked embedded manifests, source commit/workflow ID, module sums, matching public API snapshots and third-party notices.
