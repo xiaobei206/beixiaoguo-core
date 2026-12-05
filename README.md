@@ -1,6 +1,6 @@
 ## Current development snapshot — 2026-12-05 19:14 +0800
 
-- Current `main` HEAD and latest code/test SHA: `7110a747550278de332ea79f5f6c0b258375fa12`. This is a source + test change, not a documentation-only checkpoint.
+- Last source/test SHA: `7110a747550278de332ea79f5f6c0b258375fa12`. Subsequent commits in this status-sync sequence are documentation-only; the authoritative current `main` HEAD is recorded at the top of `docs/HANDOFF.md`.
 - Replaced `v103RequireJSONArrayLimit`'s eager `[]json.RawMessage` materialization with incremental `json.Decoder` counting over `bytes.Reader`. The helper now retains at most one element RawMessage at a time, returns as soon as the configured count is exceeded, validates array delimiters, and rejects negative limits. Existing callers across catalog parsers inherit the lower peak allocation behavior without changing collection limits or typed decode semantics.
 - Atomic commits: helper implementation `3d72a0c45fc7a2ef16d1c6e48760213450109c4c`; regression tests `0e22838492a1e2db1c5d4e59616f1075cbf17ea5`; zero-copy input/closing-delimiter hardening and final code/test SHA `7110a747550278de332ea79f5f6c0b258375fa12`.
 - Regression test `TestV103JSONArrayLimitCountsIncrementally` covers exact-limit acceptance, oversized-array limit rejection before typed decoding, non-array rejection and negative-limit rejection. Existing catalog preflight tests remain part of the same Go test suite.
