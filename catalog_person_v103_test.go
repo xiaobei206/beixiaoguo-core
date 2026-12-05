@@ -343,7 +343,6 @@ func TestV103PersonWorksRejectsOversizedRowsAndTagsBeforeTypedDecode(t *testing.
 	}
 }
 
-
 func TestV103PersonWorksTabsEnforcesAggregateSubTabBudgetBeforeTypedDecode(t *testing.T) {
 	protocol := v103Protocol()
 	malformedSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":1},`, 17), ",") + "]"
