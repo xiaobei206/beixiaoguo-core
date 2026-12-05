@@ -1,11 +1,13 @@
 ## Current development snapshot — 2026-12-05
 
-- Current code/test SHA: `83d24bf3bb7caf93a8d94b64f0a02dd1947645c8`; latest `main` HEAD at the start of this status sync was the same SHA.
-- M2 parser resource-boundary audit: `v103AppendDiscoverVideo` now retains `video_detail.video_list` and `video_detail.video_detail_list` as `json.RawMessage`, checks each array against `maxCatalogAuxiliaryItems` before decoding into slices, and preserves the prior object-list handling after validation.
-- Added regression tests for each nested array exceeding the limit and for both arrays exactly at the configured limit.
-- Atomic commits: implementation `dfd5d3687f1e9e936fcc790e54c3dcb2daacf289`; tests `8c6c8a45ed77e3c36aeef1d4659d9b5662a7914e`; formatting correction and final code/test SHA `83d24bf3bb7caf93a8d94b64f0a02dd1947645c8`.
-- Exact-SHA Go CI [run #47498221004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498221004) and Mobile bindings CI [run #47498221015](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498221015) were observed `in_progress` at handoff preparation. Go 1.26 job #145606088435, Go 1.27 job #145606088839, Android AAR job #145606094142 and iOS XCFramework job #145606093838 were also in progress; no conclusion or artifact-verifier result is claimed.
-- No local Go toolchain was available; local gofmt/vet/test/race/build were not run. The exact-SHA Actions results must be polled before describing CI as passed.
+- Current code/test SHA: `624998a7222e6addee0a520f8d0e52cddc0afaf9`; this was the latest `main` HEAD before this documentation-only status sync.
+- M2 parser resource-boundary audit: `v103AppendDiscoverVideo` keeps `video_detail.video_list` and `video_detail.video_detail_list` as `json.RawMessage`, validates both array lengths against `maxCatalogAuxiliaryItems` before slice decoding, then parses them through the existing object-list path.
+- Regression tests reject each oversized nested array and accept both arrays exactly at the configured limit.
+- Atomic commits: implementation `dfd5d3687f1e9e936fcc790e54c3dcb2daacf289`; tests `8c6c8a45ed77e3c36aeef1d4659d9b5662a7914e`; test blank-line correction `83d24bf3bb7caf93a8d94b64f0a02dd1947645c8`; source gofmt correction / final code-test SHA `624998a7222e6addee0a520f8d0e52cddc0afaf9`.
+- Intermediate exact-SHA Go runs failed only at formatting: [#47498221004](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498221004) on `83d24bf...` and [#47498371142](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498371142) on `924c02f...`. The latter exposed struct-field spacing; corrected in `624998a...`. Their corresponding Mobile runs were cancelled by subsequent pushes and are not counted as passes.
+- Exact-SHA Go CI [run #47498430899](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430899): at status sync, Go 1.26 job #145606733701 and Go 1.27 job #145606733440 were in progress; both had formatting, vet and unit tests completed/success, race tests in progress, build pending. No overall conclusion yet.
+- Exact-SHA Mobile bindings CI [run #47498430862](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47498430862) was in progress; Android AAR job #145606822401 and iOS XCFramework job #145606822292 were in progress. No artifact verifier or artifact success is claimed.
+- No local Go toolchain at the project's required version was available; local gofmt/vet/test/race/build were not run. CI is the actual automated evidence and must be polled for final conclusions.
 - Live upstream, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5 consumer integration, physical-device acceptance, root LICENSE/legal approval and stable-release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
