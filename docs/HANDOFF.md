@@ -1,14 +1,12 @@
-## 当前接力摘要（2026-12-05）
+## 当前接力摘要（2026-12-05 16:xx +0800）
 
-- 本轮 HANDOFF 写入前远程 `main` HEAD：`472bc42eff1ff7d07cb7fe5ff35562a86e1c9226`；最后代码/测试 SHA：`486f4493aa3f57387a4bc3225112c59b631ecef1`。从代码/测试 SHA 到写入前 HEAD 的后续提交仅为 README、ROADMAP、M6 三份状态镜像；无额外源码、测试、依赖或 workflow 变更。本 HANDOFF 为本轮最后一次状态文档写入。
-- 本轮继续 M2 catalog parser “先限量再展开”审计。新增 Search `video_data`、Series Detail `video_data` / `video_list`、classic Rank `book_data` 的边界预检；Series Seasons cells 与每个 cell 的 `video_data` 现在在 `v103ObjectList` 展开前按各自领域上限预检。对象/null 形状继续兼容，数组先检查长度。
-- 抽取共享 helper `v103RequireObjectListLimit(raw, limit, label)`，Discover 原有 object-or-array 预检也改用此 helper；原 Discover 递归深度与 aggregate 512-node/item 限制保持不变。
-- 新增测试：Search `video_data` 超限拒绝；Series Detail 顶层 `video_data` 与 episode `video_list` 超限拒绝；Rank `book_data` 超限拒绝。Series Seasons 已有 cell/season row 超限测试继续覆盖新预检路径；既有对象形状 fixtures 保留兼容性回归。
-- 原子提交链：`715abcf1f1db749a3f79aa6a9edde6241369fcaa`（Search/Series 实现）、`d69b47ba4065531555f0fe33ec3ca1cc5dd8b797`（Rank 实现）、`53fbe9915f9870c0b7385b2b82d4494707843a7b` 与 `fde86f51f59523a5cb2094b4eb245d9b938ba732`（Series/Rank 测试）、`8426174339c61927e71f734355f0e1e902c5730f`（Search 测试）、`f6f6415367caa11c24d2968e4d87b0080b90a866`（Seasons 实现）、`294b6ec707f20284100a0ea28231fb344e5aedaf`（共享 helper）、`c0ee231aa532c5f16f0e25a1195dcf53adf9d5b8`、`b9bc751ab58dbd1fdda746538d96d91c829d1b42`、`b754c5e3f39f73540b8185c01f85b35d7e129b43`，最终代码/测试 SHA 为 `486f4493aa3f57387a4bc3225112c59b631ecef1`。
-- 精确 SHA Go CI [#47499905707](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47499905707) 在本次交接时仍 pending，尚无 job 结论。精确 SHA Mobile bindings CI [#47499905699](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47499905699) 仍 in_progress；Android AAR 与 iOS XCFramework job 均运行中，paired artifact verifier 尚无结果。中间 SHA 的 Actions 因后续 push 被取消，不计为通过。故当前 SHA 的 Go/移动 CI 和产物复验均不得标记通过。
-- 本轮未运行本地 Go 工具链；本地 gofmt、vet、go test、race、build 均未执行。自动化证据仅为当前 SHA 上仍在运行的 GitHub Actions。
-- 下一轮最高优先级：先核验 SHA `486f4493aa3f57387a4bc3225112c59b631ecef1` 的 Go CI、Android/iOS jobs 与 paired artifact verifier；如失败，读取精确 job logs 修复后重新验证。随后继续审计 catalog parsers 中所有直接 slice decode / `v103ObjectList` 调用，特别检查嵌套集合的累计预算是否在展开前生效，并补充恰好上限的正向用例。开发者自查不能替代独立 M2 carry-forward/M3/M4 review。
-- 未关闭门禁：真实上游与获授权媒体/DRM、V103 SignRequestV3 同协议独立 oracle、低资源测量、独立 M2/M3/M4 review、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`5a6caa5261815bf985dc0a8515d395ad9ecee63d`；最后代码/测试 SHA：`6ab8bff67cc23675a1d4e2420e3c7dba4c9d82d3`。HEAD 相对代码/测试 SHA 的后续提交仅为 README、ROADMAP、M6 状态镜像；无源码、测试、依赖或 workflow 变更。
+- 本轮继续 M2 catalog parser “先限量再展开”审计：Album `series_list` / fallback `video_list` 在展开前执行 `v103RequireObjectListLimit`；Series Recommendations 的顶层 cells 与每 cell 的推荐 rows 在展开前预检；Search card 的嵌套 `video_list` 在推导 episode count 前执行数组上限检查，超限/非法形状不再静默忽略。
+- 新增 Album seasons 超限回归测试，以及 Recommendations 顶层 cells、内部 rows 超限测试。代码提交链：`7649b646303fe1b95b83f56ec258fd26ea0357e2`、`15545c75caffb867edf59cb562311f79c87f1f70`、`9b292b3ee3077de117535b7a13438ff3404322a9`；测试提交：`ff22dee121761c2830d38c10ff7c23e199ce21d3`、`8ce0fb72ae9de4d5e1a9d9314b46a70050ee63ec`；格式整理提交：`6b6a54c60d61cdf728e91244daab15f038149cba`、最终代码/测试 SHA `6ab8bff67cc23675a1d4e2420e3c7dba4c9d82d3`。
+- 精确 SHA `6ab8bff...` Go CI #47500265631 与 Mobile bindings CI #47500265628 在本轮查询时均 pending，jobs 尚无可读取结论，故不能称为通过。上一代码/测试 SHA `486f449...` 的 Mobile CI #47499905699 已 completed/success；Android AAR #145611340441、iOS XCFramework #145611340791、paired artifact verifier #145611789110 均 completed/success。该产物证据不覆盖新 SHA。该 SHA 的 Go CI #47499905707 仍 pending。
+- 本轮未执行本地 Go 工具链；gofmt、vet、go test、race、build 与本地 diff 检查均未执行。新增测试尚待新 SHA 的 Go CI 实际执行。不得将 pending 写成通过。
+- 下一轮最高优先级：核验 `6ab8bff...` 两套 workflow 的最终结论和必需 jobs；如失败，读取日志并修复。之后继续审计 catalog parser 中直接 typed-slice decode / 嵌套集合，优先 category filter options 与剩余 search/detail 子集合，并补齐恰好上限的正向用例。独立 M2 carry-forward/M3/M4 review 仍须由独立 Reviewer 完成。
+- 未关闭门禁：V103 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、独立 M2/M3/M4 review、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要
 
