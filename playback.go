@@ -21,7 +21,7 @@ const (
 	// plus the staged registration request. If this cannot fit, keep the old
 	// profile and return the original playback failure without partial reset.
 	minimumPlaybackRecoveryRequestBudget = 22
-	defaultPlaybackRequestBudget        = 43
+	defaultPlaybackRequestBudget         = 43
 	maxPlaybackRequestBudget             = 64
 )
 
