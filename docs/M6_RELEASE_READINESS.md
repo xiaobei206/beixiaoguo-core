@@ -1,8 +1,8 @@
 ## Current verified snapshot — 2026-12-05 15:5x +0800
 
-- Remote code/test SHA: `170e491324ba930cb51cfd9aa45b7d071d8ee63d`. V103 search-suggestion parsing now checks item limits on raw JSON arrays before decoding rich/plain entries into typed slices; regression tests reject oversized structured and plain suggestion arrays.
-- Exact-SHA Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) completed/success. Exact-SHA Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) was still in_progress at the latest check; no mobile conclusion is claimed. The previous fully successful Android+iOS artifact verification applies only to SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f`.
-- Local Go toolchain/tests were unavailable in this session. Live upstream, authorized media/DRM, low-resource and physical-device validation are not implied.
+- Remote code/test SHA: `170e491324ba930cb51cfd9aa45b7d071d8ee63d`. V103 search-suggestion parsing checks item limits on raw JSON arrays before decoding rich/plain entries into typed slices; regression tests reject oversized structured and plain suggestion arrays.
+- Exact-SHA Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) completed/success: Go 1.26 job #145596182181 and Go 1.27 job #145596181928 succeeded (the Go 1.26 API-baseline step is skipped by workflow policy; Go 1.27 check succeeded). Exact-SHA Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) completed/success: Android AAR #145596179148, iOS XCFramework #145596179445, and paired artifact verifier #145596504754 all succeeded. Full Go + Android/iOS artifact verification now covers `170e491324ba930cb51cfd9aa45b7d071d8ee63d`.
+- Local Go toolchain/tests were unavailable in this session; GitHub Actions ran formatting, vet, unit tests, race tests, package builds, both mobile bindings and artifact verification successfully. Live upstream, authorized media/DRM, low-resource and physical-device validation are not implied.
 - Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
