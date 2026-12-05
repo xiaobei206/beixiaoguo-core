@@ -43,3 +43,8 @@ the peak heap during parsing. Do not label either as a measured peak RSS.
 Compare results before adding another aggregate preflight: a parser-side
 aggregate limit must prevent a demonstrated amplification and preserve
 existing wire compatibility, not merely duplicate the 10-ID and 8 MiB caps.
+
+
+## Automated CI capture
+
+The Go CI matrix now runs the near-limit benchmark five times on both Go 1.26.x and 1.27.x and captures a separate one-iteration heap profile. Each matrix job uploads the raw benchmark output, heap profile, and pprof top reports for both `inuse_space` and `alloc_space` as a 14-day Actions artifact. The artifact is measurement evidence for that exact workflow SHA; it is not a low-end Android measurement or peak RSS. A queued/running job or missing artifact is not a completed benchmark result.
