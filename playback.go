@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	maxPlaybackProfileResets      = 1
+	maxPlaybackProfileResets     = 1
 	defaultPlaybackRequestBudget = 42
 	maxPlaybackRequestBudget     = 64
 )
@@ -387,10 +387,10 @@ type PlaybackDiagnostics struct {
 
 // PlaybackResolution retains diagnostics on both success and failure.
 type PlaybackResolution struct {
-	Playback              *Playback
-	Selection             PlaybackSelection
-	Diagnostics           PlaybackDiagnostics
-	profileResetEligible  bool
+	Playback             *Playback
+	Selection            PlaybackSelection
+	Diagnostics          PlaybackDiagnostics
+	profileResetEligible bool
 }
 
 type playbackRouteError struct {

@@ -210,10 +210,10 @@ func TestPlaybackProfileReplacementRecoveryIsBoundedToOnePass(t *testing.T) {
 	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
 		providerCalls++
 		return playbackIdentity{
-			DeviceID: "identity-" + strings.Repeat("x", providerCalls),
-			InstallID: "install-" + strings.Repeat("x", providerCalls),
-			CDID: "cdid-" + strings.Repeat("x", providerCalls),
-			OpenUDID: "open-" + strings.Repeat("x", providerCalls),
+			DeviceID:   "identity-" + strings.Repeat("x", providerCalls),
+			InstallID:  "install-" + strings.Repeat("x", providerCalls),
+			CDID:       "cdid-" + strings.Repeat("x", providerCalls),
+			OpenUDID:   "open-" + strings.Repeat("x", providerCalls),
 			ClientUDID: "client-" + strings.Repeat("x", providerCalls),
 		}, nil
 	})
