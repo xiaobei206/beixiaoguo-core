@@ -103,6 +103,9 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 	if statusCode < 200 || statusCode >= 300 {
 		return CatalogPage{}, fmt.Errorf("unexpected search HTTP status %d", statusCode)
 	}
+	if err := preflightV103SearchCollections(body); err != nil {
+		return CatalogPage{}, err
+	}
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Tabs json.RawMessage `json:"search_tabs"`
