@@ -15,3 +15,31 @@ make bench
 - 温度/电源或其他会影响结果的条件（适用时）。
 
 桌面 benchmark 只作为开发机基线，不代表 Android 低端设备表现。没有实机数据时不得填写估算值。
+
+## Series batch near-cap parser benchmark
+
+The 10-ID parser fixture is available as
+`BenchmarkV103SeriesBatchNearResponseLimit`. It builds a deterministic
+synthetic response just below the default 8 MiB response-body cap. Each row
+contains valid, bounded series detail metadata plus a large ignored wire
+extension field, so the benchmark isolates the cost of parsing and per-row
+RawMessage/wrapper materialization without inventing oversized public model
+fields.
+
+Run on the target Go toolchain:
+
+```sh
+go test -run '^$' -bench '^BenchmarkV103SeriesBatchNearResponseLimit$' -benchmem -count=5 .
+go test -run '^$' -bench '^BenchmarkV103SeriesBatchNearResponseLimit$' -benchmem -memprofile=/tmp/series-batch-heap.out .
+go tool pprof -top -sample_index=inuse_space /tmp/series-batch-heap.out
+go tool pprof -top -sample_index=alloc_space /tmp/series-batch-heap.out
+```
+
+Record the actual response byte count (reported as throughput denominator via
+`B/op`/benchmark fixture source), Go version and machine details. The
+`alloc_space` profile describes cumulative allocation volume; the
+`inuse_space` profile describes sampled live heap at profile collection, not
+the peak heap during parsing. Do not label either as a measured peak RSS.
+Compare results before adding another aggregate preflight: a parser-side
+aggregate limit must prevent a demonstrated amplification and preserve
+existing wire compatibility, not merely duplicate the 10-ID and 8 MiB caps.
