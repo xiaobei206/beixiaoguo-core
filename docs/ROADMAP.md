@@ -1,12 +1,11 @@
-## 2026-12-05 当前状态快照（e17bef9 精确 SHA CI 已闭环）
+## 2026-12-05 当前状态快照（39a4764 CI 排队中）
 
-- 当前代码/测试 SHA： [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。当前 main HEAD 是后续文档-only 状态提交；未改变源码/测试。
-- Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success：Go 1.26.x 与 1.27.x 的 guards、module verify、gofmt、vet、test、race、build 均成功；Go 1.27 API baseline success，Go 1.26 按策略 skipped。
-- Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) completed/success。原 iOS job 曾 cancelled，已成功定向重跑；Android AAR job #145556539137、iOS XCFramework job #145556538172、最终产物复验 job #145557030975 均 completed/success。Android artifact #15866251314（13,047,480 bytes；SHA-256 `e45aa3f1249979a347667ef9e4df2e450d79b284faf144d76f93903eda10c118`）；iOS artifact #15917435059（20,213,042 bytes；SHA-256 `2462e6c38cd7fec696629ef0628ec627a073090712997cebbaeb4d07588c2e04`）。两者均标记 source SHA e17bef9；verifier 成功检查下载产物的 checksums、source SHA 与匹配 API snapshots。
-- 最近代码增量为 Passport refresh 注册 HTTP 503 终止性测试；本轮未改生产代码、测试、API、依赖或绑定。本地 Go 工具链未运行。
-- Synthetic fixture/fake transport 与绑定 CI 不证明真实上游接受、授权 DRM 解密、持续播放或 Android/iOS/TV 实机行为。
+- 当前 main HEAD / 代码测试 SHA： [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)。本次仅在 `playback_v103_test.go` 扩展 Dynamic route terminal HTTP matrix，加入 500/502/504；未改生产代码、API、依赖或绑定。
+- Go CI [#47483079737](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079737) 与 Mobile bindings CI [#47483079727](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079727) 已针对精确 SHA 创建，最近查询均 queued；不得称为通过。
+- 最近完整 Android+iOS 产物复验仍为 e17bef9023695fc590cc598e7f1e41ab92019be8（Go #47385039330、Mobile #47385039139、paired verifier success）；这些产物不覆盖 39a4764。
+- 本地 Go 工具链未运行。Synthetic fixture/fake transport 与 CI 不证明真实上游、授权 DRM/媒体、持续播放或实体设备行为。
 
-**下一项：** 继续 M3 自动化缺口审计，优先核对 Dynamic route 的取消/deadline/429/5xx/空响应/parse-error 终止与降级边界，以及 KeyMaterial 在所有 fallback 分支的来源绑定；确认缺口后补测试。固定代码 SHA 后请求独立 M2/M3/M4 targeted review。根 LICENSE/legal、M5、真实上游/授权媒体、低端设备资源测量和实机验收保持 PENDING；不创建 stable tag/Release。
+**下一项：** 等待并核验 39a4764 的 Go 双版本与 Mobile Android/iOS/paired artifact verifier 全部 job；若失败按日志修复。随后继续 M3 自动化缺口审计并固定 SHA 请求独立 M2/M3/M4 targeted review。根 LICENSE/legal、M5、真实上游/授权媒体、低端设备测量与 Android/iOS/TV 实机验收保持 PENDING；不创建 stable tag/Release。
 ---
 
 ## Mobile CI 状态快照（2026-12-05 00:28 +0800）
