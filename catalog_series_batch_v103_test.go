@@ -262,6 +262,14 @@ func TestV103SeriesBatchPreflightMatchesJSONDuplicateKeyMapSemantics(t *testing.
 			name: "repeated data member with existing key",
 			body: `{"code":0,"data":{"7100000000000901":null},"data":{"7100000000000901":null}}`,
 		},
+		{
+			name: "later null data member resets prior map",
+			body: `{"code":0,"data":{"7100000000000901":null,"7100000000000902":null,"7100000000000903":null,"7100000000000904":null,"7100000000000905":null,"7100000000000906":null,"7100000000000907":null,"7100000000000908":null,"7100000000000909":null,"7100000000000910":null,"7100000000000911":null},"data":null}`,
+		},
+		{
+			name: "null data member resets earlier aggregate before next object",
+			body: `{"code":0,"data":{"7100000000000901":null,"7100000000000902":null,"7100000000000903":null,"7100000000000904":null,"7100000000000905":null,"7100000000000906":null,"7100000000000907":null,"7100000000000908":null,"7100000000000909":null,"7100000000000910":null,"7100000000000911":null},"data":null,"data":{"7100000000000912":null}}`,
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
