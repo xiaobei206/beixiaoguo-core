@@ -16,7 +16,11 @@ const (
 	maxCatalogHotRows   = 20
 	maxCatalogHotBoards = 20
 	maxCatalogHotTopics = 20
-	maxCatalogHotText   = 256
+	maxCatalogHotText        = 256
+	maxCatalogHotTotalCells  = maxCatalogHotBoards * maxCatalogHotBoards
+	maxCatalogHotTotalRows   = maxCatalogHotRows * maxCatalogHotBoards
+	maxCatalogHotTotalTopics = maxCatalogHotTopics * maxCatalogHotBoards
+	maxCatalogHotTotalInfo   = maxCatalogHotTopics * maxCatalogHotBoards
 )
 
 func validateCatalogHotSearch(result CatalogHotSearch) error {
@@ -298,7 +302,24 @@ func (p V103CatalogProtocol) BuildHotSearchRequest(profile DeviceProfile, now ti
 // typed decoding can allocate its row slices. The same per-collection limits
 // used by the parser are applied to outer Lynx cells, board cells, rows,
 // topics, and topic secondary text.
+type hotSearchPreflightBudget struct {
+	cells     int
+	rows      int
+	topics    int
+	secondary int
+	boards    int
+}
+
+func (b *hotSearchPreflightBudget) add(current *int, count, limit int, name string) error {
+	if count > limit-*current {
+		return fmt.Errorf("hot-search aggregate %s count exceeds its limit", name)
+	}
+	*current += count
+	return nil
+}
+
 func preflightHotSearchCollections(body []byte) error {
+	budget := &hotSearchPreflightBudget{}
 	check := func(raw json.RawMessage, limit int, name string) ([]json.RawMessage, error) {
 		raw = bytes.TrimSpace(raw)
 		if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
@@ -345,8 +366,9 @@ func preflightHotSearchCollections(body []byte) error {
 		if err != nil {
 			return err
 		}
+		if err := budget.add(&budget.cells, len(cells), maxCatalogHotTotalCells, "cell"); err != nil { return err }
 		for cellIndex, rawCell := range cells {
-			if err := preflightHotSearchCell(rawCell, check, 0); err != nil {
+			if err := preflightHotSearchCell(rawCell, check, budget, 0); err != nil {
 				return fmt.Errorf("hot-search cell %d: %w", cellIndex+1, err)
 			}
 		}
@@ -354,7 +376,7 @@ func preflightHotSearchCollections(body []byte) error {
 	return nil
 }
 
-func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int, string) ([]json.RawMessage, error), depth int) error {
+func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int, string) ([]json.RawMessage, error), budget *hotSearchPreflightBudget, depth int) error {
 	var cell struct {
 		Rows   json.RawMessage `json:"video_data"`
 		Topics json.RawMessage `json:"video_topic"`
@@ -363,17 +385,17 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 	if err := json.Unmarshal(raw, &cell); err != nil {
 		return err
 	}
-	if _, err := check(cell.Rows, maxCatalogHotRows, "video rows"); err != nil {
-		return err
-	}
+	rows, err := check(cell.Rows, maxCatalogHotRows, "video rows")
+	if err != nil { return err }
+	if err := budget.add(&budget.rows, len(rows), maxCatalogHotTotalRows, "video row"); err != nil { return err }
 	topics, err := check(cell.Topics, maxCatalogHotTopics, "topics")
-	if err != nil {
-		return err
-	}
+	if err != nil { return err }
+	if err := budget.add(&budget.topics, len(topics), maxCatalogHotTotalTopics, "topic"); err != nil { return err }
 	boards, err := check(cell.Boards, maxCatalogHotBoards, "board cells")
 	if err != nil {
 		return err
 	}
+	if err := budget.add(&budget.boards, len(boards), maxCatalogHotBoards, "board cell"); err != nil { return err }
 	if depth >= 1 && len(boards) > 0 {
 		return errors.New("hot-search board nesting exceeds its limit")
 	}
@@ -384,12 +406,12 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		if err := json.Unmarshal(rawTopic, &topic); err != nil {
 			return fmt.Errorf("decode topic %d: %w", topicIndex+1, err)
 		}
-		if _, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info"); err != nil {
-			return err
-		}
+		secondary, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info")
+		if err != nil { return err }
+		if err := budget.add(&budget.secondary, len(secondary), maxCatalogHotTotalInfo, "topic secondary info"); err != nil { return err }
 	}
 	for boardIndex, rawBoard := range boards {
-		if err := preflightHotSearchCell(rawBoard, check, depth+1); err != nil {
+		if err := preflightHotSearchCell(rawBoard, check, budget, depth+1); err != nil {
 			return fmt.Errorf("board cell %d: %w", boardIndex+1, err)
 		}
 	}
