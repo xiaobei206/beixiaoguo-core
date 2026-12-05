@@ -317,3 +317,30 @@ func TestV103PersonWorksTabsRejectsOversizedArraysBeforeTypedDecode(t *testing.T
 		})
 	}
 }
+
+
+func TestV103PersonWorksRejectsOversizedRowsAndTagsBeforeTypedDecode(t *testing.T) {
+	protocol := v103Protocol()
+	overLimit := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogPersonItems+1), ",") + "]"
+	cases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "data list",
+			body: `{"code":0,"data":{"data_list":` + overLimit + `}}`,
+		},
+		{
+			name: "work tags",
+			body: `{"code":0,"data":{"data_list":[{"video":{"video_id":"7100000000000401","common":{"title":"Work"},"expand":{"sub_title_list":` +
+				"[" + strings.TrimSuffix(strings.Repeat(`{"text":"tag"},`, maxCatalogAuxiliaryItems+1), ",") + "]" + `}}}]}}`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := protocol.ParsePersonWorksResponse(http.StatusOK, []byte(tc.body)); err == nil {
+				t.Fatal("oversized person-works array was accepted")
+			}
+		})
+	}
+}
