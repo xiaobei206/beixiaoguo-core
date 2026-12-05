@@ -718,7 +718,7 @@ func TestV103SeriesMetadataArraysArePreflightedBeforeTypedDecode(t *testing.T) {
 	data := decoded["data"].(map[string]any)
 	video := data["video_data"].(map[string]any)
 	video["secondary_infos"] = secondary
-	body, err := json.Marshal(decoded)
+	body, err = json.Marshal(decoded)
 	if err != nil {
 		t.Fatal(err)
 	}
