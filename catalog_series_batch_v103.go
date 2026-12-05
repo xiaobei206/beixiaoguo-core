@@ -148,25 +148,42 @@ func preflightV103SeriesBatchData(body []byte) error {
 	return nil
 }
 
+const maxCatalogSeriesBatchJSONDepth = 64
+
 func skipV103JSONValue(decoder *json.Decoder) error {
+	return skipV103JSONValueAtDepth(decoder, 0)
+}
+
+func skipV103JSONValueAtDepth(decoder *json.Decoder, parentDepth int) error {
 	token, err := decoder.Token()
 	if err != nil {
 		return err
 	}
 	if delim, ok := token.(json.Delim); ok && (delim == '{' || delim == '[') {
-		return skipV103JSONContainer(decoder, delim)
+		depth := parentDepth + 1
+		if depth > maxCatalogSeriesBatchJSONDepth {
+			return errors.New("series batch JSON nesting exceeds its limit")
+		}
+		return skipV103JSONContainerAtDepth(decoder, delim, depth)
 	}
 	return nil
 }
 
 func skipV103JSONContainer(decoder *json.Decoder, opening json.Delim) error {
+	return skipV103JSONContainerAtDepth(decoder, opening, 1)
+}
+
+func skipV103JSONContainerAtDepth(decoder *json.Decoder, opening json.Delim, depth int) error {
+	if depth > maxCatalogSeriesBatchJSONDepth {
+		return errors.New("series batch JSON nesting exceeds its limit")
+	}
 	for decoder.More() {
 		if opening == '{' {
 			if _, err := decoder.Token(); err != nil {
 				return err
 			}
 		}
-		if err := skipV103JSONValue(decoder); err != nil {
+		if err := skipV103JSONValueAtDepth(decoder, depth); err != nil {
 			return err
 		}
 	}

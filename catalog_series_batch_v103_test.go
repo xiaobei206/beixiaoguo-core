@@ -292,3 +292,19 @@ func TestV103SeriesBatchPreflightMatchesJSONDuplicateKeyMapSemantics(t *testing.
 		})
 	}
 }
+
+func TestV103SeriesBatchPreflightBoundsNestedJSONDepth(t *testing.T) {
+	makeBody := func(arrayDepth int) []byte {
+		nested := strings.Repeat("[", arrayDepth) + "null" + strings.Repeat("]", arrayDepth)
+		return []byte(`{"code":0,"data":{"7100000000000901":{"unknown":` + nested + `}}}`)
+	}
+
+	// The series-batch row object itself uses depth 1, so this reaches the
+	// configured boundary exactly without exceeding it.
+	if err := preflightV103SeriesBatchData(makeBody(maxCatalogSeriesBatchJSONDepth - 1)); err != nil {
+		t.Fatalf("exact nesting limit rejected: %v", err)
+	}
+	if err := preflightV103SeriesBatchData(makeBody(maxCatalogSeriesBatchJSONDepth)); err == nil {
+		t.Fatal("nested JSON beyond the configured depth limit was accepted")
+	}
+}
