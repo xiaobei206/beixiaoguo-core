@@ -366,7 +366,9 @@ func preflightHotSearchCollections(body []byte) error {
 		if err != nil {
 			return err
 		}
-		if err := budget.add(&budget.cells, len(cells), maxCatalogHotTotalCells, "cell"); err != nil { return err }
+		if err := budget.add(&budget.cells, len(cells), maxCatalogHotTotalCells, "cell"); err != nil {
+			return err
+		}
 		for cellIndex, rawCell := range cells {
 			if err := preflightHotSearchCell(rawCell, check, budget, 0); err != nil {
 				return fmt.Errorf("hot-search cell %d: %w", cellIndex+1, err)
@@ -386,16 +388,24 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		return err
 	}
 	rows, err := check(cell.Rows, maxCatalogHotRows, "video rows")
-	if err != nil { return err }
-	if err := budget.add(&budget.rows, len(rows), maxCatalogHotTotalRows, "video row"); err != nil { return err }
+	if err != nil {
+		return err
+	}
+	if err := budget.add(&budget.rows, len(rows), maxCatalogHotTotalRows, "video row"); err != nil {
+		return err
+	}
 	topics, err := check(cell.Topics, maxCatalogHotTopics, "topics")
 	if err != nil { return err }
-	if err := budget.add(&budget.topics, len(topics), maxCatalogHotTotalTopics, "topic"); err != nil { return err }
+	if err := budget.add(&budget.topics, len(topics), maxCatalogHotTotalTopics, "topic"); err != nil {
+		return err
+	}
 	boards, err := check(cell.Boards, maxCatalogHotBoards, "board cells")
 	if err != nil {
 		return err
 	}
-	if err := budget.add(&budget.boards, len(boards), maxCatalogHotBoards, "board cell"); err != nil { return err }
+	if err := budget.add(&budget.boards, len(boards), maxCatalogHotBoards, "board cell"); err != nil {
+		return err
+	}
 	if depth >= 1 && len(boards) > 0 {
 		return errors.New("hot-search board nesting exceeds its limit")
 	}
@@ -408,7 +418,9 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		}
 		secondary, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info")
 		if err != nil { return err }
-		if err := budget.add(&budget.secondary, len(secondary), maxCatalogHotTotalInfo, "topic secondary info"); err != nil { return err }
+		if err := budget.add(&budget.secondary, len(secondary), maxCatalogHotTotalInfo, "topic secondary info"); err != nil {
+			return err
+		}
 	}
 	for boardIndex, rawBoard := range boards {
 		if err := preflightHotSearchCell(rawBoard, check, budget, depth+1); err != nil {
