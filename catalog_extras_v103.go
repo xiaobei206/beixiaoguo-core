@@ -353,7 +353,7 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Items json.RawMessage `json:"subscribe_items"`
+			Items      json.RawMessage `json:"subscribe_items"`
 			NextOffset json.RawMessage `json:"next_offset"`
 			HasMore    bool            `json:"has_more"`
 			SessionID  json.RawMessage `json:"session_id"`
@@ -377,23 +377,23 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 		return CatalogNewReleasesPage{}, 0, "", err
 	}
 	var items []struct {
-			Online     bool            `json:"is_online"`
-			ItemID     json.RawMessage `json:"item_id"`
-			Name       string          `json:"name"`
-			Desc       string          `json:"item_desc"`
-			Cover      string          `json:"cover"`
-			Expected   string          `json:"expected_rec_text"`
-			SubInfo    string          `json:"sub_info"`
-			Schedule   json.RawMessage `json:"schedule_publish_time"`
-			Planned    json.RawMessage `json:"expected_publish_time"`
-			Categories json.RawMessage `json:"categories"`
-			RecTags    json.RawMessage `json:"rec_tags"`
-			Row        *struct {
-				ID    json.RawMessage `json:"series_id"`
-				Title string          `json:"title"`
-				Desc  string          `json:"video_desc"`
-				Cover string          `json:"cover"`
-				Count json.RawMessage `json:"episode_cnt"`
+		Online     bool            `json:"is_online"`
+		ItemID     json.RawMessage `json:"item_id"`
+		Name       string          `json:"name"`
+		Desc       string          `json:"item_desc"`
+		Cover      string          `json:"cover"`
+		Expected   string          `json:"expected_rec_text"`
+		SubInfo    string          `json:"sub_info"`
+		Schedule   json.RawMessage `json:"schedule_publish_time"`
+		Planned    json.RawMessage `json:"expected_publish_time"`
+		Categories json.RawMessage `json:"categories"`
+		RecTags    json.RawMessage `json:"rec_tags"`
+		Row        *struct {
+			ID    json.RawMessage `json:"series_id"`
+			Title string          `json:"title"`
+			Desc  string          `json:"video_desc"`
+			Cover string          `json:"cover"`
+			Count json.RawMessage `json:"episode_cnt"`
 		} `json:"subscribe_data"`
 	}
 	if len(envelope.Data.Items) > 0 && string(envelope.Data.Items) != "null" {
