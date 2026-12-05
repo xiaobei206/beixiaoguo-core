@@ -26,7 +26,9 @@ func TestHotSearchParserPreflightsNestedCollections(t *testing.T) {
 				t.Fatal(err)
 			}
 			body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+			t.Fatal(err)
+		}
 			_, err = (V103CatalogProtocol{}).ParseHotSearchResponse(200, body)
 			if err == nil || !strings.Contains(err.Error(), "exceeds its limit") {
 				t.Fatalf("expected preflight limit error, got %v", err)
@@ -41,9 +43,13 @@ func TestHotSearchParserAcceptsExactCollectionLimits(t *testing.T) {
 		rows[i] = map[string]any{"series_id": i + 1, "title": "title"}
 	}
 	lynx, err := json.Marshal([]any{map[string]any{"video_data": rows}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+			t.Fatal(err)
+		}
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+			t.Fatal(err)
+		}
 	got, err := (V103CatalogProtocol{}).ParseHotSearchResponse(200, body)
 	if err != nil {
 		t.Fatalf("exact-limit rows rejected: %v", err)
