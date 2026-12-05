@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	v103PersonProfilePath     = "/reading/user/profile/get/v1/"
-	v103PersonWorksPathPrefix = "/novel/commentapi/user/profile/"
-	v103PersonWorksPathSuffix = "/v1"
+	v103PersonProfilePath        = "/reading/user/profile/get/v1/"
+	v103PersonWorksPathPrefix    = "/novel/commentapi/user/profile/"
+	v103PersonWorksPathSuffix    = "/v1"
 	maxCatalogPersonSubTabsTotal = 100
 )
 
