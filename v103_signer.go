@@ -222,6 +222,8 @@ func v103RawQueryHasKey(raw, key string) bool {
 }
 
 // splitV103PlaybackQuery preserves all query fields and their order. V5 owns
+// the selected _rticket value and writes it back into its original parameter slot.
+func splitV103PlaybackQuery(raw string) ([][2]string, int64, error) {
 	parts := strings.Split(raw, "&")
 	if len(parts) < 2 {
 		return nil, 0, errors.New("playback V5 query is missing its ticket")

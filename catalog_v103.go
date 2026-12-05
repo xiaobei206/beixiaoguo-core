@@ -735,7 +735,6 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 	return novel, nil
 }
 
-
 // buildV5URL creates a V5 query without the legacy ts parameter. The V5 signer
 // replaces the existing _rticket value in place and signs this exact order.
 func (p V103CatalogProtocol) buildV5URL(path string, pairs [][2]string, now time.Time) (*url.URL, error) {

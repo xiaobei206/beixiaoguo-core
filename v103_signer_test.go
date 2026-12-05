@@ -74,10 +74,13 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 	if final.Host != request.URL.Host || final.Path != v103SeriesPath {
 		t.Fatalf("signed detail target changed: %s", signed.URL)
 	}
-	for _, header := range []string{"x-gorgon", "x-helios", "x-medusa", "x-ss-req-ticket"} {
+	for _, header := range []string{"x-gorgon", "x-helios", "x-medusa"} {
 		if signed.Headers.Get(header) == "" {
 			t.Errorf("missing signed POST header %s", header)
 		}
+	}
+	if request.Header.Get("x-ss-req-ticket") == "" {
+		t.Error("V5 adapter request is missing x-ss-req-ticket")
 	}
 	assertCompleteV103ArgusLadon(t, signed.Headers)
 

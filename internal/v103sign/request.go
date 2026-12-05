@@ -35,7 +35,6 @@ func signRequest(path string, pairs [][2]string, nowMillis int64, deviceID, vers
 	return query, headers
 }
 
-
 // signLegacyRequest implements the legacy catalog GET/POST signature family.
 // It is deliberately separate from signRequestV3: legacy requests select a
 // ticket whose F13 branch is not 1 and use timestamp-only Argus/Ladon headers.

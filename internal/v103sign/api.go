@@ -25,4 +25,3 @@ func SignRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 func SignLegacyRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
 	return signLegacyRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
 }
-
