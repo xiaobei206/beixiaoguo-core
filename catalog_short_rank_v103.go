@@ -231,7 +231,9 @@ func preflightShortRankCollections(body []byte) error {
 		Data struct {
 			CellView struct {
 				Selector struct {
-					Outer struct { Items json.RawMessage `json:"items"` } `json:"outer_row"`
+					Outer struct {
+					Items json.RawMessage `json:"items"`
+				} `json:"outer_row"`
 				} `json:"cell_selector"`
 				Cells json.RawMessage `json:"cell_data"`
 			} `json:"cell_view"`
@@ -250,12 +252,18 @@ func preflightShortRankCollections(body []byte) error {
 	}
 	for _, rawSelector := range selectors {
 		var selector struct {
-			Sub struct { Outer struct { Items json.RawMessage `json:"items"` } `json:"outer_row"` } `json:"sub_cell_selector"`
+			Sub struct {
+			Outer struct {
+				Items json.RawMessage `json:"items"`
+			} `json:"outer_row"`
+		} `json:"sub_cell_selector"`
 		}
 		if err := json.Unmarshal(rawSelector, &selector); err != nil {
 			return fmt.Errorf("decode short-rank selector: %w", err)
 		}
-		if _, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors"); err != nil { return err }
+		if _, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors"); err != nil {
+			return err
+		}
 	}
 	rowCount := 0
 	for _, rawCell := range cells {
