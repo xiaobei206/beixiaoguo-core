@@ -1,19 +1,19 @@
-## Current verification snapshot — 2026-12-05 23:05 +0800
+## Current verification snapshot — 2026-12-05
 
-- Main HEAD before this documentation-only migration update: `82b7594916507589d9c6f0a15fe27b4052531c37`. Last source/test SHA is the same; latest source change fixes classic-rank pagination when offset is omitted/null.
-- Current upstream reference: OpenHongguo [v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7), source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`, published 2026-12-04. Exact-SHA upstream CI #47289373380 and Release workflow #47289377170 succeeded. v1.0.3 is historical baseline only.
-- Core Go CI #47533259598 completed/success: Go 1.26.x and 1.27.x passed.
-- Core Mobile CI #47533259619 completed with partial failure: Android AAR passed; iOS XCFramework failed at Upload iOS XCFramework; artifact verifier skipped. This SHA is not a dual-platform pass.
-- Last complete Android+iOS artifact verification is source/test SHA `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`, run #47532228875; it predates the current source change.
-- No local Go commands, live upstream, authorized media/DRM, consumer-app or physical-device tests were run for `82b7594`. No stable tag/Release is authorized.
-- Next: P0 signer-family alignment; P1 mapped V5 api5→api3 fallback and Danmaku API; P2 MiniReel final fallback/profile replacement. See [v1.0.7 migration matrix](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md). M2 parser work is a bounded close-out only.
-- PENDING: independent M2/M3/M4 review; independent V3 signing oracle; live upstream; authorized DRM/media; old/physical Android/iOS/TV acceptance; M5; root LICENSE/legal sign-off; release authorization.
+- Main HEAD before this status sync: source/test SHA `9cc08e87d2cbfa7607af5255b67bf7211295600c`. This is the latest code/test commit; subsequent commits in this sync are documentation-only.
+- Upstream reference remains OpenHongguo [v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7), source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`; v1.0.3 remains historical baseline only.
+- Exact-SHA Go CI [#47539597188](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47539597188) completed/success: Go 1.26 job #145734627724 and Go 1.27 job #145734627377 both passed format, vet, tests, race, build, five-sample benchmark, heap-profile capture and upload. Go 1.27 public API baseline passed; Go 1.26 baseline was skipped by matrix policy.
+- Exact-SHA Mobile CI [#47539596756](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47539596756) completed/success: Android AAR #145734720895, iOS device+simulator XCFramework #145734721008, and paired artifact verifier #145735160950 all passed, including archive checks, provenance, checksums, source SHA and matching API snapshots.
+- Code/test change: `V103Signer` now dispatches legacy GET, legacy POST, dedicated SearchSuggest SignV3GET and Mobile V5 by endpoint; Series detail, Series batch and ShortRank builders now carry the Mobile V5 7.4.3.32 query profile including the device-derived `rom_version`. Deterministic route-family and legacy signer tests were added. This is source-level protocol alignment, not proof of live service acceptance.
+- Remaining: Series/SeriesBatch qualified-failure legacy POST fallback; mapped V5 api5→api3 bounded host fallback; Danmaku API/parser/mobile façade; P2 MiniReel final fallback and safe profile replacement. M2 parser work remains bounded close-out only.
+- No local Go commands, live upstream, authorized media/DRM, consumer-app, low-resource or physical-device tests were run. No stable tag or Release is authorized.
+- PENDING: independent M2/M3/M4 review; independent V3 signing oracle; live upstream; authorized DRM/media; Android/iOS/TV acceptance; M5; root LICENSE/legal sign-off; release authorization.
 
 ## OpenHongguo v1.0.7 parity roadmap
 
 | Priority | Workstream | Core status | Acceptance |
 |---|---|---|---|
-| P0 | Endpoint signer families | Mismatch: generic SignRequestV3 is used on paths Open maps to legacy GET/POST, mobile SignV3GET or V5 | Explicit endpoint allowlist and deterministic query/body/header tests |
+| P0 | Endpoint signer families | Endpoint-specific legacy GET/POST, dedicated SearchSuggest SignV3GET and Mobile V5 dispatch implemented and regression-tested on source/test SHA 9cc08e8; Series/SeriesBatch qualified-failure legacy POST fallback remains | Keep endpoint allowlist; cover body/query/header semantics and only retry explicit recoverable failures |
 | P1 | V5 api5→api3 failover | Missing for mapped data endpoints; VideoTab B→A is separate | Mapped endpoints only; re-sign per host; retry eligible empty/transport/5xx/101116; auth/rate-limit/cancel terminal; custom origin fail-closed |
 | P1 | Danmaku API | Not implemented | Go API/parser/cursor/time pagination + Android/iOS JSON façade and bounded failure tests |
 | P2 | MiniReel final fallback | 2h isolated identity, Passport exchange, generation-aware refresh and route-local retry already implemented | Budgeted safe fallback with old-profile preservation on failure |
