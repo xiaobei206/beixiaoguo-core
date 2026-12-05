@@ -291,3 +291,29 @@ func TestV103PersonProfileRejectsOversizedMetadataArrays(t *testing.T) {
 		}
 	}
 }
+
+
+func TestV103PersonWorksTabsRejectsOversizedArraysBeforeTypedDecode(t *testing.T) {
+	protocol := v103Protocol()
+	overLimit := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogAuxiliaryItems+1), ",") + "]"
+	cases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "parent tabs",
+			body: `{"code":0,"data":{"tabs":` + overLimit + `}}`,
+		},
+		{
+			name: "nested sub tabs",
+			body: `{"code":0,"data":{"tabs":[{"name":"剧作","tab_type":8,"sub_tabs":` + overLimit + `}]}}`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, _, err := protocol.ParsePersonWorksTabsResponse(http.StatusOK, []byte(tc.body)); err == nil {
+				t.Fatal("oversized person-works tab array was accepted")
+			}
+		})
+	}
+}
