@@ -67,9 +67,9 @@ func newReplacementTestClient(t *testing.T, server *httptest.Server, store Profi
 	t.Helper()
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	client, err := NewClient(Options{
-		Transport:     server.Client(),
-		ProfileStore:  store,
-		Device:        testDevice(),
+		Transport:    server.Client(),
+		ProfileStore: store,
+		Device:       testDevice(),
 		DeviceProtocol: V103DeviceProtocol{
 			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
 		},
