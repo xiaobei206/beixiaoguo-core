@@ -1,11 +1,11 @@
 ## Current development snapshot — 2026-12-05 16:xx +0800
 
-- Current code/test SHA: `a9ee09f6cc9e21d07d4ea4b46f14fbc1aed7b39e`.
-- M2 parser preflight: Album season lists, Series Recommendations cells/rows and Search card nested episode lists are bounded before expansion/decoding. Oversized Album and Recommendations regressions were added.
-- Exact-SHA Go CI #47500497805 on `bf3e49d...` passed formatting but failed `go vet ./...` on both Go 1.26.x and 1.27.x because the new rank bounds test used `json.Marshal` without importing `encoding/json`. Added the missing import in `a9ee09f...`. Earlier SHA failures were formatting-only and were corrected before this vet finding.
-- Exact-SHA Go CI and Mobile bindings CI for `a9ee09f...` have been triggered; results pending. Previous Mobile CI does not cover this SHA. No CI or artifact success is claimed for the current SHA.
-- Local Go toolchain unavailable; local gofmt, vet, go test, race, build and diff checks were not run.
-- Next: verify both workflows on `a9ee09f...`; fix any remaining failure. Continue category filter options and nested search/detail collection audit, with exact-limit positive tests.
+- Current code/test SHA: `0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf`.
+- M2 parser preflight: Album season lists, Series Recommendations cells/rows and Search card nested episode lists are bounded before expansion/decoding. Added oversized Album and Recommendations regression tests.
+- Go CI #47500584539 on `a9ee09f...` failed at `make fmt-check` on both Go versions because the newly added `encoding/json` import in `catalog_rank_v103_test.go` was out of gofmt's lexical import order. Corrected in `0e57e51...`. Previous formatting and vet findings were fixed in their respective follow-up commits.
+- Exact-SHA Go CI and Mobile bindings CI for `0e57e51...` are pending; no conclusions or artifact verifier results yet. Do not claim current SHA passed.
+- Local Go toolchain unavailable; local gofmt, vet, go test, race, build and diff checks not run.
+- Next: verify Go and Mobile workflows for `0e57e51...`; continue category filter options and nested search/detail parser audit, with exact-limit positive tests.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, SignRequestV3 independent oracle, live upstream/authorized media/DRM, low-resource measurements, M5 integration, root LICENSE/legal, physical-device acceptance and stable-release authorization. No stable tag/Release.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
