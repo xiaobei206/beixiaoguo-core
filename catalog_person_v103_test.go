@@ -281,7 +281,6 @@ func TestPersonWorksBudgetCoversFreshDeviceHeartbeatAndFirstPage(t *testing.T) {
 	}
 }
 
-
 func TestV103PersonProfileRejectsOversizedMetadataArrays(t *testing.T) {
 	protocol := v103Protocol()
 	oversized := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogAuxiliaryItems+1), ",") + "]"
