@@ -318,6 +318,97 @@ func (c *Client) EnsureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	return c.ActivateDevice(ctx)
 }
 
+// ReplaceDeviceProfile registers a fresh anonymous identity and atomically replaces
+// the persisted catalog profile only after registration has succeeded and the new
+// profile has passed validation and size checks. A failed registration or Save
+// leaves the previous persisted profile untouched.
+func (c *Client) ReplaceDeviceProfile(ctx context.Context) (DeviceProfile, error) {
+	if c == nil {
+		return DeviceProfile{}, newCoreError(CodeInvalidArgument, "device.profile.replace", errors.New("nil client"))
+	}
+
+	var result DeviceProfile
+	err := c.withOperationBudget(ctx, func(operationCtx context.Context) error {
+		const op = "device.profile.replace"
+		if err := c.checkProfileStore(operationCtx, op); err != nil {
+			return err
+		}
+		if c.deviceProtocol == nil {
+			return newCoreError(CodeProtocolUnavailable, op, nil)
+		}
+		if err := c.acquireDeviceLock(operationCtx); err != nil {
+			return err
+		}
+		defer c.releaseDeviceLock()
+
+		candidate, err := NewAnonymousDeviceProfile(c.device, nil, c.clock)
+		if err != nil {
+			return err
+		}
+		request, err := c.deviceProtocol.BuildRegistrationRequest(candidate, c.clock())
+		guardRequestBodyClose(request)
+		defer closeRequestBody(request)
+		if err != nil {
+			return newCoreError(CodeDeviceRegistration, op, err)
+		}
+		if err := validateBuiltRequest(request, http.MethodPost); err != nil {
+			return newCoreError(CodeDeviceRegistration, op, err)
+		}
+
+		response, err := c.doWithPolicy(operationCtx, request, requestPolicy{noRedirect: true})
+		if err != nil {
+			return newCoreError(CodeDeviceRegistration, op, err)
+		}
+		body, readErr := readAndCloseResponse(response)
+		if readErr != nil {
+			return readErr
+		}
+		if response.StatusCode < 200 || response.StatusCode >= 300 {
+			return newCoreError(CodeHTTPStatus, op, fmt.Errorf("registration returned HTTP %d", response.StatusCode))
+		}
+		registered, err := c.deviceProtocol.ParseRegistrationResponse(response.StatusCode, body)
+		if err != nil {
+			return newCoreError(CodeDeviceRegistration, op, err)
+		}
+
+		candidate.DeviceID = strings.TrimSpace(registered.DeviceID)
+		candidate.InstallID = strings.TrimSpace(registered.InstallID)
+		if registered.KlinkEGDI != "" {
+			candidate.KlinkEGDI = registered.KlinkEGDI
+		}
+		captureAnonymousGuestCookies(&candidate, response.Cookies())
+		candidate.RegisteredAt = c.clock().UTC()
+		if err := validateDeviceProfile(candidate); err != nil || candidate.DeviceID == "" || candidate.InstallID == "" {
+			return newCoreError(CodeDeviceRegistration, op, errors.New("registration response did not contain a valid identity pair"))
+		}
+
+		stored, err := encodeDeviceProfile(candidate, c.maxProfileBytes)
+		if err != nil {
+			return err
+		}
+		if err := operationCtx.Err(); err != nil {
+			return contextError(err, op)
+		}
+		// Save is the replacement commit point. ProfileStore.Save is required to
+		// be atomic, so a failed save cannot expose a partial or empty profile.
+		if err := c.profileStore.Save(operationCtx, cloneProfile(stored)); err != nil {
+			if ctxErr := operationCtx.Err(); ctxErr != nil {
+				return contextError(ctxErr, op)
+			}
+			return newCoreError(CodeProfileStore, op, err)
+		}
+
+		c.activatedDeviceID = ""
+		c.playbackIdentityCache.invalidate()
+		result = candidate
+		return nil
+	})
+	if err != nil {
+		return DeviceProfile{}, err
+	}
+	return result, nil
+}
+
 func (c *Client) registerDevice(ctx context.Context) (DeviceProfile, error) {
 	if c == nil {
 		return DeviceProfile{}, newCoreError(CodeInvalidArgument, "device.register", nil)

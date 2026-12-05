@@ -415,6 +415,65 @@ func (c *Client) ResetProfile() (string, error) {
 	return `{"reset":true}`, nil
 }
 
+// ReplaceDeviceProfile registers a new anonymous identity without deleting the
+// old one first. It drains active calls, commits through Core's atomic profile
+// replacement, and returns the new profile_json for encrypted app-side storage.
+func (c *Client) ReplaceDeviceProfile() (string, error) {
+	if c == nil {
+		return "", errors.New("client_closed")
+	}
+	c.mu.Lock()
+	if c.closed || c.inner == nil {
+		c.mu.Unlock()
+		return "", errors.New("client_closed")
+	}
+	if c.resetting {
+		c.mu.Unlock()
+		return "", errors.New("profile_reset_in_progress")
+	}
+	c.resetting = true
+	for _, cancel := range c.active {
+		cancel()
+	}
+	inner := c.inner
+	timeout := c.operationTimeout
+	if timeout <= 0 {
+		timeout = defaultOperationTimeout
+	}
+	c.operations.Add(1)
+	c.mu.Unlock()
+
+	defer func() {
+		c.mu.Lock()
+		c.resetting = false
+		c.mu.Unlock()
+		c.operations.Done()
+	}()
+
+	c.activeOperations.Wait()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	profile, err := inner.ReplaceDeviceProfile(ctx)
+	if err != nil {
+		return "", mobileCoreError(err)
+	}
+	if profile.DeviceID == "" || profile.InstallID == "" {
+		return "", errors.New("profile_invalid")
+	}
+	payload := struct {
+		Data struct {
+			Replaced bool `json:"replaced"`
+		} `json:"data"`
+		ProfileJSON string `json:"profile_json"`
+	}{ProfileJSON: c.store.snapshotJSON()}
+	payload.Data.Replaced = true
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return "", errors.New("serialization_failed")
+	}
+	return string(encoded), nil
+}
+
 // ProfileJSON returns the current anonymous profile for encrypted app-side
 // persistence. It returns an empty string when no profile exists. Call it after
 // operations, including failed operations, before closing the client.

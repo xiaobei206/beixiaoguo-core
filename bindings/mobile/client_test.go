@@ -240,6 +240,7 @@ func TestMobileFacadePublicAPIBaseline(t *testing.T) {
 		{name: "Person", signature: reflect.TypeOf((*Client).Person)},
 		{name: "PersonWorks", signature: reflect.TypeOf((*Client).PersonWorks)},
 		{name: "ProfileJSON", signature: reflect.TypeOf((*Client).ProfileJSON)},
+		{name: "ReplaceDeviceProfile", signature: reflect.TypeOf((*Client).ReplaceDeviceProfile)},
 		{name: "ResetProfile", signature: reflect.TypeOf((*Client).ResetProfile)},
 		{name: "ResolvePlayback", signature: reflect.TypeOf((*Client).ResolvePlayback)},
 		{name: "SearchCatalog", signature: reflect.TypeOf((*Client).SearchCatalog)},
@@ -414,6 +415,75 @@ func newTestMobileClient(t *testing.T, server *httptest.Server, store *memoryPro
 		t.Fatal(err)
 	}
 	return newClient(inner, store)
+}
+
+func TestMobileReplaceDeviceProfileReturnsCommittedProfileJSON(t *testing.T) {
+	var mu sync.Mutex
+	registrations := 0
+	activations := 0
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch request.URL.Path {
+		case "/register":
+			registrations++
+			if registrations > 1 {
+				_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000099","install_id_str":"7200000000000088","klink_egdi":"fixture-egdi"}`))
+			} else {
+				_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"fixture-egdi"}`))
+			}
+		case "/activate":
+			activations++
+			writer.WriteHeader(http.StatusNoContent)
+		default:
+			http.NotFound(writer, request)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	store := &memoryProfileStore{}
+	client := newTestMobileClient(t, server, store)
+	defer client.Close()
+	if _, err := client.EnsureActiveDevice(); err != nil {
+		t.Fatalf("EnsureActiveDevice: %v", err)
+	}
+	var before core.DeviceProfile
+	if err := json.Unmarshal([]byte(client.ProfileJSON()), &before); err != nil {
+		t.Fatalf("decode current profile: %v", err)
+	}
+	if before.DeviceID != "7100000000000011" {
+		t.Fatalf("initial profile ID=%q", before.DeviceID)
+	}
+
+	replacedJSON, err := client.ReplaceDeviceProfile()
+	if err != nil {
+		t.Fatalf("ReplaceDeviceProfile: %v", err)
+	}
+	var envelope struct {
+		Data struct {
+			Replaced bool `json:"replaced"`
+		} `json:"data"`
+		ProfileJSON string `json:"profile_json"`
+	}
+	if err := json.Unmarshal([]byte(replacedJSON), &envelope); err != nil {
+		t.Fatalf("decode replacement envelope: %v", err)
+	}
+	if !envelope.Data.Replaced || envelope.ProfileJSON == "" || envelope.ProfileJSON != client.ProfileJSON() {
+		t.Fatalf("replacement envelope did not return committed snapshot: %+v", envelope)
+	}
+	var after core.DeviceProfile
+	if err := json.Unmarshal([]byte(envelope.ProfileJSON), &after); err != nil {
+		t.Fatalf("decode replacement profile: %v", err)
+	}
+	if after.DeviceID != "7100000000000099" || after.InstallID != "7200000000000088" ||
+		after.CDID == before.CDID || after.OpenUDID == before.OpenUDID {
+		t.Fatalf("replacement did not produce fresh anonymous profile: before=%+v after=%+v", before, after)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if registrations != 2 || activations != 1 {
+		t.Fatalf("register calls=%d activation calls=%d, want 2 and 1", registrations, activations)
+	}
 }
 
 func TestMobileSearchAuxiliaryMethodsReturnDataAndUpdatedProfile(t *testing.T) {

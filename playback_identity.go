@@ -19,6 +19,7 @@ var (
 	errPlaybackIdentityProviderUnavailable  = errors.New("playback identity provider is unavailable")
 	errPlaybackIdentityOperationRequired    = errors.New("playback identity exchange requires an active Client operation")
 	errPlaybackIdentityTransportUnsupported = errors.New("playback identity exchange requires Client-managed RoundTripper redirects")
+	errPlaybackIdentityInvalidated          = errors.New("playback identity invalidated")
 )
 
 // playbackIdentityExchange is the only network capability exposed to an
@@ -190,6 +191,33 @@ func (c *playbackIdentityCache) getInternal(
 		return playbackIdentity{}, flight.generation, err
 	}
 	return value, flight.generation, nil
+}
+
+// invalidate removes the cached identity after the catalog profile is replaced.
+// An in-flight refresh is canceled and cannot publish its result into the new
+// generation; waiters are released with a retryable internal error.
+func (c *playbackIdentityCache) invalidate() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.generation++
+	c.value = playbackIdentity{}
+	c.hasValue = false
+	c.expiresAt = time.Time{}
+	if flight := c.refresh; flight != nil && !flight.finished {
+		flight.err = errPlaybackIdentityInvalidated
+		flight.generation = c.generation
+		flight.finished = true
+		c.refresh = nil
+		flight.cancel()
+		close(flight.done)
+	}
+	c.mu.Unlock()
 }
 
 // close invalidates cached state, cancels an in-progress refresh, and wakes all
