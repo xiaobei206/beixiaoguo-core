@@ -1,11 +1,11 @@
 ## Current development snapshot — 2026-12-05
 
-- Current code/test SHA: `4ac68be08de3e6265dbe36dfe1b60bbd9f214fde`. Current `main` HEAD before this status sync: `b29cab40f9128647632a0d4122ab01150329932d` (documentation-only commits after the code/test SHA).
+- Current code/test SHA: `4ac68be08de3e6265dbe36dfe1b60bbd9f214fde`. Current `main` HEAD before this status sync: `2fc43a1b2966929efc4828312f66bcf56593dedc` (documentation-only commits after the code/test SHA).
 - Parser hardening checks discover `tab_item` and person-profile `user_tag.sub_title_list` / `user_expand.sub_title_list` array lengths before decoding typed slices. Regression tests cover arrays larger than `maxCatalogAuxiliaryItems`.
-- Exact-SHA Go CI [#47496734094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734094) completed/success. Go 1.26.x job #145601441428 and Go 1.27.x job #145601441606 both completed/success, including formatting, vet, tests, race tests and builds; Go 1.27 public API baseline passed and Go 1.26 API-baseline is skipped by workflow policy.
-- Exact-SHA Mobile bindings CI [#47496734142](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734142) remained in_progress at the latest check. Android AAR job #145601522730 and iOS XCFramework job #145601523134 were still running; paired artifact verifier is not yet verified.
-- Earlier attempts `41fd82a...` and `3f09ccf...` failed Go `make fmt-check` because of formatting diffs; the final formatting correction is in `4ac68be...`. Their failures are historical and do not invalidate the successful current-SHA Go CI.
-- No local Go toolchain was available; local gofmt/vet/test/race/build were not run. Current automated Go evidence is from the exact-SHA GitHub Actions run above.
+- Exact-SHA Go CI [#47496734094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734094) completed/success. Go 1.26.x job #145601441428 and Go 1.27.x job #145601441606 both completed/success, including dependency verification, formatting, vet, tests, race tests and builds; Go 1.27 public API baseline passed and Go 1.26 API-baseline was skipped by workflow policy.
+- Exact-SHA Mobile bindings CI [#47496734142](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496734142) completed/success. Android AAR job #145601522730, iOS device+simulator XCFramework job #145601523134, and paired verifier #145601997958 all completed/success. Verifier steps confirmed both artifacts, checksums, source SHA and matching API snapshots.
+- Earlier attempts `41fd82a...` and `3f09ccf...` failed Go `make fmt-check` because of formatting diffs; final correction is in `4ac68be...`. Those failures are retained as history and do not affect the successful current-SHA runs.
+- No local Go toolchain was available; local gofmt/vet/test/race/build were not run. Current automated Go and mobile/artifact evidence is from the exact-SHA Actions runs above.
 - Live upstream, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5 consumer integration, physical-device acceptance, root LICENSE/legal approval and stable-release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
