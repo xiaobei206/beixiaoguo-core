@@ -17,7 +17,7 @@ import (
 
 const (
 	maxPlaybackProfileResets     = 1
-	defaultPlaybackRequestBudget = 42
+	defaultPlaybackRequestBudget = 43
 	maxPlaybackRequestBudget     = 64
 )
 
