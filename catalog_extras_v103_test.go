@@ -533,6 +533,9 @@ func TestV103NewReleaseMetadataCollectionsArePreflighted(t *testing.T) {
 
 func TestV103NewReleaseMetadataCollectionsAcceptExactLimits(t *testing.T) {
 	categories := make([]string, maxCatalogNewReleaseCategories)
+	for i := range categories {
+		categories[i] = "category"
+	}
 	recTags := make([]any, 20)
 	for i := range recTags {
 		recTags[i] = map[string]any{"content": "heat"}
