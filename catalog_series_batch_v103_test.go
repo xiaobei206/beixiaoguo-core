@@ -227,4 +227,17 @@ func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) 
 	if err := preflightV103SeriesBatchData([]byte(`{"code":0,"data":{"broken":`)); err == nil {
 		t.Fatal("malformed data object was accepted")
 	}
+
+	first := makeBody(maxCatalogSeriesBatchIDs, false)
+	first = first[:len(first)-2]
+	second := makeBody(1, false)
+	second = second[len(`{"code":0,"data":`):]
+	splitData := append(append(append([]byte(nil), first...), []byte(`,"data":`)...), second...)
+	if err := preflightV103SeriesBatchData(splitData); err == nil {
+		t.Fatal("duplicate data members exceeding the aggregate ID limit were accepted")
+	}
+	duplicateData := []byte(`{"code":0,"data":{"7100000000000901":null},"data":{"7100000000000901":null}}`)
+	if err := preflightV103SeriesBatchData(duplicateData); err != nil {
+		t.Fatalf("duplicate data member with the same key was rejected: %v", err)
+	}
 }
