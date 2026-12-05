@@ -135,6 +135,14 @@ type DeviceHeartbeatProtocol interface {
 	BuildHeartbeatRequest(profile DeviceProfile, now time.Time) (*http.Request, error)
 }
 
+// deviceActivationResponseValidator allows a built-in protocol adapter to apply
+// endpoint-specific success semantics stricter than the generic HTTP 2xx rule.
+// It is intentionally private so the stable DeviceProtocol interface remains
+// source-compatible for existing custom adapters.
+type deviceActivationResponseValidator interface {
+	validateActivationResponse(statusCode int, body []byte) error
+}
+
 // DeviceProtocol adapts the device registration and activation wire format.
 // The adapter owns endpoint-specific fields and parsing; Client owns state,
 // bounded I/O, redirect policy and request budgets. Methods must not do I/O.
@@ -495,9 +503,13 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	if readErr != nil {
 		return DeviceProfile{}, readErr
 	}
-	_ = body
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return DeviceProfile{}, newCoreError(CodeHTTPStatus, "device.activate", fmt.Errorf("activation returned HTTP %d", response.StatusCode))
+	}
+	if validator, ok := c.deviceProtocol.(deviceActivationResponseValidator); ok {
+		if err := validator.validateActivationResponse(response.StatusCode, body); err != nil {
+			return DeviceProfile{}, newCoreError(CodeHTTPStatus, "device.activate", err)
+		}
 	}
 	c.activatedDeviceID = profile.DeviceID
 	return profile, nil

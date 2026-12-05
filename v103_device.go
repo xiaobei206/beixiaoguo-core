@@ -26,9 +26,10 @@ const (
 	v103ActivationPath        = "/service/2/app_alert_check/"
 )
 
-// V103DeviceProtocol builds and parses the v1.0.3 anonymous registration
-// contract. Activation is injected because the inspected reference does not
-// establish a separate activation endpoint/call sequence.
+// V103DeviceProtocol builds and parses the v1.0.3 anonymous device
+// registration contract and the pinned OpenHongguo app-alert activation
+// contract. The activation origin is configurable for controlled deployments
+// and tests; successful activation follows the reference's HTTP 200 rule.
 type V103DeviceProtocol struct {
 	RegisterOrigin   string
 	ActivationOrigin string
@@ -185,6 +186,16 @@ func (p V103DeviceProtocol) BuildActivationRequest(profile DeviceProfile, now ti
 	request.Header.Set("User-Agent", v103UserAgent(profile.Device))
 	request.Header.Set("Accept", "application/json")
 	return request, nil
+}
+
+// validateActivationResponse mirrors the pinned OpenHongguo v1.0.7
+// sdk/client.go behavior: only HTTP 200 marks the identity activated. The
+// reference logs the response byte count but does not parse the response body.
+func (p V103DeviceProtocol) validateActivationResponse(statusCode int, _ []byte) error {
+	if statusCode != http.StatusOK {
+		return fmt.Errorf("activation returned HTTP %d; expected 200", statusCode)
+	}
+	return nil
 }
 
 func v103RegistrationOrigin(configured string) (*url.URL, error) {

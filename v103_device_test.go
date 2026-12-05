@@ -240,7 +240,7 @@ func TestDeleteProfileClearsActivationCache(t *testing.T) {
 			_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
 		case v103ActivationPath:
 			activations++
-			w.WriteHeader(http.StatusNoContent)
+			w.WriteHeader(http.StatusOK)
 		default:
 			http.NotFound(w, r)
 		}
@@ -431,5 +431,78 @@ func TestV103HeartbeatMismatchDoesNotRotateIdentityOrRefreshGuestState(t *testin
 	}
 	if activationCount != 1 {
 		t.Fatalf("activation count = %d, want 1", activationCount)
+	}
+}
+
+
+func TestV103ActivationRequiresHTTP200AndDoesNotCacheOther2xx(t *testing.T) {
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	var registrations, activations int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case v103RegisterPath:
+			registrations++
+			_, _ = w.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\",\"klink_egdi\":\"fixture-egdi\"}"))
+		case v103ActivationPath:
+			activations++
+			if activations == 1 {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("opaque reference response"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: &memoryProfileStore{},
+		Device:       testDevice(),
+		DeviceProtocol: V103DeviceProtocol{
+			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
+		},
+		Clock:         func() time.Time { return now },
+		RequestBudget: 4,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	if _, err := client.ActivateDevice(context.Background()); err == nil {
+		t.Fatal("HTTP 204 activation unexpectedly succeeded")
+	} else if got := ErrorCodeOf(err); got != CodeHTTPStatus {
+		t.Fatalf("HTTP 204 activation error code = %q, want %q (err=%v)", got, CodeHTTPStatus, err)
+	}
+
+	// A non-200 2xx response must not populate the per-client activation cache.
+	// The next operation retries activation; after HTTP 200, subsequent calls
+	// reuse the successful cache for this device identity.
+	if _, err := client.ActivateDevice(context.Background()); err != nil {
+		t.Fatalf("second ActivateDevice after HTTP 204: %v", err)
+	}
+	if _, err := client.ActivateDevice(context.Background()); err != nil {
+		t.Fatalf("cached ActivateDevice after HTTP 200: %v", err)
+	}
+	if registrations != 2 { // initial registration plus one heartbeat
+		t.Fatalf("registration/heartbeat requests = %d, want 2", registrations)
+	}
+	if activations != 2 {
+		t.Fatalf("activation requests = %d, want 2 (204 rejected, 200 cached)", activations)
+	}
+}
+
+func TestV103ActivationHTTP200DoesNotParseResponseBody(t *testing.T) {
+	protocol := V103DeviceProtocol{}
+	if err := protocol.validateActivationResponse(http.StatusOK, []byte("opaque non-JSON body")); err != nil {
+		t.Fatalf("HTTP 200 response body should remain opaque per reference behavior: %v", err)
+	}
+	for _, status := range []int{http.StatusCreated, http.StatusAccepted, http.StatusNoContent} {
+		if err := protocol.validateActivationResponse(status, nil); err == nil {
+			t.Errorf("HTTP %d unexpectedly accepted as activation success", status)
+		}
 	}
 }
