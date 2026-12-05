@@ -150,7 +150,7 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 			[2]string{"ts", strconv.FormatUint(uint64(khronos), 10)},
 			[2]string{"_rticket", strconv.FormatUint(ticket, 10)},
 		)
-		query = encodeQuery(withTicket)
+		query = encodeV3Query(withTicket)
 		sum := sm3Sum([]byte(query))
 		if branchOf(sum[:], bodyMD5, le32(khronos)) == 0 {
 			break
@@ -200,6 +200,30 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		headers["x-ss-stub"] = strings.ToUpper(hex.EncodeToString(sum[:]))
 	}
 	return query, headers, nil
+}
+
+// encodeV3Query follows the current mobile sign_v3 URL-encoding contract.
+// Keep this separate from encodeQuery: legacy signatures retain their own
+// historical escaping rules.
+func encodeV3Query(pairs [][2]string) string {
+	parts := make([]string, len(pairs))
+	for i, pair := range pairs {
+		parts[i] = encodeV3Component(pair[0]) + "=" + encodeV3Component(pair[1])
+	}
+	return strings.Join(parts, "&")
+}
+
+func encodeV3Component(value string) string {
+	const safe = "_.-~*"
+	var b strings.Builder
+	for _, c := range []byte(value) {
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || strings.ContainsRune(safe, rune(c)) {
+			b.WriteByte(c)
+			continue
+		}
+		fmt.Fprintf(&b, "%%%02X", c)
+	}
+	return b.String()
 }
 
 func encodeQuery(pairs [][2]string) string {

@@ -145,6 +145,17 @@ func TestEncodeQueryEscapesUTF8ReservedBytesAndPreservesOrder(t *testing.T) {
 	}
 }
 
+func TestEncodeV3QueryUsesCurrentMobileEscaping(t *testing.T) {
+	pairs := [][2]string{
+		{"q", "A! B('c')~*_"},
+		{"value", "中文/100%"},
+	}
+	const want = "q=A%21%20B%28%27c%27%29~*_&value=%E4%B8%AD%E6%96%87%2F100%25"
+	if got := encodeV3Query(pairs); got != want {
+		t.Fatalf("encodeV3Query() = %q, want %q", got, want)
+	}
+}
+
 func TestSignRequestV3EmptyBodyAndSpecialQuery(t *testing.T) {
 	const now = int64(1_800_000_000_123)
 	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
@@ -152,13 +163,13 @@ func TestSignRequestV3EmptyBodyAndSpecialQuery(t *testing.T) {
 		{"aid", "8662"},
 		{"device_id", "7100000000000011"},
 		{"iid", "7100000000000012"},
-		{"keyword", "中文 空格&=+%/?"},
+		{"keyword", "中文 空格&=+%/?A!B('c')~*_"},
 	}
 	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", []byte{}, testV3Entropy())
 	if err != nil {
 		t.Fatal(err)
 	}
-	const encodedKeyword = "keyword=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC%26%3D%2B%25%2F%3F"
+	const encodedKeyword = "keyword=%E4%B8%AD%E6%96%87%20%E7%A9%BA%E6%A0%BC%26%3D%2B%25%2F%3FA%21B%28%27c%27%29~*_"
 	if !strings.Contains(query, encodedKeyword) {
 		t.Fatalf("special query value was not encoded correctly: %s", query)
 	}
