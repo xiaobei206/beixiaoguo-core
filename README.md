@@ -1,3 +1,4 @@
+**接手复核（2026-12-05 14:35 +0800）：** 当前远程 main HEAD 为文档-only `8225e7c8e3db484caf9ecb0794290f0d4af5b505`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`（经 commit 变更文件核实，仅 `internal/v103sign/sign_v3_test.go`）。精确 SHA Go CI #47485048094 completed/success（Go 1.26.x、1.27.x jobs success）；Mobile bindings CI #47485047994 completed/success（Android AAR、iOS XCFramework、paired artifact verifier jobs 全部 success）。本轮未运行本地 Go 工具链。当前没有发现更新的代码/测试提交；系列详情附属字段审计仍是下一项自动化任务。详见 [HANDOFF](docs/HANDOFF.md)。
 **接手复核（2026-12-05 14:32 +0800）：** 当前 main 最近提交为文档-only `ded158064d4c70ca189becfbe28b36cb06feb9a7`；代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。该 SHA 的 Go CI #47485048094 与 Mobile CI #47485047994 均 completed/success，包含 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired artifact verifier。未运行本地 Go 工具链；未取得适用于 FQNovel V103 的独立 V3 golden vector。详见 [HANDOFF](docs/HANDOFF.md)。
 
 # Beixiaoguo Core
