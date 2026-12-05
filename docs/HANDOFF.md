@@ -1,12 +1,13 @@
-## 当前接力摘要（2026-12-05 16:xx +0800）
+## 当前接力摘要（2026-12-05 16:54 +0800）
 
-- 本轮 HANDOFF 写入前远程 `main` HEAD：`c74011beb4335776d5afc0db7acee93e6df3e818`；最后代码/测试 SHA：`0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf`。HEAD 后续提交仅为 README、ROADMAP、M6 状态镜像。
-- M2 parser preflight 已扩展至 Album seasons、Recommendations cells/rows、Search card nested episode lists；在展开/解码前检查集合上限。新增 Album 与 Recommendations 超限回归测试。
-- 精确 SHA `6ab8bff...` Go CI 在 fmt-check 失败；修正后 `bf3e49d...` 的 fmt-check 通过、vet 因缺少 `encoding/json` import 失败；添加 import 后 `a9ee09f...` 再次因该 import 排序不符合 gofmt 而在 fmt-check 失败。已在 `0e57e51...` 调整 import 顺序。上述失败均为两版 Go 的实际 Actions 结果，不能写作通过。
-- 代码/测试最终 SHA：`0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf`。本 SHA 的 Go CI 与 Mobile bindings CI 已触发，结果 pending；尚无 Go tests、AAR、XCFramework 或 paired artifact verifier 成功证据。
-- 本轮未执行本地 Go 工具链：gofmt、vet、go test、race、build、diff check 均未执行。
-- 下一轮最高优先级：检查 `0e57e51...` 精确 SHA Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired verifier；按实际日志继续修复。之后继续 category filter options 与剩余 nested search/detail parser 预检，并补恰好上限正向用例。独立 M2 carry-forward/M3/M4 review 仍须独立 Reviewer。
-- 未关闭门禁：SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、独立 M2/M3/M4 review、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`cd21e848f391217cb89efce8d4b37c048e2be889`（README、ROADMAP、M6 状态镜像提交之后）；最后代码/测试 SHA：`860ac987aaadfebc41155c68190a8ab5bf1d0432`。HANDOFF 本次提交之后的 main HEAD 将再前进一个文档提交，代码/测试 SHA 不变。
+- 本轮完成 M2 Search parser 的“先限量再 typed decode”修复：`search_tabs`、每个 tab 的 `data` rows、嵌套 `video_detail_list` cards 均在 RawMessage 阶段经 `v103RequireJSONArrayLimit` 检查 `maxCatalogAuxiliaryItems`，再解码为 typed slices。既有 `video_data` 对象/数组与 fallback `video_list` 上限保持不变。
+- 实现提交：`f5bdd469ed4a3dd8e6142652e3aa9c5d0e8f2d8b`；测试提交：`6a0c23aa0cb5c1e5c4dfff03888a494a7e5a001f`；格式修正提交、最终代码/测试 SHA：`860ac987aaadfebc41155c68190a8ab5bf1d0432`。测试覆盖超限 search tabs、rows、nested cards，及 tabs/rows 恰好达到配置上限的接受路径；原有 oversized video_data 用例仍保留。
+- 真实 CI 记录：SHA `6a0c23a...` 的 Go CI #47501018060 在 Go 1.26/1.27 的 `make fmt-check` 均失败，日志指出 `catalog_v103_test.go` 多一个空行及 map literal 对齐不符；vet/tests/race/build 因前置格式步骤失败而 skipped。已在 `860ac98...` 修正。SHA `860ac98...` 的 Go CI #47501108983 与 Mobile bindings CI #47501108950 查询时均 in_progress；尚无任何最终结论或当前 SHA 的产物 verifier 结果。更早 SHA `f5bdd46...` 的 workflow 因后续 push 被取消，不能计为验证。
+- 前一完整 Go + Mobile CI success 仅覆盖 `0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf`，不覆盖当前代码。当前环境无本地 Go 工具链；gofmt、vet、go test、race、build、diff check 均未本地执行。
+- 状态镜像按顺序提交：README `9988ca0369059f6a3adc8faba745fdec0c71d26c` → ROADMAP `2d60fbbdca55cbcf5e278a84b2772586114384e9` → M6 `cd21e848f391217cb89efce8d4b37c048e2be889`；本 HANDOFF 是最后一次状态文档写入。
+- 下一轮最高优先级：检查 SHA `860ac98...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 的精确结果；失败则按日志修复并重新跑完整 CI。随后继续 category filter option/response-shape 与剩余 nested detail parser preflight、exact-limit 测试。独立 Reviewer 仍须独立完成 M2 carry-forward/M3/M4 review。
+- 未关闭门禁：SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、独立 M2/M3/M4 review、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要
 
