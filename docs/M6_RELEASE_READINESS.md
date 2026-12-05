@@ -1,6 +1,6 @@
 ## 2026-12-05 14:44 接手审查校正
 
-- 当前远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 本轮状态文档同步前远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`；最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
 - 精确代码 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier jobs 全部成功。未运行本地 Go 工具链。
 - 本轮检索未发现可审计的 FQNovel V103 SignRequestV3 独立参考向量；不同签名协议资料不作为 oracle。series/detail 附属字段和 mobile JSON façade 已由现有代码/测试覆盖。独立 M2/M3/M4 review 仍 PENDING。
 - 根 LICENSE/legal、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
