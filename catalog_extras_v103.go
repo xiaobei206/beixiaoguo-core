@@ -578,7 +578,7 @@ func (p V103CatalogProtocol) ParseCategoryFrontResponse(statusCode int, body []b
 	}
 	result := CatalogCategories{
 		DefaultTab: int(defaultTab),
-		Tabs: make([]CatalogCategoryFilterOption, 0, len(tabs)),
+		Tabs:       make([]CatalogCategoryFilterOption, 0, len(tabs)),
 	}
 	for index, rawTab := range tabs {
 		tab, err := v103WireString(rawTab)
