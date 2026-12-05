@@ -163,11 +163,11 @@ func (p V103CatalogProtocol) ParseDiscoverTabResponse(statusCode int, body []byt
 		return CatalogDiscoverTab{}, err
 	}
 	var tabs []struct {
-		TabType json.RawMessage `json:"tab_type"`
-		HasMore bool `json:"has_more"`
-		Session json.RawMessage `json:"session_id"`
+		TabType  json.RawMessage `json:"tab_type"`
+		HasMore  bool            `json:"has_more"`
+		Session  json.RawMessage `json:"session_id"`
 		Template json.RawMessage `json:"client_template"`
-		Cells json.RawMessage `json:"cell_data"`
+		Cells    json.RawMessage `json:"cell_data"`
 	}
 	if len(envelope.Data.Tabs) > 0 && string(envelope.Data.Tabs) != "null" {
 		if err := json.Unmarshal(envelope.Data.Tabs, &tabs); err != nil { return CatalogDiscoverTab{}, fmt.Errorf("decode discover tabs: %w", err) }
