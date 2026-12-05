@@ -88,7 +88,14 @@ func (p V103CatalogProtocol) ParseSeriesBatchResponse(statusCode int, body []byt
 		if len(payload) == 0 || payload[0] != '{' {
 			return nil, fmt.Errorf("series batch row %s is not an object", key)
 		}
-		detail, err := p.parseSeriesDetailData(json.RawMessage("0"), payload, nil)
+		var row struct {
+			VideoData   json.RawMessage `json:"video_data"`
+			RelatedBook json.RawMessage `json:"video_relate_book"`
+		}
+		if err := json.Unmarshal(payload, &row); err != nil {
+			return nil, fmt.Errorf("decode series batch row %s: %w", key, err)
+		}
+		detail, err := p.parseSeriesDetailData(json.RawMessage("0"), row.VideoData, row.RelatedBook)
 		if err != nil {
 			return nil, fmt.Errorf("parse series batch row %s: %w", key, err)
 		}
