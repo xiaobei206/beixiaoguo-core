@@ -1,11 +1,12 @@
-## 2026-12-05 当前状态快照（39a4764 CI 排队中）
+## 2026-12-05 当前状态快照（177c297 Dynamic 响应体上限回归）
 
-- 当前 main HEAD / 代码测试 SHA： [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)。本次仅在 `playback_v103_test.go` 扩展 Dynamic route terminal HTTP matrix，加入 500/502/504；未改生产代码、API、依赖或绑定。
-- Go CI [#47483079737](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079737) 与 Mobile bindings CI [#47483079727](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483079727) 已针对精确 SHA 创建，最近查询均 queued；不得称为通过。
-- 最近完整 Android+iOS 产物复验仍为 e17bef9023695fc590cc598e7f1e41ab92019be8（Go #47385039330、Mobile #47385039139、paired verifier success）；这些产物不覆盖 39a4764。
-- 本地 Go 工具链未运行。Synthetic fixture/fake transport 与 CI 不证明真实上游、授权 DRM/媒体、持续播放或实体设备行为。
+- 同步前 main HEAD：`22c90aa702f3ebf5e555c88defa954568fafb56f`（本轮其后只发生状态文档提交）；当前代码/测试 SHA 为 [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)。本次只改 `playback_v103_test.go`，新增 `TestV103DynamicOversizedResponseIsTerminal`：把响应上限设为 64 bytes，Dynamic 返回 65 bytes，断言对外错误为 `CodeResponseTooLarge`、诊断为 `PlaybackFailureResponseTooLarge`，且不能继续请求 Multi/Legacy。
+- - Go CI [47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238) and Mobile bindings CI [47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326) are not yet fully successful (Go CI #47483479238: in_progress; Mobile bindings CI #47483479326: in_progress).
+- 最近完整 Android+iOS 产物复验是 SHA `39a4764dc02c2df18df0cf48375560b2aa14603e`：Go CI #47483079737 与 Mobile CI #47483079727 均成功，Android artifact #15917187346（13,046,678 bytes）、iOS artifact #15917485953（20,213,019 bytes），复验 job #145558983800 成功；不覆盖 177c297。
+- 本地 Go 工具链本轮未执行。Fixture/fake transport 不证明真实上游、获授权媒体/DRM、持续播放或实机。
 
-**下一项：** 等待并核验 39a4764 的 Go 双版本与 Mobile Android/iOS/paired artifact verifier 全部 job；若失败按日志修复。随后继续 M3 自动化缺口审计并固定 SHA 请求独立 M2/M3/M4 targeted review。根 LICENSE/legal、M5、真实上游/授权媒体、低端设备测量与 Android/iOS/TV 实机验收保持 PENDING；不创建 stable tag/Release。
+**下一步：** 等待并核验 177c297 的 Go 1.26/1.27 jobs，以及 Android AAR、iOS XCFramework 和 artifact verifier；任何失败按真实日志最小修复。CI 闭环后继续 Dynamic transport/body-limit/malformed nested response 终止性与跨路线 KeyMaterial 所属关系审计，再固定 SHA 请求独立 M2/M3/M4 review。根 LICENSE/legal、API freeze、M5 consumer integration、live protocol/authorized DRM、低端设备测量、Android/iOS/TV 实机及维护者签署仍 PENDING；不发布 stable。
+
 ---
 
 ## Mobile CI 状态快照（2026-12-05 00:28 +0800）
@@ -152,9 +153,9 @@ M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewe
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 设备生命周期、签名/Transport 边界及多个目录 vertical slice 已实现；当前 main 的 DeviceProtocol Body 关闭、GET/HEAD 五状态 redirect 和 Transport GoDoc 均有对应代码/测试，精确 SHA Go CI 通过；相关历史 carry-forward 等待独立 re-review。真实注册/激活业务语义、真实目录协议/签名证据、设备闭环、生产 Store 责任、旧 Android 资源测量与 License 决策仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Passport TT/Gorgon、MiniReel registration/activation、独立 playback identity cache、一次 same-route refresh 已实现；自动化覆盖 VideoTab/Single/Dynamic/Multi/no-scene、并发 singleflight、refresh failure、budget exhaustion、重复 110001 不得第三次注册、protected DASH KeyMaterial 隔离及注册 wire contract。真实服务 acceptance、真实 route adapter/响应 fixture、Spade unwrap/ContentKey、授权 DRM 解密、持续播放和独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 最新代码/测试 SHA e17bef9 的 Android AAR job 成功，但 iOS job cancelled、artifact verifier skipped，当前 M4 双平台验证未闭环；最近一次完整双平台验证 SHA 5bccc4a 仅为历史 checkpoint。独立 M4 review、消费端集成与实机验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 最新完整 Android+iOS 产物及复验 SHA 为 39a4764（Go #47483079737、Mobile #47483079727、verifier #145558983800 均成功）；新测试 SHA 177c297 的 CI 仍待完成；实机/独立 M4 review 未关闭 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前代码/测试 SHA e17bef9 的 Go CI 通过，但 Mobile CI 未闭环；Root LICENSE、依赖法律/再分发审查、当前 SHA 独立 M2/M3/M4 review、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前候选代码/测试 SHA 177c297 的 Go/Mobile CI 待完成；根 LICENSE/法律、依赖再分发确认、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实上游/授权媒体与设备验收、维护者签署均未完成；不得创建 stable release |
 
 ---
 
