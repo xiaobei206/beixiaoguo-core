@@ -377,24 +377,24 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 		return CatalogNewReleasesPage{}, 0, "", err
 	}
 	var items []struct {
-				Online     bool            `json:"is_online"`
-				ItemID     json.RawMessage `json:"item_id"`
-				Name       string          `json:"name"`
-				Desc       string          `json:"item_desc"`
-				Cover      string          `json:"cover"`
-				Expected   string          `json:"expected_rec_text"`
-				SubInfo    string          `json:"sub_info"`
-				Schedule   json.RawMessage `json:"schedule_publish_time"`
-				Planned    json.RawMessage `json:"expected_publish_time"`
-				Categories json.RawMessage `json:"categories"`
-				RecTags    json.RawMessage `json:"rec_tags"`
-				Row        *struct {
-					ID    json.RawMessage `json:"series_id"`
-					Title string          `json:"title"`
-					Desc  string          `json:"video_desc"`
-					Cover string          `json:"cover"`
-					Count json.RawMessage `json:"episode_cnt"`
-				} `json:"subscribe_data"`
+			Online     bool            `json:"is_online"`
+			ItemID     json.RawMessage `json:"item_id"`
+			Name       string          `json:"name"`
+			Desc       string          `json:"item_desc"`
+			Cover      string          `json:"cover"`
+			Expected   string          `json:"expected_rec_text"`
+			SubInfo    string          `json:"sub_info"`
+			Schedule   json.RawMessage `json:"schedule_publish_time"`
+			Planned    json.RawMessage `json:"expected_publish_time"`
+			Categories json.RawMessage `json:"categories"`
+			RecTags    json.RawMessage `json:"rec_tags"`
+			Row        *struct {
+				ID    json.RawMessage `json:"series_id"`
+				Title string          `json:"title"`
+				Desc  string          `json:"video_desc"`
+				Cover string          `json:"cover"`
+				Count json.RawMessage `json:"episode_cnt"`
+		} `json:"subscribe_data"`
 	}
 	if len(envelope.Data.Items) > 0 && string(envelope.Data.Items) != "null" {
 		if err := json.Unmarshal(envelope.Data.Items, &items); err != nil {
@@ -406,10 +406,6 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 		if err := json.Unmarshal(envelope.Data.Calendar.Dates, &dates); err != nil {
 			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar dates: %w", err)
 		}
-	}
-	code, err := v103WireString(envelope.Code)
-	if err != nil || (code != "" && code != "0") {
-		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar returned invalid service code %q", code)
 	}
 	nextOffset, err := v103ReleaseCalendarInt(envelope.Data.NextOffset)
 	if err != nil || nextOffset < 0 || nextOffset > maxCatalogNewReleaseOffset {
