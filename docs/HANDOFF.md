@@ -1,4 +1,4 @@
-## 当前状态回核（2026-12-05 15:5x +0800）
+## 当前状态回核（2026-12-05）
 
 - 本轮接手核实代码/测试 SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f` 的 Go CI #47494420973、Mobile CI #47494420994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 均成功。该结果仅覆盖 `80d803c...`。
 - 本轮发现并修复搜索建议 parser 的“先展开后限量”问题：`query_result` 改为 RawMessage，`query_result_v2` / `suggest_result` 和 plain 数组均在 typed decode 前通过 `v103RequireJSONArrayLimit` 检查 `maxCatalogAuxiliaryItems`。新增回归测试分别覆盖超限 plain 与 structured suggestions。
