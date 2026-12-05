@@ -25,11 +25,11 @@ func TestMobileListDanmakuReturnsPagesAndUpdatedProfile(t *testing.T) {
 			requestCount++
 			var body struct {
 				GroupID string `json:"group_id"`
-				Cursor string `json:"cursor"`
-				Param struct {
-					BookID string `json:"book_id"`
-					StartMS int64 `json:"start_offset_time"`
-					DurationMS int64 `json:"playlet_item_duration"`
+				Cursor  string `json:"cursor"`
+				Param   struct {
+					BookID     string `json:"book_id"`
+					StartMS    int64  `json:"start_offset_time"`
+					DurationMS int64  `json:"playlet_item_duration"`
 				} `json:"business_param"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -66,8 +66,8 @@ func TestMobileListDanmakuReturnsPagesAndUpdatedProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var first struct {
-		Data core.DanmakuPage `json:"data"`
-		Profile string `json:"profile_json"`
+		Data    core.DanmakuPage `json:"data"`
+		Profile string           `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(firstJSON), &first); err != nil {
 		t.Fatal(err)
@@ -84,8 +84,8 @@ func TestMobileListDanmakuReturnsPagesAndUpdatedProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	var second struct {
-		Data core.DanmakuPage `json:"data"`
-		Profile string `json:"profile_json"`
+		Data    core.DanmakuPage `json:"data"`
+		Profile string           `json:"profile_json"`
 	}
 	if err := json.Unmarshal([]byte(secondJSON), &second); err != nil {
 		t.Fatal(err)
