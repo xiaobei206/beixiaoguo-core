@@ -614,7 +614,6 @@ func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
 	}
 }
 
-
 func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
 	makeBody := func(value any) []byte {
 		encoded, err := json.Marshal(value)
@@ -651,7 +650,7 @@ func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
 		}
 		body := makeBody(map[string]any{"code": 0, "search_tabs": []any{map[string]any{
 			"tab_type": 11,
-			"data": []any{map[string]any{"video_data": []any{map[string]any{"video_detail": map[string]any{"video_detail_list": cards}}}}},
+			"data":     []any{map[string]any{"video_data": []any{map[string]any{"video_detail": map[string]any{"video_detail_list": cards}}}}},
 		}}})
 		if _, err := v103Protocol().ParseSearchResponse(http.StatusOK, body); err == nil {
 			t.Fatal("oversized nested search cards accepted")
