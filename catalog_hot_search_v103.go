@@ -339,7 +339,7 @@ func preflightHotSearchCollections(body []byte) error {
 		cells, err := check(lynx, maxCatalogHotBoards, "Lynx cells")
 		if err != nil { return err }
 		for cellIndex, rawCell := range cells {
-			if err := preflightHotSearchCell(rawCell, check); err != nil {
+			if err := preflightHotSearchCell(rawCell, check, 0); err != nil {
 				return fmt.Errorf("hot-search cell %d: %w", cellIndex+1, err)
 			}
 		}
@@ -347,7 +347,7 @@ func preflightHotSearchCollections(body []byte) error {
 	return nil
 }
 
-func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int, string) ([]json.RawMessage, error)) error {
+func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int, string) ([]json.RawMessage, error), depth int) error {
 	var cell struct {
 		Rows json.RawMessage `json:"video_data"`
 		Topics json.RawMessage `json:"video_topic"`
@@ -359,6 +359,9 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 	if err != nil { return err }
 	boards, err := check(cell.Boards, maxCatalogHotBoards, "board cells")
 	if err != nil { return err }
+	if depth >= 1 && len(boards) > 0 {
+		return errors.New("hot-search board nesting exceeds its limit")
+	}
 	for topicIndex, rawTopic := range topics {
 		var topic struct { Secondary json.RawMessage `json:"secondary_info_list"` }
 		if err := json.Unmarshal(rawTopic, &topic); err != nil {
@@ -367,7 +370,7 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		if _, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info"); err != nil { return err }
 	}
 	for boardIndex, rawBoard := range boards {
-		if err := preflightHotSearchCell(rawBoard, check); err != nil {
+		if err := preflightHotSearchCell(rawBoard, check, depth+1); err != nil {
 			return fmt.Errorf("board cell %d: %w", boardIndex+1, err)
 		}
 	}
