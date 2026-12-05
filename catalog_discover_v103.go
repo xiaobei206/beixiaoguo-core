@@ -306,12 +306,114 @@ func v103FindDiscoverContinuation(raw json.RawMessage, session, template string,
 	return fallback
 }
 
+const maxV103DiscoverAggregateEntries = 512
+
 func v103ParseDiscoverCells(raw json.RawMessage, out *[]CatalogItem) error {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
+	if err := preflightV103DiscoverCells(raw); err != nil {
+		return err
+	}
 	nodes := 0
 	return v103ParseDiscoverCellsDepth(raw, out, 0, &nodes)
+}
+
+// preflightV103DiscoverCells counts cell and media fan-out across the complete
+// recursive tree before any typed video/book/card decoding takes place.
+func preflightV103DiscoverCells(raw json.RawMessage) error {
+	budget := 0
+	return preflightV103DiscoverCellsDepth(raw, 0, &budget)
+}
+
+func preflightV103DiscoverCellsDepth(raw json.RawMessage, depth int, budget *int) error {
+	if depth > 12 {
+		return errors.New("discover cell nesting exceeds its limit")
+	}
+	if err := v103RequireObjectListLimit(raw, maxCatalogAuxiliaryItems, "discover cells"); err != nil {
+		return err
+	}
+	rows, err := v103ObjectList(raw)
+	if err != nil {
+		return fmt.Errorf("decode discover cell list: %w", err)
+	}
+	add := func(count int, label string) error {
+		if count > maxV103DiscoverAggregateEntries-*budget {
+			return fmt.Errorf("discover aggregate %s count exceeds its limit", label)
+		}
+		*budget += count
+		return nil
+	}
+	if err := add(len(rows), "entry"); err != nil {
+		return err
+	}
+	for _, row := range rows {
+		var cell map[string]json.RawMessage
+		if err := json.Unmarshal(row, &cell); err != nil {
+			return fmt.Errorf("decode discover cell preflight: %w", err)
+		}
+		for _, field := range []struct {
+			key, label string
+		}{{"video_data", "video"}, {"book_data", "book"}} {
+			encoded := cell[field.key]
+			if len(encoded) == 0 {
+				continue
+			}
+			if err := v103RequireObjectListLimit(encoded, maxCatalogAuxiliaryItems, "discover "+field.key); err != nil {
+				return err
+			}
+			items, err := v103ObjectList(encoded)
+			if err != nil {
+				return fmt.Errorf("decode discover %s preflight: %w", field.key, err)
+			}
+			if err := add(len(items), field.label); err != nil {
+				return err
+			}
+			if field.key == "video_data" {
+				for _, item := range items {
+					var video struct {
+						Detail json.RawMessage `json:"video_detail"`
+					}
+					if err := json.Unmarshal(item, &video); err != nil {
+						return fmt.Errorf("decode discover video preflight: %w", err)
+					}
+					var detail struct {
+						Cards json.RawMessage `json:"video_detail_list"`
+						List  json.RawMessage `json:"video_list"`
+					}
+					if len(video.Detail) > 0 {
+						if err := json.Unmarshal(video.Detail, &detail); err != nil {
+							return fmt.Errorf("decode discover video detail preflight: %w", err)
+						}
+					}
+					for _, nested := range []struct {
+						raw json.RawMessage
+						name string
+					}{{detail.Cards, "card"}, {detail.List, "video"}} {
+						if len(nested.raw) == 0 {
+							continue
+						}
+						if err := v103RequireJSONArrayLimit(nested.raw, maxCatalogAuxiliaryItems, "discover nested "+nested.name); err != nil {
+							return err
+						}
+						var children []json.RawMessage
+						if err := json.Unmarshal(nested.raw, &children); err != nil {
+							return fmt.Errorf("decode discover nested %s preflight: %w", nested.name, err)
+						}
+						if err := add(len(children), nested.name); err != nil {
+							return err
+						}
+					}
+				}
+			}
+		}
+		if nested := cell["cell_data"]; len(nested) > 0 {
+			if err := preflightV103DiscoverCellsDepth(nested, depth+1, budget); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // v103RequireDiscoverObjectListLimit preserves the protocol's object-or-array
