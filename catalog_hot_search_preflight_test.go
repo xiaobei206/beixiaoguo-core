@@ -22,7 +22,9 @@ func TestHotSearchParserPreflightsNestedCollections(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			lynx, err := json.Marshal([]json.RawMessage{json.RawMessage(tc.cell)})
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
 			if err != nil { t.Fatal(err) }
 			_, err = (V103CatalogProtocol{}).ParseHotSearchResponse(200, body)
@@ -43,6 +45,10 @@ func TestHotSearchParserAcceptsExactCollectionLimits(t *testing.T) {
 	body, err := json.Marshal(map[string]any{"code": 0, "data": []any{map[string]any{"lynx_data": string(lynx)}}})
 	if err != nil { t.Fatal(err) }
 	got, err := (V103CatalogProtocol{}).ParseHotSearchResponse(200, body)
-	if err != nil { t.Fatalf("exact-limit rows rejected: %v", err) }
-	if len(got.Guesses) != maxCatalogHotRows { t.Fatalf("got %d guesses, want %d", len(got.Guesses), maxCatalogHotRows) }
+	if err != nil {
+		t.Fatalf("exact-limit rows rejected: %v", err)
+	}
+	if len(got.Guesses) != maxCatalogHotRows {
+		t.Fatalf("got %d guesses, want %d", len(got.Guesses), maxCatalogHotRows)
+	}
 }
