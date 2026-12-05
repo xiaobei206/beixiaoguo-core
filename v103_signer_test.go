@@ -261,9 +261,9 @@ func TestV103SignerDispatchesV107EndpointFamilies(t *testing.T) {
 		v103ShortFilterPath,
 	} {
 		result, err := NewV103Signer().Sign(context.Background(), SigningInput{
-			Method: http.MethodPost,
-			URL: "https://api.example.invalid" + path + "?" + legacyQuery,
-			Body: []byte("{\"probe\":true}"),
+			Method:  http.MethodPost,
+			URL:     "https://api.example.invalid" + path + "?" + legacyQuery,
+			Body:    []byte("{\"probe\":true}"),
 			Profile: profile,
 		})
 		if err != nil {
@@ -284,4 +284,3 @@ func assertLegacyV103ArgusLadon(t *testing.T, headers http.Header) {
 		t.Fatalf("legacy x-ladon must be a 4-byte timestamp stub: len=%d err=%v", len(ladon), err)
 	}
 }
-
