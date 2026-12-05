@@ -240,3 +240,43 @@ func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) 
 		t.Fatalf("duplicate data member with the same key was rejected: %v", err)
 	}
 }
+
+
+func TestV103SeriesBatchPreflightMatchesJSONDuplicateKeyMapSemantics(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "repeated row key",
+			body: `{"code":0,"data":{"7100000000000901":null,"7100000000000901":null,"7100000000000901":null}}`,
+		},
+		{
+			name: "exact limit with repeated row key",
+			body: `{"code":0,"data":{"7100000000000901":null,"7100000000000902":null,"7100000000000903":null,"7100000000000904":null,"7100000000000905":null,"7100000000000906":null,"7100000000000907":null,"7100000000000908":null,"7100000000000909":null,"7100000000000910":null,"7100000000000901":null}}`,
+		},
+		{
+			name: "over limit across repeated data members",
+			body: `{"code":0,"data":{"7100000000000901":null,"7100000000000902":null,"7100000000000903":null,"7100000000000904":null,"7100000000000905":null,"7100000000000906":null,"7100000000000907":null,"7100000000000908":null,"7100000000000909":null,"7100000000000910":null},"data":{"7100000000000911":null}}`,
+		},
+		{
+			name: "repeated data member with existing key",
+			body: `{"code":0,"data":{"7100000000000901":null},"data":{"7100000000000901":null}}`,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var decoded struct {
+				Data map[string]json.RawMessage `json:"data"`
+			}
+			if err := json.Unmarshal([]byte(tc.body), &decoded); err != nil {
+				t.Fatalf("encoding/json rejected fixture: %v", err)
+			}
+			wantErr := len(decoded.Data) > maxCatalogSeriesBatchIDs
+			err := preflightV103SeriesBatchData([]byte(tc.body))
+			if (err != nil) != wantErr {
+				t.Fatalf("preflight error = %v, wantErr %t; encoding/json merged %d unique keys", err, wantErr, len(decoded.Data))
+			}
+		})
+	}
+}
