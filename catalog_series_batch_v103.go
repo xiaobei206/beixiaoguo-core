@@ -94,6 +94,15 @@ func preflightV103SeriesBatchData(body []byte) error {
 		if err != nil {
 			return fmt.Errorf("decode series batch data: %w", err)
 		}
+		// encoding/json treats a later duplicate "data": null as a reset of
+		// the destination map, discarding keys from earlier data members.
+		// Mirror that merge/reset behaviour so preflight never rejects a body
+		// that the typed envelope decoder would accept within its final limit.
+		if dataToken == nil {
+			clear(seenDataIDs)
+			dataTooLarge = false
+			continue
+		}
 		if dataToken == json.Delim('{') {
 			for decoder.More() {
 				rowToken, err := decoder.Token()
