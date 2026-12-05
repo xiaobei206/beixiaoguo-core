@@ -298,21 +298,21 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 	}
 	type workRow struct {
 		Video *struct {
-					ID     json.RawMessage `json:"video_id"`
-					Common struct {
-						Title string `json:"title"`
-						Intro string `json:"intro"`
-						Cover string `json:"cover"`
-					} `json:"common"`
-					Stat struct {
-						Hot   json.RawMessage `json:"hot"`
-						Plays json.RawMessage `json:"play_cnt"`
-					} `json:"stat"`
-					Expand struct {
-						Count  json.RawMessage `json:"episode_cnt"`
-						Titles json.RawMessage `json:"sub_title_list"`
-					} `json:"expand"`
-				} `json:"video"`
+			ID json.RawMessage `json:"video_id"`
+			Common struct {
+				Title string `json:"title"`
+				Intro string `json:"intro"`
+				Cover string `json:"cover"`
+			} `json:"common"`
+			Stat struct {
+				Hot   json.RawMessage `json:"hot"`
+				Plays json.RawMessage `json:"play_cnt"`
+			} `json:"stat"`
+			Expand struct {
+				Count  json.RawMessage `json:"episode_cnt"`
+				Titles json.RawMessage `json:"sub_title_list"`
+			} `json:"expand"`
+		} `json:"video"`
 	}
 	result := CatalogPersonWorksResult{Items: []CatalogPersonWork{}, HasMore: env.Data.Info.HasMore, NextCursor: env.Data.Info.Cursor}
 	for _, encodedRow := range rows {
