@@ -359,7 +359,7 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 				Planned    json.RawMessage `json:"expected_publish_time"`
 				Categories json.RawMessage `json:"categories"`
 				RecTags    json.RawMessage `json:"rec_tags"`
-				Row *struct {
+				Row        *struct {
 					ID    json.RawMessage `json:"series_id"`
 					Title string          `json:"title"`
 					Desc  string          `json:"video_desc"`
