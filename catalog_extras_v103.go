@@ -783,8 +783,8 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter rules: %w", err)
 		}
 		knownRules := [...]struct {
-			key  string
-			raw  json.RawMessage
+			key string
+			raw json.RawMessage
 		}{
 			{key: "book_status", raw: rules.BookStatus},
 			{key: "sort_by", raw: rules.SortBy},
