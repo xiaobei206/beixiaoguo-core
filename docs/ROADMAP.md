@@ -1,10 +1,9 @@
-## Current verified snapshot — 2026-12-05 15:38 +0800
+## Current verified snapshot — 2026-12-05 15:5x +0800
 
-- Remote `main` code/test SHA: `80d803c766c1189c5c660f8dac67fa8929e9f00f`. V103 short-rank parser now rejects selector counts, cell counts, and combined work/actor row counts beyond the existing public limits before expanding them into output models. Regression tests cover over-limit selectors and rows.
-- Exact-SHA Go CI [#47494420973](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420973) completed/success; Go 1.26 job #145594198161 and Go 1.27 job #145594197944 both succeeded. Exact-SHA Mobile bindings CI [#47494420994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420994) completed/success; Android AAR job #145594293673, iOS XCFramework job #145594293934, and paired uploaded-artifact verifier job #145594814273 all completed/success. The paired artifact verification is valid for SHA `80d803c...`. Earlier SHA `539e92c...` Go CI failed both Go jobs at `make fmt-check` solely due to an extra blank line; corrected in `80d803c...`.
-- Last fully successful Go + Android/iOS artifact verification remains SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` only. No local Go toolchain/test execution was available in this session.
-- Live upstream, authorized media/DRM, low-resource device, and physical-device validation are not implied. Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
-
+- Remote code/test SHA: `170e491324ba930cb51cfd9aa45b7d071d8ee63d`. V103 search-suggestion parsing now checks item limits on raw JSON arrays before decoding rich/plain entries into typed slices; regression tests reject oversized structured and plain suggestion arrays.
+- Exact-SHA Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) completed/success. Exact-SHA Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) was still in_progress at the latest check; no mobile conclusion is claimed. The previous fully successful Android+iOS artifact verification applies only to SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f`.
+- Local Go toolchain/tests were unavailable in this session. Live upstream, authorized media/DRM, low-resource and physical-device validation are not implied.
+- Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮核实远程 `main` HEAD：文档-only `8b6a5c1dbf93cec020a13a0aa2723fc6aff63299`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 为 88 个后续提交，变更仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与独立审核证据索引五份 Markdown，无源码、测试、依赖或 workflow 变化。
