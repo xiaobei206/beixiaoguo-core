@@ -314,11 +314,24 @@ func v103ParseDiscoverCells(raw json.RawMessage, out *[]CatalogItem) error {
 	return v103ParseDiscoverCellsDepth(raw, out, 0, &nodes)
 }
 
+// v103RequireDiscoverObjectListLimit preserves the protocol's object-or-array
+// collection shapes while checking array lengths before v103ObjectList expands them.
+func v103RequireDiscoverObjectListLimit(raw json.RawMessage, label string) error {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" || strings.HasPrefix(trimmed, "{") {
+		return nil
+	}
+	if strings.HasPrefix(trimmed, "[") {
+		return v103RequireJSONArrayLimit(raw, maxCatalogAuxiliaryItems, label)
+	}
+	return fmt.Errorf("%s must be an object, array or null", label)
+}
+
 func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth int, nodes *int) error {
 	if depth > 12 {
 		return errors.New("discover cell nesting exceeds its limit")
 	}
-	if err := v103RequireJSONArrayLimit(raw, maxCatalogAuxiliaryItems, "discover cells"); err != nil {
+	if err := v103RequireDiscoverObjectListLimit(raw, "discover cells"); err != nil {
 		return err
 	}
 	rows, err := v103ObjectList(raw)
@@ -335,7 +348,7 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			return fmt.Errorf("decode discover cell: %w", err)
 		}
 		if encoded := cell["video_data"]; len(encoded) > 0 {
-			if err := v103RequireJSONArrayLimit(encoded, maxCatalogAuxiliaryItems, "discover video_data"); err != nil {
+			if err := v103RequireDiscoverObjectListLimit(encoded, "discover video_data"); err != nil {
 				return err
 			}
 			videos, err := v103ObjectList(encoded)
@@ -355,7 +368,7 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			if err := json.Unmarshal(encoded, &detail); err != nil {
 				return fmt.Errorf("decode discover cell video detail: %w", err)
 			}
-			if err := v103RequireJSONArrayLimit(detail.Cards, maxCatalogAuxiliaryItems, "discover cell video cards"); err != nil {
+			if err := v103RequireDiscoverObjectListLimit(detail.Cards, "discover cell video cards"); err != nil {
 				return err
 			}
 			cards, err := v103ObjectList(detail.Cards)
@@ -369,7 +382,7 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			}
 		}
 		if encoded := cell["book_data"]; len(encoded) > 0 {
-			if err := v103RequireJSONArrayLimit(encoded, maxCatalogAuxiliaryItems, "discover book_data"); err != nil {
+			if err := v103RequireDiscoverObjectListLimit(encoded, "discover book_data"); err != nil {
 				return err
 			}
 			books, err := v103ObjectList(encoded)
@@ -383,7 +396,7 @@ func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth 
 			}
 		}
 		if nested := cell["cell_data"]; len(nested) > 0 {
-			if err := v103RequireJSONArrayLimit(nested, maxCatalogAuxiliaryItems, "discover nested cell_data"); err != nil {
+			if err := v103RequireDiscoverObjectListLimit(nested, "discover nested cell_data"); err != nil {
 				return err
 			}
 			if err := v103ParseDiscoverCellsDepth(nested, out, depth+1, nodes); err != nil {
