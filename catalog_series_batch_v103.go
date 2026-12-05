@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -61,9 +62,118 @@ func (p V103CatalogProtocol) BuildSeriesBatchRequest(profile DeviceProfile, seri
 }
 
 // ParseSeriesBatchResponse parses the ID-keyed multi_video_detail envelope.
+// preflightV103SeriesBatchData counts unique data-object keys before the typed
+// map decode. The transport bounds response bytes, but a small batch can still
+// carry a large number of tiny, unexpected keys.
+func preflightV103SeriesBatchData(body []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	token, err := decoder.Token()
+	if err != nil {
+		return fmt.Errorf("decode series batch envelope: %w", err)
+	}
+	if token != json.Delim('{') {
+		return errors.New("series batch envelope is not an object")
+	}
+	dataTooLarge := false
+	for decoder.More() {
+		keyToken, err := decoder.Token()
+		if err != nil {
+			return fmt.Errorf("decode series batch envelope key: %w", err)
+		}
+		key, ok := keyToken.(string)
+		if !ok {
+			return errors.New("series batch envelope key is not a string")
+		}
+		if key != "data" {
+			if err := skipV103JSONValue(decoder); err != nil {
+				return fmt.Errorf("skip series batch envelope field %q: %w", key, err)
+			}
+			continue
+		}
+		dataToken, err := decoder.Token()
+		if err != nil {
+			return fmt.Errorf("decode series batch data: %w", err)
+		}
+		tooLarge := false
+		if dataToken == json.Delim('{') {
+			seen := make(map[string]struct{}, maxCatalogSeriesBatchIDs)
+			for decoder.More() {
+				rowToken, err := decoder.Token()
+				if err != nil {
+					return fmt.Errorf("decode series batch row key: %w", err)
+				}
+				rowID, ok := rowToken.(string)
+				if !ok {
+					return errors.New("series batch row key is not a string")
+				}
+				if _, exists := seen[rowID]; !exists {
+					if len(seen) == maxCatalogSeriesBatchIDs {
+						tooLarge = true
+					} else {
+						seen[rowID] = struct{}{}
+					}
+				}
+				if err := skipV103JSONValue(decoder); err != nil {
+					return fmt.Errorf("skip series batch row %q: %w", rowID, err)
+				}
+			}
+			if _, err := decoder.Token(); err != nil {
+				return fmt.Errorf("close series batch data: %w", err)
+			}
+		} else if delim, ok := dataToken.(json.Delim); ok && (delim == '[' || delim == '{') {
+			if err := skipV103JSONContainer(decoder, delim); err != nil {
+				return fmt.Errorf("skip invalid series batch data: %w", err)
+			}
+		}
+		dataTooLarge = tooLarge
+	}
+	if _, err := decoder.Token(); err != nil {
+		return fmt.Errorf("close series batch envelope: %w", err)
+	}
+	if dataTooLarge {
+		return errors.New("series batch response exceeds its item limit")
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		if err == nil {
+			return errors.New("series batch response contains trailing JSON")
+		}
+		return fmt.Errorf("check series batch trailing data: %w", err)
+	}
+	return nil
+}
+
+func skipV103JSONValue(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	if delim, ok := token.(json.Delim); ok && (delim == '{' || delim == '[') {
+		return skipV103JSONContainer(decoder, delim)
+	}
+	return nil
+}
+
+func skipV103JSONContainer(decoder *json.Decoder, opening json.Delim) error {
+	for decoder.More() {
+		if opening == '{' {
+			if _, err := decoder.Token(); err != nil {
+				return err
+			}
+		}
+		if err := skipV103JSONValue(decoder); err != nil {
+			return err
+		}
+	}
+	_, err := decoder.Token()
+	return err
+}
+
 func (p V103CatalogProtocol) ParseSeriesBatchResponse(statusCode int, body []byte) (map[string]CatalogSeriesDetail, error) {
 	if statusCode < 200 || statusCode >= 300 {
 		return nil, fmt.Errorf("unexpected series batch HTTP status %d", statusCode)
+	}
+	if err := preflightV103SeriesBatchData(body); err != nil {
+		return nil, err
 	}
 	var envelope struct {
 		Code json.RawMessage            `json:"code"`
