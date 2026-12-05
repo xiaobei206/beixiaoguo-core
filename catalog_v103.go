@@ -337,13 +337,9 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		SeasonIndex        json.RawMessage `json:"season_index"`
 		RelatedAlbumID     json.RawMessage `json:"related_album_id"`
 		RelatedNovelBookID json.RawMessage `json:"related_novel_book_id"`
-		Subtitles          []string        `json:"series_sub_title_list"`
+		Subtitles          json.RawMessage `json:"series_sub_title_list"`
 		RightText          string          `json:"episode_right_text"`
-		SecondaryInfos     []struct {
-			Content  string          `json:"content"`
-			DataType json.RawMessage `json:"data_type"`
-			Schema   string          `json:"schema"`
-		} `json:"secondary_infos"`
+		SecondaryInfos     json.RawMessage `json:"secondary_infos"`
 		HotScore      json.RawMessage `json:"hot_score"`
 		SeriesPlayCnt json.RawMessage `json:"series_play_cnt"`
 		FollowedCnt   json.RawMessage `json:"followed_cnt"`
@@ -356,6 +352,28 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	}
 	if err := json.Unmarshal(rows[0], &wire); err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data fields: %w", err)
+	}
+	if err := v103RequireJSONArrayLimit(wire.Subtitles, 16, "series subtitles"); err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	if err := v103RequireJSONArrayLimit(wire.SecondaryInfos, 64, "series secondary infos"); err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	var subtitlesWire []string
+	if len(bytes.TrimSpace(wire.Subtitles)) > 0 && !bytes.Equal(bytes.TrimSpace(wire.Subtitles), []byte("null")) {
+		if err := json.Unmarshal(wire.Subtitles, &subtitlesWire); err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("decode series subtitles: %w", err)
+		}
+	}
+	var secondaryInfosWire []struct {
+		Content  string          `json:"content"`
+		DataType json.RawMessage `json:"data_type"`
+		Schema   string          `json:"schema"`
+	}
+	if len(bytes.TrimSpace(wire.SecondaryInfos)) > 0 && !bytes.Equal(bytes.TrimSpace(wire.SecondaryInfos), []byte("null")) {
+		if err := json.Unmarshal(wire.SecondaryInfos, &secondaryInfosWire); err != nil {
+			return CatalogSeriesDetail{}, fmt.Errorf("decode series secondary infos: %w", err)
+		}
 	}
 	id, err := v103FirstWireString(wire.SeriesIDStr, wire.SeriesID)
 	if err != nil {
@@ -419,7 +437,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
-	subtitles, err := parseV103SeriesSubtitles(wire.Subtitles)
+	subtitles, err := parseV103SeriesSubtitles(subtitlesWire)
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
@@ -427,7 +445,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if len(rightText) > 512 || hasControlChars(rightText) {
 		return CatalogSeriesDetail{}, errors.New("series right text is invalid")
 	}
-	secondaryInfos, err := parseV103SecondaryInfos(wire.SecondaryInfos)
+	secondaryInfos, err := parseV103SecondaryInfos(secondaryInfosWire)
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
@@ -618,7 +636,7 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 		return nil, errors.New("related book must be an object or null")
 	}
 	var wire struct {
-		ShowAt []int `json:"ShowInEpisodeIndex"`
+		ShowAt json.RawMessage `json:"ShowInEpisodeIndex"`
 		Book   struct {
 			ID     json.RawMessage `json:"book_id"`
 			Title  string          `json:"book_name"`
@@ -631,6 +649,15 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 	}
 	if err := json.Unmarshal(raw, &wire); err != nil {
 		return nil, err
+	}
+	if err := v103RequireJSONArrayLimit(wire.ShowAt, 64, "related novel display episodes"); err != nil {
+		return nil, err
+	}
+	var showAtWire []int
+	if len(bytes.TrimSpace(wire.ShowAt)) > 0 && !bytes.Equal(bytes.TrimSpace(wire.ShowAt), []byte("null")) {
+		if err := json.Unmarshal(wire.ShowAt, &showAtWire); err != nil {
+			return nil, fmt.Errorf("decode related novel display episodes: %w", err)
+		}
 	}
 	bookID, err := v103FirstWireString(wire.Book.ID)
 	if err != nil {
@@ -682,11 +709,8 @@ func parseV103RelatedNovel(raw json.RawMessage) (*CatalogNovel, error) {
 		}
 	}
 	showAt := 0
-	if len(wire.ShowAt) > 64 {
-		return nil, errors.New("related novel display episode list exceeds its limit")
-	}
-	if len(wire.ShowAt) > 0 {
-		showAt = wire.ShowAt[0]
+	if len(showAtWire) > 0 {
+		showAt = showAtWire[0]
 	}
 	cover := strings.TrimSpace(wire.Book.Cover)
 	if err := validateCatalogNewReleaseURL(cover); err != nil {
