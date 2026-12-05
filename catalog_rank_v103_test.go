@@ -218,3 +218,24 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 		t.Fatalf("rank request sequence = %v", paths)
 	}
 }
+
+
+func TestV103RankRowsRejectOversizedBookDataArray(t *testing.T) {
+	rows := make([]any, maxCatalogAuxiliaryItems+1)
+	for i := range rows {
+		rows[i] = map[string]any{"book_id": "7100000000000501", "book_name": "Fixture"}
+	}
+	encoded, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"has_more": false,
+			"cell_view": map[string]any{"book_data": rows},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v103Protocol().ParseRankRowsResponse(http.StatusOK, encoded, 0); err == nil {
+		t.Fatal("oversized ranking book_data array was accepted")
+	}
+}
