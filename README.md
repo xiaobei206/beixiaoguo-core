@@ -10,7 +10,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** Latest code/test SHA is `5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06`. Exact-SHA Go CI #47364996655 and Mobile CI #47364996705 completed/success; Android AAR, iOS XCFramework and artifact re-verification all passed.
+**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 is not closed: Android AAR succeeded, iOS XCFramework was cancelled, and final artifact re-verification was skipped. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
