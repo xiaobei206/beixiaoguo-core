@@ -342,3 +342,30 @@ func TestV103PersonWorksRejectsOversizedRowsAndTagsBeforeTypedDecode(t *testing.
 		})
 	}
 }
+
+
+func TestV103PersonWorksTabsEnforcesAggregateSubTabBudgetBeforeTypedDecode(t *testing.T) {
+	protocol := v103Protocol()
+	malformedSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":1},`, 16), ",") + "]"
+	parents := make([]string, 6)
+	for i := range parents {
+		parents[i] = `{"name":"Other","tab_type":1,"sub_tabs":` + malformedSubTabs + `}`
+	}
+	body := `{"code":0,"data":{"tabs":[` + strings.Join(parents, ",") + `]}}`
+	if _, _, err := protocol.ParsePersonWorksTabsResponse(http.StatusOK, []byte(body)); err == nil || !strings.Contains(err.Error(), "total limit") {
+		t.Fatalf("aggregate over-limit response error = %v, want total-limit rejection before typed decode", err)
+	}
+}
+
+func TestV103PersonWorksTabsAcceptsExactAggregateSubTabBudget(t *testing.T) {
+	protocol := v103Protocol()
+	exactSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":"Other","tab_type":1},`, maxCatalogAuxiliaryItems-1), ",") + `{"name":"Other","tab_type":1}]`
+	parents := make([]string, maxCatalogPersonSubTabsTotal/maxCatalogAuxiliaryItems)
+	for i := range parents {
+		parents[i] = `{"name":"Other","tab_type":1,"sub_tabs":` + exactSubTabs + `}`
+	}
+	body := `{"code":0,"data":{"tabs":[` + strings.Join(parents, ",") + `]}}`
+	if _, found, err := protocol.ParsePersonWorksTabsResponse(http.StatusOK, []byte(body)); err != nil || found {
+		t.Fatalf("exact aggregate limit should parse without selecting a works tab: found=%v err=%v", found, err)
+	}
+}
