@@ -200,6 +200,24 @@ func TestV103ShortRankParserPreflightsNestedCollections(t *testing.T) {
 	}
 }
 
+func TestV103ShortRankParserAcceptsExactNestedCollectionLimits(t *testing.T) {
+	selectors := strings.TrimSuffix(strings.Repeat(`{"selector_item_id":"x"},`, maxShortRankSelectors), ",")
+	selectorBody := `{"code":0,"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[` + selectors + `]}}}}}`
+	if _, err := v103Protocol().ParseShortRankResponse(http.StatusOK, []byte(selectorBody)); err != nil {
+		t.Fatalf("exact selector limit rejected: %v", err)
+	}
+	rows := strings.TrimSuffix(strings.Repeat(`{"series_id":"7100000000000101","title":"Work","episode_cnt":1},`, maxShortRankItems), ",")
+	rowBody := `{"code":0,"data":{"cell_view":{"cell_data":[{"video_data":[` + rows + `]}]}}}`
+	if _, err := v103Protocol().ParseShortRankResponse(http.StatusOK, []byte(rowBody)); err != nil {
+		t.Fatalf("exact video-row limit rejected: %v", err)
+	}
+	details := strings.TrimSuffix(strings.Repeat(`{"content":"detail"},`, maxShortRankItems), ",")
+	actorBody := `{"code":0,"data":{"cell_view":{"cell_data":[{"ugc_user_data":[{"user_info":{"base_info":{"actor_id_str":"7100000000000101","user_name":"Actor"}},"sub_title_list":[` + details + `]}]}]}}}`
+	if _, err := v103Protocol().ParseShortRankResponse(http.StatusOK, []byte(actorBody)); err != nil {
+		t.Fatalf("exact actor-subtitle limit rejected: %v", err)
+	}
+}
+
 func TestShortRankCoreLifecyclePaginationAndCursorBinding(t *testing.T) {
 	var requests []string
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
