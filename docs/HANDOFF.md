@@ -1,29 +1,31 @@
-# 当前接力摘要 — 2026-12-05
+# 当前接力摘要 — 2026-12-05（SignRequestV3 边界回归与 M6 门禁状态）
 
-## 当前 SHA 与 CI
+## 当前精确 SHA 与 CI
 
-- 当前代码/测试 SHA: [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)。测试覆盖 Dynamic 响应体超限、transport error 与 malformed nested model 的终止/降级路径。
-- Go CI [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) 和 Mobile bindings CI [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) completed/success。
-- Go 1.26.x job #145562698812、Go 1.27.x #145562699044、Android AAR #145562699268、iOS XCFramework #145562699003、paired artifact verifier #145563144046 全部成功。Go 1.26 的 public API baseline 按工作流策略 skipped；Go 1.27 基线检查成功。
-- Android artifact #15918270285（13,047,135 bytes，ZIP SHA-256 `1f42e26f4722b422e66cf3352442596e86d38b0ac07aa62e788c7db611a9becc`）；iOS artifact #15917159993（20,213,038 bytes，ZIP SHA-256 `e9a39a5acd3580b90c94b85cd0a6bfd7ef0d7dc5506a10e2d7727c7a68da424a`）。Verifier PASS，确认 checksums、source SHA、workflow run、module sums 与 public API snapshot 一致，third-party notices 已嵌入。
-- 本轮未运行本地 Go 工具链。CI/fixture/绑定构建不证明真实上游、授权 DRM/媒体、持续播放或实机表现。
+- 当前代码/测试 SHA：[3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)。本轮在 `internal/v103sign/sign_v3_test.go` 新增 UTF-8/保留字符 Query 编码的精确断言、8 KiB 参数不截断、非 nil 空 Body 与 nil Body 的 headers 差异、秒边界 `ts`/`x-khronos`/`_rticket` 一致性；原有非正 timestamp 测试扩展为 0、-1、-1000。
+- Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) completed/success：Go 1.26 job #145564641254、Go 1.27 job #145564641377 全部通过 `fmt-check`、vet、普通测试、race 和 build。
+- Mobile CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success：Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部成功。
+- Android artifact #15917752871（13,046,728 bytes，下载 ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes，下载 ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：两端 checksum manifests、当前源码 SHA、workflow run、module sums、public API snapshot 对齐，NOTICE 已嵌入。
+- **本地测试：** 本轮没有运行本地 Go 工具链；所有执行证据来自 GitHub Actions。
 
-## 本轮变化
+## 本轮测试/格式修正历史
 
-- `177c297`：Dynamic 响应体超限终止性回归，完整 CI 通过。
-- `47c40c2`：Dynamic transport-error 终止性回归；首次 CI 因 gofmt 失败，`4430896` 修复字段对齐后 Go/Mobile/复验全绿。
-- `821db28`：为已有 `TestV103DynamicInvalidResponsesFallThroughToLegacyMulti` 增加 malformed nested Dynamic 场景；该 SHA 的 Go fmt-check 失败、Mobile 通过。`04501ab` 修复 `video_id` 字段对齐后，Go 1.26/1.27、Android、iOS 与 artifact verifier 全部通过。
-- README、ROADMAP、M6、HANDOFF 已同步到当前精确代码/测试 SHA；本文件最后更新。旧 HANDOFF 长历史完整归档在 [`docs/archive/HANDOFF_HISTORY_2026-12-05.md`](archive/HANDOFF_HISTORY_2026-12-05.md)。重复 M2 review follow-up 已改为指向 canonical review 的说明页；canonical 报告保留。
+- `177c297`：Dynamic 响应体超限终止性回归，Go/Mobile/产物复验全绿。
+- `47c40c2` → `4430896`：Dynamic transport-error 终止性回归；第一版仅因 gofmt 对齐失败，按真实 CI diff 修复后完整 CI 全绿。
+- `821db28` → `04501ab`：为 Dynamic malformed nested model 增加 fallback 回归；首版仅因一处 map 字段 gofmt 对齐失败，修正后 Go 1.26/1.27、Android、iOS、verifier 全绿。
+- `5e7e958` → `3d0352d`：增加 SignRequestV3 Query/Body/timestamp 边界覆盖；首版只因多余空行不符合 gofmt，后续 `3d0352d` 仅删除格式多余空行。最终普通测试、race、build 与双平台 artifact verification 全部通过。
+- README、ROADMAP、M6、HANDOFF 已对齐当前 SHA；HANDOFF 最后写。旧交接长流水原样归档于 [`docs/archive/HANDOFF_HISTORY_2026-12-05.md`](archive/HANDOFF_HISTORY_2026-12-05.md)。M2 rereview follow-up 文件是指向 canonical 报告的说明页，canonical 报告仍保留。
 
-## Gemini 评估核对
+## Gemini 评估的核验结论
 
-- 根 `LICENSE` 仍缺失；许可证选择和依赖再分发审批须由维护者决定。`testdata/m3/` 只有一个单独 fixture；`internal/v103sign/` 有三个测试文件；benchmark 目前只有 M1 桌面 smoke 基线。
-- Gemini 提到的部分移动端遗漏不成立：`bindings/mobile/client.go` 已提供 `ShortRank`、`HotSearch`、`NewReleases`、`Person`、`PersonWorks`、`ShortFilterPanel`、`ShortFilter`。V5 的 `rom_version` 已由 `profile.Device.PlaybackROMVersion()` 发送。
-- `apiOrigins()` 的 B→A failover 是 bodyless `video_tab` 专用行为；Single/Multi/Dynamic 使用主源，不应无证据改变。
-- 不为目录观感在 M6 前大规模重构 public API/internal；应由可复现缺陷、独立审核和实际收益驱动。
+- 根 `LICENSE` 不存在；选择许可和依赖再分发审批必须由维护者决定。`testdata/m3/` 只有一个独立 fixture；`internal/v103sign/` 目前有三个测试文件；benchmarks 仍只有 M1 桌面 smoke 基线。
+- Gemini 指出的部分移动绑定遗漏不成立：`bindings/mobile/client.go` 已提供 `ShortRank`、`HotSearch`、`NewReleases`、`Person`、`PersonWorks`、`ShortFilterPanel` 与 `ShortFilter`。V5 `rom_version` 已由 `profile.Device.PlaybackROMVersion()` 发送。
+- `apiOrigins()` 的 B→A failover 是 bodyless `video_tab` 专用行为；Single/Multi/Dynamic 使用主源。不应无证据地统一调整顺序。
+- 本轮 V3 测试是编码/行为边界回归，不是来自独立设备抓包的完整密码学黄金向量。下一步应找有来源的参考向量，再加强算法 golden tests；不把当前输出自证为正确。
+- 不在 M6 前仅为根目录观感做大规模 public API/internal 重构；以可复现缺陷、独立审查和可测收益驱动。
 
-## 待办与发布门禁
+## 未关闭门禁与下一步
 
-- 根 LICENSE/legal、依赖再分发、API freeze、独立 M2 carry-forward/M3/M4 review、M5 consumer integration、真实 upstream 接受、授权媒体/DRM、低资源设备测量、Android/iOS/TV 实机和维护者签署仍 PENDING；不得创建 stable tag/Release。
-- 下一步评估 `internal/v103sign` 对中文/特殊字符 Query、空 Body、超长参数与时间戳边界的黄金向量覆盖；按证据补 M3 fixture/signing vectors，并申请独立 M2/M3/M4 targeted review。
-- 历史 CI 结论只适用于各自注明的 SHA。
+- 根 LICENSE/legal 与依赖再分发、API freeze、当前 SHA 独立 M2 carry-forward/M3/M4 review、M5 consumer integration、真实 upstream 接受、获授权媒体/DRM、低资源设备测量、Android/iOS/TV 实机与维护者签署仍 **PENDING**。不得创建 stable tag/Release。
+- 下一步：获取可追溯来源的 V3/签名层参考向量，覆盖中文/特殊 query、空 Body、长参数与 timestamp；按证据增加 M3 fixtures。然后请求独立 M2 carry-forward/M3/M4 targeted review。
+- 所有历史 CI 结论只适用于各自注明的 SHA；本 HANDOFF 是当前状态权威摘要，详细历史见 [archive](archive/HANDOFF_HISTORY_2026-12-05.md)。
