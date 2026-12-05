@@ -1,8 +1,8 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **代码/测试 SHA：** [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。审计开始时的 main HEAD 是文档-only commit 9a3fb6193e3d29ffcb5557a34de78cd2cda41bd6；随后的状态同步也仅改文档，不修改 Go 源码/测试。
-- **Go CI：** [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success。Go 1.26.x job #145223004545、Go 1.27.x job #145223004906 均通过依赖/发布保护、module verify、格式检查、vet、测试、race 和 build；API baseline 按 workflow 策略通过/跳过。
-- **Mobile CI：** [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) conclusion=failure。Android AAR job #145223009104 success，artifact #15866251314（13,047,480 bytes）；iOS XCFramework job #145223008914 cancelled；artifact re-verification job #145232567097 skipped。**当前 SHA 不能认定双平台绑定或产物复验通过。**
+- **代码/测试 SHA：** [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。本轮 main 后续提交均为文档-only，没有改变代码/测试 SHA。
+- **Go CI：** [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success。Go 1.26.x job #145223004545、Go 1.27.x job #145223004906 的依赖/发布保护、module verify、格式、vet、测试、race 和 build 均通过；Go 1.27 API baseline success，Go 1.26 按 workflow 策略 skipped。
+- **Mobile CI：** [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 已重新运行此前 cancelled 的 iOS job。Android AAR job #145556539137 completed/success；iOS XCFramework job #145556538172 当前 in_progress，尚无 iOS artifact 或最终双平台 artifact verifier 通过结论。**当前 SHA 的 Mobile 与双平台产物复验仍 PENDING。**
 - **上次双平台产物复验成功的历史 SHA：** 5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06，Go/Mobile 全部成功。但它不能证明当前 e17bef9 的 iOS/产物状态。
 - **发布阻塞项：** 根 LICENSE 文件尚不存在；依赖许可证/再分发确认、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM 解密、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
 - **证据边界：** 本轮 Passport identity refresh failure 场景使用合成响应和 fake transport；CI 通过不证明真实上游接受、授权 DRM 解密或真实设备持续播放。本地 Go 工具链未运行。
