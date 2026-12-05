@@ -10,7 +10,7 @@
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 is not closed: Android AAR succeeded, iOS XCFramework was cancelled, and final artifact re-verification was skipped. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
+**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 is retrying its cancelled iOS job: Android AAR retry succeeded, iOS XCFramework job #145556538172 remains in progress, and paired artifact re-verification is pending. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
 **Primary consumer:** `xiaobei206/beixiaoguo-android`
 
 Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
@@ -32,7 +32,7 @@ The new project exists to:
 - **M1/M1.1:** Core engineering skeleton, boundaries and baseline workflow are established; M1.1 has a historical independent-review pass for its reviewed SHA.
 - **M2:** Device lifecycle, signing/Transport boundaries and multiple catalog APIs (search, detail/episodes, series metadata, discovery/ranking and related novel data) are implemented with bounded fixture tests. Real upstream request/response acceptance, full protocol evidence, current-SHA independent review and older-device measurement remain open.
 - **M3:** Playback routing, Dynamic/DASH parsing, bounded fallback/request budgets, MiniReel Passport registration/activation, isolated playback identity refresh, diagnostics and per-stream KeyMaterial ownership have substantial synthetic regression coverage. Real upstream acceptance, authorized DRM decryption, sustained media playback and current-SHA independent M3 review are not verified.
-- **M4:** The Android AAR job succeeded for code/test SHA e17bef9, but its iOS XCFramework job was cancelled and the paired-artifact verifier was skipped. The current SHA is **not** a verified dual-platform artifact checkpoint.
+- **M4:** For code/test SHA e17bef9, the Android AAR retry succeeded; the previously cancelled iOS XCFramework job is now rerunning (job #145556538172 in progress). Paired artifact verification remains pending; this is **not yet** a verified dual-platform artifact checkpoint.
 - **M5/M6:** Consumer-app integration, Android/iOS/TV device acceptance, release/legal review and maintainer sign-off remain pending. No stable release is approved.
 
 Use [HANDOFF](docs/HANDOFF.md) as the single current status source, [ROADMAP](docs/ROADMAP.md) for milestone scope, and [M6 Release Readiness](docs/M6_RELEASE_READINESS.md) for release gates. Historical CI successes apply only to the exact SHA recorded for them.
