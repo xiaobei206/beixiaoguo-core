@@ -1,12 +1,13 @@
-## Current release gate snapshot — 2026-12-05 (v1.0.7 sign_v3 query escaping)
+## Current release gate snapshot — 2026-12-05 (v1.0.7 sign_v3 ticket-field parity)
 
-- **Current source/test SHA:** `d068f9df347699f66b070761e28681827bf69c6a`; current main evidence and remaining gates are maintained in [docs/HANDOFF.md](HANDOFF.md).
-- **Compatibility correction:** the sign_v3 request family now has its own mobile URL encoder matching the pinned OpenHongguo v1.0.7 percent-encoding behavior. The legacy signature family is unchanged.
-- **Exact-SHA Go CI:** [run #47582815131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815131) completed/success. Both Go 1.26 and Go 1.27 jobs passed; Go 1.27 public API baseline passed, and Go 1.26 baseline step was skipped by workflow policy. Tests, race tests, builds and benchmark/heap evidence succeeded.
-- **Exact-SHA Mobile bindings CI:** [run #47582815129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815129) completed/success. Android AAR, iOS device+simulator XCFramework and paired artifact verification all passed checksum, source-SHA provenance and public API snapshot checks.
+- **Current source/test SHA:** `18a437e32a5e2ab8ec490731edd014f98c237fe3`. This status-document commit will be docs-only; the authoritative source/test SHA and remaining gates are maintained in [docs/HANDOFF.md](HANDOFF.md).
+- **Compatibility correction:** sign_v3 now updates an existing `ts` or `_rticket` query pair in place instead of appending duplicate fields, matching the pinned OpenHongguo v1.0.7 `setV3Param` contract. Legacy signer behaviour remains unchanged.
+- **Exact-SHA Go CI:** [run #47583559684](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47583559684) completed/success for `18a437e32a5e2ab8ec490731edd014f98c237fe3`. Go 1.26/1.27 jobs passed; Go 1.27 public API baseline passed and Go 1.26 baseline was skipped by workflow policy. Formatting, vet, unit tests, race tests, build and five-sample benchmark/heap evidence completed successfully.
+- **Exact-SHA Mobile bindings CI:** [run #47583559780](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47583559780) completed/success for the same SHA. Android AAR, iOS device+simulator XCFramework and paired checksum/source-SHA/API-snapshot verifier passed. Artifact IDs: Android #15959059098; iOS #15959217764.
 - **Release readiness:** these results establish source-derived regression and CI packaging evidence only. Independent M2/M3/M4 review, independent SignRequestV3 golden vector, live upstream acceptance, authorized DRM/media and sustained playback, M5 integration, low-resource/physical-device acceptance, root LICENSE/legal review and explicit maintainer release authorization remain PENDING. No stable tag or Release is authorized.
-- **Next required review:** an independent Reviewer should target `d068f9df347699f66b070761e28681827bf69c6a`; developer self-review is not independent sign-off.
+- **Next required review:** independent Reviewer to target `18a437e32a5e2ab8ec490731edd014f98c237fe3`; developer self-review is not independent sign-off.
 - **Local test limitation:** no local Go test/build/race, formatting or `git diff --check` is claimed because the worktree and required toolchain were not mounted.
+
 
 
 ---
