@@ -209,7 +209,7 @@ func TestDecodeCatalogCategoryFiltersIsStrictAndBounded(t *testing.T) {
 		"null",
 		"[]",
 		`{"book_status":"0","book_status":"1"}`,
-		`{"book_status":"0","\\u0062ook_status":"1"}`,
+		`{"book_status":"0","` + "\\u0062" + `ook_status":"1"}`,
 		"{",
 		strings.Repeat(" ", maxOptionsJSONBytes+1),
 	}
