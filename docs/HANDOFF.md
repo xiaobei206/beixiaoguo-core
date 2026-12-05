@@ -1,10 +1,10 @@
 ## 当前接力摘要 — 2026-12-05 20:07 +0800
 
-- 本轮核实远程 `main` HEAD：`903ea3d7e998c69352e7503cca58cc09457568b6`；最后源码/测试 SHA：`286e0aa5a18767f87c7806c92194c0518c1f9f74`。GitHub compare 显示 13 个后续提交仅修改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP，无源码、测试、workflow、依赖或生成物变更。
+- 本轮状态文档写入前远程 `main` HEAD：`056ab4527a22632806412b02efd5fed183f2f369`；本次 HANDOFF 最终提交 SHA 见本条提交结果。最后源码/测试 SHA：`286e0aa5a18767f87c7806c92194c0518c1f9f74`。本轮从审计起点 `903ea3d7e998c69352e7503cca58cc09457568b6` 到状态写入均仅涉及 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP，无源码、测试、workflow、依赖或生成物变更。
 - 精确代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 的 Go CI [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success：Go 1.26.x job `145664450190`、Go 1.27.x job `145664450059` 均 success（1.26 API baseline step 按 workflow policy skipped）。Mobile bindings CI [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success：Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact re-verification `145664901506` 均 success。以上结果仅覆盖该代码/测试 SHA。
-- 通过 GitHub Git tree/blob 读取路径取得完整源码，完成 `catalog_series_batch.go`、`catalog_series_batch_v103.go`、`catalog_detail.go` 与 `catalog_v103.go` 的关联审查。确认 batch 请求最多 10 个去重 ID，响应 map 最多 10 行；每个详情的 episode 数组在 typed decode 前按共享 auxiliary-item cap 预检，subtitles 上限 16、secondary_infos 上限 64；客户端响应体读取受配置字节上限约束，batch 逐条调用详情 parser。基于现有输入数量、响应体字节数和每详情集合限制，本轮未证明存在可利用的无界跨 ID fan-out，因此没有增加猜测性的 aggregate cap，也没有改源码。
-- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check；未产生新代码/测试 SHA 或新 CI。此次是源码审计，不是独立审核，也不证明线上协议、授权媒体/DRM 或实机行为。
-- 状态文档按 README → ROADMAP → M6 → HANDOFF 顺序同步；本 HANDOFF 为最后一次状态文档写入。下一步优先读取并量化实际 response-body 默认值/可配置上限，分析 10-ID 最坏情况的峰值瞬时分配；若数据证明聚合内存放大明显，再增加 aggregate preflight 和 oversized-malformed/exact-limit fixtures；若现有上限足够，则记录依据并转向下一处未覆盖的 M2 parser/endpoint contract。
+- 通过 GitHub Git tree/blob 读取取得完整源码，完成 `catalog_series_batch.go`、`catalog_series_batch_v103.go`、`catalog_detail.go` 与 `catalog_v103.go` 关联审查。Batch 请求最多 10 个去重 ID，响应最多 10 行；每个详情的 episode 数组在 typed decode 前按共享 auxiliary-item cap 预检，subtitles 上限 16、secondary_infos 上限 64；客户端响应体读取受配置字节上限约束，batch 逐条调用详情 parser。现有证据未证明存在无界跨 ID fan-out，因此没有添加推测性 aggregate cap 或修改源码。
+- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check；没有新代码/测试 SHA 或新 CI。此次是源码审计，不是独立审核，也不证明线上协议、授权媒体/DRM 或实机行为。
+- 下一步优先读取并量化实际 response-body 默认值/可配置上限，分析 10-ID 最坏情况峰值瞬时分配；若数据证明聚合内存放大明显，再增加 aggregate preflight 和 oversized-malformed/exact-limit fixtures；否则记录现有上限足够的依据，并转向下一处未覆盖的 M2 parser/endpoint contract。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要 — 2026-12-05 20:00 +0800
