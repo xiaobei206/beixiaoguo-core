@@ -1,13 +1,14 @@
-## 当前接力摘要 — 2026-12-05 19:44 +0800
+## 当前接力摘要 — 2026-12-05 19:58 +0800
 
-- 本轮状态镜像顺序：README `dab35bbe8ff3619953ef40ce2685c774b4763027` → ROADMAP `7b5db9d044f5f1fd31fcd42749af5092ad6ad566` → M6 `9a3d412af1d4b57098f91cee12042ea20e2b3ff3`；更新本 HANDOFF 前远程 `main` HEAD 为 `9a3d412af1d4b57098f91cee12042ea20e2b3ff3`。最后源码/测试 SHA 为 `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。
-- 本轮修复三个 parser preflight 的 eager RawMessage array materialization：`preflightShortRankCollections`、`preflightHotSearchCollections` 内部 collection checker、`v103SearchJSONArray` 现在都先调用共享 `v103RequireJSONArrayLimit` 增量计数；超过上限即停止，仅对通过既有限额的数组执行后续 RawMessage slice decode。既有 per-collection / aggregate limits、输出映射与公共 API 未变。
-- 原子源码提交：短榜 `2f050976b7e9994fa18f20fa8c61339e15dd2283`；热搜 `eb2f6c66fe00479f380643a0b70eca753439d743`；搜索预检及最终源码/测试 SHA `90272c7b79ba14d5faa9ad880729e5ee5a771b1b`。既有回归覆盖短榜超限 selectors/rows、热搜嵌套集合与 aggregate rows、搜索 aggregate fan-out，以及共享 helper exact-limit / over-limit / non-array / negative-limit。
-- 精确 SHA Go CI [run #47515580301](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580301)：**completed/success**。Go 1.26.x job #145660271511、Go 1.27.x job #145660271676 均完成 guards、module verify、format、vet、tests、race、build；Go 1.27 public API baseline success，Go 1.26 按 workflow policy skipped。
-- 精确 SHA Mobile bindings CI [run #47515580291](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47515580291)：仍为 **pending**，jobs 尚未返回；Android AAR、iOS XCFramework 与 paired artifact verifier 尚未验证。不得将 Go CI 成功写成双平台绑定成功。
-- 本轮未运行本地 Go 工具链；Go 验证来自上述精确 SHA Actions。未进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。
-- 下一轮最高优先级：先核实精确 SHA `90272c7...` 的 Mobile Android/iOS/paired verifier 全部 job；失败则读取日志修复并重新验证。随后继续 category-filter parser 审计，重点动态 rule-object 解码边界和剩余 eager RawMessage collection materialization；仅在源码证据明确时修改，并补 oversized-malformed / exact-limit fixtures。
+- 本轮状态镜像顺序：README `3758d00448be8f3f5814a3c8ed35fd518193d472` → ROADMAP `34de4d7e90f071b95cee9319942af5403cb9a6bb` → M6 `6da458f9e1572219986bbcc0a35efcb2edb4b19f`；更新本 HANDOFF 前远程 `main` HEAD 为 `6da458f9e1572219986bbcc0a35efcb2edb4b19f`。最后源码/测试 SHA 为 `6dfd0f0fb9420618e69533d8922cc639deabe8f7`。
+- 本轮继续 M2 category-filter parser 资源审计，确认 `ParseCategoryLandingResponse` 将动态 `rule` 对象解码为 `map[string]json.RawMessage`，会为每个不可信 key 建立 map entry，而后续只使用固定四个 key。现改为固定 struct（`book_status`、`sort_by`、`sub_category`、`word_type`），未知字段仍按 encoding/json 规则忽略；既有四组每组 30 项限制、输出映射和公共 API 不变。
+- 原子提交：实现 `f6da3bb11cdceaa9b6c05016549e83028faf7150`；未知字段兼容回归测试 `38c710a765176f1c01005b9f10008af7e5858f8d`；gofmt 修正 `6dfd0f0fb9420618e69533d8922cc639deabe8f7`。初始 Go CI #47516062244 在 `38c710a...` 的 Go 1.26/1.27 两 job 均于 formatting 失败，vet/tests/race/build 均 skipped；该失败 SHA 不计为通过。
+- 精确 SHA Go CI [run #47516143361](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516143361)：当前查询时 **in_progress**，Go 1.26.x job #145662005089 与 Go 1.27.x job #145662005216 均运行中，尚无最终结论。Mobile bindings CI [run #47516143397](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516143397)：当前 **in_progress**，Android AAR job #145662084892、iOS device+simulator XCFramework job #145662085225 运行中；paired uploaded-artifact verifier 尚未出现/完成。不得宣称本 SHA CI 或移动产物通过。
+- 前一源码/测试 SHA `90272c7b79ba14d5faa9ad880729e5ee5a771b1b` 的 Go CI #47515580301 completed/success（Go 1.26/1.27 jobs）；Mobile CI #47515580291 后因后续 push 被取消，不覆盖本轮代码。更早历史 SHA 的双平台成功不适用于本轮。
+- 本轮未运行本地 Go 工具链；未执行本地 gofmt、vet、go test、race、build 或 diff-check。CI 为唯一当前自动验证证据。未进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。
+- 下一轮最高优先级：先关闭并逐 job 核实精确 SHA `6dfd0f0...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired verifier；失败则读取日志修复。随后继续 category/filter 及 auxiliary parser 的动态嵌套对象、聚合分配和 eager RawMessage 审计。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable Release 明确授权。不得创建 stable tag/Release。
+
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
 
 - 本次最终 HANDOFF 更新前远程 `main` HEAD：`bcd8fb49b002976a247e2b1144d734b4b89d7a94`（README、ROADMAP、M6 与前一版 HANDOFF 状态同步之后）；最新代码/测试 SHA：`f873d2ad4a03fa719048cf6b16c5ae72b967d1f6`。本 HANDOFF 为本轮最后一次状态文档写入。
