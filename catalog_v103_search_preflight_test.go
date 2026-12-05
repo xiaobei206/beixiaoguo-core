@@ -130,6 +130,77 @@ func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testi
 	}
 }
 
+func TestV103SearchPreflightBoundsAggregateSeriesVideoListFanoutBeforeTypedDecode(t *testing.T) {
+	makeVideo := func(malformedTitle bool) map[string]any {
+		episodes := make([]any, maxCatalogAuxiliaryItems)
+		seriesTitle := any("Fixture")
+		if malformedTitle {
+			// The aggregate resource bound must fail before this field reaches
+			// ParseSearchResponse's typed video decoder.
+			seriesTitle = 7
+		}
+		return map[string]any{
+			"series_id": "7100000000000101",
+			"video_detail": map[string]any{
+				"series_title": seriesTitle,
+				"episode_cnt":  0,
+				"video_list":   episodes,
+			},
+		}
+	}
+	videos := make([]any, maxCatalogAuxiliaryItems+1)
+	for i := range videos {
+		videos[i] = makeVideo(i == 0)
+	}
+	rows := []any{
+		map[string]any{"video_data": videos[:maxCatalogAuxiliaryItems]},
+		map[string]any{"video_data": videos[maxCatalogAuxiliaryItems:]},
+	}
+	body, err := json.Marshal(map[string]any{
+		"code": 0,
+		"search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data":     rows,
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = (V103CatalogProtocol{}).ParseSearchResponse(200, body)
+	if err == nil || !strings.Contains(err.Error(), "search aggregate episode count exceeds its limit") {
+		t.Fatalf("expected aggregate episode preflight error before typed video decode, got %v", err)
+	}
+}
+
+func TestV103SearchPreflightAcceptsExactAggregateSeriesVideoListLimit(t *testing.T) {
+	videos := make([]any, maxCatalogAuxiliaryItems)
+	for i := range videos {
+		episodes := make([]any, maxCatalogAuxiliaryItems)
+		videos[i] = map[string]any{
+			"series_id": "7100000000000101",
+			"video_detail": map[string]any{
+				"series_title": "Fixture",
+				"episode_cnt":  0,
+				"video_list":   episodes,
+			},
+		}
+	}
+	body, err := json.Marshal(map[string]any{
+		"search_tabs": []any{map[string]any{
+			"tab_type": 11,
+			"data": []any{
+				map[string]any{"video_data": videos},
+			},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := preflightV103SearchCollections(body); err != nil {
+		t.Fatalf("exact aggregate episode limit rejected: %v", err)
+	}
+}
+
 func TestV103JSONArrayLimitCountsIncrementally(t *testing.T) {
 	if err := v103RequireJSONArrayLimit(json.RawMessage(`["one","two","three"]`), 3, "fixture"); err != nil {
 		t.Fatalf("exact-limit array rejected: %v", err)

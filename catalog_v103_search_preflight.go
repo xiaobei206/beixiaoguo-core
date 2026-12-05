@@ -9,9 +9,10 @@ import (
 const maxV103SearchAggregateItems = maxCatalogAuxiliaryItems * maxCatalogAuxiliaryItems
 
 type v103SearchPreflightBudget struct {
-	rows   int
-	videos int
-	cards  int
+	rows     int
+	videos   int
+	cards    int
+	episodes int
 }
 
 func (b *v103SearchPreflightBudget) add(target *int, count int, name string) error {
@@ -71,11 +72,26 @@ func preflightV103SearchCollections(body []byte) error {
 			for videoIndex, rawVideo := range videos {
 				var video struct {
 					Detail struct {
-						Cards json.RawMessage `json:"video_detail_list"`
+						EpisodeCount int             `json:"episode_cnt"`
+						VideoList    json.RawMessage `json:"video_list"`
+						Cards        json.RawMessage `json:"video_detail_list"`
 					} `json:"video_detail"`
 				}
 				if err := json.Unmarshal(rawVideo, &video); err != nil {
 					return fmt.Errorf("decode search preflight video %d: %w", videoIndex+1, err)
+				}
+				// ParseSearchResponse also decodes video_list when episode_cnt is
+				// absent/zero. Count that fan-out here before typed decoding, or
+				// a response can stay under the row/video/card budgets while
+				// allocating hundreds of thousands of episode entries.
+				if video.Detail.EpisodeCount == 0 {
+					episodes, err := v103SearchJSONArray(video.Detail.VideoList, maxCatalogAuxiliaryItems, "series video_list")
+					if err != nil {
+						return err
+					}
+					if err := budget.add(&budget.episodes, len(episodes), "episode"); err != nil {
+						return err
+					}
 				}
 				cards, err := v103SearchJSONArray(video.Detail.Cards, maxCatalogAuxiliaryItems, "nested cards")
 				if err != nil {
