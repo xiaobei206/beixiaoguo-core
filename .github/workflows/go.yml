@@ -87,3 +87,22 @@ jobs:
         run: make test-race
       - name: Build packages
         run: make build
+      - name: Benchmark near-limit series batch parser (five samples)
+        run: |
+          go test -run '^ -bench '^BenchmarkV103SeriesBatchNearResponseLimit -benchmem -count=5 . | tee benchmark-series-batch.txt
+      - name: Capture series batch heap profiles
+        run: |
+          go test -run '^ -bench '^BenchmarkV103SeriesBatchNearResponseLimit -benchmem -benchtime=1x -memprofile=series-batch-heap.out .
+          go tool pprof -top -sample_index=inuse_space series-batch-heap.out > series-batch-inuse-space.txt
+          go tool pprof -top -sample_index=alloc_space series-batch-heap.out > series-batch-alloc-space.txt
+      - name: Upload Go benchmark and heap-profile evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: series-batch-benchmark-go-${{ matrix.go }}
+          path: |
+            benchmark-series-batch.txt
+            series-batch-heap.out
+            series-batch-inuse-space.txt
+            series-batch-alloc-space.txt
+          if-no-files-found: error
+          retention-days: 14
