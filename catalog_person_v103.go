@@ -144,16 +144,13 @@ func (p V103CatalogProtocol) ParsePersonWorksTabsResponse(status int, body []byt
 	type tabEntry struct {
 		Name string          `json:"name"`
 		Type json.RawMessage `json:"tab_type"`
-		Subs []struct {
-			Name string          `json:"name"`
-			Type json.RawMessage `json:"tab_type"`
-		} `json:"sub_tabs"`
+		Subs json.RawMessage `json:"sub_tabs"`
 	}
 	var env struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Tabs      []tabEntry `json:"tabs"`
-			Highlight *tabEntry  `json:"hightlight"`
+			Tabs      json.RawMessage `json:"tabs"`
+			Highlight json.RawMessage `json:"hightlight"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &env); err != nil {
@@ -166,16 +163,42 @@ func (p V103CatalogProtocol) ParsePersonWorksTabsResponse(status int, body []byt
 	if code != "" && code != "0" {
 		return CatalogPersonWorksTab{}, false, fmt.Errorf("person-works tabs returned service code %s", code)
 	}
-	tabs := env.Data.Tabs
-	if len(tabs) == 0 && env.Data.Highlight != nil {
-		tabs = []tabEntry{*env.Data.Highlight}
+	if err := v103RequireJSONArrayLimit(env.Data.Tabs, maxCatalogAuxiliaryItems, "person-works tabs"); err != nil {
+		return CatalogPersonWorksTab{}, false, err
 	}
-	for _, parent := range tabs {
+	var tabs []tabEntry
+	if len(env.Data.Tabs) > 0 && string(env.Data.Tabs) != "null" {
+		if err := json.Unmarshal(env.Data.Tabs, &tabs); err != nil {
+			return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works tab entries: %w", err)
+		}
+	}
+	if len(tabs) == 0 && len(env.Data.Highlight) > 0 && string(env.Data.Highlight) != "null" {
+		var highlight tabEntry
+		if err := json.Unmarshal(env.Data.Highlight, &highlight); err != nil {
+			return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works highlight: %w", err)
+		}
+		tabs = []tabEntry{highlight}
+	}
+	decodedSubs := make([][]struct {
+		Name string          `json:"name"`
+		Type json.RawMessage `json:"tab_type"`
+	}, len(tabs))
+	for i := range tabs {
+		if err := v103RequireJSONArrayLimit(tabs[i].Subs, maxCatalogAuxiliaryItems, "person-works sub-tabs"); err != nil {
+			return CatalogPersonWorksTab{}, false, err
+		}
+		if len(tabs[i].Subs) > 0 && string(tabs[i].Subs) != "null" {
+			if err := json.Unmarshal(tabs[i].Subs, &decodedSubs[i]); err != nil {
+				return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works sub-tabs: %w", err)
+			}
+		}
+	}
+	for i, parent := range tabs {
 		parentID, parentErr := v103PersonTabNumber(parent.Type)
 		if parentErr != nil {
 			continue
 		}
-		for _, child := range parent.Subs {
+		for _, child := range decodedSubs[i] {
 			if child.Name == "剧作" {
 				subID, e := v103PersonTabNumber(child.Type)
 				if e == nil {
@@ -184,16 +207,16 @@ func (p V103CatalogProtocol) ParsePersonWorksTabsResponse(status int, body []byt
 			}
 		}
 	}
-	for _, parent := range tabs {
-		if parent.Name != "剧作" || len(parent.Subs) == 0 {
+	for i, parent := range tabs {
+		if parent.Name != "剧作" || len(decodedSubs[i]) == 0 {
 			continue
 		}
 		parentID, e := v103PersonTabNumber(parent.Type)
 		if e != nil {
 			continue
 		}
-		selected := parent.Subs[0]
-		for _, child := range parent.Subs {
+		selected := decodedSubs[i][0]
+		for _, child := range decodedSubs[i] {
 			if child.Name == "全部" {
 				selected = child
 				break
