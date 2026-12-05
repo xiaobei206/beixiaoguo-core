@@ -1,3 +1,13 @@
+## 当前状态回核（2026-12-05 15:35 +0800）
+
+- 本轮产品代码/测试提交：`4cb2d69a3e45fb75e636a7a9f3c4fcd28d6b365f`（短榜解析器增加 selector/cell/作品与演员合计行数上限）；`cf807e33d908fe77f1a118137ebaa0fe05af99d0`（新增超限回归测试）；`539e92c8805ae5d4110a70fb098c28a3208c3394`（修正测试 JSON fixture）；`80d803c766c1189c5c660f8dac67fa8929e9f00f`（gofmt 空行修复）。最后代码/测试 SHA 为 `80d803c766c1189c5c660f8dac67fa8929e9f00f`。
+- 本轮状态文档提交：README `164e1711a9b27c557605ed62b9b9c50c7a8eda3f` → ROADMAP `dac7b7fbcf3fdebf1adee4eaa4b77cfed1d8beba` → M6 `a69ceab9df2decace84aaf5ef057758c659b87fb`；本 HANDOFF 为最后一次状态文档写入。写入前 main HEAD 为 `a69ceab9df2decace84aaf5ef057758c659b87fb`。
+- 精确代码 SHA `80d803c...` 的 Go CI [#47494420973](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420973) 查询时仍 in_progress（Go 1.26、Go 1.27 jobs 执行中）；Mobile bindings CI [#47494420994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420994) 仍 pending，尚无 job 结果。不得写作通过。前一尝试 SHA `539e92c...` 的 Go CI #47494330823 两个 Go job 均因测试文件多余空行导致 `make fmt-check` failure；该格式问题已在 `80d803c...` 修复。前一 SHA 的 Mobile CI 不能替代新 SHA 验证。
+- 上一完整 Go + Android/iOS 双平台产物复验仍仅覆盖 `3d0352d21ca58c444113554d37e921ced9e19bb4`（Go CI #47485048094、Mobile CI #47485047994；Go 1.26/1.27、AAR、XCFramework、paired verifier 成功）。不扩展到本轮代码 SHA。
+- 本轮实际改动：`catalog_short_rank_v103.go` 在展开响应前限制顶层 selector、cell 与 work/actor 合计行数，复用现有公共边界常量；`catalog_short_rank_v103_test.go` 新增超限 selector 与 row fixture 回归测试。已通过 GitHub Actions 首次失败日志定位 gofmt 空行问题并提交修复；本地 Go 工具链和测试未执行。
+- 未解决：CI 需对 `80d803c...` 完成并逐 job 核实；独立 M2 carry-forward/M3/M4 review、FQNovel V103 SignRequestV3 同协议独立 oracle、真实上游/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal 与 Android/iOS/TV 实机验收仍 PENDING。不得创建 stable tag/Release。
+- 下一轮最高优先级：先核实 `80d803c...` 的 Go 与 Mobile CI 全部必需 jobs；如失败按日志修复。之后继续 M2 endpoint parity / response-shape fixture 审计，重点补齐尚未覆盖的 endpoint 响应边界；不要等待实机验收。
+
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：文档-only `24ce1d9799110601c11e881f2af526c0e927558c`。最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`；GitHub compare 为 92 个后续提交，变更文件仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与 `docs/compatibility/2026-12-05-independent-review-evidence-index.md` 五份 Markdown，无源码、测试、依赖或 workflow 变化。
