@@ -162,22 +162,38 @@ func (p V103CatalogProtocol) BuildSearchCuesRequest(profile DeviceProfile, now t
 
 // ParseSearchCuesResponse returns search-box prompt labels from data_v1.
 func (p V103CatalogProtocol) ParseSearchCuesResponse(statusCode int, body []byte) ([]string, error) {
-	if statusCode < 200 || statusCode >= 300 { return nil, fmt.Errorf("unexpected search-cues HTTP status %d", statusCode) }
+	if statusCode < 200 || statusCode >= 300 {
+		return nil, fmt.Errorf("unexpected search-cues HTTP status %d", statusCode)
+	}
 	var envelope struct {
-		Code json.RawMessage `json:"code"`
+		Code   json.RawMessage `json:"code"`
 		DataV1 json.RawMessage `json:"data_v1"`
 	}
-	if err := json.Unmarshal(body, &envelope); err != nil { return nil, fmt.Errorf("decode search-cues response: %w", err) }
-	if err := v103RequireJSONArrayLimit(envelope.DataV1, maxCatalogAuxiliaryItems, "search-cues"); err != nil { return nil, err }
-	var rows []struct { Text string `json:"text"` }
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return nil, fmt.Errorf("decode search-cues response: %w", err)
+	}
+	if err := v103RequireJSONArrayLimit(envelope.DataV1, maxCatalogAuxiliaryItems, "search-cues"); err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		Text string `json:"text"`
+	}
 	if len(envelope.DataV1) > 0 && string(envelope.DataV1) != "null" {
-		if err := json.Unmarshal(envelope.DataV1, &rows); err != nil { return nil, fmt.Errorf("decode search-cues rows: %w", err) }
+		if err := json.Unmarshal(envelope.DataV1, &rows); err != nil {
+			return nil, fmt.Errorf("decode search-cues rows: %w", err)
+		}
 	}
 	code, err := v103WireString(envelope.Code)
-	if err != nil { return nil, fmt.Errorf("decode search-cues response code: %w", err) }
-	if code != "" && code != "0" { return nil, fmt.Errorf("search cues returned service code %s", code) }
+	if err != nil {
+		return nil, fmt.Errorf("decode search-cues response code: %w", err)
+	}
+	if code != "" && code != "0" {
+		return nil, fmt.Errorf("search cues returned service code %s", code)
+	}
 	items := make([]string, 0, len(rows))
-	for _, row := range rows { items = append(items, row.Text) }
+	for _, row := range rows {
+		items = append(items, row.Text)
+	}
 	return items, nil
 }
 // v103RequireJSONArrayLimit rejects oversized arrays before decoding their
