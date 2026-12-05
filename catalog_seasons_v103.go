@@ -67,6 +67,9 @@ func (p V103CatalogProtocol) ParseSeriesSeasonsResponse(statusCode int, body []b
 	if err != nil || (code != "" && code != "0") {
 		return nil, fmt.Errorf("series seasons returned invalid service code %q", code)
 	}
+	if err := v103RequireDiscoverObjectListLimit(envelope.Data, "series-seasons cells"); err != nil {
+		return nil, err
+	}
 	cells, err := v103ObjectList(envelope.Data)
 	if err != nil {
 		return nil, fmt.Errorf("decode series-seasons cells: %w", err)
@@ -94,6 +97,9 @@ func (p V103CatalogProtocol) ParseSeriesSeasonsResponse(statusCode int, body []b
 		}
 		if showType != v103SeriesSeasonsShowType {
 			continue
+		}
+		if err := v103RequireDiscoverObjectListLimit(cell.VideoData, "series-seasons video_data"); err != nil {
+			return nil, fmt.Errorf("series-seasons cell %d: %w", cellIndex+1, err)
 		}
 		rows, err := v103ObjectList(cell.VideoData)
 		if err != nil {
