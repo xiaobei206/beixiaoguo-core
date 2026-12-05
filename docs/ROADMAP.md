@@ -1,3 +1,9 @@
+## 2026-12-05 接手审计基线
+
+- 本轮开始时远程 `main` HEAD：`da4d1c0e3fa94974280aef1a5e660c4904743dbe`（文档-only）；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA 的 Go CI #47485048094 与 Mobile bindings CI #47485047994 已 completed/success；Go 1.26/1.27、Android、iOS 和 paired artifact verifier 均成功。没有把后续文档提交误记为新的代码/测试验证。
+- 当前自动化优先项仍为取得有来源的 V3/签名层独立参考向量；不得以实现自身输出作为黄金标准。其后进行当前代码 SHA 的独立 M2 carry-forward/M3/M4 targeted review。
+
 ## 2026-12-05 当前状态快照（3d0352d SignRequestV3 边界测试 — Go/Mobile/产物复验全绿）
 
 - 当前代码/测试 SHA：[3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)。本轮新增精确 UTF-8/保留字符 Query 编码向量、8 KiB 参数不截断、V3 空 Body 与 nil Body 的 header 语义差异、秒边界 ts/x-khronos/_rticket 一致性，并扩展非正时间戳拒绝测试。
