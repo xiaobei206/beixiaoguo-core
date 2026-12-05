@@ -346,7 +346,7 @@ func TestV103PersonWorksRejectsOversizedRowsAndTagsBeforeTypedDecode(t *testing.
 
 func TestV103PersonWorksTabsEnforcesAggregateSubTabBudgetBeforeTypedDecode(t *testing.T) {
 	protocol := v103Protocol()
-	malformedSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":1},`, 16), ",") + "]"
+	malformedSubTabs := "[" + strings.TrimSuffix(strings.Repeat(`{"name":1},`, 17), ",") + "]"
 	parents := make([]string, 6)
 	for i := range parents {
 		parents[i] = `{"name":"Other","tab_type":1,"sub_tabs":` + malformedSubTabs + `}`
