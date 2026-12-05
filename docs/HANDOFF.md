@@ -1,3 +1,14 @@
+## 当前接力摘要 — 2026-12-05 20:00 +0800
+
+- 本轮接手核实远程 `main` HEAD：`87dc595d15b75a16ac235214c837bf4b85b9eadb`（文档-only，`docs: finalize verified aggregate parser handoff`）；最后源码/测试 SHA 仍为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。本轮没有源码、测试、workflow、依赖或生成物改动。
+- 对代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 重新按精确 SHA 查询 Actions：Go CI run [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success；Go 1.27.x job `145664450059` 全部步骤 success，Go 1.26.x job `145664450190` 全部必需步骤 success，API baseline 步骤按 workflow policy skipped。Mobile bindings CI run [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success；Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact re-verification `145664901506` 均 completed/success。复验覆盖产物 checksum、source SHA 与匹配 API snapshots。该验证只适用于上述代码/测试 SHA，不适用于当前文档 HEAD。
+- 本轮继续审计 M2 辅助解析器：Discover recursive cell parser 已有全树 aggregate entry/media 预算 `maxV103DiscoverAggregateEntries=512`，递归深度上限 12；series-seasons parser 对匹配 cell 的跨 cell seasons 累计限制 100；album parser 对 seasons 限制 100；series detail 的 episodes、subtitles、secondary_infos 分别有集合上限，right-text 有长度/控制字符校验。Series recommendations parser 对 cell 和每个 row 集合有上限，且仅保留首个 fallback 或目标 cell，未确认同等的跨父集合物化缺陷。本轮是开发者源码审计，不是独立审核；未发现可据此安全修复的新确定性缺陷，因此未制造代码改动。
+- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check；测试证据来自上述精确 SHA GitHub Actions。没有真实 upstream、获授权媒体/DRM、低资源设备或 Android/iOS/TV 实机验证。
+- 下一轮最高优先级：审计 `ParseSeriesBatchResponse` 与其复用的 series-detail 解析路径的跨 ID episode/secondary metadata 总量预算；先结合 batch ID 上限、单详情各字段上限及客户端响应体上限判定是否存在实际可达的资源放大，再决定是否增加 aggregate preflight 与 exact-limit/overflow fixtures。避免仅因“有多个父对象”就机械添加重复限制。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
+
+## 历史接力摘要（本次审计快照前的状态记录）
+
 ## 当前接力摘要 — 2026-12-05 19:58 +0800
 
 - 本轮状态镜像提交顺序：README `6639027442faebd9828b4491d0adf3eee5793cd3` → ROADMAP `ee3662de1b6590d8f1b0f2a470d28d1d59313543` → M6 `240e1f9816d0112e614d11f3abc29cb6983dc42e`；更新本 HANDOFF 前远程 `main` HEAD 为 `240e1f9816d0112e614d11f3abc29cb6983dc42e`。当前最后代码/测试 SHA 为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
