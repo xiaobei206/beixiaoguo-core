@@ -1,6 +1,6 @@
 ## 当前接力摘要（2026-12-05 17:5x +0800）
 
-- 本次 HANDOFF 写入前远程 `main` HEAD：`682dd30c9f606848dabbb2ca44f7522f9295258b`（README → ROADMAP → M6 状态镜像提交之后）；最新代码/测试 SHA：`f873d2ad4a03fa719048cf6b16c5ae72b967d1f6`。本 HANDOFF 为本轮最后一次状态文档写入。
+- 本次最终 HANDOFF 更新前远程 `main` HEAD：`8ff9b542f39958689d6442be1cf3a55b586ec89f`（README → ROADMAP → M6 状态镜像提交及前一次 HANDOFF 更新之后）；最新代码/测试 SHA：`f873d2ad4a03fa719048cf6b16c5ae72b967d1f6`。本 HANDOFF 为本轮最后一次状态文档写入。
 - 完成 M2 `ParseHotSearchResponse` RawMessage preflight：typed decode 前限制外层 data、Lynx inline/string array、cell `video_data` / `video_topic` / `cell_data`、nested board rows/topics 与 `secondary_info_list`；board nesting 明确最多一层。新增 oversized-malformed 四类集合用例和 exact-limit video rows 接受用例，公共模型与正常输出映射保持不变。
 - 原子提交链：实现 `a9937860f02ed1135883db5efa66efb079eb1ee5`；嵌套深度上限 `cf0ec69368c5bbdf907a60aa867716744316290a`；测试 `0305e482d1eccca4b4c541fa6af6108cfe08742e`；格式修正 `1a584d30413871caf18c1ed8ab8598fb97e302eb`、`2ca3bafbb19dbed52c8e4124e27bf6c983550e5a`、`7816c0ffcf6960f3fa9b568564bc3d4b8f0c47cd`、`1e4f0efdbae17143d27a4670b39e6feb76cdec1d`、`f873d2ad4a03fa719048cf6b16c5ae72b967d1f6`。
 - 最新精确 SHA Go CI [#47506899417](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506899417)：Go 1.26.x / 1.27.x 的 formatting、vet、tests 均 success；Go 1.26 race/build success，Go 1.27 race 仍 in_progress、build pending。Mobile bindings CI [#47506899411](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506899411)：iOS XCFramework job 正在 bind，Android AAR job 正在运行；归档验证、provenance/checksum 和 paired artifact verifier 尚无结论。不得称为 CI 全绿。
