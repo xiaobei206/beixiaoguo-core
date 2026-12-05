@@ -1,11 +1,11 @@
-## 当前接力摘要 — 2026-12-05 19:56 +0800
+## 当前接力摘要 — 2026-12-05 19:58 +0800
 
-- 本次状态镜像提交顺序：README `cbc26dffc675f6af0a762a848b6735d769278cff` → ROADMAP `38bace8f966086e11cc150948d61688407e595d1` → M6 `263d5340769c0e3e74295dd2a182a0bc44e2ec8f`；更新本 HANDOFF 前远程 `main` HEAD 为 `263d5340769c0e3e74295dd2a182a0bc44e2ec8f`。当前最后代码/测试 SHA 为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
-- 本轮继续 M2 auxiliary parser 资源边界审计，发现短榜解析器存在跨父集合 fan-out：每个 selector 的 board rows 和每个 actor 的 subtitle rows 各自受 20 项限制，但多个父对象可以分别达到该上限，最终 typed decode/模型组装会累计展开最多多个子集合。现增加聚合上限：所有 selector-board rows 合计不超过 `maxShortRankSelectors`，所有 actor subtitle rows 合计不超过 `maxShortRankItems`；既有单父集合上限、顶层 items 上限和公共模型不变。
-- 原子提交：实现 `a7be9da2c8a89ed9f641d0377d00509466ad0c78`；聚合超限回归测试及当前代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74`。测试覆盖两个父对象分别未超限、但跨父对象合计超限的 selector-board 与 actor-subtitle 场景。
-- 精确 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 的 GitHub Actions workflow-run 查询未返回 Go CI 或 Mobile bindings CI；combined commit status 为空。因此 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 对此 SHA 均 **未验证**，不得写通过。本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check。前一代码/测试 SHA `6dfd0f0fb9420618e69533d8922cc639deabe8f7` 的 Go CI #47516143361 和 Mobile CI #47516143397 均 completed/success（Android、iOS、paired verifier 全部 success），但不覆盖本轮变更。
-- 没有真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证；没有创建 stable tag/Release。
-- 下一轮最高优先级：核实 SHA `286e0aa5...` 的 Go 与 Mobile Actions 是否出现；若未自动触发，查明 workflow trigger/权限限制并使用允许的方式触发验证。随后继续审计其他 M2 auxiliary parser 的跨父集合聚合 fan-out 与 RawMessage 物化成本。
+- 本轮状态镜像提交顺序：README `6639027442faebd9828b4491d0adf3eee5793cd3` → ROADMAP `ee3662de1b6590d8f1b0f2a470d28d1d59313543` → M6 `240e1f9816d0112e614d11f3abc29cb6983dc42e`；更新本 HANDOFF 前远程 `main` HEAD 为 `240e1f9816d0112e614d11f3abc29cb6983dc42e`。当前最后代码/测试 SHA 为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
+- M2 short-rank parser 资源边界修复：所有 selector 的 board rows 聚合不超过 `maxShortRankSelectors`，所有 actor 的 subtitle rows 聚合不超过 `maxShortRankItems`；仍保留每个父集合自身的原有上限与顶层 items 上限。修复了多个父对象各自未超限、但累计子集合过量的 fan-out。原子提交：实现 `a7be9da2c8a89ed9f641d0377d00509466ad0c78`；聚合超限测试/当前代码测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74`。
+- 精确 SHA Go CI [run #47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) **completed/success**：Go 1.26.x job `145664450190`、Go 1.27.x job `145664450059` 均通过 dependency verification、format、vet、tests、race tests、build；Go 1.26 API baseline 按 workflow policy skipped。
+- 精确 SHA Mobile bindings CI [run #47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) **completed/success**：Android AAR job `145664450541`、iOS device+simulator XCFramework job `145664450738`、paired artifact re-verification job `145664901506` 均 completed/success。产物 provenance、checksum、source SHA 与匹配 API snapshots 复验通过。Android artifact SHA-256 `4a75a86bf7bc2ce151a5986336783821291c2c629ac4eb24e12fa73c8a6e004a`；iOS artifact SHA-256 `02c542740dd0e9bec8ad461e3b3b9120b7397935eb1192b228eb3b5d2870d91c`。
+- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build 或 diff-check；上述自动化验证均来自精确 SHA Actions。没有进行真实 upstream、获授权媒体/DRM、低资源设备测量或 Android/iOS/TV 实机验证。
+- 下一轮最高优先级：继续审计其他 M2 auxiliary parser 的跨父集合聚合 fan-out 与 RawMessage 物化成本；只在找到明确缺陷后按源码证据补充聚合预算及 oversized-malformed/exact-limit fixtures。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
