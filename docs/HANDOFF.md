@@ -1,3 +1,12 @@
+## 当前接力摘要（2026-12-05 17:36 +0800）
+
+- 本轮接手核验：远程 `main` HEAD 为 `8d9f0f0d54a9e6d879315669f19d83354bbdcb5c`（`docs: record verified search cue CI handoff`）；最后代码/测试 SHA 仍为 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。HEAD 相对该代码/测试 SHA 的后续提交仅为状态文档同步；未把文档提交误记为新代码验证。
+- 精确 SHA `6fe97f0...` 的 Go CI [#47504523146](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523146) completed/success：Go 1.26.x、Go 1.27.x jobs 均成功；Go 1.26 API baseline step 按 workflow policy skipped。Mobile bindings CI [#47504523114](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47504523114) completed/success：Android AAR（armv7/arm64）、iOS device+simulator XCFramework、上传产物复验 job 均成功。该证据只覆盖 `6fe97f0...`。
+- 本轮对短榜与热搜 parser 做了代码路径审查，发现 `ParseShortRankResponse` 的 selector `sub_cell_selector.outer_row.items`、`cell_view.cell_data`、每个 cell 的 `video_data` / `ugc_user_data`、actor `sub_title_list` 仍以 typed slices 在 JSON decode 阶段展开，之后才检查部分外层计数；`ParseHotSearchResponse` 的 `video_data`、`video_topic`、`secondary_info_list` 也存在 typed-slice 先展开、后限量的路径。属于明确的资源边界审查候选，尚未修改或声称已修复。
+- 本轮未运行本地 Go 工具链；未执行 gofmt、vet、go test、race、build 或 diff-check。没有新的代码/测试 SHA，也没有本轮新 CI。
+- 下一轮最高优先级：先为短榜 parser 建立 RawMessage preflight（selector 子项、cell_data、video_data、ugc_user_data、actor subtitle rows），复用既有 `maxShortRankSelectors` / `maxShortRankItems` 预算并明确子项预算；新增超限 malformed-first-row 与 exact-limit fixture，再核验 Go 1.26/1.27 和 Mobile 双平台 CI。随后处理热搜 parser 相同模式。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 17:32 +0800）
 
 - 本轮状态文档写入前远程 `main` HEAD：`b09d3c4fd16b91a23b0086dd6f67050be42278ad`；状态镜像按 README `1f6d94074ebdb0b2a10ac4d7a679ac375ade916e` → ROADMAP `c2e814e296de39a44327825496e34974e9e2e34e` → M6 `0d02c649c16453193a894f27626340da61b32b28` 顺序更新。本 HANDOFF 为最后一次状态文档写入。
