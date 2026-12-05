@@ -228,3 +228,47 @@ func TestSignRequestV3PreservesTicketAroundSecondBoundary(t *testing.T) {
 		})
 	}
 }
+
+func TestSignRequestV3UpdatesExistingTicketFieldsInPlace(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	pairs := [][2]string{
+		{"first", "one"},
+		{"ts", "stale-ts"},
+		{"middle", "two"},
+		{"_rticket", "stale-ticket"},
+		{"last", "three"},
+	}
+	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parts := strings.Split(query, "&")
+	wantKeys := []string{"first=", "ts=", "middle=", "_rticket=", "last="}
+	if len(parts) != len(wantKeys) {
+		t.Fatalf("query has %d fields, want %d: %s", len(parts), len(wantKeys), query)
+	}
+	for i, prefix := range wantKeys {
+		if !strings.HasPrefix(parts[i], prefix) {
+			t.Fatalf("query field %d = %q, want prefix %q; query=%s", i, parts[i], prefix, query)
+		}
+	}
+	if strings.Count(query, "ts=") != 1 || strings.Count(query, "_rticket=") != 1 {
+		t.Fatalf("timestamp fields must not be duplicated: %s", query)
+	}
+	if got, want := queryValue(query, "ts"), strconv.FormatInt(now/1000, 10); got != want {
+		t.Fatalf("ts = %q, want %q", got, want)
+	}
+	ticket, err := strconv.ParseInt(queryValue(query, "_rticket"), 10, 64)
+	if err != nil || ticket < now || ticket >= now+128 {
+		t.Fatalf("_rticket = %d, err=%v; want bounded ticket in [%d, %d)", ticket, err, now, now+128)
+	}
+	if got := headers["x-khronos"]; got != queryValue(query, "ts") {
+		t.Fatalf("x-khronos = %q, want query ts %q", got, queryValue(query, "ts"))
+	}
+	if got := headers["x-ss-req-ticket"]; got != queryValue(query, "_rticket") {
+		t.Fatalf("x-ss-req-ticket = %q, want query ticket %q", got, queryValue(query, "_rticket"))
+	}
+}
+

@@ -145,11 +145,9 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 	var ticket uint64
 	for offset := uint64(0); offset < 128; offset++ {
 		ticket = uint64(nowMillis) + offset
-		withTicket := append([][2]string{}, pairs...)
-		withTicket = append(withTicket,
-			[2]string{"ts", strconv.FormatUint(uint64(khronos), 10)},
-			[2]string{"_rticket", strconv.FormatUint(ticket, 10)},
-		)
+		withTicket := append([][2]string(nil), pairs...)
+		setV3QueryParam(&withTicket, "ts", strconv.FormatUint(uint64(khronos), 10))
+		setV3QueryParam(&withTicket, "_rticket", strconv.FormatUint(ticket, 10))
 		query = encodeV3Query(withTicket)
 		sum := sm3Sum([]byte(query))
 		if branchOf(sum[:], bodyMD5, le32(khronos)) == 0 {
@@ -200,6 +198,18 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		headers["x-ss-stub"] = strings.ToUpper(hex.EncodeToString(sum[:]))
 	}
 	return query, headers, nil
+}
+
+// setV3QueryParam updates the first existing value in place, or appends the
+// key if absent. This mirrors the pinned v1.0.7 mobile sign_v3 parameter flow.
+func setV3QueryParam(pairs *[][2]string, key, value string) {
+	for i := range *pairs {
+		if (*pairs)[i][0] == key {
+			(*pairs)[i][1] = value
+			return
+		}
+	}
+	*pairs = append(*pairs, [2]string{key, value})
 }
 
 // encodeV3Query follows the current mobile sign_v3 URL-encoding contract.
