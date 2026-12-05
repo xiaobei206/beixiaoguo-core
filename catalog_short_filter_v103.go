@@ -169,11 +169,11 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 			result.Rows = append(result.Rows, row)
 		}
 	}
+	if err := v103RequireJSONArrayLimit(envelope.Data.VideoData, maxCatalogShortFilterItems, "short-filter content items"); err != nil {
+		return CatalogShortFilterResult{}, err
+	}
 	trimmed := bytes.TrimSpace(envelope.Data.VideoData)
 	if len(trimmed) > 0 && string(trimmed) != "null" {
-		if trimmed[0] != '[' {
-			return CatalogShortFilterResult{}, errors.New("short-filter video_data must be an array")
-		}
 		var rawItems []struct {
 			ID        json.RawMessage `json:"series_id_str"`
 			NumericID json.RawMessage `json:"series_id"`
@@ -187,9 +187,6 @@ func (p V103CatalogProtocol) ParseShortFilterResponse(statusCode int, body []byt
 		}
 		if err := json.Unmarshal(trimmed, &rawItems); err != nil {
 			return CatalogShortFilterResult{}, fmt.Errorf("decode short-filter video rows: %w", err)
-		}
-		if len(rawItems) > maxCatalogShortFilterItems {
-			return CatalogShortFilterResult{}, errors.New("short-filter content exceeds its item limit")
 		}
 		for _, rawItem := range rawItems {
 			id, err := v103WireString(rawItem.ID)
