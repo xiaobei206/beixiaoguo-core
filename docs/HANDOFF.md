@@ -1,3 +1,13 @@
+## 当前接力摘要（2026-12-05 17:32 +0800）
+
+- HANDOFF 写入前远程 main HEAD：`76cc8b36df299e6637a94a2de1047c2f815d0a25`（README → ROADMAP → M6 镜像提交后）；最后代码/测试 SHA：`f7cbdcbef8db9a5d8c8c8529bea379ce4e52a460`。本次 HANDOFF 为最后状态文档写入。
+- 修复 M2 release-calendar `categories` / `rec_tags` 的 typed-slice 过早展开：改为 RawMessage 先按既有 20 项限制预检，再解码。实现提交 `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`；测试提交 `569a6bf1d910c00511277555251f94d73ada5420`；gofmt 修正提交 `ea375e3139c548dd5fc30ac58457c7ffa4a41313`、`f7cbdcbef8db9a5d8c8c8529bea379ce4e52a460`。
+- 测试新增 oversized malformed categories/rec_tags 拒绝和 exact-limit 接受。Go CI #47503303364（`569a6bf...`）先因测试文件格式失败；#47503412438（`a40efd0...`）仍因源码 struct field alignment 与测试额外空行失败，已按实际日志修正。两次失败 SHA 的 vet/tests/race/build 均 skipped，不代表功能测试失败，也不代表通过。
+- 最新 SHA `f7cbdcb...` 的 Actions 刚触发，精确 Go/Mobile 运行仍待最终结果；尚无本 SHA 的 job 结论或 Android AAR/iOS XCFramework/paired verifier 结果。不得宣称 CI 通过。
+- 本轮未本地执行 gofmt/vet/test/race/build/diff-check。状态镜像提交：README `9581546626f9070feaea97824e3fe59932a37ed4` → ROADMAP `e0df627e36d6fc203cdb913c5fe1111734ea335b` → M6 `76cc8b36df299e6637a94a2de1047c2f815d0a25`；本 HANDOFF 最后写入。
+- 下一轮首要任务：按精确 SHA `f7cbdcb...` 检查 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired verifier 全部 job；失败读日志修复。随后继续其余 auxiliary parser 的 RawMessage preflight 审计。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 17:29 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`f4bc0d3dacbbf30b908e854253d821acf611b338`（README → ROADMAP → M6 镜像提交之后）；最后代码/测试 SHA：`a40efd0ac7f9e5d962bbe4ef55b84442f6dd2d89`。本 HANDOFF 为最后一次状态文档写入。
