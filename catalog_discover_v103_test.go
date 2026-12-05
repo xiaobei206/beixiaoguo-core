@@ -344,3 +344,54 @@ func TestV103DiscoverRejectsOversizedTabArrayBeforeDecode(t *testing.T) {
 		t.Fatal("oversized discover tab array accepted")
 	}
 }
+
+
+func TestV103DiscoverBoundsAggregateFanoutBeforeTypedDecode(t *testing.T) {
+	cells := make([]any, maxCatalogAuxiliaryItems)
+	for i := range cells {
+		videos := make([]any, maxCatalogAuxiliaryItems)
+		books := make([]any, maxCatalogAuxiliaryItems)
+		for j := range videos {
+			// A typed decoder would reject this value (series_title is numeric).
+			videos[j] = map[string]any{"video_detail": map[string]any{"series_title": 7}}
+			books[j] = map[string]any{}
+		}
+		cells[i] = map[string]any{"video_data": videos, "book_data": books}
+	}
+	body, err := json.Marshal(cells)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = v103ParseDiscoverCells(body, &[]CatalogItem{})
+	if err == nil || !strings.Contains(err.Error(), "discover aggregate entry count exceeds its limit") {
+		t.Fatalf("expected aggregate fanout error before typed decode, got %v", err)
+	}
+}
+
+func TestV103DiscoverAcceptsExactAggregateFanoutLimit(t *testing.T) {
+	cells := make([]any, maxCatalogAuxiliaryItems)
+	for i := range cells {
+		videos := make([]any, maxCatalogAuxiliaryItems)
+		for j := range videos {
+			videos[j] = nil
+		}
+		booksCount := maxCatalogAuxiliaryItems
+		if i == 4 {
+			booksCount = 12
+		} else if i > 4 {
+			booksCount = 0
+		}
+		books := make([]any, booksCount)
+		for j := range books {
+			books[j] = nil
+		}
+		cells[i] = map[string]any{"video_data": videos, "book_data": books}
+	}
+	body, err := json.Marshal(cells)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := v103ParseDiscoverCells(body, &[]CatalogItem{}); err != nil {
+		t.Fatalf("exact aggregate fanout limit rejected: %v", err)
+	}
+}
