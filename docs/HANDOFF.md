@@ -1,11 +1,11 @@
 ## 当前接力摘要（2026-12-05 16:xx +0800）
 
-- 本轮 HANDOFF 写入前远程 `main` HEAD：`5a6caa5261815bf985dc0a8515d395ad9ecee63d`；最后代码/测试 SHA：`6ab8bff67cc23675a1d4e2420e3c7dba4c9d82d3`。HEAD 相对代码/测试 SHA 的后续提交仅为 README、ROADMAP、M6 状态镜像；无源码、测试、依赖或 workflow 变更。
-- 本轮继续 M2 catalog parser “先限量再展开”审计：Album `series_list` / fallback `video_list` 在展开前执行 `v103RequireObjectListLimit`；Series Recommendations 的顶层 cells 与每 cell 的推荐 rows 在展开前预检；Search card 的嵌套 `video_list` 在推导 episode count 前执行数组上限检查，超限/非法形状不再静默忽略。
-- 新增 Album seasons 超限回归测试，以及 Recommendations 顶层 cells、内部 rows 超限测试。代码提交链：`7649b646303fe1b95b83f56ec258fd26ea0357e2`、`15545c75caffb867edf59cb562311f79c87f1f70`、`9b292b3ee3077de117535b7a13438ff3404322a9`；测试提交：`ff22dee121761c2830d38c10ff7c23e199ce21d3`、`8ce0fb72ae9de4d5e1a9d9314b46a70050ee63ec`；格式整理提交：`6b6a54c60d61cdf728e91244daab15f038149cba`、最终代码/测试 SHA `6ab8bff67cc23675a1d4e2420e3c7dba4c9d82d3`。
-- 精确 SHA `6ab8bff...` Go CI #47500265631 与 Mobile bindings CI #47500265628 在本轮查询时均 pending，jobs 尚无可读取结论，故不能称为通过。上一代码/测试 SHA `486f449...` 的 Mobile CI #47499905699 已 completed/success；Android AAR #145611340441、iOS XCFramework #145611340791、paired artifact verifier #145611789110 均 completed/success。该产物证据不覆盖新 SHA。该 SHA 的 Go CI #47499905707 仍 pending。
-- 本轮未执行本地 Go 工具链；gofmt、vet、go test、race、build 与本地 diff 检查均未执行。新增测试尚待新 SHA 的 Go CI 实际执行。不得将 pending 写成通过。
-- 下一轮最高优先级：核验 `6ab8bff...` 两套 workflow 的最终结论和必需 jobs；如失败，读取日志并修复。之后继续审计 catalog parser 中直接 typed-slice decode / 嵌套集合，优先 category filter options 与剩余 search/detail 子集合，并补齐恰好上限的正向用例。独立 M2 carry-forward/M3/M4 review 仍须由独立 Reviewer 完成。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`19e37c0160a9602a63948f1f6747cea07eee9e30`；最后代码/测试 SHA：`66c9e8520597824e01e2a29d5cc2a0fc8475a55d`。HEAD 相对代码/测试 SHA 的后续提交仅为 README、ROADMAP、M6 状态镜像。
+- 本轮新增 parser 资源边界：Album season `series_list`/fallback `video_list)、Series Recommendations 顶层 cells 与每 cell rows 在展开前执行预检；Search card 嵌套 `video_list` 在计算 episode count 前执行数组上限检查。新增 Album seasons 与 Recommendations cells/rows 超限测试。
+- 代码/测试提交链：`7649b646303fe1b95b83f56ec258fd26ea0357e2`、`15545c75caffb867edf59cb562311f79c87f1f70`、`9b292b3ee3077de117535b7a13438ff3404322a9`、`ff22dee121761c2830d38c10ff7c23e199ce21d3`、`8ce0fb72ae9de4d5e1a9d9314b46a70050ee63ec`、`6b6a54c60d61cdf728e91244daab15f038149cba`。初次格式整理后的 SHA `6ab8bff...` 的 Go CI #47500265631 在 Go 1.26.x 与 1.27.x 的 `make fmt-check` 均失败；日志定位到四个 catalog 文件的 gofmt 差异。已按日志修正，提交 `ba435b3b0db6c6b57e4b57bf8bbcce5fbe68154c`、`fa0b0a679ba5fda88626c0b1e3001cc8a0f63c0a`、`776d7489c5fbfd66f9999e90b8f0f9bf4ec7a3b0`，最终代码/测试 SHA 为 `66c9e8520597824e01e2a29d5cc2a0fc8475a55d`。
+- 精确 SHA `66c9e852...` Go CI #47500400262 与 Mobile bindings CI #47500400233 当前均 pending，尚无 job 结论。此前 SHA `486f449...` 的 Mobile AAR、iOS XCFramework 和 paired verifier 成功，不覆盖当前 SHA。不得把前一 SHA 的 CI 或产物状态转记为当前 SHA。
+- 本轮未执行本地 Go 工具链；本地 gofmt、vet、go test、race、build 和 diff 检查均未执行。当前 SHA 的自动化 CI 尚待完成。
+- 下一轮最高优先级：核验 `66c9e852...` 两套 workflow 的 job 结果；如失败，按日志修复。继续检查 category filter options 与剩余 search/detail nested lists 的 typed-slice decode 是否先限量，再补恰好上限的正向测试。独立 M2 carry-forward/M3/M4 review 仍由独立 Reviewer 完成。
 - 未关闭门禁：V103 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、独立 M2/M3/M4 review、M5 消费端集成、根 LICENSE/legal、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要
