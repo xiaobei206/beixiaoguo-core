@@ -134,7 +134,7 @@ func TestV103SeriesBatchAPI3FallbackOnHTTP5xx(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].SeriesID != seriesID || got[0].Title != "Batch Series" {
+	if len(got) != 1 || got[0].ID != seriesID || got[0].Title != "Batch Series" {
 		t.Fatalf("batch result = %#v", got)
 	}
 	if strings.Join(hosts, ",") != "api5-normal-sinfonlinea.fqnovel.com,api3-normal-sinfonlinea.fqnovel.com" {
