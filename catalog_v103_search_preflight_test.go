@@ -13,7 +13,7 @@ func TestV103SearchPreflightBoundsAggregateVideoFanout(t *testing.T) {
 			videos := make([]any, maxCatalogAuxiliaryItems)
 			for j := range videos {
 				videos[j] = map[string]any{
-					"title": "work",
+					"title":        "work",
 					"video_detail": map[string]any{"series_title": "work"},
 				}
 			}
