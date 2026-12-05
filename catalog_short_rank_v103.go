@@ -77,6 +77,22 @@ func (p V103CatalogProtocol) ParseShortRankResponse(statusCode int, body []byte)
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return CatalogShortRankResponse{}, fmt.Errorf("decode short-rank response: %w", err)
 	}
+	// Enforce the public response bounds before expanding nested wire rows into
+	// the returned model. Client-level validation remains a second boundary.
+	cellView := envelope.Data.CellView
+	if len(cellView.Selector.Outer.Items) > maxShortRankSelectors {
+		return CatalogShortRankResponse{}, errors.New("short-rank selector count exceeds its limit")
+	}
+	if len(cellView.Cells) > maxShortRankItems {
+		return CatalogShortRankResponse{}, errors.New("short-rank cell count exceeds its limit")
+	}
+	rowCount := 0
+	for _, cell := range cellView.Cells {
+		rowCount += len(cell.Videos) + len(cell.Actors)
+		if rowCount > maxShortRankItems {
+			return CatalogShortRankResponse{}, errors.New("short-rank item count exceeds its limit")
+		}
+	}
 	code, err := shortRankWireString(envelope.Code)
 	if err != nil {
 		return CatalogShortRankResponse{}, fmt.Errorf("decode short-rank response code: %w", err)
