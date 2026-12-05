@@ -196,6 +196,7 @@ func (p V103CatalogProtocol) ParseSearchCuesResponse(statusCode int, body []byte
 	}
 	return items, nil
 }
+
 // v103RequireJSONArrayLimit rejects oversized arrays before decoding their
 // potentially expensive element structures into application-facing values.
 func v103RequireJSONArrayLimit(raw json.RawMessage, limit int, label string) error {
