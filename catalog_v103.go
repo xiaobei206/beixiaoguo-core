@@ -135,6 +135,9 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 			page.Cursor = strconv.Itoa(tab.NextOffset)
 		}
 		for _, row := range tab.Data {
+			if err := v103RequireDiscoverObjectListLimit(row.VideoData, "search video_data"); err != nil {
+				return CatalogPage{}, err
+			}
 			videos, err := v103ObjectList(row.VideoData)
 			if err != nil {
 				return CatalogPage{}, fmt.Errorf("decode search video_data: %w", err)
@@ -275,6 +278,9 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	if code != "" && code != "0" {
 		return CatalogSeriesDetail{}, fmt.Errorf("series returned service code %s", code)
 	}
+	if err := v103RequireDiscoverObjectListLimit(envelope.Data.VideoData, "series video_data"); err != nil {
+		return CatalogSeriesDetail{}, err
+	}
 	rows, err := v103ObjectList(envelope.Data.VideoData)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series video_data: %w", err)
@@ -392,6 +398,9 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 	}
 	secondaryInfos, err := parseV103SecondaryInfos(wire.SecondaryInfos)
 	if err != nil {
+		return CatalogSeriesDetail{}, err
+	}
+	if err := v103RequireJSONArrayLimit(wire.Episodes, maxCatalogAuxiliaryItems, "series video_list"); err != nil {
 		return CatalogSeriesDetail{}, err
 	}
 	rawEpisodes, err := v103ObjectList(wire.Episodes)
