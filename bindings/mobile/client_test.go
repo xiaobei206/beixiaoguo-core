@@ -289,6 +289,26 @@ func TestDecodeStrictJSONRejectsDuplicateMembersRecursively(t *testing.T) {
 	}
 }
 
+func TestDecodeStrictJSONBoundsNestingDepth(t *testing.T) {
+	makeNestedObjects := func(depth int) string {
+		return `{"value":` + strings.Repeat(`{"x":`, depth) + "0" + strings.Repeat("}", depth) + "}"
+	}
+
+	// The root object consumes one level, so this is exactly the supported limit.
+	atLimit := makeNestedObjects(maxMobileJSONNestingDepth - 1)
+	var target map[string]any
+	if err := decodeStrictJSON(atLimit, &target); err != nil {
+		t.Fatalf("JSON at the nesting limit was rejected: %v", err)
+	}
+
+	// One extra nested object must be rejected by the duplicate-key preflight
+	// before the typed decoder recursively materializes the object tree.
+	overLimit := makeNestedObjects(maxMobileJSONNestingDepth)
+	if err := decodeStrictJSON(overLimit, &target); err == nil {
+		t.Fatal("JSON beyond the nesting limit was accepted")
+	}
+}
+
 func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 	options, err := decodePlaybackOptions(`{"quality":"1080p","supported_codecs":["h264","hevc"],"preferred_codecs":["hevc"]}`)
 	if err != nil {

@@ -19,6 +19,7 @@ const (
 	maxDeviceJSONBytes        = 4 << 10
 	maxProfileJSONBytes       = 64 << 10
 	maxOptionsJSONBytes       = 16 << 10
+	maxMobileJSONNestingDepth = 64
 	defaultOperationTimeout   = 120 * time.Second
 	minOperationTimeoutMillis = 1_000
 	maxOperationTimeoutMillis = 300_000
@@ -698,6 +699,10 @@ func rejectDuplicateJSONMembers(raw string) error {
 }
 
 func scanJSONValue(decoder *json.Decoder) error {
+	return scanJSONValueAtDepth(decoder, 0)
+}
+
+func scanJSONValueAtDepth(decoder *json.Decoder, depth int) error {
 	token, err := decoder.Token()
 	if err != nil {
 		return err
@@ -707,35 +712,40 @@ func scanJSONValue(decoder *json.Decoder) error {
 		return nil
 	}
 	switch delim {
-	case '{':
-		seen := make(map[string]struct{})
-		for decoder.More() {
-			keyToken, err := decoder.Token()
+	case '{', '[':
+		if depth >= maxMobileJSONNestingDepth {
+			return errors.New("JSON nesting exceeds its limit")
+		}
+		if delim == '{' {
+			seen := make(map[string]struct{})
+			for decoder.More() {
+				keyToken, err := decoder.Token()
+				if err != nil {
+					return err
+				}
+				key, ok := keyToken.(string)
+				if !ok {
+					return errors.New("invalid JSON object member")
+				}
+				if _, exists := seen[key]; exists {
+					return errors.New("duplicate JSON object member")
+				}
+				seen[key] = struct{}{}
+				if err := scanJSONValueAtDepth(decoder, depth+1); err != nil {
+					return err
+				}
+			}
+			closing, err := decoder.Token()
 			if err != nil {
 				return err
 			}
-			key, ok := keyToken.(string)
-			if !ok {
-				return errors.New("invalid JSON object member")
+			if closing != json.Delim('}') {
+				return errors.New("invalid JSON object closing delimiter")
 			}
-			if _, exists := seen[key]; exists {
-				return errors.New("duplicate JSON object member")
-			}
-			seen[key] = struct{}{}
-			if err := scanJSONValue(decoder); err != nil {
-				return err
-			}
+			return nil
 		}
-		closing, err := decoder.Token()
-		if err != nil {
-			return err
-		}
-		if closing != json.Delim('}') {
-			return errors.New("invalid JSON object closing delimiter")
-		}
-	case '[':
 		for decoder.More() {
-			if err := scanJSONValue(decoder); err != nil {
+			if err := scanJSONValueAtDepth(decoder, depth+1); err != nil {
 				return err
 			}
 		}
