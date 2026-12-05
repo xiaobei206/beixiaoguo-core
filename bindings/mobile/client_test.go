@@ -193,6 +193,33 @@ func TestMemoryProfileStoreReturnsIndependentSnapshots(t *testing.T) {
 	}
 }
 
+func TestDecodeCatalogCategoryFiltersIsStrictAndBounded(t *testing.T) {
+	filters, err := decodeCatalogCategoryFilters(`{"book_status":"0","sort_by":"76"}`)
+	if err != nil {
+		t.Fatalf("valid category filters rejected: %v", err)
+	}
+	if filters["book_status"] != "0" || filters["sort_by"] != "76" || len(filters) != 2 {
+		t.Fatalf("decoded category filters = %#v", filters)
+	}
+	if filters, err := decodeCatalogCategoryFilters(""); err != nil || filters != nil {
+		t.Fatalf("empty filters = %#v, err=%v; want nil filters without error", filters, err)
+	}
+
+	invalid := []string{
+		"null",
+		"[]",
+		`{"book_status":"0","book_status":"1"}`,
+		`{"book_status":"0","\\u0062ook_status":"1"}`,
+		"{",
+		strings.Repeat(" ", maxOptionsJSONBytes+1),
+	}
+	for _, raw := range invalid {
+		if _, err := decodeCatalogCategoryFilters(raw); err == nil {
+			t.Errorf("invalid category filter JSON accepted: %.80q", raw)
+		}
+	}
+}
+
 func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
 	options, err := decodeCatalogSearchOptions(`{"query":"lantern court","cursor":"20","page_size":10,"filters":["content_type_dynamic_comic","content_type_short_play"]}`)
 	if err != nil {

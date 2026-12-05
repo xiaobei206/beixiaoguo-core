@@ -264,14 +264,9 @@ func (c *Client) CatalogCategories(categoryID string) (string, error) {
 // CatalogCategoryLanding loads one page of novels and filter metadata.
 // filtersJSON is a JSON object keyed by book_status, sort_by, sub_category or word_type.
 func (c *Client) CatalogCategoryLanding(categoryID string, tab string, filtersJSON string, cursor string) (string, error) {
-	if len(filtersJSON) > maxOptionsJSONBytes {
-		return "", errors.New("category filters JSON exceeds its size limit")
-	}
-	var filters map[string]string
-	if filtersJSON != "" {
-		if err := json.Unmarshal([]byte(filtersJSON), &filters); err != nil {
-			return "", err
-		}
+	filters, err := decodeCatalogCategoryFilters(filtersJSON)
+	if err != nil {
+		return "", err
 	}
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.GetCatalogCategoryLanding(ctx, categoryID, core.CatalogCategoryLandingOptions{
@@ -605,6 +600,23 @@ func decodeDeviceJSON(raw string, device *core.DeviceDescriptor) error {
 }
 
 const maxMobileCatalogSearchFilters = 16
+
+func decodeCatalogCategoryFilters(raw string) (map[string]string, error) {
+	if len(raw) > maxOptionsJSONBytes {
+		return nil, errors.New("category filters JSON exceeds its size limit")
+	}
+	if raw == "" {
+		return nil, nil
+	}
+	var filters map[string]string
+	if err := decodeStrictJSON(raw, &filters); err != nil {
+		return nil, err
+	}
+	if filters == nil {
+		return nil, errors.New("category filters JSON must be an object")
+	}
+	return filters, nil
+}
 
 func decodeCatalogSearchOptions(raw string) (core.CatalogSearchOptions, error) {
 	if raw == "" {
