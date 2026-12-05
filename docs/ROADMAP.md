@@ -1,11 +1,12 @@
-## 2026-12-05 当前状态快照（821db28 Dynamic malformed nested model 回退测试 — CI 运行中）
+## 2026-12-05 当前状态快照（821db28 malformed nested Dynamic model 回退测试 — Go fmt 失败，Mobile 运行中）
 
-- 当前代码/测试 SHA：[821db28da8d92242b2be6048c1b1fd39df76a597](https://github.com/xiaobei206/beixiaoguo-core/commit/821db28da8d92242b2be6048c1b1fd39df76a597)。新增 `malformed nested Dynamic model` 用例：用合法 JSON 包装一份嵌套 `dynamic_video: []` 响应，断言 Dynamic 解析失败被诊断为 `PlaybackFailureInvalidResponse`，并在已有 route-policy 下进入 Multi 成功，不误当成终止性传输/资源错误。
-- Go CI [#47484254250](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254250) 与 Mobile bindings CI [#47484254197](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254197) 均 `in_progress`，尚无最终结论。
-- 最近完整 Go+Mobile 全绿 SHA 为 `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`（Go #47484000064、Mobile #47484000090、paired verifier #145561746433 success）。Android artifact #15917433132（13,046,843 bytes，ZIP SHA-256 `9d2d72f1fb8cacedc1014d3104f0ede2f143305f8691decc5039f35992154ec4`）与 iOS artifact #15917263664（20,213,017 bytes，ZIP SHA-256 `abe4f0cc2ab899aaa064c5797e11c3026a2159de4c6cf20dcc9cd1df8ee14437`）都属于该 SHA，不覆盖当前 821db28。
+- 当前代码/测试 SHA：[821db28da8d92242b2be6048c1b1fd39df76a597](https://github.com/xiaobei206/beixiaoguo-core/commit/821db28da8d92242b2be6048c1b1fd39df76a597)。新增 malformed nested Dynamic model 用例，检查内层 `dynamic_video: []` 被诊断为 `PlaybackFailureInvalidResponse`，并在既有策略下进入 Multi。
+- Go CI [#47484254250](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254250) 在 `fmt-check` 失败，后续 vet/test/race/build 均跳过；当前只有 map fixture 的 `video_id` 字段需要 gofmt 对齐。
+- Mobile CI [#47484254197](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254197) 仍 in_progress；Android/iOS 与 paired artifact verifier 尚无最终结论。
+- 最近完整 Go+Mobile 全绿 SHA 为 `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`（Go #47484000064、Mobile #47484000090、verifier #145561746433 success）。对应 Android/iOS artifacts 不覆盖新 SHA 821db28。
 - 本地 Go 工具链未运行。CI/fixture 不证明真实上游、获授权媒体/DRM、持续播放或实机。
 
-**下一步：** 核验 821db28 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier。通过后继续评估 M3 fixture 与签名黄金测试向量的投入，再请求独立 M2 carry-forward/M3/M4 review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
+**下一步：** 等 821db28 的 Mobile 构建与复验结束后，按失败日志只修复 map 字段缩进，再重跑完整 Go 1.26/1.27 与双平台门禁。通过后继续 M3 fixture / signing golden vector 审计，并请求独立 M2 carry-forward/M3/M4 review。根 LICENSE/legal、API freeze、M5、live protocol/authorized DRM、设备测量/实机与维护者签署仍 PENDING；不发布 stable。
 
 ---
 
@@ -153,9 +154,9 @@ M2-RR-P2-01/02/03 的整改与测试在当前代码树中，但须独立 Reviewe
 | M1 | Go Core 骨架、工具链、测试框架、CI | 工程骨架、M1.1 双版本 CI 与独立审核通过 |
 | M2 | 设备、Transport、签名、协议和目录能力 | 设备生命周期、签名/Transport 边界及多个目录 vertical slice 已实现；当前 main 的 DeviceProtocol Body 关闭、GET/HEAD 五状态 redirect 和 Transport GoDoc 均有对应代码/测试，精确 SHA Go CI 通过；相关历史 carry-forward 等待独立 re-review。真实注册/激活业务语义、真实目录协议/签名证据、设备闭环、生产 Store 责任、旧 Android 资源测量与 License 决策仍开放 |
 | M3 | Playback Resolver、DRM 与兼容修复机制 | Passport TT/Gorgon、MiniReel registration/activation、独立 playback identity cache、一次 same-route refresh 已实现；自动化覆盖 VideoTab/Single/Dynamic/Multi/no-scene、并发 singleflight、refresh failure、budget exhaustion、重复 110001 不得第三次注册、protected DASH KeyMaterial 隔离及注册 wire contract。真实服务 acceptance、真实 route adapter/响应 fixture、Spade unwrap/ContentKey、授权 DRM 解密、持续播放和独立 M3 review 仍开放 |
-| M4 | Android AAR 与 iOS XCFramework 绑定 | 最近完整双平台产物复验 SHA 4430896；当前 SHA 821db28 新增 malformed nested Dynamic fallback 回归，Go/Mobile CI 运行中。独立 M4 review、消费端集成和实机验收仍开放 |
+| M4 | Android AAR 与 iOS XCFramework 绑定 | 最近完整双平台产物复验 SHA 4430896；当前 SHA 821db28 的 Go fmt-check 失败，Mobile 构建和 paired verifier 仍运行。修复后需对新 SHA 重验；独立 M4 review、消费端集成和实机验收仍开放 |
 | M5 | 新 Android 应用集成及老设备验收 | 本 Core 仓库不含 UI；消费端 `beixiaoguo-android` 集成/低端设备验收尚未在其仓库执行 |
-| M6 | 首个稳定 Release 和后续维护机制 | 当前 SHA 821db28 的 Go/Mobile CI 与产物复验尚未完成；根 LICENSE、依赖法律/再分发、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
+| M6 | 首个稳定 Release 和后续维护机制 | 当前 SHA 821db28 的 Go fmt-check 失败且 Mobile CI 尚在运行；根 LICENSE、依赖法律/再分发、独立 M2/M3/M4 review、API freeze、M5/App 集成、真实 upstream/授权媒体与设备验收、owner sign-off 均未完成；不得创建 stable release |
 
 ---
 
