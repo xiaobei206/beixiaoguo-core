@@ -313,7 +313,6 @@ func (p V103CatalogProtocol) ParsePersonWorksResponse(status int, body []byte) (
 						Titles json.RawMessage `json:"sub_title_list"`
 					} `json:"expand"`
 				} `json:"video"`
-		}
 	}
 	result := CatalogPersonWorksResult{Items: []CatalogPersonWork{}, HasMore: env.Data.Info.HasMore, NextCursor: env.Data.Info.Cursor}
 	for _, encodedRow := range rows {
