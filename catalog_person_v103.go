@@ -15,6 +15,7 @@ const (
 	v103PersonProfilePath     = "/reading/user/profile/get/v1/"
 	v103PersonWorksPathPrefix = "/novel/commentapi/user/profile/"
 	v103PersonWorksPathSuffix = "/v1"
+	maxCatalogPersonSubTabsTotal = 100
 )
 
 var _ PersonProtocol = V103CatalogProtocol{}
@@ -183,14 +184,29 @@ func (p V103CatalogProtocol) ParsePersonWorksTabsResponse(status int, body []byt
 		Name string          `json:"name"`
 		Type json.RawMessage `json:"tab_type"`
 	}, len(tabs))
+	rawSubs := make([][]json.RawMessage, len(tabs))
+	totalSubTabs := 0
 	for i := range tabs {
 		if err := v103RequireJSONArrayLimit(tabs[i].Subs, maxCatalogAuxiliaryItems, "person-works sub-tabs"); err != nil {
 			return CatalogPersonWorksTab{}, false, err
 		}
-		if len(tabs[i].Subs) > 0 && string(tabs[i].Subs) != "null" {
-			if err := json.Unmarshal(tabs[i].Subs, &decodedSubs[i]); err != nil {
-				return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works sub-tabs: %w", err)
-			}
+		if len(tabs[i].Subs) == 0 || string(tabs[i].Subs) == "null" {
+			continue
+		}
+		if err := json.Unmarshal(tabs[i].Subs, &rawSubs[i]); err != nil {
+			return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works sub-tab entries: %w", err)
+		}
+		totalSubTabs += len(rawSubs[i])
+		if totalSubTabs > maxCatalogPersonSubTabsTotal {
+			return CatalogPersonWorksTab{}, false, fmt.Errorf("person-works sub-tab count exceeds total limit %d", maxCatalogPersonSubTabsTotal)
+		}
+	}
+	for i := range rawSubs {
+		if len(rawSubs[i]) == 0 {
+			continue
+		}
+		if err := json.Unmarshal(tabs[i].Subs, &decodedSubs[i]); err != nil {
+			return CatalogPersonWorksTab{}, false, fmt.Errorf("decode person-works sub-tabs: %w", err)
 		}
 	}
 	for i, parent := range tabs {
