@@ -1,11 +1,11 @@
-## 当前状态回核（2026-12-05 14:54 +0800）
+## 当前状态回核（2026-12-05 15:01 +0800）
 
-- 当前远程 `main` HEAD：文档-only `1ec5f9ef16260186169ac18faf85805a3ee3a8f4`（`docs: finalize verified core handoff snapshot`）。
-- 与最后代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 比较，GitHub compare 显示 50 个后续提交；变更文件严格限于 `README.md`、`docs/HANDOFF.md`、`docs/M6_RELEASE_READINESS.md`、`docs/ROADMAP.md`，没有源码、测试、依赖或 workflow 变化。因此代码/测试基线仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
-- 精确代码 SHA Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) 均 completed/success。Go 1.26 job #145564641254、Go 1.27 job #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部 completed/success；Go 1.26 API-baseline step 按 workflow policy skipped，Go 1.27 对应 step success。
-- 本轮核实当前 main、50-commit compare 文件清单、精确 SHA Actions jobs。未修改源码/测试，未运行本地 Go 工具链；没有新的代码/测试 SHA 或 CI run。真实上游、授权媒体/DRM、持续播放、低资源测量及实机验证未执行。
-- 下一项最高优先级：对 `3d0352d21ca58c444113554d37e921ced9e19bb4` 组织独立 M2 carry-forward/M3/M4 targeted review；开发者自查不能替代独立审核。并行继续寻找来源可追溯、输入输出可复现且与 FQNovel V103 SignRequestV3 同协议的独立向量，不得以实现自身输出构造 oracle。
-- 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量及 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+- 当前远程 `main` HEAD：文档-only `ae339746c063244e460b309c96ee7f7569afaf2e`（`docs: finalize verified core handoff snapshot`）。
+- 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。重新读取该 commit 元数据，代码/测试变更仅为 `internal/v103sign/sign_v3_test.go`；GitHub compare 核实从该 SHA 到当前 main 的 54 个后续提交只改动 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 四份 Markdown，没有源码、测试、依赖或 workflow 变化。
+- 精确代码/测试 SHA Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) 均 completed/success。Go 1.26 job #145564641254、Go 1.27 job #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部 completed/success；Go 1.26 API-baseline step 按 workflow policy skipped，Go 1.27 对应 step success。
+- 本轮重新核实 main、代码 SHA、54-commit compare 文件清单及精确 SHA 的 workflow/jobs；复查 Dynamic transport regression 与 SignRequestV3 边界测试的目标 commit 归属。未修改源码/测试，未运行本地 Go 工具链；没有新的代码/测试 SHA 或 CI run。
+- series/detail secondary metadata 已有 parser、边界和 mobile JSON façade 测试，不重复实现。当前可执行的下一项是继续准备当前代码 SHA 的独立 M2 carry-forward/M3/M4 targeted review 资料，并逐条核对 canonical review carry-forward；并行寻找同协议、可追溯、可复现的 FQNovel V103 SignRequestV3 独立参考向量，不得以实现自身输出构造 oracle。
+- 真实上游、授权媒体/DRM、持续播放、低资源测量及 Android/iOS/TV 实机验证未执行。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5 与维护者验收仍 PENDING；不创建 stable tag/Release。详见 [HANDOFF](docs/HANDOFF.md)。
 
 ## 历史状态快照（2026-12-05 14:48 +0800）
 
