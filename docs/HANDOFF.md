@@ -1,13 +1,12 @@
-## 当前状态回核（2026-12-05 15:39 +0800）
+## 当前状态回核（2026-12-05 15:41 +0800）
 
-- 本轮代码/测试提交链：`4cb2d69a3e45fb75e636a7a9f3c4fcd28d6b365f`（短榜解析器增加 selector/cell/合计行数上限）；`cf807e33d908fe77f1a118137ebaa0fe05af99d0`（新增超限测试）；`539e92c8805ae5d4110a70fb098c28a3208c3394`（修正 selector fixture JSON）；`80d803c766c1189c5c660f8dac67fa8929e9f00f`（修复 gofmt 空行）。最后代码/测试 SHA：`80d803c766c1189c5c660f8dac67fa8929e9f00f`。
-- 状态文档提交链：README `3837a4d17d8062e16f25d1b3da806ff02334af17` → ROADMAP `3c5cdcaac2e4441ca8350722ac3b8ce12672239f` → M6 `55827726090f9dacb0d8a543d678e2b90fc7bbce`；本 HANDOFF 为最后一次状态文档写入。写入前 main HEAD：`55827726090f9dacb0d8a543d678e2b90fc7bbce`。
-- 精确 SHA `80d803c...` Go CI [#47494420973](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420973) completed/success；Go 1.26 job #145594198161 与 Go 1.27 job #145594197944 均 success。Mobile bindings CI [#47494420994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420994) 最后查询仍 in_progress；Android AAR job #145594293673 与 iOS XCFramework job #145594293934 正在绑定。不得宣称移动构建通过。
-- 前一尝试 SHA `539e92c...` 的 Go CI #47494330823 两个 Go job 因测试文件多余空行导致 `make fmt-check` failure；日志已检查，修复提交为 `80d803c...`。前一 SHA 的 Mobile CI 不覆盖修复后的代码。
-- 最近完整 Go + Android/iOS 双平台产物复验仍只覆盖 `3d0352d21ca58c444113554d37e921ced9e19bb4`：Go CI #47485048094、Mobile CI #47485047994 及 Go 1.26/1.27、AAR、XCFramework、paired artifact verifier jobs 成功。本轮没有新的双平台产物复验。
-- 本轮实际改动：`catalog_short_rank_v103.go` 在展开响应前检查 selector ≤20、cell ≤20、work+actor rows ≤20，使用现有短榜公共边界常量；`catalog_short_rank_v103_test.go` 新增超限 selector 和 row 测试。Go CI 在最终代码 SHA 上通过；本地 Go 工具链和测试未执行。
-- 未解决：等待并核实 SHA `80d803c...` 的 Android AAR、iOS XCFramework、paired artifact verifier 结果；独立 M2 carry-forward/M3/M4 review、V103 SignRequestV3 同协议独立 oracle、真实上游/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal 与 Android/iOS/TV 实机验收仍 PENDING。不得创建 stable tag/Release。
-- 下一轮最高优先级：先检查 Mobile CI 全部 jobs 与产物 verifier；如有失败读取 job logs 修复。随后继续 M2 endpoint parity / response-shape fixture 审计，优先补齐尚未覆盖的 parser 边界，不等待实机验收。
+- 本轮最后代码/测试 SHA：`80d803c766c1189c5c660f8dac67fa8929e9f00f`。代码提交 `4cb2d69a3e45fb75e636a7a9f3c4fcd28d6b365f` 为短榜解析器增加 selector/cell/作品与演员合计行数上限；测试提交 `cf807e33d908fe77f1a118137ebaa0fe05af99d0` 覆盖超限输入；`539e92c...` 修正 fixture JSON；`80d803c...` 修复 gofmt 空行。
+- 状态文档提交链：README `7026974e4f528f82ecdfd4bd5d113d39b36a0bdd` → ROADMAP `c7b074a16a3de7e485bb55219277ae129ffa04c8` → M6 `e4570422232d30d879cfa8b4540ac9c625e2defd`；本 HANDOFF 为最后写入。写入前 main HEAD：`e4570422232d30d879cfa8b4540ac9c625e2defd`。
+- 精确 SHA `80d803c...` 的 Go CI [#47494420973](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420973) completed/success，Go 1.26 #145594198161 与 Go 1.27 #145594197944 均 success。Mobile CI [#47494420994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420994) 的 Android AAR #145594293673、iOS XCFramework #145594293934 均 success；paired uploaded-artifact verifier #145594814273 仍 in_progress，因此 Mobile workflow 尚未整体通过。
+- SHA `539e92c...` 的 Go CI #47494330823 两个 Go job 曾因多余空行在 `make fmt-check` 失败；已从 job logs 确认原因并在 `80d803c...` 修复。该失败不隐藏，修复后的 Go CI 已通过。
+- 上一完整双平台产物复验成功 SHA 仍是 `3d0352d21ca58c444113554d37e921ced9e19bb4`。本轮 Android/iOS 构建虽通过，但 paired verifier 尚未结束，不可写成双平台产物复验完成。
+- 本地 Go 工具链/测试未执行；本轮仅有 GitHub Actions 证据。真实上游、授权媒体/DRM、低资源测量、独立 M2/M3/M4 review、V103 SignRequestV3 独立 oracle、M5、根 LICENSE/legal 与实机验收继续 PENDING；不创建 stable tag/Release。
+- 下一轮最高优先级：检查 #145594814273 paired artifact verifier 的最终结论及产物 provenance/checksum；若通过，更新产物验证 SHA；若失败，读取日志修复。然后继续 M2 endpoint parity / response-shape fixture 审计，不等待实机验收。
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
