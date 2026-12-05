@@ -1,3 +1,16 @@
+## 最终当前状态（2026-12-05 14:48 +0800）
+
+- 本轮开始时远程 `main` HEAD：文档-only `eb34c169f43fdeb16dd195633217b9076e436f91`。与代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 比较，42 个提交的变更文件仅为 README.md、docs/HANDOFF.md、docs/M6_RELEASE_READINESS.md、docs/ROADMAP.md；无源码、测试、依赖或 workflow 变化。
+- 依照状态文档同步顺序，本轮先更新 README、ROADMAP、M6，再更新本文件；三份前置文档的提交 SHA 已记录在各自 Git 历史。本 HANDOFF 是本轮最后一次状态写入。
+- 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`；其唯一变更文件为 `internal/v103sign/sign_v3_test.go`。其后的提交均为文档-only。
+- 精确代码 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success。Go jobs：#145564641254、#145564641377；Mobile jobs：#145564641026、#145564641268、#145565151975，全部 completed/success。Go 1.26 API-baseline step 按策略 skipped，Go 1.27 step success。
+- 本轮重新检查 `catalog_v103.go` 的 series detail 字段解析与校验、`catalog_detail.go` 模型、`catalog_v103_secondary_text_bounds_test.go`、`bindings/mobile/series_secondary_metadata_test.go` 和既有实现级审查档案。确认附属字段映射、限制、单条/batch 共用 parser 和移动 JSON 输出已有测试；未发现可确认的新问题，不能把实现级 review 误称为独立审核。
+- 本轮未修改源码/测试，未运行本地 Go 工具链；无新代码 SHA/CI。未执行真实上游、授权 DRM/媒体、持续播放、低资源测量或实机验证。
+- 下一轮最高优先级：针对代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 准备独立 M2 carry-forward/M3/M4 targeted review；核对 canonical M2/M3 报告及所有 carry-forward 的当前状态。并行继续寻找同协议、可追溯、可复现的 FQNovel V103 SignRequestV3 独立向量。
+- 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+
+
+
 ## 最终当前状态（2026-12-05 14:44 +0800）
 
 - 本轮接手时远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`。按同步规程先更新 README（`9a4df268fab860f27c0bbeebb1eb4a01595b06c6`）、ROADMAP（`b557f68dc10b12cb209b69837e621229f5ee27f1`）、M6（`fb84920891d355b5c501434db26be830b4b9f5d0`），本 HANDOFF 为最后状态文档写入。
