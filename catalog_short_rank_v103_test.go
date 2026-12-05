@@ -164,7 +164,7 @@ func TestV103ParseShortRankWorkAndActorRows(t *testing.T) {
 func TestV103ShortRankParserRejectsOversizedCollections(t *testing.T) {
 	protocol := v103Protocol()
 	selectors := strings.TrimSuffix(strings.Repeat(`{"selector_item_id":"human"},`, maxShortRankSelectors+1), ",")
-	selectorBody := `{"code":0,"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[` + selectors + `]}}}}`
+	selectorBody := `{"code":0,"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[` + selectors + `]}}}}}`
 	if _, err := protocol.ParseShortRankResponse(http.StatusOK, []byte(selectorBody)); err == nil {
 		t.Fatal("short-rank parser accepted too many selectors")
 	}
