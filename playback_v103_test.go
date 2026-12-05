@@ -2530,6 +2530,76 @@ func TestV103DynamicRouteRespectsSharedPlaybackRequestBudget(t *testing.T) {
 	}
 }
 
+func TestV103DynamicOversizedResponseIsTerminal(t *testing.T) {
+	now := time.Date(2026, 12, 5, 13, 0, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := make([]string, 0, 5)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		status := http.StatusOK
+		var body []byte
+		switch request.URL.Path {
+		case "/activate":
+			status = http.StatusNoContent
+		case v103PlaybackVideoTabPath, v103PlaybackSinglePath:
+			status = http.StatusNotFound
+		case v103PlaybackDynamicPath:
+			body = bytes.Repeat([]byte("x"), 65)
+		default:
+			t.Errorf("oversized Dynamic response advanced to %s %s", request.Method, request.URL)
+			status = http.StatusNotFound
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper:         roundTrip,
+		ProfileStore:         &playbackMemoryStore{profile: stored},
+		Device:               testDevice(),
+		DeviceProtocol:       &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:     NewV103PlaybackProtocol(),
+		Signer:               NewV103Signer(),
+		MaxResponseBodyBytes: 64,
+		RequestTimeout:       2 * time.Second,
+		Clock:                func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-dynamic-response-limit", PlaybackOptions{})
+	if err == nil || ErrorCodeOf(err) != CodeResponseTooLarge {
+		t.Fatalf("oversized Dynamic response error = %v (%q), want CodeResponseTooLarge", err, ErrorCodeOf(err))
+	}
+
+	var found bool
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == playbackRouteDynamicV5 && attempt.Stage == "response_body" {
+			found = true
+			if attempt.Failure != PlaybackFailureResponseTooLarge {
+				t.Fatalf("oversized Dynamic response diagnostic = %q, want %q", attempt.Failure, PlaybackFailureResponseTooLarge)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("oversized Dynamic response missing from diagnostics: %+v", resolution.Diagnostics.Attempts)
+	}
+	if len(calls) != 5 || !strings.HasSuffix(calls[len(calls)-1], v103PlaybackDynamicPath) {
+		t.Fatalf("oversized Dynamic response was not terminal: calls=%v attempts=%+v", calls, resolution.Diagnostics.Attempts)
+	}
+}
+
 func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
 	tests := []struct {
 		name       string
