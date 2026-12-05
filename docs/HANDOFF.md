@@ -1,5 +1,3 @@
-
-
 ## Current verification snapshot — 2026-12-05 22:06 +0800 (benchmark profile audit)
 
 - Remote `main` HEAD immediately before this HANDOFF write: `100908fee7452f1e7237ed58c70f91f35b68317e`. This session's README, ROADMAP and M6 status mirrors are docs-only commits `31da315f988ce968fe29e0da2f0dbdc8cd77b831`, `1368a3fd84b0877754f8f6555cfe55185ed87be0`, and `100908fee7452f1e7237ed58c70f91f35b68317e`. The final HANDOFF write follows them.
