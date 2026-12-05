@@ -1,5 +1,7 @@
 # Beixiaoguo Core
 
+**审计基线（2026-12-05）：** 本轮开始时 `main` HEAD 为 `da4d1c0e3fa94974280aef1a5e660c4904743dbe`（仅文档提交，未改变代码/测试）；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`，其 Go 与 Mobile CI 证据见下方。后续状态文档提交不改变该代码/测试 SHA。
+
 **当前代码/测试 SHA：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；本轮只增加 V3 签名边界回归测试和 gofmt 修正。
 **状态文档同步前 main HEAD：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；后续提交仅同步状态文档。
 **精确 SHA CI：** Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部成功。
