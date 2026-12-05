@@ -152,24 +152,24 @@ func preflightV103SeriesRecommendationRows(cells []json.RawMessage) error {
 		if err := json.Unmarshal(rawCell, &cell); err != nil {
 			return fmt.Errorf("decode recommendation cell %d preflight: %w", index+1, err)
 		}
-		rawRows := cell.VideoData
-		if len(bytes.TrimSpace(rawRows)) == 0 || bytes.Equal(bytes.TrimSpace(rawRows), []byte("null")) {
-			rawRows = cell.CellData
+		// Count both candidate lists: cell_data is parsed as a fallback not
+		// only when video_data is absent, but also when it yields no usable rows.
+		for _, rawRows := range []json.RawMessage{cell.VideoData, cell.CellData} {
+			if len(bytes.TrimSpace(rawRows)) == 0 || bytes.Equal(bytes.TrimSpace(rawRows), []byte("null")) {
+				continue
+			}
+			if err := v103RequireObjectListLimit(rawRows, maxCatalogSeriesRecommendations, "recommendation rows"); err != nil {
+				return fmt.Errorf("recommendation cell %d: %w", index+1, err)
+			}
+			rows, err := v103ObjectList(rawRows)
+			if err != nil {
+				return fmt.Errorf("decode recommendation cell %d rows preflight: %w", index+1, err)
+			}
+			if len(rows) > maxCatalogSeriesRecommendations-total {
+				return errors.New("series recommendations response exceeds its aggregate item limit")
+			}
+			total += len(rows)
 		}
-		if len(bytes.TrimSpace(rawRows)) == 0 || bytes.Equal(bytes.TrimSpace(rawRows), []byte("null")) {
-			continue
-		}
-		if err := v103RequireObjectListLimit(rawRows, maxCatalogSeriesRecommendations, "recommendation rows"); err != nil {
-			return fmt.Errorf("recommendation cell %d: %w", index+1, err)
-		}
-		rows, err := v103ObjectList(rawRows)
-		if err != nil {
-			return fmt.Errorf("decode recommendation cell %d rows preflight: %w", index+1, err)
-		}
-		if len(rows) > maxCatalogSeriesRecommendations-total {
-			return errors.New("series recommendations response exceeds its aggregate item limit")
-		}
-		total += len(rows)
 	}
 	return nil
 }
