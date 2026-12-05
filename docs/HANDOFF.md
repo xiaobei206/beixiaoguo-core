@@ -1,3 +1,13 @@
+## 最终当前状态（2026-12-05 15:07 +0800）
+
+- 本轮接手时远程 `main` HEAD：`7e0a126dd6f3aa76953e69087ff33979fb98f54e`。本轮先更新 README、ROADMAP、M6 release readiness；本 HANDOFF 为最后一次状态文档写入。
+- 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 核实该 SHA 到本轮开始时 main 有 66 个后续提交，变更文件仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 四份 Markdown；无源码、测试、依赖或 workflow 变化。故仍以 `3d0352d...` 作为最后代码/测试 SHA。
+- 精确代码/测试 SHA Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。逐 job 回核：Go 1.26 #145564641254 success（API-baseline step 按策略 skipped）、Go 1.27 #145564641377 success（API-baseline success）、Android AAR #145564641026 success、iOS XCFramework #145564641268 success、paired artifact verifier #145565151975 success。
+- 本轮实际工作：重新读取 GPT_HANDOFF_PROMPT、AGENTS、README、PROJECT_CHARTER、HANDOFF、ROADMAP、REVIEW_PROCESS、M6；核实 repo default branch、main HEAD、66-commit compare 文件清单、精确代码 SHA 的 Go/Mobile workflows 和全部必需 jobs。未修改源码/测试，未运行本地 Go 工具链；没有新代码/测试 SHA 或新 CI run。
+- 下一轮最高优先级：为 `3d0352d21ca58c444113554d37e921ced9e19bb4` 整理独立 M2 carry-forward/M3/M4 targeted review 材料，逐项追溯 canonical 报告、责任阶段和解除证据；同时继续寻找 FQNovel V103 SignRequestV3 同协议、可追溯、可复现的独立参考向量。不得用实现自身输出作为 oracle，也不得把开发者自审写成独立 PASS。
+- series/detail secondary metadata 已有 parser、边界、batch 复用和 mobile JSON façade 测试，不重复实现。真实上游、授权媒体/DRM、持续播放、低资源测量及 Android/iOS/TV 实机验证未执行。
+- 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和设备验收仍 PENDING；不创建 stable tag/Release。
+
 ## 最终当前状态（2026-12-05 15:01 +0800）
 
 - 本轮接手时远程 `main` HEAD：`ae339746c063244e460b309c96ee7f7569afaf2e`。按状态同步顺序先提交 README `7d646a296db1dea0a34a620d7cb1f566ec759c87`、ROADMAP `6f8021cdf15649a2466321e08357f7311ac2966a`、M6 `17b70fbbeab13817cbe7aecb0183236ac3c042d2`；本 HANDOFF 为最后一次状态写入。
