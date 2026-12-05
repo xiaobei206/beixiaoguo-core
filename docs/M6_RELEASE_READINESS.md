@@ -1,12 +1,12 @@
 ## Current development snapshot — 2026-12-05 16:xx +0800
 
-- Current code/test SHA: `66c9e8520597824e01e2a29d5cc2a0fc8475a55d`.
-- M2 catalog parser preflight work: Album season `series_list`/fallback `video_list`, Series Recommendations cells and rows, and Search card nested `video_list` are now bounded before object-list expansion or episode-count decoding. Added album and recommendation oversized-list regression tests.
-- Exact-SHA Go CI #47500265631 on prior code SHA `6ab8bff...` failed in `make fmt-check` on four pre-existing formatting deltas exposed by the expanded audit. Both Go 1.26.x and 1.27.x failed at the formatting step; no test failure was reported before that gate. The offending formatting was corrected in commits `ba435b3b0db6c6b57e4b57bf8bbcce5fbe68154c`, `fa0b0a679ba5fda88626c0b1e3001cc8a0f63c0a`, `776d7489c5fbfd66f9999e90b8f0f9bf4ec7a3b0`, and `66c9e8520597824e01e2a29d5cc2a0fc8475a55d`.
-- New exact-SHA Go CI #47500400262 and Mobile bindings CI #47500400233 for `66c9e852...` are pending; no conclusion or job evidence yet. Earlier SHA `486f449...` mobile AAR, iOS XCFramework and paired verifier succeeded, but that does not cover this SHA. Do not describe current CI as passed.
-- Local Go toolchain is unavailable in this session; local gofmt, vet, go test, race, build and diff checks were not run. The CI formatting failure and subsequent source corrections are recorded explicitly; the corrected SHA still awaits CI.
-- Next: verify both workflows on `66c9e852...`; fix any remaining failure. Continue direct typed-slice/nested collection audit (category filter options and remaining search/detail lists), then add exact-limit positive tests.
-- Remaining gates: independent M2 carry-forward/M3/M4 review, same-protocol SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 consumer integration, root LICENSE/legal approval, physical-device acceptance and explicit stable-release authorization. No stable tag/Release.
+- Current code/test SHA: `bf3e49dd6d3efbabedaa3f1d3e24f81397a135c9`.
+- M2 catalog parser preflight: Album season collections, Series Recommendations cells/rows and Search card nested episode lists are bounded before expansion/decoding; regression tests cover oversized album and recommendation collections.
+- Go CI #47500265631 on `6ab8bff...` failed at `make fmt-check` on both Go versions. The initial corrections fixed three formatting deltas; a follow-up CI log isolated one remaining extra blank line in `catalog_rank_v103_test.go`, now removed in `bf3e49d...`. No Go test result exists for the failed SHA because formatting stopped the workflow.
+- Exact-SHA Go CI and Mobile bindings CI for `bf3e49d...` have just been triggered; results are pending and must be checked next. The previous SHA Mobile run #47500265628 was in progress at last check and is not evidence for this SHA.
+- Local Go toolchain unavailable; local gofmt, vet, go test, race, build and diff checks were not run.
+- Next: verify the new SHA's formatting and both workflows; continue parser bounds audit (category filter options and remaining nested search/detail lists), then add exact-limit positive tests.
+- Remaining gates: independent M2 carry-forward/M3/M4 review, SignRequestV3 independent oracle, live upstream/authorized media/DRM, low-resource measurements, M5 integration, root LICENSE/legal, physical-device acceptance and stable-release authorization. No stable tag/Release.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
