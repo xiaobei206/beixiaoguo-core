@@ -71,8 +71,7 @@ func preflightV103SearchCollections(body []byte) error {
 			for videoIndex, rawVideo := range videos {
 				var video struct {
 					Detail struct {
-						Cards     json.RawMessage `json:"video_detail_list"`
-						Episodes  json.RawMessage `json:"video_list"`
+						Cards json.RawMessage `json:"video_detail_list"`
 					} `json:"video_detail"`
 				}
 				if err := json.Unmarshal(rawVideo, &video); err != nil {
