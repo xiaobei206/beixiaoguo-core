@@ -1,4 +1,12 @@
-## 当前接力摘要 — 2026-12-05 20:00 +0800
+## 当前接力摘要 — 2026-12-05 20:03 +0800
+
+- 本轮核实远程 `main` HEAD：`87dc595d15b75a16ac235214c837bf4b85b9eadb`；最后源码/测试 SHA 仍为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。GitHub compare 显示两者间 8 个提交仅修改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP，无源码、测试、workflow、依赖或生成物改动。
+- 对精确代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 重查 Actions：Go CI [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success，Go 1.26.x 与 1.27.x jobs 均 success（1.26 API baseline step 按策略 skipped）；Mobile bindings CI [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success，Android AAR、iOS device+simulator XCFramework、paired artifact re-verification 三个 jobs 均 success。证据只适用于该代码/测试 SHA，不适用于文档 HEAD。
+- 本轮尝试通过 GitHub code-search 定位 `ParseSeriesBatchResponse` / series batch parser，搜索未返回索引结果；未获得源码前不做推测性修改。本轮未改源码/测试，未运行本地 Go 工具链或测试。状态文档镜像已按 README → ROADMAP → M6 → HANDOFF 顺序刷新，HANDOFF 为最后写入。
+- 下一轮最高优先级：通过可靠的仓库内容读取路径取得 `ParseSeriesBatchResponse` 与其复用的 series-detail parser 完整源码，核对 batch ID 上限、响应体上限、跨 ID episodes / secondary metadata 的累计物化成本；只有确认实际可达的聚合资源缺口后才实现 aggregate preflight，并补 oversized-malformed 与 exact-limit fixtures。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和明确 stable Release 授权。不得创建 stable tag/Release。
+
+## 历史接力摘要 — 2026-12-05 20:00 +0800
 
 - 本轮接手核实远程 `main` HEAD：`87dc595d15b75a16ac235214c837bf4b85b9eadb`（文档-only，`docs: finalize verified aggregate parser handoff`）；最后源码/测试 SHA 仍为 `286e0aa5a18767f87c7806c92194c0518c1f9f74`。本轮没有源码、测试、workflow、依赖或生成物改动。
 - 对代码/测试 SHA `286e0aa5a18767f87c7806c92194c0518c1f9f74` 重新按精确 SHA 查询 Actions：Go CI run [#47516910020](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910020) completed/success；Go 1.27.x job `145664450059` 全部步骤 success，Go 1.26.x job `145664450190` 全部必需步骤 success，API baseline 步骤按 workflow policy skipped。Mobile bindings CI run [#47516910045](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47516910045) completed/success；Android AAR `145664450541`、iOS device+simulator XCFramework `145664450738`、paired artifact re-verification `145664901506` 均 completed/success。复验覆盖产物 checksum、source SHA 与匹配 API snapshots。该验证只适用于上述代码/测试 SHA，不适用于当前文档 HEAD。
