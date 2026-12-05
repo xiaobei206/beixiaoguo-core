@@ -76,7 +76,6 @@ func TestV103SearchPreflightAcceptsExactAggregateVideoLimit(t *testing.T) {
 	}
 }
 
-
 func TestV103SearchPreflightAcceptsExactAggregateNestedCardLimit(t *testing.T) {
 	videos := make([]any, maxCatalogAuxiliaryItems)
 	for i := range videos {
@@ -89,7 +88,7 @@ func TestV103SearchPreflightAcceptsExactAggregateNestedCardLimit(t *testing.T) {
 	body, err := json.Marshal(map[string]any{
 		"search_tabs": []any{map[string]any{
 			"tab_type": 11,
-			"data": []any{map[string]any{"video_data": videos}},
+			"data":     []any{map[string]any{"video_data": videos}},
 		}},
 	})
 	if err != nil {
