@@ -177,10 +177,14 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 				if id != "" && title != "" {
 					count := video.Detail.EpisodeCount
 					if count == 0 {
-						items, itemErr := v103ObjectList(video.Detail.VideoList)
-						if itemErr == nil {
-							count = len(items)
+						if itemErr := v103RequireJSONArrayLimit(video.Detail.VideoList, maxCatalogAuxiliaryItems, "search series video_list"); itemErr != nil {
+							return CatalogPage{}, itemErr
 						}
+						items, itemErr := v103ObjectList(video.Detail.VideoList)
+						if itemErr != nil {
+							return CatalogPage{}, fmt.Errorf("decode search series video_list: %w", itemErr)
+						}
+						count = len(items)
 					}
 					page.Items = append(page.Items, CatalogItem{
 						ID: id, Title: title, Description: strings.TrimSpace(video.Detail.SeriesIntro),
