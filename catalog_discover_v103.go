@@ -149,13 +149,7 @@ func (p V103CatalogProtocol) ParseDiscoverTabResponse(statusCode int, body []byt
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Tabs []struct {
-				TabType  json.RawMessage `json:"tab_type"`
-				HasMore  bool            `json:"has_more"`
-				Session  json.RawMessage `json:"session_id"`
-				Template json.RawMessage `json:"client_template"`
-				Cells    json.RawMessage `json:"cell_data"`
-			} `json:"tab_item"`
+			Tabs json.RawMessage `json:"tab_item"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
@@ -165,8 +159,21 @@ func (p V103CatalogProtocol) ParseDiscoverTabResponse(statusCode int, body []byt
 	if err != nil || (code != "" && code != "0") {
 		return CatalogDiscoverTab{}, fmt.Errorf("discover returned invalid service code %q", code)
 	}
+	if err := v103RequireJSONArrayLimit(envelope.Data.Tabs, maxCatalogAuxiliaryItems, "discover tabs"); err != nil {
+		return CatalogDiscoverTab{}, err
+	}
+	var tabs []struct {
+		TabType json.RawMessage `json:"tab_type"`
+		HasMore bool `json:"has_more"`
+		Session json.RawMessage `json:"session_id"`
+		Template json.RawMessage `json:"client_template"`
+		Cells json.RawMessage `json:"cell_data"`
+	}
+	if len(envelope.Data.Tabs) > 0 && string(envelope.Data.Tabs) != "null" {
+		if err := json.Unmarshal(envelope.Data.Tabs, &tabs); err != nil { return CatalogDiscoverTab{}, fmt.Errorf("decode discover tabs: %w", err) }
+	}
 	result := CatalogDiscoverTab{Items: []CatalogItem{}}
-	for _, tab := range envelope.Data.Tabs {
+	for _, tab := range tabs {
 		tabType, err := v103DiscoverWireInt(tab.TabType)
 		if err != nil {
 			return CatalogDiscoverTab{}, fmt.Errorf("decode discover tab type: %w", err)
