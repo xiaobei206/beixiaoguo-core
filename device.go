@@ -422,9 +422,19 @@ func (c *Client) replaceDeviceProfile(ctx context.Context, expectedGeneration *u
 			return newCoreError(CodeProfileStore, op, err)
 		}
 
-		c.activatedDeviceID = ""
-		c.playbackIdentityCache.invalidate()
-		c.playbackProfileGeneration.Add(1)
+		// Save is the persistent commit point. Runtime caches are updated only
+		// while the Client remains open; Close must not be followed by late state
+		// mutation from a store callback that returns after cancellation.
+		c.lifecycleMu.Lock()
+		if !c.closed {
+			c.activatedDeviceID = ""
+			c.playbackIdentityCache.invalidate()
+			c.playbackProfileGeneration.Add(1)
+		}
+		c.lifecycleMu.Unlock()
+		if ctxErr := operationCtx.Err(); ctxErr != nil {
+			return contextError(ctxErr, op)
+		}
 		result = candidate
 		replaced = true
 		return nil

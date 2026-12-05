@@ -1075,10 +1075,10 @@ func TestPlaybackRequestBudgetConfigurationIsBounded(t *testing.T) {
 	const maxDevicePreflightAttempts = 3   // registration, initial heartbeat and activation
 	const maxMiniReelIdentityExchanges = 4 // initial registration+activation and one rotation
 	perPassBudget := maxDevicePreflightAttempts + routeAttempts + len(playbackFallbackVariants) + maxMiniReelIdentityExchanges
-	wantDefaultBudget := perPassBudget * (maxPlaybackProfileResets + 1)
+	wantDefaultBudget := perPassBudget*(maxPlaybackProfileResets+1) + maxPlaybackProfileResets
 	if defaultPlaybackRequestBudget != wantDefaultBudget {
-		t.Fatalf("default playback budget = %d, want %d for a bounded profile-recovery pass (per pass=%d)",
-			defaultPlaybackRequestBudget, wantDefaultBudget, perPassBudget)
+		t.Fatalf("default playback budget = %d, want %d for a bounded profile-recovery pass (per pass=%d, replacements=%d)",
+			defaultPlaybackRequestBudget, wantDefaultBudget, perPassBudget, maxPlaybackProfileResets)
 	}
 }
 

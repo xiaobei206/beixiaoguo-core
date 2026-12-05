@@ -66,9 +66,9 @@ type Options struct {
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
 	// PlaybackRequestBudget bounds device preflight, routes, fallback variants,
-	// one MiniReel identity rotation, and one shared-profile recovery pass.
-	// Zero selects 42 exchanges; non-playback operations retain their separate
-	// default 4-exchange budget.
+	// one MiniReel identity rotation, one replacement registration, and the
+	// shared-profile recovery pass. Zero selects 43 exchanges; non-playback
+	// operations retain their separate default 4-exchange budget.
 	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.
 	Signer Signer
@@ -527,11 +527,16 @@ func (c *Client) DeleteProfile(ctx context.Context) error {
 			}
 			return newCoreError(CodeProfileStore, "client.profile.delete", err)
 		}
-		// Delete succeeded, so invalidate identity state even if cancellation raced
-		// with the store operation. A pending playback recovery must not revive it.
-		c.activatedDeviceID = ""
-		c.playbackIdentityCache.invalidate()
-		c.playbackProfileGeneration.Add(1)
+		// Do not mutate runtime state after Close has canceled this operation.
+		// Hold lifecycleMu across the check and mutation so Close cannot make this
+		// look like a late cache update.
+		c.lifecycleMu.Lock()
+		if !c.closed {
+			c.activatedDeviceID = ""
+			c.playbackIdentityCache.invalidate()
+			c.playbackProfileGeneration.Add(1)
+		}
+		c.lifecycleMu.Unlock()
 		if ctxErr := operationCtx.Err(); ctxErr != nil {
 			return contextError(ctxErr, "client.profile.delete")
 		}

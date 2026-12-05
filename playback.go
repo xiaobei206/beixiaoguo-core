@@ -583,6 +583,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
 	multiEndpointUnavailable := false
 	lastRouteFailureKind := PlaybackFailureNone
+	lastRouteRetryPerformed := false
 	for _, route := range playbackRouteOrder {
 		// MultiV5 and no-scene MultiV5 share an endpoint. Once the adapter has
 		// positively classified that endpoint as absent, do not send a second
@@ -595,6 +596,12 @@ func (c *Client) resolvePlaybackPassBudgeted(
 		if c.playbackProtocol.MaxRouteAttempts(route) == 0 {
 			continue
 		}
+		// Recovery eligibility is scoped to this exact route. A successful
+		// identity rotation on an earlier route does not authorize registering a
+		// new shared profile after an unrelated route failure.
+		identityRetryPerformed := false
+		lastRouteRetryPerformed = false
+		resetEligible = false
 		// Another concurrent resolution may already have replaced the rejected
 		// identity generation. Reuse that cache entry instead of rotating again.
 		if identity, generation, ok := c.cachedPlaybackIdentity(); ok && generation > identityGeneration {
@@ -624,6 +631,8 @@ func (c *Client) resolvePlaybackPassBudgeted(
 				} else if nextGeneration > identityGeneration {
 					profile = overlayPlaybackIdentity(catalogProfile, refreshed)
 					identityGeneration = nextGeneration
+					identityRetryPerformed = true
+					lastRouteRetryPerformed = true
 					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
 						Route: route, Stage: "identity_refresh",
 					})
@@ -639,9 +648,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 		if routeErr != nil {
 			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
 			lastRouteFailureKind = kind
-			if kind == PlaybackFailureDeviceRejected {
-				resetEligible = true
-			}
+			resetEligible = identityRetryPerformed && kind == PlaybackFailureDeviceRejected
 			if route == PlaybackRouteMultiV5 && kind == PlaybackFailureRouteUnavailable {
 				multiEndpointUnavailable = true
 			}
@@ -726,7 +733,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 		})
 	}
 
-	resetEligible = lastRouteFailureKind == PlaybackFailureEmptyResponse
+	resetEligible = lastRouteFailureKind == PlaybackFailureEmptyResponse && lastRouteRetryPerformed
 	return resolution, resetEligible, newCoreError(CodeProtocol, "playback.resolve", errors.New("no route returned a usable playback stream"))
 }
 
