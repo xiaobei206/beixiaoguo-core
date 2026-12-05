@@ -414,3 +414,94 @@ func TestV103SearchSuggestionsRejectOversizedArraysBeforeMaterializingRows(t *te
 		t.Fatal("accepted oversized structured suggestions")
 	}
 }
+
+
+func TestV103CategoryParsersPreflightCollectionLimits(t *testing.T) {
+	protocol := v103Protocol()
+
+	tabs := make([]any, maxCatalogCategoryTabs+1)
+	names := make([]any, maxCatalogCategoryTabs+1)
+	for i := range tabs {
+		tabs[i] = map[string]any{"unexpected": true}
+		names[i] = map[string]any{"unexpected": true}
+	}
+	for _, config := range []map[string]any{
+		{"tab_type_list": tabs},
+		{"tab_name_list": names},
+	} {
+		body, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"category_tab_config": config}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := protocol.ParseCategoryFrontResponse(http.StatusOK, body); err == nil || !strings.Contains(err.Error(), "too many tabs") {
+			t.Fatalf("oversized category-front collection was not rejected by preflight: %v", err)
+		}
+	}
+
+	books := make([]any, maxCatalogCategoryItems+1)
+	for i := range books {
+		books[i] = map[string]any{"book_id": map[string]any{"invalid": true}}
+	}
+	bookBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"book_info": books}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := protocol.ParseCategoryLandingResponse(http.StatusOK, bookBody); err == nil || !strings.Contains(err.Error(), "too many books") {
+		t.Fatalf("oversized category books were not rejected by preflight: %v", err)
+	}
+
+	options := make([]any, maxCatalogCategoryFilterOptions+1)
+	for i := range options {
+		options[i] = map[string]any{"name": map[string]any{"invalid": true}, "value": "v"}
+	}
+	ruleBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"rule": map[string]any{"category_dim_theme": options},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := protocol.ParseCategoryLandingResponse(http.StatusOK, ruleBody); err == nil || !strings.Contains(err.Error(), "option limit") {
+		t.Fatalf("oversized category filter options were not rejected by preflight: %v", err)
+	}
+}
+
+func TestV103CategoryParsersAcceptExactCollectionLimits(t *testing.T) {
+	protocol := v103Protocol()
+	tabs := make([]string, maxCatalogCategoryTabs)
+	names := make([]string, maxCatalogCategoryTabs)
+	for i := range tabs {
+		tabs[i] = "8"
+		names[i] = "Audience"
+	}
+	frontBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"category_tab_config": map[string]any{"default_tab": 8, "tab_type_list": tabs, "tab_name_list": names},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	front, err := protocol.ParseCategoryFrontResponse(http.StatusOK, frontBody)
+	if err != nil || len(front.Tabs) != maxCatalogCategoryTabs {
+		t.Fatalf("exact-limit category tabs rejected: tabs=%d err=%v", len(front.Tabs), err)
+	}
+
+	books := make([]map[string]any, maxCatalogCategoryItems)
+	for i := range books {
+		books[i] = map[string]any{"book_id": 7100000000000000 + i, "book_name": "Book"}
+	}
+	options := make([]map[string]any, maxCatalogCategoryFilterOptions)
+	for i := range options {
+		options[i] = map[string]any{"name": "Theme", "value": i + 1}
+	}
+	landingBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"book_info": books,
+		"rule": map[string]any{"category_dim_theme": options},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	landing, _, err := protocol.ParseCategoryLandingResponse(http.StatusOK, landingBody)
+	if err != nil || len(landing.Items) != maxCatalogCategoryItems ||
+		len(landing.Filters) != 1 || len(landing.Filters[0].Options) != maxCatalogCategoryFilterOptions {
+		t.Fatalf("exact-limit category collections rejected: books=%d filters=%#v err=%v", len(landing.Items), landing.Filters, err)
+	}
+}
