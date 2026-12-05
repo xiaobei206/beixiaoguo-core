@@ -129,3 +129,19 @@ func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testi
 		t.Fatalf("expected aggregate nested-card error before typed decode, got %v", err)
 	}
 }
+
+func TestV103JSONArrayLimitCountsIncrementally(t *testing.T) {
+	if err := v103RequireJSONArrayLimit(json.RawMessage(`["one","two","three"]`), 3, "fixture"); err != nil {
+		t.Fatalf("exact-limit array rejected: %v", err)
+	}
+	if err := v103RequireJSONArrayLimit(json.RawMessage(`["malformed-for-typed-decode",null,{}]`), 2, "fixture"); err == nil ||
+		!strings.Contains(err.Error(), "fixture response exceeds its item limit") {
+		t.Fatalf("oversized array did not return its limit error: %v", err)
+	}
+	if err := v103RequireJSONArrayLimit(json.RawMessage(`{}`), 3, "fixture"); err == nil {
+		t.Fatal("accepted an object where an array was required")
+	}
+	if err := v103RequireJSONArrayLimit(json.RawMessage(`[]`), -1, "fixture"); err == nil {
+		t.Fatal("accepted a negative item limit")
+	}
+}
