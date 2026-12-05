@@ -395,7 +395,9 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 		return err
 	}
 	topics, err := check(cell.Topics, maxCatalogHotTopics, "topics")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	if err := budget.add(&budget.topics, len(topics), maxCatalogHotTotalTopics, "topic"); err != nil {
 		return err
 	}
@@ -417,7 +419,9 @@ func preflightHotSearchCell(raw json.RawMessage, check func(json.RawMessage, int
 			return fmt.Errorf("decode topic %d: %w", topicIndex+1, err)
 		}
 		secondary, err := check(topic.Secondary, maxCatalogHotTopics, "topic secondary info")
-		if err != nil { return err }
+		if err != nil {
+		return err
+	}
 		if err := budget.add(&budget.secondary, len(secondary), maxCatalogHotTotalInfo, "topic secondary info"); err != nil {
 			return err
 		}
