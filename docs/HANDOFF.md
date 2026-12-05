@@ -1,14 +1,12 @@
 ## 当前接力摘要（2026-12-05 17:5x +0800）
 
-- 本轮状态文档写入前远程 `main` HEAD：`b0f5c7a7546fdc6284bdf308f9eb3c9d4658ef04`（README → ROADMAP → M6 状态镜像提交之后）；最后代码/测试 SHA：`ae37320b91cc5d7af28d89e62f4625e7fab405e7`。本次 HANDOFF 为最后一次状态文档写入。
-- 完成 M2 short-rank parser 的 RawMessage preflight：在 typed decode 前限制顶层 selectors、nested selector board items、cell_data、每个 cell 的 video_data / ugc_user_data、跨 cell work+actor 聚合条数，以及 actor sub_title_list。保持现有公共模型、输出语义和 20 项限制不变。
-- 原子提交链：实现 `8b3127e60f2d1befb9eedd376991b93be58f070c`；测试 `ca5e01120ac9d4da65101acba1a3a276cd61e064`；exact-limit 测试 `465e5485c3909b2f2099f91956d1ced73bee0524`；gofmt 修正 `52bf350fc24f683dde55f4e8dedb510a4bde7cf9`、`31918831426945af5adfee22edaf540255fed266`；修正 nested-selector JSON fixture 后最终代码/测试 SHA 为 `ae37320b91cc5d7af28d89e62f4625e7fab405e7`。
-- 回归测试：超限且首行字段类型错误时优先返回 limit error，覆盖 nested selectors、cell_data、video_data、ugc_user_data、actor subtitle rows；exact-limit 接受覆盖 selectors、video rows、actor subtitle rows。
-- 精确 SHA `ae37320...` 的 Go CI [#47506055451](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506055451) completed/success：Go 1.26.x 与 1.27.x 的 dependency verification、format、vet、tests、race、build 均 success；Go 1.26 API baseline step 按 workflow policy skipped，Go 1.27 passed。
-- 精确 SHA `ae37320...` 的 Mobile bindings CI [#47506055427](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506055427) completed/success：Android AAR job #145630557076、iOS device+simulator XCFramework job #145630556923、paired uploaded-artifact re-verification job #145631002293 均 completed/success。以上仅证明 CI 构建与产物复验，不代表真实上游、授权媒体/DRM 或实机验收。
-- 失败尝试如实保留：Go CI #47505804137、#47505856041 因 gofmt 失败；#47505960034 在 go test 阶段发现 nested-selector fixture JSON 少一个闭合括号。均已按实际日志修正，失败 SHA 不计入通过。其间被后续 push 取消的 workflow 也不计为通过。
-- 本轮未运行本地 Go 工具链；所有 format/vet/test/race/build 结论来自精确 SHA GitHub Actions。开发者自查不等同独立审核。
-- 下一轮最高优先级：继续审计 `ParseHotSearchResponse` 的 Lynx data、video_data、video_topic、secondary_info_list 及 nested board cell arrays，确保 RawMessage preflight 在 typed decode 前实施明确的单项与聚合预算；增加 oversized-malformed 与 exact-limit fixtures，再运行 Go/Mobile CI。
+- 本次 HANDOFF 写入前远程 `main` HEAD：`bdd9394e2ffa8feb29956cb866d73a5acddb75e1`（README → ROADMAP → M6 状态镜像提交之后）；最新代码/测试 SHA：`1e4f0efdbae17143d27a4670b39e6feb76cdec1d`。本次 HANDOFF 为最后一次状态文档写入。
+- 完成 M2 `ParseHotSearchResponse` nested collection preflight：在 typed decode 前使用 RawMessage 检查外层 data、Lynx inline/string array、cell `video_data` / `video_topic` / `cell_data`、board cell rows/topics 和 `secondary_info_list`；显式限制 board nesting 为一层。增加 oversized-malformed 与 exact-limit 视频行测试，不改变公共模型与结果映射。
+- 原子提交链：实现 `a9937860f02ed1135883db5efa66efb079eb1ee5`；嵌套深度上限 `cf0ec69368c5bbdf907a60aa867716744316290a`；测试 `0305e482d1eccca4b4c541fa6af6108cfe08742e`；gofmt 修正 `1a584d30413871caf18c1ed8ab8598fb97e302eb`、`2ca3bafbb19dbed52c8e4124e27bf6c983550e5a`、`7816c0ffcf6960f3fa9b568564bc3d4b8f0c47cd`、`1e4f0efdbae17143d27a4670b39e6feb76cdec1d`。
+- CI 失败记录：Go CI #47506639566（SHA `0305e482...`）与 #47506708173（SHA `2ca3baf...`）均在 gofmt 阶段失败；实际日志指出测试文件格式和 helper 缩进/空行问题，已在后续提交修正。两次失败中 vet/tests/race/build 均 skipped，不计为通过。
+- 最新 SHA `1e4f0efd...` 的 Actions 查询未返回任何 workflow run；因此该 SHA 的 Go CI、Mobile bindings CI、Android AAR、iOS XCFramework 和 paired artifact verifier 均未得到确认。本轮未运行本地 Go 工具链。不得将失败前序 SHA 或历史产物结果套用到该 SHA。
+- 前一代码/测试 SHA `ae37320b91cc5d7af28d89e62f4625e7fab405e7` 的 Go CI #47506055451 与 Mobile CI #47506055427 曾 completed/success（Go 1.26/1.27、Android、iOS、paired verifier）；仅适用于该旧 SHA，不覆盖本轮热搜 parser 改动。
+- 下一轮最高优先级：首先取得 `1e4f0efd...` 的精确 Go/Mobile workflow 状态；若无 run，检查 Actions 触发配置/事件并在允许的方式下触发验证。按真实日志修复，直到 Go 双版本 format/vet/test/race/build 与 Mobile 双平台/paired verifier 全部闭环。随后继续 M2 auxiliary parser 聚合预算审计。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
 
 ## 当前接力摘要（2026-12-05 17:39 +0800）
