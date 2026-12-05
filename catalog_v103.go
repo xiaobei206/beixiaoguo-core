@@ -127,7 +127,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 			return CatalogPage{}, fmt.Errorf("decode search tabs: %w", err)
 		}
 	}
-	code, err := v103WireString(codeRaw)
+	code, err := v103WireString(envelope.Code)
 	if err != nil {
 		return CatalogPage{}, fmt.Errorf("decode search response code: %w", err)
 	}
@@ -309,7 +309,7 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 }
 
 func (p V103CatalogProtocol) parseSeriesDetailData(codeRaw, videoData, relatedBook json.RawMessage) (CatalogSeriesDetail, error) {
-	code, err := v103WireString(envelope.Code)
+	code, err := v103WireString(codeRaw)
 	if err != nil {
 		return CatalogSeriesDetail{}, fmt.Errorf("decode series response code: %w", err)
 	}
