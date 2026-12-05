@@ -1,25 +1,6 @@
-## Current verification snapshot — 2026-12-05
-
-- **Code/test SHA:** 9bf57a37daa209d46578e43069c25bb9c5cce14b (current source/test commit; this status-only sync does not alter code or tests).
-- **Compatibility target:** OpenHongguo v1.0.7 at pinned source commit d4080728a1ee077ac776314e3a33b9d9b39b1146; v1.0.3 remains a historical regression baseline.
-- **Implemented in Core:** endpoint-specific signer-family routing; bounded api5→api3 fallback for Series detail, Series batch, ShortRank and Danmaku; narrowly scoped legacy POST fallback for Series detail/Batch; Danmaku time-window pagination with an opaque episode-bound cursor and Android/iOS JSON façade; staged atomic anonymous-profile replacement; at most one budget-reserved whole-playback recovery after a route-local MiniReel identity refresh/retry is rejected.
-- **Exact-SHA Go CI** [run #47547480117](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47547480117) completed/success on this SHA. Go 1.26 job #145759274432 and Go 1.27 job #145759274720 passed formatting, vet, tests, race tests, package build, five-sample near-limit series-batch benchmark, heap-profile capture and evidence upload. Go 1.27 API baseline passed; Go 1.26 API baseline was intentionally skipped by matrix policy.
-- **Exact-SHA Mobile bindings CI** [run #47547480122](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47547480122) completed/success on the same SHA: Android AAR job #145759370936, iOS device+simulator XCFramework job #145759370646, and paired artifact verifier #145759920800 passed. Artifacts: Android #15943687899; iOS #15944452077. The verifier checked checksums, source SHA and matching API snapshots/provenance. This proves CI packaging and artifact consistency, not consumer-app or physical-device acceptance.
-- Whole-profile recovery is deliberately bounded: default playback request budget is 43 exchanges (at most two 21-exchange passes plus one registration); if fewer than 22 budget units remain, Core keeps the existing profile and returns the original playback failure rather than starting an incomplete replacement. Registration/validation/save failure preserves the old stored profile. Runtime caches are not mutated after Client.Close().
-- No local Go command was run because the repository worktree/toolchain is not mounted in this session. No live upstream service acceptance, independent SignRequestV3 oracle, authorized media/DRM, consumer-app, low-resource or physical-device validation is claimed. No stable tag or Release was created.
-- **Next executable task:** perform one bounded M2 parser close-out on remaining catalog parsers (rank rows, discover and complete-tree/RawMessage entry points); change code only for a reproducible compatibility or resource-bound defect. Then schedule independent M2/M3/M4 review against a fixed SHA.
-- **PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource Android and physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag/Release is authorized.
-
-
 # Beixiaoguo Core
 
-**前一轮审计基线（2026-12-05，历史快照）：** 前一轮开始时 `main` HEAD 为 `da4d1c0e3fa94974280aef1a5e660c4904743dbe`（仅文档提交，未改变代码/测试）；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`，其 Go 与 Mobile CI 证据见下方。后续状态文档提交不改变该代码/测试 SHA。
-
-**当前代码/测试 SHA：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；本轮只增加 V3 签名边界回归测试和 gofmt 修正。
-**前一轮开始时 main HEAD：** [da4d1c0e3fa94974280aef1a5e660c4904743dbe](https://github.com/xiaobei206/beixiaoguo-core/commit/da4d1c0e3fa94974280aef1a5e660c4904743dbe)；后续提交仅同步状态文档。
-**精确 SHA CI：** Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部成功。
-**双平台产物：** Android artifact #15917752871（13,046,728 bytes，下载 ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes，下载 ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：清单、源码 SHA、workflow run、module sums 与 public API snapshot 一致。
-**验证边界：** 本轮未运行本地 Go 工具链。CI/fixture 不证明真实上游、授权 DRM/媒体、持续播放或实体设备表现。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实服务/授权媒体与实机验收仍 PENDING；不得创建 stable Release。
+**Current verification status:** exact code/test SHA, CI run IDs and conclusions, benchmark evidence, next tasks and pending acceptance gates are maintained in [docs/HANDOFF.md](docs/HANDOFF.md). The pinned compatibility target is OpenHongguo v1.0.7 at upstream source SHA `d4080728a1ee077ac776314e3a33b9d9b39b1146`. GitHub CI demonstrates source/build correctness for the recorded SHA; it is not live upstream, DRM/media, consumer-app or physical-device acceptance.
 
 > A lightweight, cross-platform media protocol and playback core.
 
