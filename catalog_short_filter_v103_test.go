@@ -320,3 +320,40 @@ func TestCatalogShortFilterRejectsInvalidArgumentsBeforeNetwork(t *testing.T) {
 		t.Fatalf("invalid cursor error=%v", err)
 	}
 }
+
+
+func TestV103ShortFilterRejectsOversizedSelectorArraysBeforeTypedDecode(t *testing.T) {
+	protocol := V103CatalogProtocol{}
+	tooManyRows := strings.TrimSuffix(strings.Repeat(`{"type":"genre","row_name":"类型","items":[]},`, maxCatalogShortFilterRows+1), ",")
+	body := []byte(`{"code":0,"data":{"selector_rows":[` + tooManyRows + `]}}`)
+	if _, err := protocol.ParseShortFilterResponse(http.StatusOK, body); err == nil ||
+		!strings.Contains(err.Error(), "selector rows") {
+		t.Fatalf("oversized selector rows error = %v, want row-limit rejection", err)
+	}
+
+	tooManyOptions := strings.TrimSuffix(strings.Repeat(`{"show_name":"选项","selector_item_id":"1"},`, maxCatalogShortFilterOptions+1), ",")
+	body = []byte(`{"code":0,"data":{"selector_rows":[{"type":"genre","row_name":"类型","items":[` +
+		tooManyOptions + `]}]}}`)
+	if _, err := protocol.ParseShortFilterResponse(http.StatusOK, body); err == nil ||
+		!strings.Contains(err.Error(), "selector options") {
+		t.Fatalf("oversized selector options error = %v, want option-limit rejection", err)
+	}
+}
+
+func TestV103ShortFilterAcceptsSelectorArraysAtConfiguredLimits(t *testing.T) {
+	protocol := V103CatalogProtocol{}
+	rows := strings.TrimSuffix(strings.Repeat(`{"type":"genre","row_name":"类型","items":[]},`, maxCatalogShortFilterRows), ",")
+	body := []byte(`{"code":0,"data":{"selector_rows":[` + rows + `]}}`)
+	parsed, err := protocol.ParseShortFilterResponse(http.StatusOK, body)
+	if err != nil || len(parsed.Rows) != maxCatalogShortFilterRows {
+		t.Fatalf("selector rows at limit = %d, err=%v", len(parsed.Rows), err)
+	}
+
+	options := strings.TrimSuffix(strings.Repeat(`{"show_name":"选项","selector_item_id":"1"},`, maxCatalogShortFilterOptions), ",")
+	body = []byte(`{"code":0,"data":{"selector_rows":[{"type":"genre","row_name":"类型","items":[` +
+		options + `]}]}}`)
+	parsed, err = protocol.ParseShortFilterResponse(http.StatusOK, body)
+	if err != nil || len(parsed.Rows) != 1 || len(parsed.Rows[0].Options) != maxCatalogShortFilterOptions {
+		t.Fatalf("selector options at limit = %#v, err=%v", parsed.Rows, err)
+	}
+}
