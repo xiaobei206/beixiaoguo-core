@@ -1,5 +1,15 @@
 ## 当前状态回核（2026-12-05 15:5x +0800）
 
+- 本轮接手核实代码/测试 SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f` 的 Go CI #47494420973、Mobile CI #47494420994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 均成功。该结果仅覆盖 `80d803c...`。
+- 本轮发现并修复搜索建议 parser 的“先展开后限量”问题：`query_result` 改为 RawMessage，`query_result_v2` / `suggest_result` 和 plain 数组均在 typed decode 前通过 `v103RequireJSONArrayLimit` 检查 `maxCatalogAuxiliaryItems`。新增回归测试分别覆盖超限 plain 与 structured suggestions。
+- 源码提交：`f09f884c283648805515503a3e2b18e075d84552`；测试提交/最后代码测试 SHA：`170e491324ba930cb51cfd9aa45b7d071d8ee63d`。状态镜像提交：README `e2a69fa27fc7c3389168afbe8a9cd44a4d62efcc` → ROADMAP `956b0afcff8ea1a789ecd0b902b042e1961d93ca` → M6 `4bd248e976310accda5bdfacd3215a9ae022e18a`；写入本 HANDOFF 前 main HEAD 为 `4bd248e976310accda5bdfacd3215a9ae022e18a`。
+- 精确 SHA `170e491...` Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) 与 Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) 均 completed/success。Go 1.26 #145596182181、Go 1.27 #145596181928、Android AAR #145596179148、iOS XCFramework #145596179445、paired artifact verifier #145596504754 均成功；Go 1.26 API-baseline step 按 workflow policy skipped，Go 1.27 对应检查成功。完整双平台产物校验现已覆盖 `170e491...`。
+- 本地 Go 工具链不可用，因此本会话未执行本地 go test/gofmt/vet/race/build；对应自动化步骤由精确 SHA 的 GitHub Actions 实际运行并成功。CI 结果不代表真实上游、授权媒体/DRM、低资源或实机验证。开发者自查不等于独立审核。
+- 独立 M2/M3/M4 review、真实上游/授权媒体/DRM、低资源实测、M5、根 LICENSE/legal 与 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
+- 下一轮优先继续 M2 parser “先限量再展开”审计：discover tabs、search-cues、short-filter selector rows/options、person profile 标签与 works tabs 等 typed slices；同时按独立审核流程推进当前 SHA 的 M2 carry-forward/M3/M4 review。
+
+## 当前状态回核（2026-12-05 15:5x +0800）
+
 - 本轮接手核实此前代码/测试 SHA `80d803c766c1189c5c660f8dac67fa8929e9f00f` 的 Go CI #47494420973、Mobile bindings CI #47494420994 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired artifact verifier 均成功。该结果只覆盖 `80d803c...`。
 - 本轮新增 parser 防御：`ParseSearchSuggestionsResponse` 将 `query_result` 改为 RawMessage，并在反序列化成 string slice 前检查数组上限；`query_result_v2` / `suggest_result` 同样先通过 `v103RequireJSONArrayLimit` 预检，再解码 typed rows。新增测试覆盖 plain 与 structured 两种超限输入。
 - 源码提交：`f09f884c283648805515503a3e2b18e075d84552`；测试提交（最后代码/测试 SHA）：`170e491324ba930cb51cfd9aa45b7d071d8ee63d`。状态文档按规程先更新 ROADMAP `985219dcc109afb21fe4629dd89f034c7fc8beab`、README `f7a7697e1913ae99bd2b9fc0bea41849dd5b0d6b`、M6 `73fc4c514fc5d91ed6c5e361fbf0e77ed1f8faa1`；写入本 HANDOFF 前 main HEAD 为 `73fc4c514fc5d91ed6c5e361fbf0e77ed1f8faa1`。
