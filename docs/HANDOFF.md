@@ -1,22 +1,21 @@
-## 当前接力摘要（2026-12-05 17:05 +0800）
+## 当前接力摘要（2026-12-05 17:15 +0800）
 
-- 本轮 HANDOFF 写入前远程 `main` HEAD：`56fcbd68f0bd26041fe9ceff24c57f0d138e0474`（本轮 README → ROADMAP → M6 状态镜像提交之后）；最后代码/测试 SHA：`aa32fda07b650ebf784c6afd6dd2114cdf47ec83`。本 HANDOFF 是最后一次状态文档写入。
-- 本轮修复 series/detail 附属数组“先 typed decode、后检查数量”的确定性资源边界缺陷：
-  - `ParseSeriesDetailResponse` 中 `series_sub_title_list` 改为 `json.RawMessage`，在 typed decode 前限制最多 16 项；
-  - `secondary_infos` 改为 `json.RawMessage`，在 typed decode 前限制最多 64 项；
-  - `parseV103RelatedNovel` 中 `ShowInEpisodeIndex` 改为 `json.RawMessage`，在 typed decode 前限制最多 64 项。
-  - 原有模型与 parse/validation 语义保持不变；新增超限且元素类型不匹配的 preflight 回归，以及三个数组 exact-limit 接受测试。
-- 原子提交链：实现 `9bf6997247cc924259f811ff1148d31dd6b70a6c`；初始测试 `6e756bb8ac9987f9a7d10d15f8ba25c3aa346acf`；测试 fixture 改为标准 JSON `eead32bfb86e84c967110c18e38ec6484c090e9d`；gofmt 修正 `75ef2af1bec8e939ea98e4da2f939e7bd17f5668`；修复 vet 的短声明问题，最终代码/测试 SHA `aa32fda07b650ebf784c6afd6dd2114cdf47ec83`。
-- 精确 SHA CI：
-  - Go CI [run #47502141166](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502141166) completed/success。Go 1.26 job #145618325176 与 Go 1.27 job #145618325343 均成功：module verify、format、vet、tests、race、build 全部 success；Go 1.27 public API baseline success，Go 1.26 对应 step 按策略 skipped。
-  - Mobile bindings CI [run #47502141244](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502141244) completed/success。Android AAR job #145618391269、iOS XCFramework job #145618390958、paired artifact verifier #145618827459 均 success。
-  - Android artifact #15924349625（13,083,129 bytes；API SHA-256 `3297f37fb49bea81b58b94997d1634e3bafa6b415b6c8043602876057a5021af`）；iOS artifact #15924369279（20,255,359 bytes；API SHA-256 `b54021720fae29f6014aaa6a0975b61f8bb7e6c5779e0c16f674f4f56ce9205b`）。paired verifier 对两个上传产物的 checksums、source SHA 与 matching API snapshots 复验通过。
-- 中间失败均如实保留且不计入通过：`eead32b...` 的 Go CI #47501984513 两个 Go 版本都在 fmt-check 失败（字段对齐）；`75ef2af...` 的 Go CI #47502068146 中 Go 1.26 vet 因测试 `:=` redeclaration 失败。分别在后续原子提交修正。其间 Mobile run 因后续 push 取消，不作为验证证据。最终仅以 `aa32fda...` 的两条 completed/success workflow 为本轮验证结论。
-- 同时重新核实上一轮短筛选 parser 最终代码/测试 SHA `fd6e708bc3528601870cc23b924561c5dd514173`：Go CI #47501540300 与 Mobile CI #47501540310 均 completed/success，Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired verifier jobs 全部 success；该历史验证不替代本轮 SHA 的验证。
-- 本地 Go 工具链不可用；本轮未本地执行 gofmt、vet、go test、race、build 或 diff-check。上述检查均为 GitHub Actions 对精确 SHA 的实际结果。
-- 状态镜像提交顺序：README `27ff216ae47bed0e25302b4139b01960f07dd37e` → ROADMAP `1959d8b56d4831bd3eee5e713b7998788f7d056b` → M6 `56fcbd68f0bd26041fe9ceff24c57f0d138e0474`；本 HANDOFF 为最后写入。文档-only 提交不改变代码/测试 SHA `aa32fda...`，也没有新的 CI run。
-- 下一轮最高优先级：继续审计 M2 category/filter 与剩余辅助 parser 的嵌套集合，逐项确认 RawMessage preflight 先于 typed slice decode，并补 oversized / exact-limit 测试；并行整理当前 SHA 的独立 M2 carry-forward/M3/M4 review 输入。开发者自查不得冒充独立审核。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯的 SignRequestV3 同协议独立 oracle、真实上游及获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收与 stable release 授权。不得创建 stable tag/Release。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`bf6e424b594ac7e6676673d0a7f6eedb93f81ff0`（README → ROADMAP → M6 状态镜像提交之后）；当前最后代码/测试 SHA：`0a689495663ae331dcbc4d9a84056482f529a2bc`。本 HANDOFF 是最后一次状态文档写入。
+- 本轮继续 M2 parser “先限量再展开”审计，确认并修复 category parser 三类资源边界缺陷：
+  - `ParseCategoryFrontResponse` 的 `tab_type_list`、`tab_name_list` 改为 `json.RawMessage`，先检查 `maxCatalogCategoryTabs`，再解码 typed slices；
+  - `ParseCategoryLandingResponse` 的 `book_info` 改为 `json.RawMessage`，先检查 `maxCatalogCategoryItems`，再解码 typed book rows；
+  - 每个受支持 category filter 的 options 在 typed slice decode 前检查 `maxCatalogCategoryFilterOptions`。
+  - 公共数据模型、现有上限和正常解析语义未改变。
+- 新增 `TestV103CategoryParsersPreflightCollectionLimits`，使用超限且元素类型不匹配的 tabs/names/books/options 验证在 typed decode 前拒绝；新增 `TestV103CategoryParsersAcceptExactCollectionLimits` 覆盖 tabs、books、options 的 exact-limit 接受。
+- 原子提交链：运行时代码实现 `d865ed73ff4b69ac7770868f8825a9f78c5f8c83`；测试 `d4a4fdc300f6730aa21d408319eaa07e996520c0`；源文件格式修正 `bea078c74fb3c99403c61199d54250639ee70392`；测试空行修正 `32d38d5146c9df4796b077c26fe5f78b8e982f14`；source gofmt 修正 `3001f92d83ff3d23bfd6736df3e513ad83dfaf69`；测试 map alignment 修正 `ffc1d9664cccfcec0e094c3eaa46484cb1cd89ec`、`b2e83937c1c5862e3bd9672e063ff341d72bba04`、最终测试 SHA `0a689495663ae331dcbc4d9a84056482f529a2bc`。
+- 精确 SHA CI 当前真实状态：
+  - Go CI [run #47502927115](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502927115)：查询时 `in_progress`。Go 1.26 job #145620765261 与 Go 1.27 job #145620765653 已完成 module verify、format；两者正在 vet，test/race/build 尚待执行。
+  - Mobile bindings CI [run #47502927146](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502927146)：查询时 `in_progress`。Android AAR job #145620785607 正在设置 Android SDK；iOS XCFramework job #145620785219 正在安装 pinned gomobile tools；产物 paired verifier 尚待运行。
+  - 前序失败如实保留且不计通过：Go CI #47502786737（SHA `d4a4fdc...`）、#47502843319（SHA `ffc1d966...`）、#47502885460（SHA `b2e8393...`）均仅在 `make fmt-check` 失败，已读取日志并逐项修正；对应 Mobile runs #47502786736、#47502843368、#47502885452 均因后续 push cancelled。不得将这些中间结果记作最终 SHA 通过。
+- 本轮未本地运行 repository Go tests、vet、race、build 或完整 diff-check；Go 1.23.2 虽可用，但 CI 使用 Go 1.26/1.27。最终 SHA 的 Go/Mobile workflow 仍在运行，当前不得宣称测试或双平台产物验证通过。
+- 状态镜像提交顺序：README `c2e13a8dbcfe0f6b2b1268b86dc2bbdbfe5519c7` → ROADMAP `b513d316443b644e438f4e310194dc867fb95f28` → M6 `bf6e424b594ac7e6676673d0a7f6eedb93f81ff0`；HANDOFF 本次最后写入。文档-only commits 不改变代码/测试 SHA `0a689495...`。
+- 下一轮最高优先级：先核验精确 SHA `0a689495...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired artifact verifier 全部 job；失败按日志修复。随后继续 M2 auxiliary parser 审计，下一项明确目标是 release-calendar 的 per-item `categories` / `rec_tags`，目前它们仍在 typed decode 后才检查长度。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯的 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
 
 ## 当前接力摘要（2026-12-05 16:5x +0800）
 
