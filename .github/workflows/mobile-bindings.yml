@@ -17,6 +17,7 @@ on:
       - "docs/release/PUBLIC_API.md"
       - "bindings/mobile/**"
       - ".github/workflows/mobile-bindings.yml"
+      - ".github/workflows/go.yml"
   pull_request:
     paths:
       - "**/*.go"
