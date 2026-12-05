@@ -1,13 +1,14 @@
-## 当前接力摘要（2026-12-05 17:42 +0800）
+## 当前接力摘要（2026-12-05 17:24 +0800）
 
-- HANDOFF 写入前远程 main HEAD：`0c4dbb8f1506925d4893ac09f83a07aecc406b89`（README → ROADMAP → M6 镜像提交后）；当前代码/测试 SHA：`53f3a91e529480f7cfef15fb4542fe4bc0230cbd`。本 HANDOFF 为最后状态文档写入。
-- 接手后读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 和 README；复核当前 main 与最近提交。M2 release-calendar parser 的 RawMessage 预检实现提交 `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`、测试提交 `569a6bf1d910c00511277555251f94d73ada5420`，格式修复至 `eb94a561e8f5f47138644994e5271c54c79b1a89`。
-- 精确 SHA `eb94a56...` 的 Go CI #47503589751 两个 Go job 均在测试阶段失败；日志定位为新增 exact-limit fixture 使用空 category 字符串，被现有模型校验拒绝（`new-release item 1 category 1 is invalid`）。module verify、format、vet 均成功；race/build 因测试失败 skipped。该结果是测试 fixture 缺陷，不是 parser 生产逻辑失败的证据。
-- 已将 fixture 改为 20 个有效非空 `category` 值，提交 `53f3a91e529480f7cfef15fb4542fe4bc0230cbd`。提交 diff 仅新增 fixture 初始化循环。该 SHA 的 Go CI #47503867543 与 Mobile CI #47503867572 在本轮最终回核时均 in_progress，尚无最终结论。
-- 前一 SHA `eb94a56...` 的 Mobile CI #47503589750 completed/success：Android AAR、iOS XCFramework、paired artifact re-verification 全部成功，但不覆盖新测试 SHA `53f3a91...`。本轮未本地运行 gofmt、vet、go test、race、build 或完整 diff-check。
-- 状态镜像提交顺序：README `2411901efaf9262ebf3768625d41083c1304fdbc` → ROADMAP `1e3436dcdbe396aaf09ca6d581dcad2e4e649a00` → M6 `0c4dbb8f1506925d4893ac09f83a07aecc406b89`；本 HANDOFF 最后写入。
-- 下一轮首要任务：核验 `53f3a91...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired verifier 全部 jobs；如失败按日志修复。CI 闭环后继续剩余 M2 auxiliary parser 的嵌套集合 RawMessage preflight / exact-limit 审计。
-- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
+- 本轮状态文档写入前远程 `main` HEAD：`3d3dedcc4b9577a31cbc2284560c5390c40609e4`（README → ROADMAP → M6 顺序更新后）；当前代码/测试 SHA：`1d79803adaacac1da0887d4135665a048885d214`。本 HANDOFF 为最后状态文档写入。
+- 已完成 M2 auxiliary Search Cues parser 的数组限量前置审计：`data_v1` 从 typed slice 改为 `json.RawMessage`，先调用共享 `v103RequireJSONArrayLimit(..., maxCatalogAuxiliaryItems, ...)`，通过后才解码为 typed rows；维持原始 text 顺序、空字符串和重复项语义。
+- 回归覆盖：超出 20 项且首项 `text` 类型错误的 payload 必须先返回 item-limit 错误（证明数量预检先于 typed decode）；恰好 20 项必须接受。实现提交 `d09e1149e6c3de191cd3f97e19b7323406c0ab9a`，测试提交 `99f7bb35ddea1d7d69b6fa4e9bcce11185e37d3d`，后续格式/修正提交 `8b0331a0b5a718cc52670787bd3e0bf6c5de4cb6`、`6d1c6cf9f2ed8176a2e8caa63f2961b99f5b368c`、`5188ecab698a5f9ff1d571812ea1f5208dc5bfc7`、最终 `1d79803adaacac1da0887d4135665a048885d214`。
+- 失败尝试已如实保留：`99f7bb3...` 的 Go CI 因测试文件缺少换行导致 gofmt 失败；`5188ec...` 的 Go 1.26/1.27 CI 因函数后缺少空行导致 fmt-check 失败，vet/tests/race/build 均 skipped。均已依据实际日志修正，不能计为通过。
+- 精确 SHA `1d79803...` 的 Go CI #47504407995 在本轮快照为 in_progress；Mobile bindings CI #47504408020 为 pending。尚无最终 Go job、Android AAR、iOS XCFramework 或 paired artifact verifier 结论。未在本地运行 Go 工具链。
+- 前一代码/测试 SHA `53f3a91e529480f7cfef15fb4542fe4bc0230cbd` 的 Go CI #47503867543 completed/success：Go 1.26.x、1.27.x 两 job 均成功（module verify、format、vet、tests、race、build 成功；Go 1.26 API baseline 按策略 skipped，Go 1.27 passed）。Mobile CI #47503867572 completed/success：Android AAR、iOS XCFramework、paired uploaded-artifact re-verification 均 success；这些结果不覆盖 `1d79803...`。
+- 状态镜像提交：README `a23fc5c6005044930d4a1a671232eff53152652e` → ROADMAP `42f0027e9a1671b44b7a68c387b5ca1c3d162606` → M6 `3d3dedcc4b9577a31cbc2284560c5390c40609e4`；本 HANDOFF 最后写入。
+- 下一轮首要任务：核验 `1d79803...` 的 Go 1.26/1.27 全部步骤，以及 Android AAR、iOS XCFramework、paired verifier；若失败按实际日志修复。之后继续审计其他 M2 auxiliary parsers 是否存在 typed slice 先展开、事后才检查数量的同类问题，并为每个修复增加 oversized-malformed 与 exact-limit 测试。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
 
 ## 当前接力摘要（2026-12-05 17:34 +0800）
 
