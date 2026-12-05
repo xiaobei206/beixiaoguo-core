@@ -1,11 +1,13 @@
-## Current release gate snapshot — 2026-12-05 (SeriesBatch mobile JSON nesting)
+## Current release gate snapshot — 2026-12-05 (v1.0.7 sign_v3 query escaping)
 
-- **Current source/test SHA:** `98aef087ea4127b87bafab196a8d30086bb2e1da`; the newest source/test commit is `fix: bound SeriesBatch JSON nesting`. The current `main` status and exact evidence are maintained in [docs/HANDOFF.md](HANDOFF.md).
-- **Exact-SHA Go CI:** [run #47580379185](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379185) completed/success. Go 1.26 and Go 1.27 jobs passed; the Go 1.27 public API baseline passed and the Go 1.26 API-baseline step was skipped by workflow policy. Benchmarks and heap-profile evidence were uploaded.
-- **Exact-SHA Mobile bindings CI:** [run #47580379215](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379215) completed/success. Android AAR, iOS device+simulator XCFramework and paired artifact verification jobs passed; the verifier checked checksums, source-SHA provenance and matching API snapshots.
-- **Release readiness:** these results establish source/fixture and CI packaging evidence only. The scoped M2 parser hardening is closed; independent M2/M3/M4 review, independent SignRequestV3 oracle, live upstream acceptance, authorized DRM/media and sustained playback, M5 integration, low-resource and physical-device acceptance, root LICENSE/legal review and explicit maintainer release authorization remain PENDING. No stable tag or Release is authorized.
-- **Next required review:** an independent Reviewer should target `98aef087ea4127b87bafab196a8d30086bb2e1da` for M2 carry-forward/M3/M4, including strict mobile JSON, SeriesBatch nesting, activation semantics, series-batch budgets, playback route/error behavior and per-stream KeyMaterial. Developer self-review is not independent sign-off. Only reopen source work for a reproducible defect or source-backed behavior difference.
-- **Local test limitation:** the worktree and required Go toolchain were not mounted, so no local test, build, race, formatting or `git diff --check` result is claimed.
+- **Current source/test SHA:** `d068f9df347699f66b070761e28681827bf69c6a`; current main evidence and remaining gates are maintained in [docs/HANDOFF.md](HANDOFF.md).
+- **Compatibility correction:** the sign_v3 request family now has its own mobile URL encoder matching the pinned OpenHongguo v1.0.7 percent-encoding behavior. The legacy signature family is unchanged.
+- **Exact-SHA Go CI:** [run #47582815131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815131) completed/success. Both Go 1.26 and Go 1.27 jobs passed; Go 1.27 public API baseline passed, and Go 1.26 baseline step was skipped by workflow policy. Tests, race tests, builds and benchmark/heap evidence succeeded.
+- **Exact-SHA Mobile bindings CI:** [run #47582815129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815129) completed/success. Android AAR, iOS device+simulator XCFramework and paired artifact verification all passed checksum, source-SHA provenance and public API snapshot checks.
+- **Release readiness:** these results establish source-derived regression and CI packaging evidence only. Independent M2/M3/M4 review, independent SignRequestV3 golden vector, live upstream acceptance, authorized DRM/media and sustained playback, M5 integration, low-resource/physical-device acceptance, root LICENSE/legal review and explicit maintainer release authorization remain PENDING. No stable tag or Release is authorized.
+- **Next required review:** an independent Reviewer should target `d068f9df347699f66b070761e28681827bf69c6a`; developer self-review is not independent sign-off.
+- **Local test limitation:** no local Go test/build/race, formatting or `git diff --check` is claimed because the worktree and required toolchain were not mounted.
+
 
 ---
 

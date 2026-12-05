@@ -1,14 +1,14 @@
-## Current verification snapshot — 2026-12-05 (SeriesBatch mobile JSON nesting)
+## Current verification snapshot — 2026-12-05 (v1.0.7 sign_v3 query escaping)
 
-- **Remote `main` immediately before this synchronized status-document commit:** [`49f8c4d46868af94bbd6a3aa7f1e2a353d92e8dd`](https://github.com/xiaobei206/beixiaoguo-core/commit/49f8c4d46868af94bbd6a3aa7f1e2a353d92e8dd), `docs: record SeriesBatch JSON depth CI results` (documentation-only). This sync reconciles stale current-status mirrors in README, ROADMAP, M6 readiness and the v1.0.7 matrix; no source, test, workflow, dependency or generated file changes. The current source/test SHA is [`98aef087ea4127b87bafab196a8d30086bb2e1da`](https://github.com/xiaobei206/beixiaoguo-core/commit/98aef087ea4127b87bafab196a8d30086bb2e1da), `fix: bound SeriesBatch JSON nesting`.
-- **Confirmed gap and repair:** after the previous slice added `maxMobileJSONNestingDepth = 64` to the shared mobile JSON preflight, `bindings/mobile/client.go::SeriesBatch` still decoded its JSON string array directly with `json.Unmarshal`. It now calls `decodeSeriesBatchIDs`, which runs the shared preflight before typed slice decoding. The input byte cap and public method signature are unchanged.
-- **Regression test:** `TestDecodeSeriesBatchIDsBoundsNestingDepth` proves a 64-container input reaches normal `[]string` type validation while a 65-container input is rejected by preflight. It targets the resource boundary; it does not claim a valid series ID array can or should contain nested containers.
-- **Exact-SHA Go CI:** [run #47580379185](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379185), head SHA `98aef087ea4127b87bafab196a8d30086bb2e1da`, **completed/success**. Go 1.27 job #145863223415 and Go 1.26 job #145863223648 both completed/success. Both passed release/dependency/API/NOTICE guards as applicable, module verification, formatting, vet, tests, race tests, package build, five-sample near-limit benchmark, heap-profile capture and evidence upload. The Go 1.27 public Go/mobile API baseline passed; Go 1.26 skipped that step under workflow policy. Benchmark artifacts: Go 1.27 #15958630494 and Go 1.26 #15958306408.
-- **Exact-SHA Mobile bindings CI:** [run #47580379215](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47580379215), same head SHA, **completed/success**. Android AAR job #145863223747, iOS device+simulator XCFramework job #145863223619 and paired artifact verifier #145863646911 all completed/success. The verifier passed artifact checksum, source-SHA provenance and matching API-snapshot checks. Android artifact #15958351619 (13,334,708 bytes); iOS artifact #15958336664 (20,679,297 bytes).
-- **Local validation limitation:** the repository worktree is not mounted with the required Go 1.26+ toolchain, so no local Go test/build/race, local formatting or `git diff --check` is claimed. The above exact-SHA Actions are the automated evidence. They do not prove live upstream acceptance, authorized DRM/media decryption, sustained playback, consumer-app integration, low-resource performance or physical-device behavior.
-- **Scope/review boundary:** this fix changes no exported API, dependency, workflow, generated binding or compatibility route. Developer self-check is not independent M2 carry-forward/M3/M4 sign-off. The bounded mobile JSON input pass found no additional reproducible gap after applying the shared preflight to `SeriesBatch`; do not restart a broad parser audit without new evidence.
-- **Next task:** an independent Reviewer should target source/test SHA `98aef087ea4127b87bafab196a8d30086bb2e1da` for M2 carry-forward/M3/M4 review, including strict mobile JSON, the SeriesBatch nesting fix, v1.0.7 activation semantics, batch budgets, playback route/error behavior and per-stream KeyMaterial. If review finds a reproducible Core defect, repair it in a new atomic commit and rerun exact-SHA CI. The source-backed activity-ranking API remains out of scope until the maintainer resolves the API-scope decision.
-- **PENDING gates:** independent M2/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement; M5 consumer-app integration; physical Android/iOS/TV acceptance; root LICENSE/legal sign-off; public API freeze and explicit stable-release authorization. No stable tag or Release is authorized.
+- **Remote `main` before this status-document sync:** [`d068f9df347699f66b070761e28681827bf69c6a`](https://github.com/xiaobei206/beixiaoguo-core/commit/d068f9df347699f66b070761e28681827bf69c6a), `fix: match v1.0.7 sign_v3 query escaping`. This sync changes status documents only; the current source/test SHA remains [`d068f9df347699f66b070761e28681827bf69c6a`](https://github.com/xiaobei206/beixiaoguo-core/commit/d068f9df347699f66b070761e28681827bf69c6a).
+- **Source-backed mismatch and repair:** pinned OpenHongguo v1.0.7 source SHA `d4080728a1ee077ac776314e3a33b9d9b39b1146`, `internal/protocol/sign/request_v3.go` (blob `55e4c971129bd9726c6eadaf6400f2b242cafbae`) and its `TestEncodeV3QueryMatchesMobileEncoderEscaping` (`internal/protocol/sign/request_v3_test.go`) use a mobile encoder that leaves only ASCII alphanumeric plus `_.-~*` unescaped. Core previously routed sign_v3 through the legacy encoder, which left `!`, apostrophe and parentheses unescaped. Added a separate `encodeV3Query` / `encodeV3Component` and routed only sign_v3 through it; the legacy encoder remains unchanged.
+- **Regression tests:** `TestEncodeV3QueryUsesCurrentMobileEscaping` locks the exact UTF-8/reserved-character sequence from the pinned upstream test. `TestSignRequestV3EmptyBodyAndSpecialQuery` now also exercises those characters through the signing path. These are source-derived encoding regressions, not an independent cryptographic golden vector or live-service acceptance test.
+- **Exact-SHA Go CI:** [run #47582815131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815131), head SHA `d068f9df347699f66b070761e28681827bf69c6a`, **completed/success**. Go 1.27 job #145870953550 and Go 1.26 job #145870953716 both passed formatting, vet, tests, race tests, package builds, five-sample near-limit series-batch benchmarks, heap-profile capture and evidence upload; release/dependency/NOTICE guards passed. The Go 1.27 public API baseline passed; the Go 1.26 baseline step was skipped under workflow policy. Benchmark artifacts: Go 1.27 #15959361504 and Go 1.26 #15959196605.
+- **Exact-SHA Mobile bindings CI:** [run #47582815129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815129), same head SHA, **completed/success**. Android AAR job #145870953657, iOS device+simulator XCFramework job #145870953869 and paired verifier #145871474282 all passed. The verifier re-downloaded both artifacts and verified checksums, source-SHA provenance and matching API snapshots. Android artifact #15959006715 (13,334,429 bytes); iOS artifact #15959121209 (20,681,402 bytes).
+- **Local validation limitation:** the repository worktree and required Go 1.26+ toolchain are not mounted in this session. No local Go test/build/race, local formatting or `git diff --check` is claimed. The exact-SHA GitHub Actions above are the actual automated evidence.
+- **Scope and acceptance boundary:** this source-derived correction changes no exported API, dependencies, workflows or generated bindings. No live service acceptance, independent SignRequestV3 oracle, Passport/device activation, authorized DRM/media decryption, sustained playback, consumer-app integration, low-resource performance or physical-device acceptance is claimed. Developer inspection is not independent M2/M3/M4 sign-off.
+- **Next task:** request an independent Reviewer to inspect source/test SHA `d068f9df347699f66b070761e28681827bf69c6a` for M2 carry-forward/M3/M4, including this sign_v3 escaping correction, strict mobile JSON and SeriesBatch nesting, activation semantics, request budgets, playback routes/error mapping and per-stream KeyMaterial. Continue implementing only reproducible/source-backed gaps; keep the scoped M2 parser audit closed absent new evidence.
+- **PENDING gates:** independent M2/M3/M4 review; independent SignRequestV3 cryptographic golden vector; live Passport/app-alert/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement; M5 consumer integration; physical Android/iOS/TV acceptance; root LICENSE/legal sign-off; public API freeze and explicit stable-release authorization. No stable tag or Release is authorized.
 
 
 ---
@@ -616,7 +616,7 @@
 
 ---
 
-# 当前接力摘要 — 2026-12-05（附属目录字段审计待推进）
+# 历史接力摘要 — 2026-12-05（附属目录字段审计待推进；已由顶部当前状态取代）
 
 ## 本轮接手复核（2026-12-05 14:32 +0800）
 
@@ -626,16 +626,16 @@
 - V3 独立向量检索未找到适用的 FQNovel V103 oracle。公开 TikTok SignerPy 兼容项目/向量属于不同签名协议；商业签名 API 与逆向文章也不提供可审计、可复现的本协议参考输入/输出。因此不移植、不声称 golden verification。需要可合法使用、脱敏且可追溯的 FQNovel 同协议抓包或独立参考实现。
 - 下一项最高优先级：审计 series/detail parser 的 `secondary_infos`、subtitles、right-text 等附属字段映射、未知字段容错及 Android/iOS façade 一致性；定位源码与现有 fixture 后补最小回归测试。并行等待同协议 V3 参考向量。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权 DRM、低资源测量与实机验收仍 PENDING；不创建 stable tag/Release。
 
-## 当前精确 SHA 与 CI
+## 历史精确 SHA 与 CI（旧快照 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4`）
 
-- 代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 该历史快照的代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
 - Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094)：completed/success；Go 1.26/1.27 jobs success，API baseline 的 Go 1.26 step 按策略 skipped、Go 1.27 passed。
 - Mobile CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994)：completed/success；Android、iOS、paired artifact verifier 全部 success。
 - 本地 Go 测试：未执行。
 
 ---
 
-# 当前接力摘要 — 2026-12-05（SignRequestV3 边界回归与 M6 门禁状态）
+# 历史接力摘要 — 2026-12-05（SignRequestV3 边界回归与 M6 门禁状态；已由顶部当前状态取代）
 
 ## 本轮接手复核（2026-12-05 14:28 +0800）
 
@@ -654,7 +654,7 @@
 - Android artifact #15917752871（13,046,728 bytes，下载 ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes，下载 ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：两端 checksum manifests、当前源码 SHA、workflow run、module sums、public API snapshot 对齐，NOTICE 已嵌入。
 - **本地测试：** 本轮没有运行本地 Go 工具链；所有执行证据来自 GitHub Actions。
 
-## 本轮测试/格式修正历史
+## 历史测试/格式修正记录
 
 - `177c297`：Dynamic 响应体超限终止性回归，Go/Mobile/产物复验全绿。
 - `47c40c2` → `4430896`：Dynamic transport-error 终止性回归；第一版仅因 gofmt 对齐失败，按真实 CI diff 修复后完整 CI 全绿。
@@ -670,7 +670,7 @@
 - 本轮 V3 测试是编码/行为边界回归，不是来自独立设备抓包的完整密码学黄金向量。下一步应找有来源的参考向量，再加强算法 golden tests；不把当前输出自证为正确。
 - 不在 M6 前仅为根目录观感做大规模 public API/internal 重构；以可复现缺陷、独立审查和可测收益驱动。
 
-## 未关闭门禁与下一步
+## 历史门禁与下一步（以文档顶部当前状态为准）
 
 - 根 LICENSE/legal 与依赖再分发、API freeze、当前 SHA 独立 M2 carry-forward/M3/M4 review、M5 consumer integration、真实 upstream 接受、获授权媒体/DRM、低资源设备测量、Android/iOS/TV 实机与维护者签署仍 **PENDING**。不得创建 stable tag/Release。
 - 下一步：获取可追溯来源的 V3/签名层参考向量，覆盖中文/特殊 query、空 Body、长参数与 timestamp；按证据增加 M3 fixtures。然后请求独立 M2 carry-forward/M3/M4 targeted review。

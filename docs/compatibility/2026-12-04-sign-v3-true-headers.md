@@ -72,3 +72,12 @@ Earlier attempts are retained rather than hidden:
 This report does **not** claim live server acceptance, successful anonymous registration/activation/heartbeat on a real device, current search/detail response compatibility against live traffic, Android/iOS app integration, protected-media decryption or sustained playback.
 
 Protocol-Verified and Device-Verified remain **Open / Not verified**. A fresh independent review must inspect the exact SHA before the corresponding milestone can be closed.
+
+
+## 8. Follow-up: v1.0.7 mobile query-encoding parity (2026-12-05)
+
+- **Pinned reference:** OpenHongguo v1.0.7 commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`; `internal/protocol/sign/request_v3.go` uses a dedicated mobile encoder that leaves ASCII alphanumeric characters and `_.-~*` literal, percent-encoding other UTF-8 bytes with uppercase hex. The accompanying `TestEncodeV3QueryMatchesMobileEncoderEscaping` covers `A! B('c')~*_` and `中文/100%`.
+- **Core gap:** on its sign_v3 path Core previously called the legacy `encodeQuery` helper, which leaves `!`, apostrophe and parentheses unescaped. The correction in source/test SHA `d068f9df347699f66b070761e28681827bf69c6a` introduces `encodeV3Query` / `encodeV3Component` and routes only sign_v3 through them. Legacy signing encoding remains unchanged.
+- **Regression coverage:** `TestEncodeV3QueryUsesCurrentMobileEscaping` locks the upstream example's expected encoded string. `TestSignRequestV3EmptyBodyAndSpecialQuery` also asserts the encoded reserved characters through the signing entry point. This is source-derived behavioral parity, not an independent captured cryptographic golden vector.
+- **Exact-SHA CI:** [Go CI #47582815131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815131) and [Mobile bindings CI #47582815129](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47582815129) completed/success on the exact source/test SHA. Go 1.26/1.27 tests, race tests and builds passed; Android AAR, iOS device+simulator XCFramework and paired checksum/source/API verifier passed.
+- **Remaining verification:** independent SignRequestV3 golden vector, live upstream acceptance, authorized media/DRM, consumer-app and physical-device acceptance remain open. No release authorization is implied.
