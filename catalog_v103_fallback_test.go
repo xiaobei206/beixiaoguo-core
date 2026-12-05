@@ -47,14 +47,14 @@ func newV103FallbackTestClient(
 	t.Helper()
 	tick := int64(0)
 	client, err := NewClient(Options{
-		Transport: transport,
-		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.example.invalid"},
-		SeriesProtocol: protocol,
+		Transport:             transport,
+		ProfileStore:          &memoryProfileStore{},
+		Device:                testDevice(),
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: "https://device.example.invalid"},
+		SeriesProtocol:        protocol,
 		CatalogExtrasProtocol: protocol,
-		Signer: signer,
-		RequestBudget: budget,
+		Signer:                signer,
+		RequestBudget:         budget,
 		MaxConcurrentRequests: 1,
 		Clock: func() time.Time {
 			tick++
