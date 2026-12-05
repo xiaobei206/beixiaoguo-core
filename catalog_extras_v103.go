@@ -771,13 +771,29 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 	}
 	ruleText := strings.TrimSpace(string(envelope.Data.Rule))
 	if ruleText != "" && ruleText != "null" {
-		var rules map[string]json.RawMessage
+		// Decode only the four supported rule fields. A dynamic map would
+		// allocate one entry per untrusted key even though unknown rules are ignored.
+		var rules struct {
+			BookStatus  json.RawMessage `json:"book_status"`
+			SortBy      json.RawMessage `json:"sort_by"`
+			SubCategory json.RawMessage `json:"sub_category"`
+			WordType    json.RawMessage `json:"word_type"`
+		}
 		if err := json.Unmarshal(envelope.Data.Rule, &rules); err != nil {
 			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter rules: %w", err)
 		}
-		for _, key := range catalogCategoryFilterKeys {
-			rawOptions, ok := rules[key]
-			if !ok {
+		knownRules := [...]struct {
+			key  string
+			raw  json.RawMessage
+		}{
+			{key: "book_status", raw: rules.BookStatus},
+			{key: "sort_by", raw: rules.SortBy},
+			{key: "sub_category", raw: rules.SubCategory},
+			{key: "word_type", raw: rules.WordType},
+		}
+		for _, rule := range knownRules {
+			key, rawOptions := rule.key, rule.raw
+			if len(rawOptions) == 0 {
 				continue
 			}
 			if err := v103RequireJSONArrayLimit(rawOptions, maxCatalogCategoryFilterOptions, "category filter "+key); err != nil {
