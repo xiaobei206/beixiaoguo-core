@@ -340,12 +340,12 @@ func (p V103CatalogProtocol) ParseSeriesDetailResponse(statusCode int, body []by
 		Subtitles          json.RawMessage `json:"series_sub_title_list"`
 		RightText          string          `json:"episode_right_text"`
 		SecondaryInfos     json.RawMessage `json:"secondary_infos"`
-		HotScore      json.RawMessage `json:"hot_score"`
-		SeriesPlayCnt json.RawMessage `json:"series_play_cnt"`
-		FollowedCnt   json.RawMessage `json:"followed_cnt"`
-		DiggCnt       json.RawMessage `json:"digg_cnt"`
-		VideoPlatform json.RawMessage `json:"video_platform"`
-		AgeGateInfo   struct {
+		HotScore           json.RawMessage `json:"hot_score"`
+		SeriesPlayCnt      json.RawMessage `json:"series_play_cnt"`
+		FollowedCnt        json.RawMessage `json:"followed_cnt"`
+		DiggCnt            json.RawMessage `json:"digg_cnt"`
+		VideoPlatform      json.RawMessage `json:"video_platform"`
+		AgeGateInfo        struct {
 			AgeGate json.RawMessage `json:"age_gate"`
 		} `json:"age_gate_info"`
 		Episodes json.RawMessage `json:"video_list"`
