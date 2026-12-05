@@ -108,7 +108,7 @@
 - Never publish AAR/XCFramework assets built from different Core commits under one version.
 - Keep the existing `openhongguo v1.0.3` stable line untouched.
 
-## 5. Current conclusion
+## Historical conclusion from prior checkpoint
 
 M6 is **not complete**. The Core repository has meaningful implementation and CI progress, but root licensing, full dependency licensing, independent review, M5 integration and final real-device acceptance are unresolved. This document is the release gate checklist, not authorization to publish.
 
@@ -126,7 +126,7 @@ device tests provide evidence.
 
 
 
-## Current implementation note (2026-12-04)
+## Historical implementation note (2026-12-04)
 
 The fail-closed preflight and acceptance manifest are implemented. This is release-process tooling, not a release approval. Until the root LICENSE is selected and all required declarations in `docs/release/ACCEPTANCE.md` are backed by evidence for one exact candidate SHA, preflight must fail and no stable tag should be published.
 
