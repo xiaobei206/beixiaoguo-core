@@ -127,7 +127,6 @@ func TestSignRequestV3RejectsInvalidBaseAndTimestamp(t *testing.T) {
 	}
 }
 
-
 func TestEncodeQueryEscapesUTF8ReservedBytesAndPreservesOrder(t *testing.T) {
 	pairs := [][2]string{
 		{"关键词", "中文 空格&=+%/?"},
@@ -218,4 +217,3 @@ func TestSignRequestV3PreservesTicketAroundSecondBoundary(t *testing.T) {
 		})
 	}
 }
-
