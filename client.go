@@ -65,9 +65,10 @@ type Options struct {
 	PersonWorksRequestBudget int
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
-	// PlaybackRequestBudget bounds device preflight, route attempts, fallback
-	// variants and one MiniReel identity rotation. Zero selects 21 exchanges;
-	// non-playback operations retain their separate default 4-exchange budget.
+	// PlaybackRequestBudget bounds device preflight, routes, fallback variants,
+	// one MiniReel identity rotation, and one shared-profile recovery pass.
+	// Zero selects 42 exchanges; non-playback operations retain their separate
+	// default 4-exchange budget.
 	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.
 	Signer Signer
@@ -107,6 +108,7 @@ type Client struct {
 	closed                   bool
 	operations               map[*clientOperation]struct{}
 	playbackIdentityCache    *playbackIdentityCache
+	playbackProfileGeneration atomic.Uint64
 	danmakuDurations         danmakuDurationCache
 	playbackIdentityProvider playbackIdentityProvider
 }
@@ -525,13 +527,14 @@ func (c *Client) DeleteProfile(ctx context.Context) error {
 			}
 			return newCoreError(CodeProfileStore, "client.profile.delete", err)
 		}
+		// Delete succeeded, so invalidate identity state even if cancellation raced
+		// with the store operation. A pending playback recovery must not revive it.
+		c.activatedDeviceID = ""
+		c.playbackIdentityCache.invalidate()
+		c.playbackProfileGeneration.Add(1)
 		if ctxErr := operationCtx.Err(); ctxErr != nil {
 			return contextError(ctxErr, "client.profile.delete")
 		}
-		// Activation is cached per DeviceID on the Client. Removing the profile
-		// invalidates that cache even if a subsequent registration receives
-		// the same server-side DeviceID.
-		c.activatedDeviceID = ""
 		return nil
 	})
 }

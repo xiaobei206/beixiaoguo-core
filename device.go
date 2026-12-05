@@ -324,11 +324,23 @@ func (c *Client) EnsureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 // profile has passed validation and size checks. A failed registration or Save
 // leaves the previous persisted profile untouched.
 func (c *Client) ReplaceDeviceProfile(ctx context.Context) (DeviceProfile, error) {
+	profile, _, err := c.replaceDeviceProfile(ctx, nil)
+	return profile, err
+}
+
+// replaceDeviceProfileIfGeneration prevents concurrent playback failures from
+// registering multiple replacement identities for the same failed profile.
+func (c *Client) replaceDeviceProfileIfGeneration(ctx context.Context, expectedGeneration uint64) (DeviceProfile, bool, error) {
+	return c.replaceDeviceProfile(ctx, &expectedGeneration)
+}
+
+func (c *Client) replaceDeviceProfile(ctx context.Context, expectedGeneration *uint64) (DeviceProfile, bool, error) {
 	if c == nil {
-		return DeviceProfile{}, newCoreError(CodeInvalidArgument, "device.profile.replace", errors.New("nil client"))
+		return DeviceProfile{}, false, newCoreError(CodeInvalidArgument, "device.profile.replace", errors.New("nil client"))
 	}
 
 	var result DeviceProfile
+	replaced := false
 	err := c.withOperationBudget(ctx, func(operationCtx context.Context) error {
 		const op = "device.profile.replace"
 		if err := c.checkProfileStore(operationCtx, op); err != nil {
@@ -341,6 +353,17 @@ func (c *Client) ReplaceDeviceProfile(ctx context.Context) (DeviceProfile, error
 			return err
 		}
 		defer c.releaseDeviceLock()
+
+		// A concurrent operation may already have replaced this profile while
+		// the failed playback route was running. Reuse its committed identity.
+		if expectedGeneration != nil && c.playbackProfileGeneration.Load() != *expectedGeneration {
+			current, err := c.loadDeviceProfile(operationCtx)
+			if err != nil {
+				return err
+			}
+			result = current
+			return nil
+		}
 
 		candidate, err := NewAnonymousDeviceProfile(c.device, nil, c.clock)
 		if err != nil {
@@ -401,13 +424,15 @@ func (c *Client) ReplaceDeviceProfile(ctx context.Context) (DeviceProfile, error
 
 		c.activatedDeviceID = ""
 		c.playbackIdentityCache.invalidate()
+		c.playbackProfileGeneration.Add(1)
 		result = candidate
+		replaced = true
 		return nil
 	})
 	if err != nil {
-		return DeviceProfile{}, err
+		return DeviceProfile{}, false, err
 	}
-	return result, nil
+	return result, replaced, nil
 }
 
 func (c *Client) registerDevice(ctx context.Context) (DeviceProfile, error) {

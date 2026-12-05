@@ -15,8 +15,11 @@ import (
 	"github.com/xiaobei206/beixiaoguo-core/internal/v103media"
 )
 
-const defaultPlaybackRequestBudget = 21
-const maxPlaybackRequestBudget = 64
+const (
+	maxPlaybackProfileResets      = 1
+	defaultPlaybackRequestBudget = 42
+	maxPlaybackRequestBudget     = 64
+)
 
 // PlaybackRoute identifies one protocol family in the v1.0.3 compatibility order.
 type PlaybackRoute string
@@ -384,9 +387,10 @@ type PlaybackDiagnostics struct {
 
 // PlaybackResolution retains diagnostics on both success and failure.
 type PlaybackResolution struct {
-	Playback    *Playback
-	Selection   PlaybackSelection
-	Diagnostics PlaybackDiagnostics
+	Playback              *Playback
+	Selection             PlaybackSelection
+	Diagnostics           PlaybackDiagnostics
+	profileResetEligible  bool
 }
 
 type playbackRouteError struct {
@@ -444,11 +448,78 @@ func (c *Client) ResolvePlayback(ctx context.Context, episodeID string, options 
 	return resolution, resolveErr
 }
 
-// resolvePlaybackBudgeted executes the complete resolver within one admitted
-// Client operation and one playback request budget. Keeping parsing and route
-// transitions inside that operation lets Client.Close cancel the whole resolve,
-// not only the individual HTTP exchanges.
+// resolvePlaybackBudgeted runs at most one full shared-profile recovery after
+// the route-local MiniReel identity rotation has already failed. Every pass and
+// the replacement registration spend from the same operation budget.
 func (c *Client) resolvePlaybackBudgeted(
+	budgeted context.Context,
+	budget *requestBudget,
+	episodeID string,
+	options PlaybackOptions,
+) (resolution PlaybackResolution, resolveErr error) {
+	budgetStart := budget.used.Load()
+	var allAttempts []PlaybackAttempt
+	fallbackUsed := false
+	recoveryUsed := false
+
+	for {
+		expectedGeneration := c.playbackProfileGeneration.Load()
+		pass, passErr := c.resolvePlaybackPassBudgeted(budgeted, budget, episodeID, options)
+		allAttempts = append(allAttempts, pass.Diagnostics.Attempts...)
+		fallbackUsed = fallbackUsed || pass.Diagnostics.FallbackUsed
+		resolution = pass
+		resolveErr = passErr
+
+		eligible := pass.profileResetEligible &&
+			(ErrorCodeOf(passErr) == CodeDeviceRejected || ErrorCodeOf(passErr) == CodeProtocol)
+		if passErr == nil || !eligible || recoveryUsed {
+			break
+		}
+		if err := budgeted.Err(); err != nil {
+			resolveErr = contextError(err, "playback.resolve")
+			break
+		}
+
+		recoveryUsed = true
+		_, _, replacementErr := c.replaceDeviceProfileIfGeneration(budgeted, expectedGeneration)
+		if replacementErr != nil {
+			kind := classifyPlaybackFailure(budgeted, replacementErr, "profile_reset", 0, c.playbackProtocol, PlaybackRouteVideoTab)
+			allAttempts = append(allAttempts, PlaybackAttempt{Stage: "profile_reset", Failure: kind})
+			if playbackIdentityRefreshFatal(replacementErr) || budgeted.Err() != nil {
+				resolveErr = playbackPublicError(kind, "playback.profile_reset", replacementErr)
+			} else {
+				// Do not hide the original playback failure when staged registration
+				// or atomic persistence fails; the previous profile remains intact.
+				resolveErr = passErr
+			}
+			break
+		}
+		allAttempts = append(allAttempts, PlaybackAttempt{Stage: "profile_reset"})
+		if c.playbackProfileGeneration.Load() == expectedGeneration {
+			// A retry without a newly committed or concurrently committed profile
+			// would replay the same request identity and is therefore not useful.
+			resolveErr = passErr
+			break
+		}
+	}
+
+	resolution.Diagnostics.Attempts = allAttempts
+	resolution.Diagnostics.FallbackUsed = fallbackUsed
+	resolution.Diagnostics.RequestBudget = int(budget.limit)
+	used := budget.used.Load() - budgetStart
+	if used < 0 {
+		used = 0
+	}
+	if used > budget.limit {
+		used = budget.limit
+	}
+	resolution.Diagnostics.Requests = int(used)
+	return resolution, resolveErr
+}
+
+// resolvePlaybackPassBudgeted executes one route-resolution pass inside the
+// parent Client operation and shared request budget.
+func (c *Client) resolvePlaybackPassBudgeted(
 	budgeted context.Context,
 	budget *requestBudget,
 	episodeID string,
@@ -512,6 +583,7 @@ func (c *Client) resolvePlaybackBudgeted(
 
 	fallbackVariantsRemaining := len(playbackFallbackVariants)
 	multiEndpointUnavailable := false
+	lastRouteFailureKind := PlaybackFailureNone
 	for _, route := range playbackRouteOrder {
 		// MultiV5 and no-scene MultiV5 share an endpoint. Once the adapter has
 		// positively classified that endpoint as absent, do not send a second
@@ -567,6 +639,10 @@ func (c *Client) resolvePlaybackBudgeted(
 		}
 		if routeErr != nil {
 			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
+			lastRouteFailureKind = kind
+			if kind == PlaybackFailureDeviceRejected {
+				resolution.profileResetEligible = true
+			}
 			if route == PlaybackRouteMultiV5 && kind == PlaybackFailureRouteUnavailable {
 				multiEndpointUnavailable = true
 			}
@@ -619,6 +695,7 @@ func (c *Client) resolvePlaybackBudgeted(
 			return resolution, nil
 		}
 
+		lastRouteFailureKind = PlaybackFailureNoCompatibleStream
 		if candidate.FallbackAPI != "" && fallbackVariantsRemaining > 0 {
 			resolution.Diagnostics.FallbackUsed = true
 			fallbackPlayback, fallbackSelection, attempts, fallbackErr := c.resolvePlaybackFallback(
@@ -650,6 +727,7 @@ func (c *Client) resolvePlaybackBudgeted(
 		})
 	}
 
+	resolution.profileResetEligible = lastRouteFailureKind == PlaybackFailureEmptyResponse
 	return resolution, newCoreError(CodeProtocol, "playback.resolve", errors.New("no route returned a usable playback stream"))
 }
 
