@@ -70,6 +70,9 @@ func (p V103CatalogProtocol) ParseSeriesRecommendationsResponse(statusCode int, 
 	if err != nil || len(topSession) > 256 || hasControlChars(topSession) {
 		return CatalogSeriesRecommendations{}, errors.New("series recommendations response session is invalid")
 	}
+	if err := v103RequireObjectListLimit(envelope.Data, maxCatalogSeriesRecommendationCells, "series-recommendations cells"); err != nil {
+		return CatalogSeriesRecommendations{}, err
+	}
 	cells, err := v103ObjectList(envelope.Data)
 	if err != nil {
 		return CatalogSeriesRecommendations{}, fmt.Errorf("decode series-recommendations cells: %w", err)
@@ -137,6 +140,9 @@ func parseV103PlanSeriesRows(raw json.RawMessage) ([]CatalogItem, error) {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
 		return []CatalogItem{}, nil
+	}
+	if err := v103RequireObjectListLimit(raw, maxCatalogSeriesRecommendations, "recommendation rows"); err != nil {
+		return nil, err
 	}
 	rows, err := v103ObjectList(raw)
 	if err != nil {
