@@ -1,3 +1,14 @@
+## 当前接力摘要（2026-12-05 17:42 +0800）
+
+- HANDOFF 写入前远程 main HEAD：`0c4dbb8f1506925d4893ac09f83a07aecc406b89`（README → ROADMAP → M6 镜像提交后）；当前代码/测试 SHA：`53f3a91e529480f7cfef15fb4542fe4bc0230cbd`。本 HANDOFF 为最后状态文档写入。
+- 接手后读取并遵守 `docs/GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md` 和 README；复核当前 main 与最近提交。M2 release-calendar parser 的 RawMessage 预检实现提交 `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`、测试提交 `569a6bf1d910c00511277555251f94d73ada5420`，格式修复至 `eb94a561e8f5f47138644994e5271c54c79b1a89`。
+- 精确 SHA `eb94a56...` 的 Go CI #47503589751 两个 Go job 均在测试阶段失败；日志定位为新增 exact-limit fixture 使用空 category 字符串，被现有模型校验拒绝（`new-release item 1 category 1 is invalid`）。module verify、format、vet 均成功；race/build 因测试失败 skipped。该结果是测试 fixture 缺陷，不是 parser 生产逻辑失败的证据。
+- 已将 fixture 改为 20 个有效非空 `category` 值，提交 `53f3a91e529480f7cfef15fb4542fe4bc0230cbd`。提交 diff 仅新增 fixture 初始化循环。该 SHA 的 Go CI #47503867543 查询时 queued；Mobile CI #47503867572 in_progress，尚无最终结论。
+- 前一 SHA `eb94a56...` 的 Mobile CI #47503589750 completed/success：Android AAR、iOS XCFramework、paired artifact re-verification 全部成功，但不覆盖新测试 SHA `53f3a91...`。本轮未本地运行 gofmt、vet、go test、race、build 或完整 diff-check。
+- 状态镜像提交顺序：README `2411901efaf9262ebf3768625d41083c1304fdbc` → ROADMAP `1e3436dcdbe396aaf09ca6d581dcad2e4e649a00` → M6 `0c4dbb8f1506925d4893ac09f83a07aecc406b89`；本 HANDOFF 最后写入。
+- 下一轮首要任务：核验 `53f3a91...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework 与 paired verifier 全部 jobs；如失败按日志修复。CI 闭环后继续剩余 M2 auxiliary parser 的嵌套集合 RawMessage preflight / exact-limit 审计。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收和 stable release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 17:34 +0800）
 
 - HANDOFF 写入前远程 main HEAD：`23433ee9d315acefc64d919fa2926415ca3ebda6`（README → ROADMAP → M6 镜像提交后）；当前代码/测试 SHA：`eb94a561e8f5f47138644994e5271c54c79b1a89`。本 HANDOFF 是最后状态写入。
