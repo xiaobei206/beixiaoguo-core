@@ -1,11 +1,11 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **当前代码/测试 SHA：** [47c40c27b7e0d165e6773224cb74bd41c6bfb862](https://github.com/xiaobei206/beixiaoguo-core/commit/47c40c27b7e0d165e6773224cb74bd41c6bfb862)。新增 Dynamic transport-error 终止性回归测试。
-- **Go CI：** [#47483845412](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483845412) 当前 queued，针对精确 SHA 47c40c2 尚无最终结论。
-- **Mobile CI：** [#47483845418](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483845418) 当前 queued；Android、iOS 与 paired artifact verifier 尚无本 SHA 最终结论。
-- **最近完整双平台产物复验 SHA：** `177c297d91612a8ba4180a486f9fef4556ad866d`；Android artifact #15916883674（13,047,890 bytes，ZIP SHA-256 `9ac08c0bb0b03728dd093a0b5ca8a10f3f95fa82ddebcb78699f42b2006be762`），iOS artifact #15917203139（20,213,036 bytes，ZIP SHA-256 `1ffafc4bb619d60845c38ae4086fdb2adc5dac20156c2cfe343d5a28b5aa3208`），verifier #145560287969 success。该产物不属于当前 SHA。
-- **本地测试：** 本轮未运行 Go 工具链。合成测试/CI 不证明真实上游、获授权 DRM/媒体或设备播放。
-- **发布阻塞项：** 根 `LICENSE` 文件不存在；依赖许可证/再分发确认、API freeze、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
+- **当前代码/测试 SHA：** [4430896d8c1cdb17d322cc6c548d12f8b4f7c985](https://github.com/xiaobei206/beixiaoguo-core/commit/4430896d8c1cdb17d322cc6c548d12f8b4f7c985)；只对 Dynamic transport-error 回归测试做 gofmt 修正。
+- **Go CI：** [#47484000064](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484000064) 当前 queued，针对精确 SHA 4430896 尚无最终结论。
+- **Mobile CI：** [#47484000090](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484000090) 当前 queued；Android、iOS 与 paired artifact verifier 尚无本 SHA 最终结论。
+- **最近完整 Go+Mobile 全绿 SHA：** `177c297d91612a8ba4180a486f9fef4556ad866d`。SHA 47c40c2 的移动端 Android/iOS 与 paired verifier 成功，但 Go `fmt-check` 失败，故不能把该 SHA 称为完整 CI 通过。当前 4430896 需要重新验证。
+- **本地测试：** 本轮未运行 Go 工具链。CI/fixture 不证明真实上游、获授权 DRM/媒体或设备播放。
+- **发布阻塞项：** 根 `LICENSE` 不存在；依赖许可证/再分发确认、API freeze、独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
 
 历史 checkpoint 仅适用于其各自 SHA。当前状态以 [HANDOFF](HANDOFF.md) 为权威入口。
 
