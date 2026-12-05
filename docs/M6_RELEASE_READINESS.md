@@ -1,11 +1,11 @@
 ## Current development snapshot — 2026-12-05
 
-- Current code/test SHA: `037e1198266a0ecc5944ed2eedd67943a1ab5560`. Current `main` HEAD before this status sync's final HANDOFF commit: `60e7c9509cb2a23fb5fc61e57661779d5925fda6`; compare confirms seven documentation-only commits after the code/test SHA, modifying only README, HANDOFF, M6 readiness and ROADMAP (no source, tests, dependencies or workflows).
-- The short-filter parser hardening and its boundary/over-limit regression tests are included in the code/test SHA above.
-- Exact-SHA Go CI [#47495807533](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807533): completed/success. Go 1.26.x and 1.27.x jobs passed dependency verification, formatting, vet, tests, race tests and builds; the Go 1.26 API-baseline step was skipped by workflow policy, while Go 1.27 API-baseline passed.
-- Exact-SHA Mobile bindings CI [#47495807515](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495807515): completed/success. Android AAR, iOS device+simulator XCFramework, and the paired uploaded-artifact checksum/source-SHA/API-snapshot verifier all passed.
-- No local Go toolchain was available in this session; local gofmt/vet/test/race/build were not run. The successful GitHub Actions jobs are the actual automated evidence for SHA `037e119...`.
-- These results do not establish live upstream acceptance, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5 consumer integration, physical-device acceptance, root LICENSE/legal approval or stable-release authorization. Do not create a stable tag or Release.
+- Current code/test SHA: `3f09ccfc9a4ad50964f5d0b2825660de00cc77a9`. Current `main` HEAD before this status sync: `3f09ccfc9a4ad50964f5d0b2825660de00cc77a9`.
+- Parser hardening now checks discover `tab_item` and person-profile `user_tag.sub_title_list` / `user_expand.sub_title_list` array lengths before decoding typed slices. Regression tests cover arrays larger than `maxCatalogAuxiliaryItems`.
+- Exact-SHA Go CI [#47496663682](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496663682) was queued at the latest check; no Go jobs have completed for this SHA. Exact-SHA Mobile bindings CI [#47496663696](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47496663696) was pending; Android/iOS jobs and paired artifact verifier are not yet verified.
+- Previous attempt SHA `41fd82ae2e4c7d2e637eef05d2651bcdbe00f6ee` failed both Go jobs at `make fmt-check`; the logs identified formatting-only diffs in the new parser/tests. Formatting corrections are included in `3f09ccf...`; the failed run is retained as history, not treated as current validation.
+- No local Go toolchain was available; local gofmt/vet/test/race/build were not run. Do not claim the current SHA passes until both exact-SHA workflows and all required jobs complete successfully.
+- Live upstream, authorized media/DRM, low-resource measurements, independent M2/M3/M4 review, M5 consumer integration, physical-device acceptance, root LICENSE/legal approval and stable-release authorization remain PENDING. Do not create a stable tag or Release.
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮核实远程 `main` HEAD：文档-only `8b6a5c1dbf93cec020a13a0aa2723fc6aff63299`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 为 88 个后续提交，变更仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与独立审核证据索引五份 Markdown，无源码、测试、依赖或 workflow 变化。
