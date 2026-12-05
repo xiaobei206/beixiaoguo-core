@@ -1,3 +1,13 @@
+## 当前接力摘要 — 2026-12-05 20:41 +0800
+
+- 本轮最新 CI/configuration SHA：`c124ebd99f4d4c794d3186900bb720df5ccf5ecf`。此前远程 main HEAD 为 `65bfff1db3d8155d75fcd6605f056c67ffb74a2c`，本轮 benchmark 自动化提交 `5d3705003d56ba0cd518cbc6172617bdb38c8372`、benchmark 文档 `382d50c60e75895b44466fe81b484c1f74caff94`、Mobile workflow trigger 修正 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433`，随后发现并修正 benchmark 命令问题，提交 `c124ebd99f4d4c794d3186900bb720df5ccf5ecf`。本 HANDOFF 写入前 main HEAD 为 `d7652e3a5aa39c5479fdb55a1f0e79f20595d8b5`；从 CI/configuration SHA 到该 HEAD 的 compare 仅 README、ROADMAP、M6 三个 Markdown 文档提交，本 HANDOFF 为最后一次状态文档写入。
+- 重要审计发现：SHA `7c07e906fc5fbecb5aac6bc55691bc5568f1a433` 的 Go CI #47520210560 虽 completed/success，Mobile CI #47520210643 的 Android、iOS、paired verifier 也 completed/success，但下载其 benchmark artifacts #15933120073（Go 1.27）和 #15932024635（Go 1.26）后，`benchmark-series-batch.txt` 仅有 `ok ... [no tests to run]`，没有 benchmark sample；两个 pprof 都只显示初始化/runtime 分配。因此这两份 benchmark artifact 无效，不可用于性能分析。CI 全绿不能掩盖 benchmark 没有真正执行。
+- 已在 `c124ebd99f4d4c794d3186900bb720df5ccf5ecf` 修正 Go workflow：将 benchmark 命令改为显式 `-run=DO_NOT_MATCH_ANY_TEST -bench=V103SeriesBatchNearResponseLimit`，profile 单次执行输出单独保存，并用 grep 强制校验两次输出都含预期 benchmark 行；缺失时 CI 必须失败。此前 workflow 仅改 go.yml 时 Mobile CI 不触发的问题已在 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433` 修复。
+- 最新 SHA 的 Go CI [run #47520486030](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47520486030) 查询时 `in_progress`；Mobile bindings CI [run #47520486043](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47520486043) 查询时 `queued`。尚无最新 SHA 的 job 结论或有效 benchmark artifact；不得写成通过。
+- 本轮未运行本地 Go 工具链、gofmt、vet、go test、race、build、benchmark、pprof 或 diff-check。所有真实性能结果仍待新 CI 成功并检查 artifacts。
+- 下一轮最高优先级：核验 #47520486030 / #47520486043；确认 Go 1.26.x 与 1.27.x 的 benchmark row、profile output、pprof 报告、artifact 上传均真实成功。下载最新 SHA artifacts，记录实际 `ns/op`、`B/op`、`allocs/op`、`inuse_space` 和 `alloc_space`；说明 heap profile 不代表峰值 RSS。然后基于数据决定 aggregate preflight 是否有实证必要，并继续 M2 endpoint/response-shape audit。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream/授权媒体/DRM、低资源设备测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要 — 2026-12-05 20:36 +0800
 
 - 本轮接手时实际 main HEAD 为 `65bfff1db3d8155d75fcd6605f056c67ffb74a2c`，并重新核对最近提交。最后源码/测试基线此前为 `df1071df5e14c3d8ef6cf564228f8146ff97ab88`；其后 16 个提交最初仅涉及 README、HANDOFF、M6、ROADMAP 和 benchmark 文档。随后本轮有意新增 CI workflow 改动，故当前 CI/configuration 代码快照提升为 `7c07e906fc5fbecb5aac6bc55691bc5568f1a433`。从该 SHA 到本 HANDOFF 写入前 main HEAD `ccc67404bad5f0dbf7f9a97e0312d0c507f90783` 的 compare 为 3 commits ahead，只有 README、ROADMAP、M6 三份 Markdown；本 HANDOFF 是状态同步最后写入。
