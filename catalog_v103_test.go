@@ -680,3 +680,51 @@ func TestV103SearchAcceptsCollectionsAtConfiguredLimit(t *testing.T) {
 		}
 	}
 }
+
+func TestV103SeriesMetadataArraysArePreflightedBeforeTypedDecode(t *testing.T) {
+	makeBody := func(field, value string) []byte {
+		return []byte(`{"code":0,"data":{"video_data":{"series_id_str":"7100000000000101","series_title":"Fixture","` + field + `":` + value + `}}}`)
+	}
+	overSubtitles := "[" + strings.TrimSuffix(strings.Repeat("1,", 17), ",") + "]"
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, makeBody("series_sub_title_list", overSubtitles)); err == nil || strings.Contains(err.Error(), "cannot unmarshal") {
+		t.Fatalf("oversized subtitles were not rejected by preflight: %v", err)
+	}
+
+	overSecondary := "[" + strings.TrimSuffix(strings.Repeat("1,", 65), ",") + "]"
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, makeBody("secondary_infos", overSecondary)); err == nil || strings.Contains(err.Error(), "cannot unmarshal") {
+		t.Fatalf("oversized secondary infos were not rejected by preflight: %v", err)
+	}
+
+	overShowAt := "[" + strings.TrimSuffix(strings.Repeat("\"bad\",", 65), ",") + "]"
+	novel := `{"ShowInEpisodeIndex":` + overShowAt + `,"book_info":{"book_id":"7100000000000102","book_name":"Novel"}}`
+	if _, err := parseV103RelatedNovel(json.RawMessage(novel)); err == nil || strings.Contains(err.Error(), "cannot unmarshal") {
+		t.Fatalf("oversized related-novel episode indices were not rejected by preflight: %v", err)
+	}
+
+	subtitles := make([]string, 16)
+	secondary := make([]any, 64)
+	for i := range secondary {
+		secondary[i] = map[string]any{"content": "row", "data_type": 1}
+	}
+	body := makeBody("series_sub_title_list", mustJSONForV103Test(t, subtitles))
+	var decoded map[string]any
+	if err := json.Unmarshal(body, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	data := decoded["data"].(map[string]any)
+	video := data["video_data"].(map[string]any)
+	video["secondary_infos"] = secondary
+	body, err := json.Marshal(decoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v103Protocol().ParseSeriesDetailResponse(http.StatusOK, body); err != nil {
+		t.Fatalf("metadata arrays at configured limits rejected: %v", err)
+	}
+
+	showAt := make([]int, 64)
+	novel = `{"ShowInEpisodeIndex":` + mustJSONForV103Test(t, showAt) + `,"book_info":{"book_id":"7100000000000102","book_name":"Novel"}}`
+	if _, err := parseV103RelatedNovel(json.RawMessage(novel)); err != nil {
+		t.Fatalf("related-novel episode indices at configured limit rejected: %v", err)
+	}
+}
