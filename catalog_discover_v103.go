@@ -317,7 +317,6 @@ func v103ParseDiscoverCells(raw json.RawMessage, out *[]CatalogItem) error {
 // v103RequireDiscoverObjectListLimit preserves the protocol's object-or-array
 // collection shapes while checking array lengths before v103ObjectList expands them.
 
-
 func v103ParseDiscoverCellsDepth(raw json.RawMessage, out *[]CatalogItem, depth int, nodes *int) error {
 	if depth > 12 {
 		return errors.New("discover cell nesting exceeds its limit")
