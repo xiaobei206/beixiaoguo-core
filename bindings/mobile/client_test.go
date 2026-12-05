@@ -206,6 +206,8 @@ func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
 		"",
 		"{",
 		`{"query":"q","unexpected":true}`,
+		`{"query":"first","query":"second"}`,
+		`{"query":"first","\u0071uery":"second"}`,
 		`{"query":"q"} {}`,
 		`{"query":"q","filters":"content_type_short_play"}`,
 		strings.Repeat(" ", maxOptionsJSONBytes+1),
@@ -223,6 +225,25 @@ func TestDecodeCatalogSearchOptionsIsStrictAndBounded(t *testing.T) {
 		if _, err := decodeCatalogSearchOptions(raw); err == nil {
 			t.Errorf("invalid catalog search options were accepted: %.80q", raw)
 		}
+	}
+}
+
+func TestDecodeStrictJSONRejectsDuplicateMembersRecursively(t *testing.T) {
+	invalid := []string{
+		`{"query":"first","query":"second"}`,
+		`{"query":"first","\u0071uery":"second"}`,
+		`{"outer":{"value":"first","value":"second"}}`,
+	}
+	for _, raw := range invalid {
+		var target map[string]any
+		if err := decodeStrictJSON(raw, &target); err == nil {
+			t.Errorf("duplicate JSON member was accepted: %s", raw)
+		}
+	}
+
+	var target map[string]any
+	if err := decodeStrictJSON(`{"first":{"value":1},"second":{"value":2}}`, &target); err != nil {
+		t.Fatalf("same member names in separate objects should be valid: %v", err)
 	}
 }
 

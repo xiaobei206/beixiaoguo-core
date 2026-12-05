@@ -668,7 +668,82 @@ func decodePlaybackOptions(raw string) (core.PlaybackOptions, error) {
 	}, nil
 }
 
+// rejectDuplicateJSONMembers prevents ambiguous last-key-wins semantics at every
+// object depth. JSON object names are compared after escape decoding, so "query"
+// and "\u0071uery" are treated as the same member name.
+func rejectDuplicateJSONMembers(raw string) error {
+	decoder := json.NewDecoder(strings.NewReader(raw))
+	if err := scanJSONValue(decoder); err != nil {
+		return err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		if err == nil {
+			return errors.New("multiple JSON values")
+		}
+		return err
+	}
+	return nil
+}
+
+func scanJSONValue(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	delim, ok := token.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delim {
+	case '{':
+		seen := make(map[string]struct{})
+		for decoder.More() {
+			keyToken, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			key, ok := keyToken.(string)
+			if !ok {
+				return errors.New("invalid JSON object member")
+			}
+			if _, exists := seen[key]; exists {
+				return errors.New("duplicate JSON object member")
+			}
+			seen[key] = struct{}{}
+			if err := scanJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		closing, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		if closing != json.Delim('}') {
+			return errors.New("invalid JSON object closing delimiter")
+		}
+	case '[':
+		for decoder.More() {
+			if err := scanJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		closing, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		if closing != json.Delim(']') {
+			return errors.New("invalid JSON array closing delimiter")
+		}
+	default:
+		return errors.New("unexpected JSON delimiter")
+	}
+	return nil
+}
+
 func decodeStrictJSON(raw string, target any) error {
+	if err := rejectDuplicateJSONMembers(raw); err != nil {
+		return err
+	}
 	decoder := json.NewDecoder(strings.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
