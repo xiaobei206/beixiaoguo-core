@@ -542,8 +542,8 @@ func (p V103CatalogProtocol) ParseCategoryFrontResponse(statusCode int, body []b
 		Data struct {
 			Config struct {
 				DefaultTab json.RawMessage   `json:"default_tab"`
-				Names      []string          `json:"tab_name_list"`
-				Tabs       []json.RawMessage `json:"tab_type_list"`
+				Names      json.RawMessage `json:"tab_name_list"`
+				Tabs       json.RawMessage `json:"tab_type_list"`
 			} `json:"category_tab_config"`
 		} `json:"data"`
 	}
@@ -558,21 +558,36 @@ func (p V103CatalogProtocol) ParseCategoryFrontResponse(statusCode int, body []b
 	if err != nil {
 		return CatalogCategories{}, fmt.Errorf("decode category default tab: %w", err)
 	}
-	if len(envelope.Data.Config.Tabs) > maxCatalogCategoryTabs || len(envelope.Data.Config.Names) > maxCatalogCategoryTabs {
+	if err := v103RequireJSONArrayLimit(envelope.Data.Config.Tabs, maxCatalogCategoryTabs, "category tabs"); err != nil {
 		return CatalogCategories{}, errors.New("category front returned too many tabs")
+	}
+	if err := v103RequireJSONArrayLimit(envelope.Data.Config.Names, maxCatalogCategoryTabs, "category tab names"); err != nil {
+		return CatalogCategories{}, errors.New("category front returned too many tabs")
+	}
+	var tabs []json.RawMessage
+	var names []string
+	if len(envelope.Data.Config.Tabs) > 0 {
+		if err := json.Unmarshal(envelope.Data.Config.Tabs, &tabs); err != nil {
+			return CatalogCategories{}, fmt.Errorf("decode category tabs: %w", err)
+		}
+	}
+	if len(envelope.Data.Config.Names) > 0 {
+		if err := json.Unmarshal(envelope.Data.Config.Names, &names); err != nil {
+			return CatalogCategories{}, fmt.Errorf("decode category tab names: %w", err)
+		}
 	}
 	result := CatalogCategories{
 		DefaultTab: int(defaultTab),
-		Tabs:       make([]CatalogCategoryFilterOption, 0, len(envelope.Data.Config.Tabs)),
+		Tabs: make([]CatalogCategoryFilterOption, 0, len(tabs)),
 	}
-	for index, rawTab := range envelope.Data.Config.Tabs {
+	for index, rawTab := range tabs {
 		tab, err := v103WireString(rawTab)
 		if err != nil || tab == "" || len(tab) > 16 {
 			return CatalogCategories{}, fmt.Errorf("category tab %d has an invalid value", index+1)
 		}
 		name := ""
-		if index < len(envelope.Data.Config.Names) {
-			name = envelope.Data.Config.Names[index]
+		if index < len(names) {
+			name = names[index]
 		}
 		result.Tabs = append(result.Tabs, CatalogCategoryFilterOption{Name: name, Value: tab})
 	}
@@ -638,16 +653,7 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 			Offset  json.RawMessage `json:"offset"`
 			HasMore bool            `json:"has_more"`
 			Rule    json.RawMessage `json:"rule"`
-			Books   []struct {
-				ID       json.RawMessage `json:"book_id"`
-				Title    string          `json:"book_name"`
-				Author   string          `json:"author"`
-				Abstract string          `json:"abstract"`
-				Cover    string          `json:"thumb_url"`
-				Category string          `json:"category"`
-				Words    json.RawMessage `json:"word_number"`
-				Score    json.RawMessage `json:"score"`
-			} `json:"book_info"`
+			Books json.RawMessage `json:"book_info"`
 			Category struct {
 				ID   json.RawMessage `json:"id"`
 				Name string          `json:"name"`
@@ -678,8 +684,23 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 		Items:        []CatalogCategoryBook{},
 		HasMore:      envelope.Data.HasMore,
 	}
-	if len(envelope.Data.Books) > maxCatalogCategoryItems {
+	if err := v103RequireJSONArrayLimit(envelope.Data.Books, maxCatalogCategoryItems, "category books"); err != nil {
 		return CatalogCategoryLandingPage{}, 0, errors.New("category landing returned too many books")
+	}
+	var books []struct {
+		ID json.RawMessage `json:"book_id"`
+		Title string `json:"book_name"`
+		Author string `json:"author"`
+		Abstract string `json:"abstract"`
+		Cover string `json:"thumb_url"`
+		Category string `json:"category"`
+		Words json.RawMessage `json:"word_number"`
+		Score json.RawMessage `json:"score"`
+	}
+	if len(envelope.Data.Books) > 0 {
+		if err := json.Unmarshal(envelope.Data.Books, &books); err != nil {
+			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category books: %w", err)
+		}
 	}
 	ruleText := strings.TrimSpace(string(envelope.Data.Rule))
 	if ruleText != "" && ruleText != "null" {
@@ -692,15 +713,17 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 			if !ok {
 				continue
 			}
+			if err := v103RequireJSONArrayLimit(rawOptions, maxCatalogCategoryFilterOptions, "category filter "+key); err != nil {
+				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category filter %s exceeds its option limit", key)
+			}
 			var options []struct {
-				Name  string          `json:"name"`
+				Name string `json:"name"`
 				Value json.RawMessage `json:"value"`
 			}
-			if err := json.Unmarshal(rawOptions, &options); err != nil {
-				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter %s: %w", key, err)
-			}
-			if len(options) > maxCatalogCategoryFilterOptions {
-				return CatalogCategoryLandingPage{}, 0, fmt.Errorf("category filter %s exceeds its option limit", key)
+			if len(rawOptions) > 0 {
+				if err := json.Unmarshal(rawOptions, &options); err != nil {
+					return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category filter %s: %w", key, err)
+				}
 			}
 			group := CatalogCategoryFilterGroup{Key: key, Options: []CatalogCategoryFilterOption{}}
 			for index, option := range options {
@@ -713,7 +736,7 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 			result.Filters = append(result.Filters, group)
 		}
 	}
-	for index, book := range envelope.Data.Books {
+	for index, book := range books {
 		id, err := v103WireString(book.ID)
 		if err != nil {
 			return CatalogCategoryLandingPage{}, 0, fmt.Errorf("decode category book %d ID: %w", index+1, err)
