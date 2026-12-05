@@ -1,6 +1,6 @@
 ## 最终当前状态（2026-12-05 15:01 +0800）
 
-- 本轮接手时远程 `main` HEAD：`ae339746c063244e460b309c96ee7f7569afaf2e`。按状态同步顺序先提交 README `dd22853cf214a37f69ef977f8333e6ba3b69cd63`、ROADMAP `6697d149769fd01b267cc73ad7f68dc1529fbf6d`、M6 `a622bc40e260950611fd3f514876f7b9c6314a29`；本 HANDOFF 为最后一次状态写入。
+- 本轮接手时远程 `main` HEAD：`ae339746c063244e460b309c96ee7f7569afaf2e`。按状态同步顺序先提交 README `7d646a296db1dea0a34a620d7cb1f566ec759c87`、ROADMAP `6f8021cdf15649a2466321e08357f7311ac2966a`、M6 `17b70fbbeab13817cbe7aecb0183236ac3c042d2`；本 HANDOFF 为最后一次状态写入。
 - 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。重新读取该 commit，唯一变更文件为 `internal/v103sign/sign_v3_test.go`。GitHub compare 核实该 SHA 到本轮状态同步前 main 的 54 个后续提交仅修改 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 四份 Markdown；无源码、测试、依赖或 workflow 变化。
 - 精确代码/测试 SHA Go CI #47485048094、Mobile bindings CI #47485047994 均 completed/success。Go 1.26.x job #145564641254、Go 1.27.x job #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部 completed/success。Go 1.26 API-baseline step 按策略 skipped，Go 1.27 对应 step success。
 - 本轮实际工作：重新读取持续开发规程、AGENTS、HANDOFF、ROADMAP、README、PROJECT_CHARTER、REVIEW_PROCESS；核实远程 main、代码/测试 SHA、compare 文件清单及精确 SHA 的 Go/Mobile workflow 和全部必需 jobs；复核 series/detail secondary metadata 已有实现与测试，不重复开发。未修改源码/测试，未运行本地 Go 工具链；没有新的代码/测试 SHA 或 CI run。
