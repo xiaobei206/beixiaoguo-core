@@ -1,3 +1,12 @@
+## Current verification snapshot — 2026-12-05 22:42 +0800
+
+- Current main/source-test SHA: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`. Source implementation commit: `f706d507b65fe18abd6252c2ee76c66709c99f4d`; regression-test commit: `d1b27e6fd5578c5e12f8d73eed7518c1a0769a7e`.
+- Parser audit found that classic rank-groups checked its 12-level/512-node limits only after decoding the entire JSON response into an interface tree. The parser now performs a streaming token preflight before tree allocation, enforcing those same depth/node limits and rejecting trailing JSON. Tests cover exactly 512 nodes, 513 nodes, depth overflow and trailing data. This is a bounded-allocation hardening change; valid fixture parsing remains covered.
+- Exact-SHA Go CI [run #47532228865](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228865) is pending at handoff; no Go job result is yet available. Exact-SHA Mobile bindings CI [run #47532228875](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47532228875) has Android AAR and iOS XCFramework jobs queued. No CI pass or artifact verification is claimed for this SHA.
+- Local Go commands were not run because this session has no mounted repository worktree/toolchain. The new tests are committed but await exact-SHA CI execution. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
+- Next executable task: continue M2 parser audit across remaining catalog response parsers, especially duplicate JSON member semantics, nested fan-out and aggregate allocation before typed decode; investigate any exact-SHA CI failure before further edits.
+- PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized-media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
+
 ## Current verification snapshot — 2026-12-05 22:35 +0800
 
 - Verified remote `main` before this status sync: `74f31f2088530c8bb0a2e0b16635edc7af60d005`. GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` reports 12 later commits, all limited to README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-file changes.
