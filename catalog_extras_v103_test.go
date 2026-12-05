@@ -108,7 +108,9 @@ func TestV103ParseSearchCuesAcceptsNumericOrStringCodeAndRejectsErrors(t *testin
 		exactLimit[i] = `{"text":"cue"}`
 	}
 	exactJSON, err := json.Marshal(exactLimit)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	payload = []byte(`{"code":0,"data_v1":` + string(exactJSON) + `}`)
 	got, err = protocol.ParseSearchCuesResponse(http.StatusOK, payload)
 	if err != nil || len(got) != maxCatalogAuxiliaryItems {
