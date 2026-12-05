@@ -2600,6 +2600,68 @@ func TestV103DynamicOversizedResponseIsTerminal(t *testing.T) {
 	}
 }
 
+func TestV103DynamicTransportErrorIsTerminal(t *testing.T) {
+	now := time.Date(2026, 12, 5, 13, 30, 0, 0, time.UTC)
+	profile := v103TestRegisteredProfile(t)
+	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	calls := make([]string, 0, 5)
+	roundTrip := m2TestRoundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		calls = append(calls, request.Method+" "+request.URL.Host+request.URL.Path)
+		if request.URL.Path == v103PlaybackDynamicPath {
+			return nil, fmt.Errorf("synthetic Dynamic transport disconnect")
+		}
+		status := http.StatusNotFound
+		if request.URL.Path == "/activate" {
+			status = http.StatusNoContent
+		}
+		return &http.Response{
+			StatusCode: status,
+			Header: make(http.Header),
+			Body: io.NopCloser(bytes.NewReader(nil)),
+			Request: request,
+		}, nil
+	})
+
+	client, err := NewClient(Options{
+		RoundTripper: roundTrip,
+		ProfileStore: &playbackMemoryStore{profile: stored},
+		Device: testDevice(),
+		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol: NewV103PlaybackProtocol(),
+		Signer: NewV103Signer(),
+		RequestTimeout: 2 * time.Second,
+		Clock: func() time.Time { return now },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	resolution, err := client.ResolvePlayback(context.Background(), "episode-dynamic-transport-error", PlaybackOptions{})
+	if err == nil || ErrorCodeOf(err) != CodeTransport {
+		t.Fatalf("Dynamic transport error = %v (%q), want CodeTransport", err, ErrorCodeOf(err))
+	}
+	found := false
+	for _, attempt := range resolution.Diagnostics.Attempts {
+		if attempt.Route == playbackRouteDynamicV5 && attempt.Stage == "request" {
+			found = true
+			if attempt.Failure != PlaybackFailureTransport {
+				t.Fatalf("Dynamic transport diagnostic = %q, want %q", attempt.Failure, PlaybackFailureTransport)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("Dynamic transport failure missing from diagnostics: %+v", resolution.Diagnostics.Attempts)
+	}
+	if len(calls) != 5 || !strings.HasSuffix(calls[len(calls)-1], v103PlaybackDynamicPath) {
+		t.Fatalf("Dynamic transport failure was not terminal: calls=%v attempts=%+v", calls, resolution.Diagnostics.Attempts)
+	}
+}
+
 func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
 	tests := []struct {
 		name       string
