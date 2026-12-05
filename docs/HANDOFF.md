@@ -1,6 +1,6 @@
 ## 最终当前状态（2026-12-05 14:44 +0800）
 
-- 本轮接手时远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`。按同步规程先更新 README（`083bfba405b79ba43776754d9500175bc809972b`）、ROADMAP（`ae1d2538ac35b44f1c45a53fce649161a9752081`）、M6（`9ccdb82c368933283e8df7b3de528b9418cdae7d`），本 HANDOFF 为最后状态文档写入。
+- 本轮接手时远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`。按同步规程先更新 README（`9a4df268fab860f27c0bbeebb1eb4a01595b06c6`）、ROADMAP（`b557f68dc10b12cb209b69837e621229f5ee27f1`）、M6（`fb84920891d355b5c501434db26be830b4b9f5d0`），本 HANDOFF 为最后状态文档写入。
 - 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。重新读取该 commit 的完整元数据，唯一变更文件为 `internal/v103sign/sign_v3_test.go`；后续提交均为文档-only。
 - 精确代码 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success。Go 1.26.x job #145564641254、Go 1.27.x job #145564641377、Android AAR job #145564641026、iOS XCFramework job #145564641268、paired artifact verifier job #145565151975 全部 completed/success。没有将这些结果扩展到真实上游或设备验收。
 - 本轮复核 SignRequestV3 实现、固定熵测试和签名兼容档案，并搜索独立参考向量。未发现同时满足 FQNovel V103 同协议、来源可追溯、输入/输出可复现的独立 oracle；不同协议签名资料不采纳。不得用当前实现自身输出生成所谓 golden oracle。
