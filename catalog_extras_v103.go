@@ -353,7 +353,30 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
 		Data struct {
-			Items []struct {
+			Items json.RawMessage `json:"subscribe_items"`
+			NextOffset json.RawMessage `json:"next_offset"`
+			HasMore    bool            `json:"has_more"`
+			SessionID  json.RawMessage `json:"session_id"`
+			Calendar   struct {
+				Dates   json.RawMessage `json:"date_list"`
+				Default string          `json:"default_date"`
+			} `json:"calendar_schema"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &envelope); err != nil {
+		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar response: %w", err)
+	}
+	code, err := v103WireString(envelope.Code)
+	if err != nil || (code != "" && code != "0") {
+		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar returned invalid service code %q", code)
+	}
+	if err := v103RequireJSONArrayLimit(envelope.Data.Items, maxCatalogNewReleaseItems, "release-calendar items"); err != nil {
+		return CatalogNewReleasesPage{}, 0, "", err
+	}
+	if err := v103RequireJSONArrayLimit(envelope.Data.Calendar.Dates, maxCatalogNewReleaseDays, "release-calendar dates"); err != nil {
+		return CatalogNewReleasesPage{}, 0, "", err
+	}
+	var items []struct {
 				Online     bool            `json:"is_online"`
 				ItemID     json.RawMessage `json:"item_id"`
 				Name       string          `json:"name"`
@@ -372,18 +395,17 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 					Cover string          `json:"cover"`
 					Count json.RawMessage `json:"episode_cnt"`
 				} `json:"subscribe_data"`
-			} `json:"subscribe_items"`
-			NextOffset json.RawMessage `json:"next_offset"`
-			HasMore    bool            `json:"has_more"`
-			SessionID  json.RawMessage `json:"session_id"`
-			Calendar   struct {
-				Dates   []string `json:"date_list"`
-				Default string   `json:"default_date"`
-			} `json:"calendar_schema"`
-		} `json:"data"`
 	}
-	if err := json.Unmarshal(body, &envelope); err != nil {
-		return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar response: %w", err)
+	if len(envelope.Data.Items) > 0 && string(envelope.Data.Items) != "null" {
+		if err := json.Unmarshal(envelope.Data.Items, &items); err != nil {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar items: %w", err)
+		}
+	}
+	var dates []string
+	if len(envelope.Data.Calendar.Dates) > 0 && string(envelope.Data.Calendar.Dates) != "null" {
+		if err := json.Unmarshal(envelope.Data.Calendar.Dates, &dates); err != nil {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar dates: %w", err)
+		}
 	}
 	code, err := v103WireString(envelope.Code)
 	if err != nil || (code != "" && code != "0") {
@@ -397,13 +419,13 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 	if err != nil || len(session) > maxCatalogNewReleaseSessionBytes || hasControlChars(session) {
 		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar session is invalid")
 	}
-	if len(envelope.Data.Items) > maxCatalogNewReleaseItems ||
-		len(envelope.Data.Calendar.Dates) > maxCatalogNewReleaseDays {
+	if len(items) > maxCatalogNewReleaseItems ||
+		len(dates) > maxCatalogNewReleaseDays {
 		return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar response exceeds its item limit")
 	}
 	result := CatalogNewReleasesPage{
 		Date:    envelope.Data.Calendar.Default,
-		Dates:   append([]string{}, envelope.Data.Calendar.Dates...),
+		Dates:   append([]string{}, dates...),
 		Items:   []CatalogNewRelease{},
 		HasMore: envelope.Data.HasMore,
 	}
@@ -415,7 +437,7 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar date %d is invalid", index+1)
 		}
 	}
-	for _, item := range envelope.Data.Items {
+	for _, item := range items {
 		id, title, description, cover := "", "", "", ""
 		episodeCount := 0
 		if item.Row != nil {
