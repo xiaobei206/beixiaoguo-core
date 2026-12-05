@@ -1,9 +1,11 @@
-## Current verified snapshot — 2026-12-05
+## Current development snapshot — 2026-12-05
 
-- Remote code/test SHA: `170e491324ba930cb51cfd9aa45b7d071d8ee63d`. V103 search-suggestion parsing checks item limits on raw JSON arrays before decoding rich/plain entries into typed slices; regression tests reject oversized structured and plain suggestion arrays.
-- Exact-SHA Go CI [#47495037416](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037416) completed/success: Go 1.26 job #145596182181 and Go 1.27 job #145596181928 succeeded (the Go 1.26 API-baseline step is skipped by workflow policy; Go 1.27 check succeeded). Exact-SHA Mobile bindings CI [#47495037389](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47495037389) completed/success: Android AAR #145596179148, iOS XCFramework #145596179445, and paired artifact verifier #145596504754 all succeeded. Full Go + Android/iOS artifact verification now covers `170e491324ba930cb51cfd9aa45b7d071d8ee63d`.
-- Local Go toolchain/tests were unavailable in this session; GitHub Actions ran formatting, vet, unit tests, race tests, package builds, both mobile bindings and artifact verification successfully. Live upstream, authorized media/DRM, low-resource and physical-device validation are not implied.
-- Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
+- Current code/test SHA: `ee305422e86cb97c83c7852ae7ecf2ea6f87f730`. The short-filter parser now checks raw `selector_rows` and each raw `items` array against configured limits before decoding typed row/option slices. Tests cover over-limit rejection and exact-limit acceptance.
+- Implementation commit: `ce1a43f7bebc403d879b1aada1ed4fc94c54bfcb`; test/fixture commits: `8c5f2f2fe2468b659c428af6cb82ff04647f6a23`, `cf3529d1e136b540b12ab0243b9c6cbca3fa7ed4`, and final code/test SHA `ee305422e86cb97c83c7852ae7ecf2ea6f87f730`.
+- CI status is NOT VERIFIED for the final SHA: GitHub Actions currently exposes Go CI run #47495581379 (in_progress) and Mobile bindings CI #47495581417 (pending) for predecessor `8c5f2f2...`; no workflow runs or status checks were returned for final SHA `ee30542...` at the time of this snapshot. Do not transfer predecessor results to the final SHA.
+- No local Go toolchain execution was available in this session; local gofmt, vet, unit tests, race tests and builds were not run. Exact-SHA Actions validation remains outstanding.
+- This parser change is a bounded-decoding hardening slice only. Live upstream, authorized media/DRM, low-resource and physical-device validation are not implied. Independent M2/M3/M4 review, root LICENSE/legal decision, M5 and release authorization remain PENDING. Do not create a stable tag or Release.
+
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
 - 本轮核实远程 `main` HEAD：文档-only `8b6a5c1dbf93cec020a13a0aa2723fc6aff63299`；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。GitHub compare 为 88 个后续提交，变更仅 README、HANDOFF、M6_RELEASE_READINESS、ROADMAP 与独立审核证据索引五份 Markdown，无源码、测试、依赖或 workflow 变化。
