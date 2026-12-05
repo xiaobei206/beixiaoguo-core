@@ -1,3 +1,5 @@
+**接手复核（2026-12-05 14:32 +0800）：** 当前 main 最近提交为文档-only `ded158064d4c70ca189becfbe28b36cb06feb9a7`；代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。该 SHA 的 Go CI #47485048094 与 Mobile CI #47485047994 均 completed/success，包含 Go 1.26/1.27、Android AAR、iOS XCFramework 和 paired artifact verifier。未运行本地 Go 工具链；未取得适用于 FQNovel V103 的独立 V3 golden vector。详见 [HANDOFF](docs/HANDOFF.md)。
+
 # Beixiaoguo Core
 
 **审计基线（2026-12-05）：** 本轮开始时 `main` HEAD 为 `da4d1c0e3fa94974280aef1a5e660c4904743dbe`（仅文档提交，未改变代码/测试）；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`，其 Go 与 Mobile CI 证据见下方。后续状态文档提交不改变该代码/测试 SHA。
