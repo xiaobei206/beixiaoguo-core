@@ -740,7 +740,6 @@ func (p V103CatalogProtocol) ParseCategoryLandingResponse(statusCode int, body [
 	return result, int(offset), nil
 }
 
-
 // v103RequireObjectListLimit preserves object-or-array collection shapes while
 // checking array lengths before v103ObjectList expands them.
 func v103RequireObjectListLimit(raw json.RawMessage, limit int, label string) error {
