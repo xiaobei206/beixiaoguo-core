@@ -1,3 +1,8 @@
+## 2026-12-05 接手审计基线补充
+
+- 本轮开始时 `main` HEAD 为文档-only commit `da4d1c0e3fa94974280aef1a5e660c4904743dbe`；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。该 SHA 的 Go CI #47485048094、Mobile CI #47485047994 及双平台产物 verifier 均成功；文档提交不构成新的源码/测试验证。
+- 所有既有 M6 阻塞门禁维持 PENDING；此状态同步不授权选择根许可证、独立审核、真实媒体/设备验收或 stable 发布。
+
 ## 当前发布门禁快照（2026-12-05）
 
 - **当前代码/测试 SHA：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；新增 V3 签名 Query、长参数、空 Body 与时间戳边界回归。
