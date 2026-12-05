@@ -175,12 +175,21 @@ func TestSeriesRecommendationsUsesCoreLifecycleAndSignedRequest(t *testing.T) {
 }
 
 func TestV103SeriesRecommendationsPreflightsCollectionsBeforeExpansion(t *testing.T) {
- cells := make([]string, maxCatalogSeriesRecommendationCells+1)
- for i := range cells { cells[i] = `{}` }
- body := `{"code":0,"data":[` + strings.Join(cells, ",") + `]}`
- if _, err := v103Protocol().ParseSeriesRecommendationsResponse(http.StatusOK, []byte(body)); err == nil { t.Fatal("oversized recommendation cells accepted") }
- rows := make([]string, maxCatalogSeriesRecommendations+1)
- for i := range rows { rows[i] = `{}` }
- body = `{"code":0,"data":[{"show_type":160,"video_data":[` + strings.Join(rows, ",") + `]}]}`
- if _, err := v103Protocol().ParseSeriesRecommendationsResponse(http.StatusOK, []byte(body)); err == nil { t.Fatal("oversized recommendation rows accepted") }
+	cells := make([]string, maxCatalogSeriesRecommendationCells+1)
+	for i := range cells {
+		cells[i] = `{}`
+	}
+	body := `{"code":0,"data":[` + strings.Join(cells, ",") + `]}`
+	if _, err := v103Protocol().ParseSeriesRecommendationsResponse(http.StatusOK, []byte(body)); err == nil {
+		t.Fatal("oversized recommendation cells accepted")
+	}
+
+	rows := make([]string, maxCatalogSeriesRecommendations+1)
+	for i := range rows {
+		rows[i] = `{}`
+	}
+	body = `{"code":0,"data":[{"show_type":160,"video_data":[` + strings.Join(rows, ",") + `]}]}`
+	if _, err := v103Protocol().ParseSeriesRecommendationsResponse(http.StatusOK, []byte(body)); err == nil {
+		t.Fatal("oversized recommendation rows accepted")
+	}
 }
