@@ -1,16 +1,15 @@
 ## 当前接力摘要 — 2026-12-05 19:02 +0800
 
-- 本轮 HANDOFF 写入前远程 `main` HEAD：`30a473c912d728f13eee10156bf331ba876b228f`（README `33b7b69353c47969356fd691a4c6dcc8069ea559` → ROADMAP `2f802689649110ce0f433d98fbacef1294da3c01` → M6 `30a473c912d728f13eee10156bf331ba876b228f`，均为状态文档镜像提交）；本 HANDOFF 是本轮最后一次状态文档写入。
-- 当前最后源码/测试 SHA：`1e9d6807c327c3dc777cea059246036a755fb0b5`。前一 SHA `beb0586f3fcbe3d9a978525eeb27adbafb18eb2e` 的 Go CI 因 exact-limit fixture JSON 缺逗号而失败；该问题已由当前 SHA 修复。不得把前一 SHA 的 Mobile 成功结果算作当前 SHA 的产物验证。
-- M2 `ParsePersonWorksTabsResponse` 新增总量上限 `maxCatalogPersonSubTabsTotal = 100`。原有每个 parent 的 20 项上限及最多 20 个 parent，理论上允许 400 个 child；现先把所有 parent 的 child 数组解析为 RawMessage 并累计，超过 100 即在 typed child decode 前拒绝。公共返回结构、单组限制和 tab selection 行为保持不变。
-- 回归覆盖 102 个 malformed child entries 分布在 6 个 parent（aggregate-limit error 优先于 typed field error），以及 100 个有效 child entries 精确上限接受。前一 exact-limit fixture 在 CI 中暴露 JSON 缺逗号，已修复。
-- 原子提交：实现 `40b602bc39baa9ebbbe527ff3d41a5eae2359590`；测试 `40e8122e31b29d17d325039e4cce90b49e95c910`；溢出 fixture 修正 `78c2ff1a514619363e33e8718dd15e2a7be97c0a`；格式修正 `441f51ba395d6945f7dd7882bb386fab050f814c`、`beb0586f3fcbe3d9a978525eeb27adbafb18eb2e`；最终 exact-limit fixture 修复 / 当前代码测试 SHA `1e9d6807c327c3dc777cea059246036a755fb0b5`。
-- 精确 SHA Go CI [#47512773812](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512773812)：Go 1.26.x job 已 completed/success，format、vet、tests、race、build 均 success；Go 1.27.x format、vet、tests success，race 正在运行，build pending。整体 Go CI 尚未闭环。
-- 精确 SHA Mobile bindings CI [#47512773808](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512773808)：Android AAR 与 iOS device+simulator XCFramework jobs 正在运行，paired artifact re-verification 尚未完成。
-- 失败记录：Go #47512547088 / #47512575298 在 gofmt 失败；Go #47512611837（SHA `beb0586...`）两版本在 exact-limit fixture test 失败，race/build skipped。失败根因来自测试 JSON fixture，不是运行时代码；已按真实 CI 日志修正。Mobile #47512611852 对 `beb0586...` 双平台和 paired verifier 成功，但不覆盖当前 SHA。
-- 上一完整 Go + Mobile 验证 SHA `ffa40bbbc89934be0dfe805e203b6f92dc6cb326`：Go #47512014321、Mobile #47512014314 均 success；不覆盖当前 person-works 代码/测试。
-- 本轮未运行本地 Go 工具链；未执行真实 upstream、获授权媒体/DRM、低资源实测或 Android/iOS/TV 实机验证。
-- 下一轮最高优先级：核验 `1e9d680...` 精确 SHA 的 Go 1.27 race/build 及 Mobile AAR、iOS XCFramework、paired artifact verifier；若失败按日志修复。全部闭环后继续 category filter structures 和其余 M2 parser aggregate fan-out / response-shape parity 审计。
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`53666bebe51c7c7f99ae2f5a66d0a11ae9432424`（README `642f7d72a13820140d04b91d40b736b85149790c` → ROADMAP `7b3daa2a914418c99506d3c2aa28641086150665` → M6 `53666bebe51c7c7f99ae2f5a66d0a11ae9432424`，均为状态文档镜像提交）；本 HANDOFF 为本轮最后一次状态文档写入。
+- 最后源码/测试 SHA：`1e9d6807c327c3dc777cea059246036a755fb0b5`；其后的 README/ROADMAP/M6/HANDOFF 状态提交均为文档-only。
+- M2 `ParsePersonWorksTabsResponse` 增加总量上限 `maxCatalogPersonSubTabsTotal = 100`。原来最多 20 个 parent、每个 20 个 child，聚合理论上可达 400；现先把所有 child 数组作为 RawMessage 计数，超过 100 即在 typed child decode 前拒绝。既有单组限制、tab selection 顺序和公共返回结构不变。
+- 回归测试覆盖 102 个 malformed child entries 分布于 6 个 parent（应先得到 aggregate total-limit error）及恰好 100 个有效 child entries（应接受）。首次 exact-limit fixture JSON 少逗号，Go CI 真实暴露后已在最终 SHA 修复。
+- 原子提交：实现 `40b602bc39baa9ebbbe527ff3d41a5eae2359590`；测试 `40e8122e31b29d17d325039e4cce90b49e95c910`；overflow fixture 修正 `78c2ff1a514619363e33e8718dd15e2a7be97c0a`；格式修正 `441f51ba395d6945f7dd7882bb386fab050f814c`、`beb0586f3fcbe3d9a978525eeb27adbafb18eb2e`；最终 exact-limit fixture 修复 / 代码测试 SHA `1e9d6807c327c3dc777cea059246036a755fb0b5`。
+- 精确 SHA Go CI [#47512773812](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512773812) completed/success：Go 1.26.x job `145651587701`、Go 1.27.x job `145651587497` 均通过 module verify、format、vet、tests、race、build；Go 1.27 public API baseline success，Go 1.26 baseline 按 workflow policy skipped。
+- 精确 SHA Mobile bindings CI [#47512773808](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47512773808) completed/success：Android AAR job `145651587571`、iOS device+simulator XCFramework job `145651587773`、paired artifact re-verification job `145652101356` 全部 success。双端 artifact source SHA 与 API snapshot 匹配 `1e9d680...`；Android artifact `15929616460` SHA-256 `37ff8ca3d58ed9dd8d84a2c841ad6be900aaa1006f61d961ab904b4da354f962`；iOS artifact `15929760741` SHA-256 `1fc8c6e29665f96b9a2909faa4086d85d79c4fe87f00f4637cfc2d9e341611da`。
+- 历史失败不隐去：Go #47512547088 / #47512575298 为格式失败；Go #47512611837（`beb0586...`）因 exact-limit fixture 缺逗号导致两版本 test failure，race/build skipped。已按日志修复并由当前 SHA 的 Go CI 全矩阵验证。Mobile #47512611852 对前一 SHA 成功，不替代当前 SHA 的 #47512773808。
+- 本轮未运行本地 Go 工具链；未进行真实 upstream、获授权媒体/DRM、低资源测量或 Android/iOS/TV 实机验证。CI/产物成功不代表这些证据层级通过。
+- 下一轮最高优先级：继续审计 category filter structures 与剩余 M2 parser aggregate fan-out / response-shape parity；只修复可由源码调用路径确认的缺陷，并配 oversized-malformed / exact-limit fixtures，再执行精确 SHA Go/Mobile CI。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 明确授权。不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
