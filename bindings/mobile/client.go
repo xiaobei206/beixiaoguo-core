@@ -168,8 +168,8 @@ func (c *Client) SeriesBatch(seriesIDsJSON string) (string, error) {
 	if len(seriesIDsJSON) > maxOptionsJSONBytes {
 		return "", errors.New("series ID JSON exceeds its size limit")
 	}
-	var seriesIDs []string
-	if err := json.Unmarshal([]byte(seriesIDsJSON), &seriesIDs); err != nil || seriesIDs == nil {
+	seriesIDs, err := decodeSeriesBatchIDs(seriesIDsJSON)
+	if err != nil {
 		return "", errors.New("series IDs must be a JSON array of strings")
 	}
 	return c.withOperation(func(ctx context.Context) (any, error) {
@@ -588,6 +588,22 @@ func (c *Client) beginOperation() (context.Context, func(), error) {
 		c.operations.Done()
 	}
 	return ctx, finish, nil
+}
+
+func decodeSeriesBatchIDs(raw string) ([]string, error) {
+	// Share the mobile JSON preflight so malformed nested values cannot bypass
+	// the explicit nesting ceiling through encoding/json's typed slice decode.
+	if err := rejectDuplicateJSONMembers(raw); err != nil {
+		return nil, err
+	}
+	var seriesIDs []string
+	if err := json.Unmarshal([]byte(raw), &seriesIDs); err != nil {
+		return nil, err
+	}
+	if seriesIDs == nil {
+		return nil, errors.New("series IDs must be a JSON array of strings")
+	}
+	return seriesIDs, nil
 }
 
 func decodeDeviceJSON(raw string, device *core.DeviceDescriptor) error {

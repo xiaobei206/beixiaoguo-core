@@ -309,6 +309,27 @@ func TestDecodeStrictJSONBoundsNestingDepth(t *testing.T) {
 	}
 }
 
+func TestDecodeSeriesBatchIDsBoundsNestingDepth(t *testing.T) {
+	makeNestedArrays := func(depth int) string {
+		return strings.Repeat("[", depth) + `"7100000000000901"` + strings.Repeat("]", depth)
+	}
+
+	// The general scanner permits exactly the configured number of containers.
+	// This payload is schema-invalid for []string, but must fail at type decode,
+	// not at the resource-bound preflight.
+	atLimit := makeNestedArrays(maxMobileJSONNestingDepth)
+	if _, err := decodeSeriesBatchIDs(atLimit); err == nil || strings.Contains(err.Error(), "nesting exceeds its limit") {
+		t.Fatalf("input at nesting limit should reach []string type validation, err=%v", err)
+	}
+
+	// SeriesBatch previously sent this path directly to json.Unmarshal, bypassing
+	// the explicit depth bound used by the other mobile JSON entry points.
+	overLimit := makeNestedArrays(maxMobileJSONNestingDepth + 1)
+	if _, err := decodeSeriesBatchIDs(overLimit); err == nil || !strings.Contains(err.Error(), "nesting exceeds its limit") {
+		t.Fatalf("over-depth SeriesBatch input error = %v, want nesting-limit rejection", err)
+	}
+}
+
 func TestDecodePlaybackOptionsIsStrictAndBounded(t *testing.T) {
 	options, err := decodePlaybackOptions(`{"quality":"1080p","supported_codecs":["h264","hevc"],"preferred_codecs":["hevc"]}`)
 	if err != nil {
