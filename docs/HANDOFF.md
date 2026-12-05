@@ -1,3 +1,10 @@
+## 最终当前状态（2026-12-05 14:38 +0800）
+
+- README、ROADMAP、M6 已按本轮精确证据同步；HANDOFF 为最后状态文档写入。本 HANDOFF 写入前 main HEAD 为文档-only `3461e7f2fb50d23d003d5806473b526f3c1dc4c2`，写入后本提交成为 main 最新 HEAD。
+- 代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。精确 Go CI #47485048094（Go 1.26.x/1.27.x）与 Mobile CI #47485047994（Android AAR、iOS XCFramework、paired verifier）所有 jobs completed/success。
+- 本轮未运行本地 Go 工具链，未修改源码/测试。series/detail 附属字段审计尚未完成，下一轮先定位源码、fixture 与 mobile façade，再开展最小测试修复。
+- 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量及实机验收仍 PENDING；不发布 stable。
+
 ## 最终状态回核（2026-12-05 14:37 +0800）
 
 - README、ROADMAP、M6 三份镜像已依次同步；HANDOFF 为最后一次状态文档写入。本次 HANDOFF 写入前 main HEAD 为文档-only `e3463812f1455e9cf8a45f0db0c1f1c0f72174ee`；本次提交后 HANDOFF 成为 main 最新提交。
