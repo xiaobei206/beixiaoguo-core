@@ -280,3 +280,15 @@ func TestPersonWorksBudgetCoversFreshDeviceHeartbeatAndFirstPage(t *testing.T) {
 		t.Fatalf("request sequence = %#v, want %#v", requests, want)
 	}
 }
+
+
+func TestV103PersonProfileRejectsOversizedMetadataArrays(t *testing.T) {
+	protocol := v103Protocol()
+	oversized := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogAuxiliaryItems+1), ",") + "]"
+	for _, field := range []string{"user_tag", "user_expand"} {
+		body := `{"code":0,"data":{"ugc_user":{"user_id":"7100000000000301","` + field + `":{"sub_title_list":` + oversized + `}}}}`
+		if _, err := protocol.ParsePersonProfileResponse(http.StatusOK, []byte(body)); err == nil {
+			t.Errorf("oversized %s metadata accepted", field)
+		}
+	}
+}
