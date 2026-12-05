@@ -251,3 +251,67 @@ func TestNewReleasesRejectsInvalidDateBeforeNetwork(t *testing.T) {
 		}
 	}
 }
+
+
+func TestV103NewReleasesPreflightOuterArraysBeforeTypedDecode(t *testing.T) {
+	protocol := v103Protocol()
+
+	oversizedItems := make([]any, maxCatalogNewReleaseItems+1)
+	for index := range oversizedItems {
+		oversizedItems[index] = map[string]any{"name": "valid"}
+	}
+	oversizedItems[0] = map[string]any{"name": 123}
+	body, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"subscribe_items": oversizedItems,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := protocol.ParseNewReleasesResponse(http.StatusOK, body); err == nil ||
+		!strings.Contains(err.Error(), "release-calendar items response exceeds") {
+		t.Fatalf("oversized malformed items error = %v, want item-limit error", err)
+	}
+
+	oversizedDates := make([]any, maxCatalogNewReleaseDays+1)
+	for index := range oversizedDates {
+		oversizedDates[index] = "20261201"
+	}
+	oversizedDates[0] = 123
+	body, err = json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"calendar_schema": map[string]any{"date_list": oversizedDates},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := protocol.ParseNewReleasesResponse(http.StatusOK, body); err == nil ||
+		!strings.Contains(err.Error(), "release-calendar dates response exceeds") {
+		t.Fatalf("oversized malformed dates error = %v, want date-limit error", err)
+	}
+
+	items := make([]map[string]any, maxCatalogNewReleaseItems)
+	for index := range items {
+		items[index] = map[string]any{
+			"is_online": false,
+			"item_id":   strconv.Itoa(7100000000002000 + index),
+			"name":      "Upcoming",
+		}
+	}
+	dates := make([]string, maxCatalogNewReleaseDays)
+	for index := range dates {
+		dates[index] = time.Date(2026, time.December, index+1, 0, 0, 0, 0, time.UTC).Format("20060102")
+	}
+	body, err = json.Marshal(map[string]any{"code": 0, "data": map[string]any{
+		"subscribe_items": items,
+		"calendar_schema": map[string]any{"date_list": dates},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, _, _, err := protocol.ParseNewReleasesResponse(http.StatusOK, body)
+	if err != nil {
+		t.Fatalf("rejected exact-limit arrays: %v", err)
+	}
+	if len(page.Items) != maxCatalogNewReleaseItems || len(page.Dates) != maxCatalogNewReleaseDays {
+		t.Fatalf("decoded lengths items=%d dates=%d", len(page.Items), len(page.Dates))
+	}
+}
