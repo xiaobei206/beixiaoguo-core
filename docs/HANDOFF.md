@@ -1,12 +1,13 @@
 ## 当前接力摘要 — 2026-12-05 18:39 +0800
 
-- 本轮最终状态文档写入前远程 `main` HEAD：`9593a87f7b53a0a0bc46ab750110bdbeaa4826f9`（README → ROADMAP → M6 镜像提交后）；最后代码/测试 SHA：`051441facedbc8bba55567dc4805c906ec8ce694`。代码/测试 SHA 后三个提交只更新状态镜像；本 HANDOFF 是最后一次状态文档写入。
+- 本轮最终状态文档写入前远程 `main` HEAD：`470303a411d16974598f9fead43d4586889ea1ef`（README → ROADMAP → M6 镜像提交后）；最后代码/测试 SHA：`051441facedbc8bba55567dc4805c906ec8ce694`。代码/测试 SHA 后的提交仅同步状态文档；本 HANDOFF 为最后一次状态文档写入。
 - Discover aggregate preflight 实现提交：`49d6389f8717af98a89f636a1a2576170531c660`；测试提交：`d70229cbfcd74f6e652cda6570013af589c260c1`；gofmt 修正：`0e94f493f1debf7b8b2f817c1e366e08245b6495`、`5f4e021e6b39429f0b6a2087df330a5584a1482b`；测试断言修正/最终代码测试 SHA：`051441facedbc8bba55567dc4805c906ec8ce694`。
 - 实现以 RawMessage 遍历 Discover 完整递归 cell tree，在 typed video/book/card decode 前统一限制 512 aggregate entries，计入 cells、`video_data`、`book_data`、`video_detail_list`、`video_list`。保留原每集合 20、递归深度 12、cell 节点 512、输出 100 及 object-or-array 行为。新增跨多父 cell 超限/畸形 typed 字段优先级测试与 exact 512 边界接受测试。
 - CI 失败记录：中间 SHA `d70229c...` 的 Go run [#47510579403](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510579403) 因 gofmt 失败；按日志修正 struct field alignment 与多余空行。其后 SHA `5f4e021...` 的 Go run [#47510617243](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510617243) 在 Go 1.26.11 / 1.27.4 的 go test 阶段失败，原因是测试期待通用 entry 错误，实际 preflight 正确返回更具体的 aggregate video 计数错误；两版本 format、vet 已通过，race/build 因测试失败 skipped。已在 `051441f...` 修正断言，两个失败 SHA 均不计为通过。
-- 最终精确 SHA Go CI [#47510690423](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510690423) 截至本记录仍 in_progress；最终精确 SHA Mobile bindings CI [#47510690426](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510690426) 仍 pending。当前没有 Go 全绿、Android AAR、iOS XCFramework 或 paired verifier 通过结论。
+- 最终精确 SHA Go CI [#47510690423](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510690423)：Go 1.26.x / 1.27.x 两个 jobs 均已通过 module/license/API checks、format、vet 和 tests；当前 race tests 仍 in_progress，build 尚 pending。Go 1.26 API baseline 按 workflow policy skipped，Go 1.27 baseline success。整体 Go CI 尚未完成。
+- 最终精确 SHA Mobile bindings CI [#47510690426](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510690426)：Android AAR 与 iOS XCFramework jobs 均 in_progress；绑定、archive verification、provenance/checksum 和 paired artifact re-verification 尚无最终结论。没有声称本 SHA Go 全绿或移动产物通过。
 - 本轮未运行本地 Go 工具链；没有真实 upstream、获授权媒体/DRM 或实机验证。
-- 下一轮第一任务：逐 job 查询 `051441f...` 的 Go run #47510690423 和 Mobile run #47510690426，读取日志并修复任何失败；完成 Go 双版本 vet/test/race/build 与 Mobile Android/iOS/paired artifact verifier 后，再继续 auxiliary parser aggregate fan-out 审计。
+- 下一轮第一任务：逐 job 查询 `051441f...` 的 Go run #47510690423 和 Mobile run #47510690426，完成 Go 双版本 race/build 与 Android/iOS/paired artifact verifier；若失败按日志修复并为新 SHA 重新运行完整 CI。CI 闭环后继续 auxiliary parser aggregate fan-out 审计。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 明确授权；不得创建 stable tag/Release。
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
