@@ -88,7 +88,24 @@ func TestV103ParseSearchCuesAcceptsNumericOrStringCodeAndRejectsErrors(t *testin
 	if err != nil || len(got) != 0 {
 		t.Fatalf("string code response = %#v err=%v", got, err)
 	}
-	for _, test := range []struct {
+
+	// Reject an oversized array before decoding its typed row structures.
+	oversized := make([]string, maxCatalogAuxiliaryItems+1)
+	for i := range oversized { oversized[i] = `{"text":"cue"}` }
+	oversized[0] = `{"text":false}`
+	oversizedJSON, err := json.Marshal(oversized)
+	if err != nil { t.Fatal(err) }
+	payload := []byte(`{"code":0,"data_v1":` + string(oversizedJSON) + `}`)
+	if _, err := protocol.ParseSearchCuesResponse(http.StatusOK, payload); err == nil || !strings.Contains(err.Error(), "item limit") {
+		t.Fatalf("oversized malformed rows error = %v, want item-limit rejection before row decoding", err)
+	}
+	exactLimit := make([]string, maxCatalogAuxiliaryItems)
+	for i := range exactLimit { exactLimit[i] = `{"text":"cue"}` }
+	exactJSON, err := json.Marshal(exactLimit)
+	if err != nil { t.Fatal(err) }
+	payload = []byte(`{"code":0,"data_v1":` + string(exactJSON) + `}`)
+	got, err = protocol.ParseSearchCuesResponse(http.StatusOK, payload)
+	if err != nil || len(got) != maxCatalogAuxiliaryItems { t.Fatalf("exact-limit cues count=%d err=%v", len(got), err) }	for _, test := range []struct {
 		status int
 		body   string
 	}{
