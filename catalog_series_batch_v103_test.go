@@ -241,7 +241,6 @@ func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) 
 	}
 }
 
-
 func TestV103SeriesBatchPreflightMatchesJSONDuplicateKeyMapSemantics(t *testing.T) {
 	cases := []struct {
 		name string
