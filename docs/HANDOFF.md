@@ -1,5 +1,14 @@
 ## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
 
+- 本轮接手时 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`。本轮源码实现提交 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`，测试提交 `221e7f83ddf34daed52641cd61ca160772289a01`，格式修复提交及当前代码/测试 SHA 为 `3c1f717574524484eb0e2a56a706708c110b1d7e`。
+- 实际发现 `ParseSeriesRecommendationsResponse` 仅限制单 cell 100 rows 和总 cell 128；遍历多个 fallback cells 时，可能依次展开最多 128×100 行，最终却只保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，在 typed recommendation row 展开前累计每个 cell 的有效列表（`video_data`，为空时回退 `cell_data`），总量不得超过现有公开结果上限 100；保留原单 cell 限制及 show_type=160 / fallback 选择顺序。
+- 回归测试覆盖跨 cell 合计 100 接受、101 拒绝；旧的单 cell 超限和 cell 数超限测试保留。初次测试提交触发 Go CI #47522739707，两个 Go 版本均在格式检查失败，日志确认唯一差异是新测试函数前多一个空行；未运行 vet/tests/race/build。已在 `3c1f717...` 修复格式。
+- 当前精确 SHA `3c1f717574524484eb0e2a56a706708c110b1d7e` 的 Go CI [#47522856586](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47522856586) queued，Mobile bindings CI [#47522856647](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47522856647) pending；不能写成通过。前一 SHA `221e7f83...` 的 Mobile run #47522739733 在被新提交 supersede 时仍 in_progress；实现 SHA `e631ead...` 的两条 Actions 已 cancelled。此前 SHA `7c1e3a2...` 的 Go #47521262011 / Mobile #47521262083 completed/success，但不覆盖本轮新代码/测试。
+- 未提供本地 Go 工具链，本轮未运行本地 gofmt、vet、go test、race、build 或 diff-check；自动化验证等待精确 SHA Actions。没有真实 upstream、授权媒体/DRM、消费端集成或实机验证；未创建 release/tag。
+- 下一步：检查 #47522856586 与 #47522856647 的全部必需 jobs，失败则修复；通过后继续 M2 剩余 catalog parser 的 nested preflight / aggregate fan-out 审计。独立 M2 carry-forward/M3/M4 review、SignRequestV3 独立 oracle、真实 upstream/授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及明确 stable Release 授权仍未关闭。
+
+## 当前接力摘要 — 2026-12-05（M2 recommendation cross-cell aggregate preflight）
+
 - 本轮接手核实的 main HEAD 为 `61b593e5728901730b73a1117c4128efc757c449`；其后本轮源码实现提交 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`，测试提交 `221e7f83ddf34daed52641cd61ca160772289a01`，当前 main HEAD 与最终代码/测试 SHA 均为 `221e7f83ddf34daed52641cd61ca160772289a01`。与旧代码/测试 SHA `7c1e3a2feda687673004ad41ec1928d7b7588b93` 的 compare 显示仅 README、两个 recommendation 源码/测试文件、HANDOFF、M6、ROADMAP 有变化。
 - 实际发现 `ParseSeriesRecommendationsResponse` 只限制单个 cell 最多 100 rows 和总 cell 数最多 128；但它会遍历多个 fallback cells，逐个展开 `video_data`（为空才用 `cell_data`），直到命中 show_type=160 或记录第一个 fallback。此前最多可在一个响应中依次展开 128×100 行，尽管最终结果仅保留一个 cell。新增 `preflightV103SeriesRecommendationRows`，在逐 cell typed item materialization 前累计所有 cell 的有效 row list，整体限制为现有公开结果上限 100；保留原有单 cell 限制、字段选择及 fallback 顺序。
 - 原子提交：实现 `e631ead78e70cd3225afddbec1bb8c3ea331d26b`；测试 `221e7f83ddf34daed52641cd61ca160772289a01`。测试覆盖跨 cell 合计 100 正常、101 拒绝；此前 max-cell 与单 cell oversized 测试保留。
