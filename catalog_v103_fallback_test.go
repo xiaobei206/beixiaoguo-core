@@ -186,7 +186,6 @@ func TestV103ShortRankAPI3FallbackOnEmptyResponse(t *testing.T) {
 	}
 }
 
-
 func TestV103SeriesDetailFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T) {
 	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
 	type attempt struct {
@@ -297,7 +296,7 @@ func TestV103SeriesDetailLegacyFallbackOnRouteUnavailable(t *testing.T) {
 func TestV103SeriesBatchFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T) {
 	const seriesID = "7100000000000911"
 	var attempts []struct {
-		host string
+		host  string
 		hasTS bool
 	}
 	signer := &v103FallbackTestSigner{}
@@ -311,7 +310,7 @@ func TestV103SeriesBatchFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T)
 		case v103SeriesBatchPath:
 			_, hasTS := request.URL.Query()["ts"]
 			attempts = append(attempts, struct {
-				host string
+				host  string
 				hasTS bool
 			}{host: request.URL.Host, hasTS: hasTS})
 			if !hasTS {
@@ -346,6 +345,7 @@ func TestV103SeriesBatchFallsBackToLegacyAfterAPI3TransientFailure(t *testing.T)
 		}
 	}
 }
+
 func TestV103API3FallbackFailsClosedForCustomOrigin(t *testing.T) {
 	detailFixture := v103Fixture(t, "v103-series-detail-shape.json")
 	var hosts []string

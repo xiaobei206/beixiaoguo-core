@@ -98,7 +98,6 @@ func TestV103SignerSignsExactPostBodyAndRejectsWrongRoutes(t *testing.T) {
 	}
 }
 
-
 func TestV103SignerSelectsLegacyFamilyForSeriesFallbackPOST(t *testing.T) {
 	profile := v103TestProfile(t)
 	protocol := v103Protocol()
