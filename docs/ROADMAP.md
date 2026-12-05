@@ -1,3 +1,11 @@
+## 2026-12-05 14:40 接手审查校正
+
+- 本轮开始时 main HEAD：`30b56750494c651e6a9f4065e76171d6cbdf956d`（文档-only）；最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 重新核验精确 SHA：Go CI #47485048094 与 Mobile CI #47485047994 均 completed/success；后者包含 Android AAR、iOS XCFramework 和 paired artifact verifier。未运行本地 Go 工具链。
+- 源码审查确认 series detail 的 `right_text`、`subtitles`、`secondary_infos`、平台/年龄/指标、Novel/多季关联字段已映射；有界校验和 single/batch 解析复用已存在；移动 façade 通过统一 JSON envelope 输出，且有移动端字段保留测试。该任务已实现，不应继续列作下一项开发。当前独立审核状态仍未因此改变。
+- 下一步：取得适用于 FQNovel V103 SignRequestV3 的、可审计来源的独立参考向量；同时准备针对当前代码 SHA 的独立 M2 carry-forward/M3/M4 审核。不得把实现自测作为 golden oracle。
+- 真实上游、授权媒体/DRM、低资源设备测量、M5 和实机门禁仍 PENDING；不发布 stable。详见 [HANDOFF](HANDOFF.md)。
+
 ## 2026-12-05 14:38 当前状态回核
 
 - 本次文档同步开始时 main HEAD：文档-only `347c73e254afea4747d62b6b26d932f5681aea10`；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
