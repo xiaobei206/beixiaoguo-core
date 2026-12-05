@@ -1,3 +1,14 @@
+## 当前接力摘要（2026-12-05 17:25 +0800）
+
+- 本轮 HANDOFF 写入前远程 `main` HEAD：`7b90d622b44a07cf504d3dec22b1b74a28c59bc7`（README → ROADMAP → M6 状态镜像提交之后）；最后代码/测试 SHA：`569a6bf1d910c00511277555251f94d73ada5420`。本 HANDOFF 为最后一次状态文档写入。
+- 继续 M2 parser “先限量再展开”审计，修复 `ParseNewReleasesResponse` 对 release-calendar 每项 `categories` 与 `rec_tags` 的 typed-slice 过早解码：两字段改为 `json.RawMessage`，先用既有上限（20）检查数组长度，再解码为类型化集合。公共模型与上限未改变。
+- 实现原子提交：`dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`；测试原子提交/最后代码测试 SHA：`569a6bf1d910c00511277555251f94d73ada5420`。新增超限且元素类型错误的 categories/rec_tags 用例，验证先拒绝超限而非落入 typed decode；新增两个集合恰好达到上限的接受用例。
+- 精确 SHA Actions：Go CI [#47503303364](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303364) 查询时 `in_progress`；Mobile bindings CI [#47503303337](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303337) 查询时 `pending`。尚无必需 job 最终结论或 Android AAR/iOS XCFramework/paired artifact verifier 结果，不能宣称通过。前一代码测试 SHA `7e644d9415c7c1a7fddd607771302644dc5872ac` 的 Go CI #47503010608、Mobile CI #47503010618 均 completed/success；Go 1.26/1.27、Android AAR、iOS XCFramework、paired verifier 全部成功，但不覆盖本轮新代码。
+- 本轮未执行本地 gofmt、go vet、go test、race、build 或完整 diff-check；这些必须以本轮精确 SHA Actions 最终结果为准。
+- 状态镜像提交顺序：README `21e590f0d07d62b15f6e0aa8b80ccc321c9f6137` → ROADMAP `b99d44de1930afc96d1d134d261d2a0225dad833` → M6 `7b90d622b44a07cf504d3dec22b1b74a28c59bc7`；本 HANDOFF 是最后状态写入。
+- 下一轮最高优先级：检查 SHA `569a6bf...` 的 Go 1.26/1.27 与 Mobile 全部 job；如失败读取日志修复并重新验证。CI 闭环后继续审计剩余 auxiliary parser 的嵌套集合预检。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、可追溯 SignRequestV3 同协议独立 oracle、真实上游与获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal 决策、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 17:18 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`beb69df180eef3798e58a94d8c4ddb99fc9e786d`（README → ROADMAP → M6 状态镜像提交之后）；当前最后代码/测试 SHA：`7e644d9415c7c1a7fddd607771302644dc5872ac`。本 HANDOFF 是最后一次状态文档写入。
