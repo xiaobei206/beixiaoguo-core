@@ -18,6 +18,16 @@
 4. 只做用户授权范围内的仓库操作。不要把修改扩散到稳定仓库或另一个产品仓库。
 5. 对外部资料、上游修复和协议猜测标注来源、日期与证据强度。
 
+
+### 2.1 当前状态文档一致性（强制）
+
+- docs/HANDOFF.md 顶部当前摘要是唯一权威状态；README、ROADMAP、M6 只保留精简且一致的镜像，不得各自写出相互冲突的当前 SHA。
+- 必须分别记录 main HEAD、最后源码/测试 SHA、Actions 实际覆盖的 SHA，以及最近一次完整 Android+iOS 产物复验成功的 SHA。文档-only commit 不等于新的代码/测试验证；源码、测试、生成物、workflow 或依赖变更则必须重新核对 CI。
+- 必须查询精确 SHA 的 Go CI、Mobile CI 和全部必需 jobs。只有所有适用的必需 job 均 completed/success 才能写“通过”；queued/in_progress 是待完成，cancelled/failure/timed_out/必需 job skipped 是未闭环。单端构建成功不能写成双平台成功。
+- 更新时保留失败记录和历史 checkpoint，但要明确标成历史；不得把旧 SHA 的 CI、AAR、XCFramework 或 verifier 结果搬到新 SHA 名下。
+- 每轮状态改动须同步 HANDOFF、ROADMAP、README、M6 release readiness。提交后重新读回文件并核实主线 HEAD、文档当前区和 Actions 证据；如果主线前进或证据变化，重新审计，不可依赖旧快照。
+- 详细执行流程以 docs/GPT_HANDOFF_PROMPT.md 的“当前状态文档同步规矩”为准。
+
 ## 3. 架构规则
 
 - 默认采用**轻量模块化单体**：一个 Go Core、清晰包边界、直接调用、少量必要接口。
