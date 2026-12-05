@@ -387,10 +387,9 @@ type PlaybackDiagnostics struct {
 
 // PlaybackResolution retains diagnostics on both success and failure.
 type PlaybackResolution struct {
-	Playback             *Playback
-	Selection            PlaybackSelection
-	Diagnostics          PlaybackDiagnostics
-	profileResetEligible bool
+	Playback    *Playback
+	Selection   PlaybackSelection
+	Diagnostics PlaybackDiagnostics
 }
 
 type playbackRouteError struct {
@@ -464,13 +463,13 @@ func (c *Client) resolvePlaybackBudgeted(
 
 	for {
 		expectedGeneration := c.playbackProfileGeneration.Load()
-		pass, passErr := c.resolvePlaybackPassBudgeted(budgeted, budget, episodeID, options)
+		pass, resetEligible, passErr := c.resolvePlaybackPassBudgeted(budgeted, budget, episodeID, options)
 		allAttempts = append(allAttempts, pass.Diagnostics.Attempts...)
 		fallbackUsed = fallbackUsed || pass.Diagnostics.FallbackUsed
 		resolution = pass
 		resolveErr = passErr
 
-		eligible := pass.profileResetEligible &&
+		eligible := resetEligible &&
 			(ErrorCodeOf(passErr) == CodeDeviceRejected || ErrorCodeOf(passErr) == CodeProtocol)
 		if passErr == nil || !eligible || recoveryUsed {
 			break
@@ -524,7 +523,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 	budget *requestBudget,
 	episodeID string,
 	options PlaybackOptions,
-) (resolution PlaybackResolution, resolveErr error) {
+) (resolution PlaybackResolution, resetEligible bool, resolveErr error) {
 	budgetStart := budget.used.Load()
 	resolution.Diagnostics.RequestBudget = int(budget.limit)
 	resolution.Diagnostics.CapabilitiesKnown = len(options.Capabilities.SupportedCodecs) > 0
@@ -556,7 +555,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 		resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{
 			Route: PlaybackRouteSingleV5, Stage: "device", Failure: kind,
 		})
-		return resolution, playbackPreflightPublicError(kind, "playback.device", err)
+		return resolution, false, playbackPreflightPublicError(kind, "playback.device", err)
 	}
 
 	// Keep the persisted catalog identity immutable. MiniReel receives a
@@ -576,7 +575,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 				HTTPStatus: playbackFailureHTTPStatus(identityErr),
 			})
 			if playbackIdentityRefreshFatal(identityErr) {
-				return resolution, playbackPublicError(kind, "playback.identity", identityErr)
+				return resolution, false, playbackPublicError(kind, "playback.identity", identityErr)
 			}
 		}
 	}
@@ -620,7 +619,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 						HTTPStatus: playbackFailureHTTPStatus(refreshErr),
 					})
 					if playbackIdentityRefreshFatal(refreshErr) {
-						return resolution, playbackPublicError(refreshKind, "playback.identity_refresh", refreshErr)
+						return resolution, false, playbackPublicError(refreshKind, "playback.identity_refresh", refreshErr)
 					}
 				} else if nextGeneration > identityGeneration {
 					profile = overlayPlaybackIdentity(catalogProfile, refreshed)
@@ -641,7 +640,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 			kind := classifyPlaybackFailure(budgeted, routeErr, routeErr.stage, routeErr.statusCode, c.playbackProtocol, route)
 			lastRouteFailureKind = kind
 			if kind == PlaybackFailureDeviceRejected {
-				resolution.profileResetEligible = true
+				resetEligible = true
 			}
 			if route == PlaybackRouteMultiV5 && kind == PlaybackFailureRouteUnavailable {
 				multiEndpointUnavailable = true
@@ -657,7 +656,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 				if fallbackErr != nil {
 					fallbackKind := classifyPlaybackFailure(budgeted, fallbackErr, "fallback_request", 0, c.playbackProtocol, route)
 					if !playbackMayAdvance(fallbackKind) {
-						return resolution, playbackPublicError(fallbackKind, "playback.fallback", fallbackErr)
+						return resolution, false, playbackPublicError(fallbackKind, "playback.fallback", fallbackErr)
 					}
 				} else if fallbackPlayback != nil {
 					resolution.Playback = fallbackPlayback
@@ -666,11 +665,11 @@ func (c *Client) resolvePlaybackPassBudgeted(
 					resolution.Diagnostics.SelectedDefinition = fallbackSelection.Stream.Definition
 					resolution.Diagnostics.SelectedCodec = fallbackSelection.Stream.Codec
 					resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{Route: route, Stage: "complete", Fallback: true})
-					return resolution, nil
+					return resolution, false, nil
 				}
 			}
 			if !playbackMayAdvance(kind) {
-				return resolution, playbackPublicError(kind, "playback.route", routeErr)
+				return resolution, resetEligible, playbackPublicError(kind, "playback.route", routeErr)
 			}
 			continue
 		}
@@ -692,7 +691,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 			resolution.Diagnostics.SelectedDefinition = selection.Stream.Definition
 			resolution.Diagnostics.SelectedCodec = selection.Stream.Codec
 			resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{Route: route, Stage: "complete"})
-			return resolution, nil
+			return resolution, false, nil
 		}
 
 		lastRouteFailureKind = PlaybackFailureNoCompatibleStream
@@ -707,7 +706,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 			if fallbackErr != nil {
 				kind := classifyPlaybackFailure(budgeted, fallbackErr, "fallback_request", 0, c.playbackProtocol, route)
 				if !playbackMayAdvance(kind) {
-					return resolution, playbackPublicError(kind, "playback.fallback", fallbackErr)
+					return resolution, false, playbackPublicError(kind, "playback.fallback", fallbackErr)
 				}
 			} else if fallbackPlayback != nil {
 				// A fallback model replaces the original candidate. Streams from
@@ -718,7 +717,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 				resolution.Diagnostics.SelectedDefinition = fallbackSelection.Stream.Definition
 				resolution.Diagnostics.SelectedCodec = fallbackSelection.Stream.Codec
 				resolution.Diagnostics.Attempts = append(resolution.Diagnostics.Attempts, PlaybackAttempt{Route: route, Stage: "complete", Fallback: true})
-				return resolution, nil
+				return resolution, false, nil
 			}
 		}
 
@@ -727,8 +726,8 @@ func (c *Client) resolvePlaybackPassBudgeted(
 		})
 	}
 
-	resolution.profileResetEligible = lastRouteFailureKind == PlaybackFailureEmptyResponse
-	return resolution, newCoreError(CodeProtocol, "playback.resolve", errors.New("no route returned a usable playback stream"))
+	resetEligible = lastRouteFailureKind == PlaybackFailureEmptyResponse
+	return resolution, resetEligible, newCoreError(CodeProtocol, "playback.resolve", errors.New("no route returned a usable playback stream"))
 }
 
 func playbackIdentityRefreshFatal(err error) bool {
