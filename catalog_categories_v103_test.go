@@ -240,3 +240,21 @@ func TestCatalogCategoryRejectsInvalidOptionsBeforeNetwork(t *testing.T) {
 		t.Fatalf("invalid category ID error=%v", err)
 	}
 }
+
+func TestV103CategoryLandingIgnoresUnknownRuleKeysWithoutDynamicMap(t *testing.T) {
+	protocol := v103Protocol()
+	body := `{"code":0,"data":{"rule":{
+		"book_status":[{"name":"连载","value":"0"}],
+		"unknown_a":{"nested":[1,2,3]},
+		"unknown_b":"ignored",
+		"unknown_c":null
+	},"book_info":[]}}`
+	page, _, err := protocol.ParseCategoryLandingResponse(http.StatusOK, []byte(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.Filters) != 1 || page.Filters[0].Key != "book_status" ||
+		len(page.Filters[0].Options) != 1 || page.Filters[0].Options[0].Value != "0" {
+		t.Fatalf("category filters = %#v", page.Filters)
+	}
+}
