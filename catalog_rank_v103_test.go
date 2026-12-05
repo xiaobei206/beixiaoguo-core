@@ -220,6 +220,35 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 	}
 }
 
+func TestV103RankRowsDeriveMissingNextOffsetFromRawResponseRows(t *testing.T) {
+	body := []byte(`{"code":0,"data":{"has_more":true,"cell_view":{"book_data":[
+		{"book_id":"7100000000000521","book_name":"Valid rank row"},
+		{"book_id":"","book_name":"Filtered row"}
+	]}}}`)
+	page, err := v103Protocol().ParseRankRowsResponse(http.StatusOK, body, 20)
+	if err != nil {
+		t.Fatalf("derive missing next offset: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != "7100000000000521" || page.NextOffset != 22 || !page.HasMore {
+		t.Fatalf("derived rank page = %#v, want one item and next offset 22 from two raw rows", page)
+	}
+
+	nullOffsetBody := []byte(`{"code":0,"data":{"has_more":true,"next_offset":null,"cell_view":{"book_data":[
+		{"book_id":"7100000000000522","book_name":"Null offset row"}
+	]}}}`)
+	nullPage, err := v103Protocol().ParseRankRowsResponse(http.StatusOK, nullOffsetBody, 40)
+	if err != nil {
+		t.Fatalf("derive null next offset: %v", err)
+	}
+	if nullPage.NextOffset != 41 {
+		t.Fatalf("null next offset derived to %d, want 41", nullPage.NextOffset)
+	}
+
+	if _, err := v103Protocol().ParseRankRowsResponse(http.StatusOK, []byte(`{"code":0,"data":{"has_more":true,"cell_view":{"book_data":[{"book_id":"7100000000000523","book_name":"Boundary row"}]}}}`), maxCatalogRankOffset); err == nil {
+		t.Fatal("derived next offset beyond the maximum was accepted")
+	}
+}
+
 func TestV103RankGroupsPreflightBoundsTreeBeforeDecode(t *testing.T) {
 	withinLimit := []byte(`{"code":0,"data":[` + strings.TrimSuffix(strings.Repeat("null,", 509), ",") + `]}`)
 	if err := preflightV103RankGroupsTree(withinLimit); err != nil {

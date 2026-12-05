@@ -287,12 +287,28 @@ func (p V103CatalogProtocol) ParseRankRowsResponse(statusCode int, body []byte, 
 			return CatalogRankPage{}, errors.New("rank-rows response exceeds its item limit")
 		}
 	}
-	next, err := v103DiscoverWireInt(envelope.Data.NextOffset)
-	if err != nil || next < 0 || next > maxCatalogRankOffset {
-		return CatalogRankPage{}, errors.New("rank next offset is invalid")
+	nextOffset := bytes.TrimSpace(envelope.Data.NextOffset)
+	nextOffsetMissing := len(nextOffset) == 0 || bytes.Equal(nextOffset, []byte("null"))
+	next := 0
+	if !nextOffsetMissing {
+		next, err = v103DiscoverWireInt(envelope.Data.NextOffset)
+		if err != nil || next < 0 || next > maxCatalogRankOffset {
+			return CatalogRankPage{}, errors.New("rank next offset is invalid")
+		}
 	}
-	if envelope.Data.HasMore && (next <= currentOffset || len(items) == 0) {
-		return CatalogRankPage{}, errors.New("rank-rows next offset is not advancing")
+	if envelope.Data.HasMore {
+		if len(items) == 0 {
+			return CatalogRankPage{}, errors.New("rank-rows next offset is not advancing")
+		}
+		if nextOffsetMissing {
+			if len(rows) > maxCatalogRankOffset-currentOffset {
+				return CatalogRankPage{}, errors.New("derived rank next offset exceeds its limit")
+			}
+			next = currentOffset + len(rows)
+		}
+		if next <= currentOffset || next > maxCatalogRankOffset {
+			return CatalogRankPage{}, errors.New("rank-rows next offset is not advancing")
+		}
 	}
 	if !envelope.Data.HasMore {
 		next = 0
