@@ -222,29 +222,23 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 		request, buildErr := c.catalogExtrasProtocol.BuildShortRankRequest(
 			profile, content, board, cursor.Offset, cursor.Seen, cursor.Session, c.clock(),
 		)
-		defer closeRequestBody(request)
 		if buildErr != nil {
+			closeRequestBody(request)
 			return newCoreError(CodeProtocol, "catalog.short_rank.build", buildErr)
 		}
-		if err := validateBuiltRequest(request, http.MethodGet); err != nil {
-			return newCoreError(CodeProtocol, "catalog.short_rank.build", err)
-		}
-		signed, err := c.signRequest(budgeted, request, profile)
+		backupBuilder := c.v103APIBackupBuilder(c.catalogExtrasProtocol, func(v103 V103CatalogProtocol, now time.Time) (*http.Request, error) {
+			return v103.BuildShortRankRequest(profile, content, board, cursor.Offset, cursor.Seen, cursor.Session, now)
+		})
+		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
+			budgeted, profile, request, http.MethodGet, "catalog.short_rank", backupBuilder,
+		)
 		if err != nil {
 			return err
 		}
-		response, err := c.doWithPolicy(budgeted, signed, requestPolicy{signed: true})
-		if err != nil {
-			return err
+		if statusCode < 200 || statusCode >= 300 {
+			return newCoreError(CodeHTTPStatus, "catalog.short_rank", fmt.Errorf("short rank returned HTTP %d", statusCode))
 		}
-		body, err := readAndCloseResponse(response)
-		if err != nil {
-			return err
-		}
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return newCoreError(CodeHTTPStatus, "catalog.short_rank", fmt.Errorf("short rank returned HTTP %d", response.StatusCode))
-		}
-		decoded, err := c.catalogExtrasProtocol.ParseShortRankResponse(response.StatusCode, body)
+		decoded, err := c.catalogExtrasProtocol.ParseShortRankResponse(statusCode, body)
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.short_rank.parse", err)
 		}

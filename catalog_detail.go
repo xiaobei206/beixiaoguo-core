@@ -107,30 +107,23 @@ func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogS
 			return err
 		}
 		request, buildErr := c.seriesProtocol.BuildSeriesDetailRequest(profile, seriesID, c.clock())
-		guardRequestBodyClose(request)
-		defer closeRequestBody(request)
 		if buildErr != nil {
+			closeRequestBody(request)
 			return newCoreError(CodeProtocol, "catalog.series.build", buildErr)
 		}
-		if err := validateBuiltRequest(request, http.MethodPost); err != nil {
-			return newCoreError(CodeProtocol, "catalog.series.build", err)
-		}
-		signed, err := c.signRequest(budgeted, request, profile)
+		backupBuilder := c.v103APIBackupBuilder(c.seriesProtocol, func(protocol V103CatalogProtocol, now time.Time) (*http.Request, error) {
+			return protocol.BuildSeriesDetailRequest(profile, seriesID, now)
+		})
+		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
+			budgeted, profile, request, http.MethodPost, "catalog.series", backupBuilder,
+		)
 		if err != nil {
 			return err
 		}
-		response, err := c.doWithPolicy(budgeted, signed, requestPolicy{signed: true})
-		if err != nil {
-			return err
+		if statusCode < 200 || statusCode >= 300 {
+			return newCoreError(CodeHTTPStatus, "catalog.series", fmt.Errorf("series detail returned HTTP %d", statusCode))
 		}
-		body, err := readAndCloseResponse(response)
-		if err != nil {
-			return err
-		}
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return newCoreError(CodeHTTPStatus, "catalog.series", fmt.Errorf("series detail returned HTTP %d", response.StatusCode))
-		}
-		detail, err = c.seriesProtocol.ParseSeriesDetailResponse(response.StatusCode, body)
+		detail, err = c.seriesProtocol.ParseSeriesDetailResponse(statusCode, body)
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.series.parse", err)
 		}

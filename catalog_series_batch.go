@@ -61,30 +61,23 @@ func (c *Client) GetSeriesBatch(ctx context.Context, seriesIDs []string) ([]Cata
 			return err
 		}
 		request, buildErr := protocol.BuildSeriesBatchRequest(profile, ids, c.clock())
-		guardRequestBodyClose(request)
-		defer closeRequestBody(request)
 		if buildErr != nil {
+			closeRequestBody(request)
 			return newCoreError(CodeProtocol, "catalog.series_batch.build", buildErr)
 		}
-		if err := validateBuiltRequest(request, http.MethodPost); err != nil {
-			return newCoreError(CodeProtocol, "catalog.series_batch.build", err)
-		}
-		signed, err := c.signRequest(operation, request, profile)
+		backupBuilder := c.v103APIBackupBuilder(c.seriesProtocol, func(v103 V103CatalogProtocol, now time.Time) (*http.Request, error) {
+			return v103.BuildSeriesBatchRequest(profile, ids, now)
+		})
+		statusCode, body, err := c.doSignedCatalogRequestWithFallback(
+			operation, profile, request, http.MethodPost, "catalog.series_batch", backupBuilder,
+		)
 		if err != nil {
 			return err
 		}
-		response, err := c.doWithPolicy(operation, signed, requestPolicy{signed: true})
-		if err != nil {
-			return err
+		if statusCode < 200 || statusCode >= 300 {
+			return newCoreError(CodeHTTPStatus, "catalog.series_batch", fmt.Errorf("series batch returned HTTP %d", statusCode))
 		}
-		body, err := readAndCloseResponse(response)
-		if err != nil {
-			return err
-		}
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			return newCoreError(CodeHTTPStatus, "catalog.series_batch", fmt.Errorf("series batch returned HTTP %d", response.StatusCode))
-		}
-		byID, err := protocol.ParseSeriesBatchResponse(response.StatusCode, body)
+		byID, err := protocol.ParseSeriesBatchResponse(statusCode, body)
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.series_batch.parse", err)
 		}
