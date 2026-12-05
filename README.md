@@ -1,4 +1,9 @@
-## Current verified snapshot — 2026-12-05 15:31 +0800
+## Current verified snapshot — 2026-12-05 15:34 +0800
+
+- Remote `main` HEAD and latest code/test SHA: `80d803c766c1189c5c660f8dac67fa8929e9f00f`. The code change bounds V103 short-rank parser expansion to the established public limits (20 selectors, 20 cells, 20 combined work/actor rows); regression tests cover oversized selector and row collections. A follow-up formatting-only commit corrected the test file after the first CI attempt.
+- Exact-SHA Go CI [#47494420973](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420973) was in progress (Go 1.26 and Go 1.27 jobs running); exact-SHA Mobile bindings CI [#47494420994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494420994) was pending with no jobs reported yet. Earlier SHA `539e92c...` Go CI failed both Go jobs at `make fmt-check` solely due to an extra blank line; this was corrected in `80d803c...`. Its Mobile CI had been in progress and does not validate the corrected SHA.
+- Last fully successful Go + Android/iOS artifact verification remains SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` only. No local Go toolchain/test execution was available in this session.
+- Live upstream, authorized media/DRM, low-resource device, and physical-device validation are not implied. Independent M2/M3/M4 review, root LICENSE/legal decision, M5, and release authorization remain PENDING. Do not create a stable tag or Release.
 
 - Remote `main` HEAD and latest code/test SHA: `539e92c8805ae5d4110a70fb098c28a3208c3394`. This code slice adds parser-side bounds to V103 short-rank selector, cell, and combined work/actor row collections, plus regression coverage.
 - Exact-SHA Go CI [#47494330823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494330823) and Mobile bindings CI [#47494330720](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47494330720) were still running at the last query. Go 1.26 formatting was in progress; Go 1.27 queued; Android AAR and iOS XCFramework jobs in progress. No workflow/job is yet claimed successful for this SHA.
