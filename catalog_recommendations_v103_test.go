@@ -213,4 +213,16 @@ func TestV103SeriesRecommendationsPreflightsAggregateRowsAcrossCells(t *testing.
 	if _, err := protocol.ParseSeriesRecommendationsResponse(http.StatusOK, body(51, 50)); err == nil {
 		t.Fatal("aggregate recommendation rows above the limit were accepted")
 	}
+
+	// cell_data is also expanded when video_data exists but contains no usable
+	// recommendation. Preflight must budget both possible lists.
+	fallbackRows := strings.TrimSuffix(strings.Repeat(row+",", 60), ",")
+	laterRows := strings.TrimSuffix(strings.Repeat(row+",", 50), ",")
+	fallbackBody := []byte(`{"code":0,"data":[
+		{"show_type":401,"video_data":[{"title":"row without an ID"}],"cell_data":[` + fallbackRows + `]},
+		{"show_type":160,"video_data":[` + laterRows + `]}
+	]}`)
+	if _, err := protocol.ParseSeriesRecommendationsResponse(http.StatusOK, fallbackBody); err == nil {
+		t.Fatal("aggregate fallback candidates above the limit were accepted")
+	}
 }
