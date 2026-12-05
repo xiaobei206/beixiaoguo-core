@@ -2,16 +2,46 @@
 
 ## 当前状态
 
-M4 的第一版 `bindings/mobile` façade 已进入 `main`。它是 Android/iOS 共用的窄 API，不直接绑定仓库根包。当前暴露的入口为：
+M4 的 `bindings/mobile` 是 Android/iOS 共用的窄 API。以下是当前 `Client` 对外提供的业务入口（Go 签名以源代码及生成的 API snapshot 为准）。
+
+### 客户端与匿名档案生命周期
 
 - `NewClient(deviceJSON, profileJSON)`：从设备描述创建客户端，或从应用保存的 profile JSON 恢复。
-- `SearchCatalog(query, cursor, pageSize)`、`GetSeriesDetail(seriesID)`：目录查询与作品详情。
-- `CatalogAlbum(albumID)`、`SeriesRecommendations(seriesID)`、`SeriesSeasons(seriesID)`：专辑季列表、详情页相关推荐和系列剧季列表。
-- `EnsureActiveDevice()`：显式执行设备生命周期预检。
-- `ResolvePlayback(episodeID, optionsJSON)`：返回播放模型、所选流元数据和诊断。
-- `ProfileJSON()`、`ResetProfile()`：保存快照和用户显式重置匿名档案。
+- `EnsureActiveDevice()`：显式执行匿名设备注册/激活预检。
+- `ProfileJSON()`：读取当前匿名档案快照；应用应在相关操作后按需持久化。
 - `ReplaceDeviceProfile()`：先注册并验证新的匿名身份，再原子提交 profile；失败时保留旧档案，成功后返回新的 `profile_json`。
-- `SetOperationTimeoutMillis()`、`Cancel()`、`Close()`：管理操作期限、取消和资源释放。
+- `ResetProfile()`：用户显式执行的破坏性档案重置；它与失败安全的身份替换不同。
+- `SetOperationTimeoutMillis(milliseconds)`：设置每次移动端操作的总期限，范围为 1,000–300,000 毫秒。
+- `Cancel()`：取消该 Client 当前正在运行的所有操作，可从另一个平台线程调用；也包括独占运行的 `ResetProfile()` / `ReplaceDeviceProfile()`。
+- `Close()`：取消进行中的操作，等待清理完成，关闭空闲连接并释放内存档案；需要保存状态时应先读取 `ProfileJSON()`。
+
+### 搜索、发现、榜单与分类
+
+- `SearchCatalog(query, cursor, pageSize)`：加载一页目录搜索结果。
+- `SearchSuggestions(prefix)`、`SearchCues()`：搜索联想与搜索框提示词。
+- `HotSearch()`：加载公开搜索落地页数据。
+- `DiscoverCatalog(channel, cursor)`：加载发现页；续页时原样传回 Core cursor。
+- `CatalogRankGroups()`、`CatalogRankRows(cellID, offset)`：经典榜单分类与分页榜单条目。
+- `ShortRank(content, board, cursor)`：短剧榜单分页。
+- `NewReleases(date, cursor)`：指定日期的上新日历分页。
+- `CatalogCategories(categoryID)`、`CatalogCategoryLanding(categoryID, tab, filtersJSON, cursor)`：小说分类标签、筛选项与分页列表。
+
+### 作品、专辑、人物与短剧筛选
+
+- `GetSeriesDetail(seriesID)`、`SeriesBatch(seriesIDsJSON)`：作品详情及有界批量详情。
+- `CatalogAlbum(albumID)`：多季专辑元数据。
+- `SeriesRecommendations(seriesID)`、`SeriesSeasons(seriesID)`：详情页相关推荐及系列剧分季。
+- `Person(userID)`、`PersonWorks(userID, cursor)`：公开人物资料及作品分页。
+- `ShortFilterPanel(genre)`、`ShortFilter(selectionsJSON, cursor)`：短剧筛选面板及结果分页。
+
+### 弹幕与播放
+
+- `ListDanmaku(seriesID, episodeID, cursor, startMS, pageSize)`：读取一段时间窗口的弹幕；续页时原样传回 cursor，新的 seek 才传非零 `startMS`。
+- `ResolvePlayback(episodeID, optionsJSON)`：返回播放模型、所选流元数据和诊断，不暴露内容密钥。
+
+需要跨语言边界的复杂请求/响应均使用有界 JSON 字符串。分页 cursor 是不透明 Core token，消费者不得自行解析或修改。返回值中的 `profile_json` 只应写入加密/私有应用存储；不要写入普通偏好项、日志、分析事件或崩溃报告。
+
+**独占档案操作的取消语义：** `ResetProfile()` 和 `ReplaceDeviceProfile()` 启动时会取消并排空先前的普通操作，并在执行期间拒绝新的普通操作。它们自身也参与同一活动操作注册表，因此后续 `Cancel()` 可以中止其上下文，`Close()` 会取消并等待其完成清理；不应将 `Close()` 当作后台任务或无期限等待机制。
 
 当前 `ResolvePlayback` 的返回值包含选中流的普通元数据和 protected 状态，但不会序列化或返回 `KeyMaterial` 或原始内容密钥。移动 façade 不提供导出派生内容密钥的 JSON API。后续若要接入受保护媒体，必须遵守内容提供方授权的 DRM/播放器集成契约，不把原始密钥作为普通应用数据暴露。
 
