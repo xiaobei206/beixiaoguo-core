@@ -1,19 +1,15 @@
 # Beixiaoguo Core
 
-**当前验证快照（2026-12-05；以精确 SHA 的 GitHub Actions 为准）：** 最近代码/测试 SHA 为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success，Go 1.26.x、1.27.x 的格式、vet、测试、race、构建及适用门禁均通过。
-
-> **Mobile CI：** 同 SHA Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) completed/success。Android AAR job #145556539137、iOS XCFramework job #145556538172 与最终 artifact re-verification job #145557030975 均 success；Android/iOS 产物均来自 e17bef9，且校验了 checksums、source SHA 与匹配的 API snapshots。
-
-> 测试覆盖使用 synthetic responses/fake transport，不证明真实上游接受、授权媒体/DRM 解密、持续播放或实体设备行为。根 LICENSE、依赖法律/再分发确认、当前 SHA 的独立 M2/M3/M4 审核、M5 消费端集成、旧设备资源测量与维护者最终验收仍未完成；没有获准发布 stable 版本。
+**当前代码/测试 SHA：** [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)（仅扩展 Dynamic 终止性 HTTP 回归矩阵；Go CI #47483079737 与 Mobile bindings CI #47483079727 均 queued，尚无通过结论）。
+**当前 main HEAD：** 同上（后续状态文档提交不改变代码/测试 SHA）。
+**最近完整 Android+iOS 产物复验 SHA：** e17bef9023695fc590cc598e7f1e41ab92019be8；对应 Go CI #47385039330、Mobile CI #47385039139 与 paired verifier 均 success。该产物不属于 39a4764。
+**验证边界：** 本轮新增测试尚未由 Actions 执行完成；本地 Go 工具链未运行。合成 fixture/CI 不证明真实上游、授权媒体/DRM 或实机播放。根 LICENSE/legal、独立 M2/M3/M4 review、M5、真实服务与设备验收仍 PENDING；不得创建 stable Release。
 
 > A lightweight, cross-platform media protocol and playback core.
 
 **Repository:** `xiaobei206/beixiaoguo-core`  
 **Go Module:** `github.com/xiaobei206/beixiaoguo-core`  
-**Status:** Latest code/test SHA is `e17bef9023695fc590cc598e7f1e41ab92019be8`. Go CI #47385039330 passed on Go 1.26.x/1.27.x. Mobile CI #47385039139 passed: Android AAR job #145556539137, iOS XCFramework job #145556538172 and paired artifact re-verification job #145557030975 all succeeded for the exact SHA. See [HANDOFF](docs/HANDOFF.md) for exact-SHA evidence.
-**Primary consumer:** `xiaobei206/beixiaoguo-android`
-
-Beixiaoguo Core is a new, independently designed SDK project. It is not a rename of the previous SDK and is not intended to copy another project's architecture. It will preserve verified protocol behavior where needed while creating a smaller, easier-to-repair, resource-conscious internal design.
+**Status:** See [HANDOFF](docs/HANDOFF.md) for exact-SHA CI, artifact and gate evidence.
 
 ## Why this project exists
 
