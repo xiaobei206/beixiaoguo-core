@@ -1,6 +1,6 @@
 ## 最终当前状态（2026-12-05 14:40 +0800）
 
-- 本轮开始时远程 main HEAD：文档-only `30b56750494c651e6a9f4065e76171d6cbdf956d`。随后按规程先同步 README（`e6f2342ecbd2024d9d5f4fd3b014fc2fef32defb`）、ROADMAP（`900e8e4ddd7284b1266444f07d977e5279413822`）、M6（`4b0c6358a31b365c7300226bdd38a179cb7569a6`），本 HANDOFF 为最后状态文档写入。
+- 本轮开始时远程 main HEAD：文档-only `30b56750494c651e6a9f4065e76171d6cbdf956d`。随后按规程先同步 README（`6b17024bf0e324f9ee1cf66d7168ec871d20b21a`）、ROADMAP（`900e8e4ddd7284b1266444f07d977e5279413822`）、M6（`4b0c6358a31b365c7300226bdd38a179cb7569a6`），本 HANDOFF 为最后状态文档写入。
 - 最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`；重新读取该 commit，唯一变更文件为 `internal/v103sign/sign_v3_test.go`。精确 Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Mobile 包含 Android AAR、iOS XCFramework、paired artifact verifier 全部 success。CI 证据不代表真实上游或设备验收。
 - 本轮源码审查确认此前 HANDOFF/ROADMAP 所称“series/detail 附属字段审计待做”已过时：`catalog_detail.go` 已定义并验证 `RightText`、`Subtitles`、`SecondaryInfos`、平台/年龄/指标；`catalog_v103.go` 映射对应 wire 字段并有边界/未知 kind 处理；`catalog_series_batch_v103.go` 复用同一 parser；`bindings/mobile/client.go` 通过 JSON envelope 输出；`bindings/mobile/series_secondary_metadata_test.go` 验证 mobile 字段保留。现有 fixture、single/batch 测试和实现期审查记录均存在。没有重复实现，也没有修改源码。
 - 本轮未运行本地 Go 工具链，未修改代码/测试；本轮工作为源码审查和纠正文档中的过期待办。当前状态文档同步提交均为 docs-only，不产生新代码/测试 SHA。
