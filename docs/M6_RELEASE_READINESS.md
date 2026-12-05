@@ -1,11 +1,11 @@
 ## 当前发布门禁快照（2026-12-05）
 
 - **代码/测试 SHA：** [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。本轮 main 后续提交均为文档-only，没有改变代码/测试 SHA。
-- **Go CI：** [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success。Go 1.26.x job #145223004545、Go 1.27.x job #145223004906 的依赖/发布保护、module verify、格式、vet、测试、race 和 build 均通过；Go 1.27 API baseline success，Go 1.26 按 workflow 策略 skipped。
-- **Mobile CI：** [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 已重新运行此前 cancelled 的 iOS job。Android AAR job #145556539137 completed/success；iOS XCFramework job #145556538172 当前 in_progress，尚无 iOS artifact 或最终双平台 artifact verifier 通过结论。**当前 SHA 的 Mobile 与双平台产物复验仍 PENDING。**
-- **上次双平台产物复验成功的历史 SHA：** 5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06，Go/Mobile 全部成功。但它不能证明当前 e17bef9 的 iOS/产物状态。
+- **Go CI：** [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) completed/success。Go 1.26.x job #145223004545、Go 1.27.x job #145223004906 的 guards、module verify、格式、vet、测试、race、build 均成功；Go 1.27 API baseline success，Go 1.26 按策略 skipped。
+- **Mobile CI：** [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) completed/success。重跑后的 Android AAR job #145556539137、iOS XCFramework job #145556538172、最终 artifact re-verification job #145557030975 均 success。Android artifact #15866251314（13,047,480 bytes；SHA-256 `e45aa3f1249979a347667ef9e4df2e450d79b284faf144d76f93903eda10c118`）；iOS artifact #15917435059（20,213,042 bytes；SHA-256 `2462e6c38cd7fec696629ef0628ec627a073090712997cebbaeb4d07588c2e04`）。Artifact source SHA 均为 e17bef9，最终 verifier 检查 checksums、source SHA 与匹配 API snapshots 成功。
+- **上次完整双平台产物复验 SHA：** 当前已更新为 e17bef9；更早的 5bccc4a 是历史 checkpoint。
 - **发布阻塞项：** 根 LICENSE 文件尚不存在；依赖许可证/再分发确认、当前 SHA 独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM 解密、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
-- **证据边界：** 本轮 Passport identity refresh failure 场景使用合成响应和 fake transport；CI 通过不证明真实上游接受、授权 DRM 解密或真实设备持续播放。本地 Go 工具链未运行。
+- **证据边界：** Passport refresh failure 使用合成响应和 fake transport；Go/Mobile CI 与产物复验不证明真实上游接受、授权 DRM 解密、真实 App 集成或设备持续播放。本地 Go 工具链未运行。
 
 本文件后续章节中的历史 checkpoint 只适用于各自写明的 SHA。不要把它们改写成“当前”状态；新状态只在本段更新，并与 [HANDOFF](HANDOFF.md)、[ROADMAP](ROADMAP.md) 和 [README](../README.md) 对齐。
 
