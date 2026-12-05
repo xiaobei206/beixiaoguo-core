@@ -357,10 +357,8 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 				SubInfo    string          `json:"sub_info"`
 				Schedule   json.RawMessage `json:"schedule_publish_time"`
 				Planned    json.RawMessage `json:"expected_publish_time"`
-				Categories []string        `json:"categories"`
-				RecTags    []struct {
-					Content string `json:"content"`
-				} `json:"rec_tags"`
+				Categories json.RawMessage `json:"categories"`
+				RecTags    json.RawMessage `json:"rec_tags"`
 				Row *struct {
 					ID    json.RawMessage `json:"series_id"`
 					Title string          `json:"title"`
@@ -447,19 +445,36 @@ func (p V103CatalogProtocol) ParseNewReleasesResponse(statusCode int, body []byt
 		if scheduled < 0 || scheduled > 4102444800 {
 			return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar publication timestamp is out of range")
 		}
-		if len(item.Categories) > maxCatalogNewReleaseCategories || len(item.RecTags) > 20 {
-			return CatalogNewReleasesPage{}, 0, "", errors.New("release-calendar item metadata exceeds its limit")
+		if err := v103RequireJSONArrayLimit(item.Categories, maxCatalogNewReleaseCategories, "release-calendar categories"); err != nil {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar item categories: %w", err)
+		}
+		if err := v103RequireJSONArrayLimit(item.RecTags, 20, "release-calendar recommendation tags"); err != nil {
+			return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("release-calendar item recommendation tags: %w", err)
+		}
+		var categories []string
+		if len(item.Categories) > 0 {
+			if err := json.Unmarshal(item.Categories, &categories); err != nil {
+				return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar categories: %w", err)
+			}
+		}
+		var recTags []struct {
+			Content string `json:"content"`
+		}
+		if len(item.RecTags) > 0 {
+			if err := json.Unmarshal(item.RecTags, &recTags); err != nil {
+				return CatalogNewReleasesPage{}, 0, "", fmt.Errorf("decode release-calendar recommendation tags: %w", err)
+			}
 		}
 		entry := CatalogNewRelease{
 			SeriesID: id, Title: title, Description: description, CoverURL: cover,
 			EpisodeCount: episodeCount, Online: item.Online,
-			Categories: append([]string{}, item.Categories...), Note: item.SubInfo,
+			Categories: append([]string{}, categories...), Note: item.SubInfo,
 		}
 		if scheduled > 0 {
 			entry.PublishAt = time.Unix(scheduled, 0).UTC()
 		}
-		if item.Online && len(item.RecTags) > 0 {
-			entry.Heat = item.RecTags[0].Content
+		if item.Online && len(recTags) > 0 {
+			entry.Heat = recTags[0].Content
 		} else if !item.Online {
 			entry.Heat = item.Expected
 		}
