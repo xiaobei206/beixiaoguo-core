@@ -6,12 +6,12 @@
 - 上游发布时间：2026-12-04 07:27:39 UTC
 - 上游 Go CI [#47289373380](https://github.com/xiaobei206/openhongguo/actions/runs/47289373380) 与 Release workflow [#47289377170](https://github.com/xiaobei206/openhongguo/actions/runs/47289377170) 均 completed/success
 - v1.0.3 → v1.0.7 compare：199 commits、55 changed files
-- Core 对照源码/测试 SHA：`82b7594916507589d9c6f0a15fe27b4052531c37`
+- Core 对照源码/测试 SHA：`a506af6e6d3bd3dc61c03689ad4272946abb2fb3`
 - 本文是固定 tag/commit 的源码级行为对照，不代表线上验收、独立审核或实体设备验收。
 
 ## 1. 结论
 
-**Core 没有完整追平 v1.0.7。** Core 已迁移大量目录、设备、签名和播放能力，并且独立实现了 v1.0.7 MiniReel 播放身份的主体；但 endpoint 签名家族映射仍有实质偏差，部分 v1.0.6 V5 数据端点的 api5→api3 host fallback 尚未迁移，Danmaku API 仍缺失。
+**Core 仍未完整追平 v1.0.7。** 截至 source/test SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`，endpoint 签名家族映射已实现；Series detail、Series batch、ShortRank 的 bounded api5→api3 failover 已实现，Series/Batch 的限定失败 legacy POST fallback 也已实现并通过固定 SHA Go/Mobile CI。Danmaku API 仍缺失，MiniReel 最终回退与安全 profile replacement 仍需核对。
 
 v1.0.3 保留为 Core 启动时的历史回归基线，以及维护者曾在 Android/iOS 实机验证的版本；当前开发对照目标更新为 v1.0.7。
 
@@ -21,25 +21,25 @@ v1.0.3 保留为 Core 启动时的历史回归基线，以及维护者曾在 And
 |---|---|---|---|
 | v1.0.4 | 匿名设备/播放恢复行为与失败边界完善 | Core 已有注册/激活/heartbeat、device lock、播放身份隔离和 route-local refresh | 主体能力具备，按 endpoint 核对，不重复开发 |
 | v1.0.5 | 串行化懒注册；设备替换失败时保留旧 profile | Core 注册/激活已串行化；DeleteProfile 是删除，不等价于安全替换/失败回滚 | 部分对齐，评估原子 Reset/Replace API |
-| v1.0.6 | Series/Rank/Danmaku 等特定端点切换 Mobile V5；指定端点 api5 primary→api3 backup；增加 Danmaku | Core signer 映射不够细；无对应 api3 fallback；无 Danmaku API | 明确开发缺口 |
+| v1.0.6 | Series/Rank/Danmaku 等特定端点切换 Mobile V5；指定端点 api5 primary→api3 backup；增加 Danmaku | 签名家族映射已完成；Series/Batch/ShortRank 的 bounded api5→api3 fallback 已实现；Danmaku API 尚无 | Danmaku 是当前主要用户可见能力缺口 |
 | v1.0.7 | MiniReel 独立 Passport 身份、2h cache、generation-aware refresh；空响应/110001 同 route refresh/retry，失败后有限回退 shared-profile reset | Core 已有独立 2h identity cache、Passport provider、generation-aware single-flight、同 route 一次 refresh/retry、catalog identity isolation；最终 shared-profile fallback 需核对 | 主体已迁移，剩余部分有界补齐 |
 
 ## 3. P0：Endpoint-specific signer family 对齐
 
 OpenHongguo v1.0.7 的实际签名矩阵不是“所有目录 GET 都是 V3”或“所有 POST 都是 V3”：
 
-| Endpoint family | OpenHongguo v1.0.7 | Core 当前（source/test SHA 9cc08e8） | 动作 |
+| Endpoint family | OpenHongguo v1.0.7 | Core 当前（source/test SHA a506af6） | 动作 |
 |---|---|---|---|
 | Search / Discover / cell-change / SearchCue / HotSearch / NewReleases / classic rank / Person profile | legacy signGET | `V103Signer` 显式路由至独立 `SignLegacyRequest`；Search/SearchCue/classic-rank 代表性 dispatch 有测试 | family mapping 已实现；继续补充逐 path coverage |
 | Search Suggest | mobile SignV3GET | 仅 Search Suggest path 路由到独立 `SignRequestV3`；与 legacy GET 明确区分 | family mapping 已实现；保持 Suggest-only allowlist |
-| Series detail / Series batch | Mobile V5；特定失败类别可 legacy POST fallback | builder 已使用 V5 7.4.3.32 查询 profile、设备派生 `rom_version`、V5 headers；signer 路由 V5；legacy POST fallback 尚未实现 | V5 family 已实现；仍需补 qualified-failure legacy fallback |
-| ShortRank | Mobile V5 + api5→api3 fallback | builder 使用 V5 query/ROM profile，签名 dispatch 按 ShortRank cell + 无 `ts` 精确路由 V5；api5→api3 fallback 尚未实现 | V5 family 已实现；等待 P1 host policy |
+| Series detail / Series batch | Mobile V5；api5→api3 bounded host fallback；限定失败类别可 legacy POST fallback | builder 使用 V5 7.4.3.32 profile/ROM；每个 host 重建并重签；随后仅在空 2xx、101116、404/405 时走同一 configured-origin legacy POST；测试覆盖 custom origin、预算和 auth/rate-limit terminal | 已实现并通过 source/test SHA a506af6 的 Go/Mobile CI；不代表 live 服务验收 |
+| ShortRank | Mobile V5 + api5→api3 fallback | V5 query/ROM profile 与 signer dispatch 已有；仅 production-default origin 可触发一次 api5→api3，换 host 后重新构建/签名；无 legacy POST fallback | 已实现并通过 source/test SHA a506af6 的 Go/Mobile CI |
 | Classic ranking rows | legacy signGET | 仍使用 legacy GET；通过普通 cell / `ts` 与共享 rank-cells path 上的 ShortRank V5 分流 | family mapping 已实现；保持路径分流回归 |
 | Danmaku | Mobile V5 + api5→api3 fallback | Core 无对应 API/path | P1：新增 API/parser |
 | Album detail / Person works / ShortFilter | legacy signPOST | `V103Signer` 显式路由至独立 legacy POST 签名家族 | family mapping 已实现；补充端点回归覆盖 |
 | Playback Single / Dynamic / Multi / VideoTab | endpoint-specific Mobile V5 | Core 已有 V5 signer、VideoTab B→A、Dynamic、Multi/no-scene Multi | 主体已实现，保留 Core 额外路线 |
 
-**2026-12-05 implementation update:** endpoint-to-signer-family dispatch has landed on source/test SHA `9cc08e87d2cbfa7607af5255b67bf7211295600c`. Exact-SHA Go CI #47539597188 and Mobile CI #47539596756 (including paired artifact verifier #145735160950) completed successfully. This closes the signer-family routing portion only; Series/SeriesBatch legacy retry, api5→api3 host fallback and Danmaku remain open. No live upstream acceptance or DRM/device validation is claimed.
+**2026-12-05 implementation update:** endpoint-to-signer-family dispatch, bounded api5→api3 fallback for Series detail/Batch/ShortRank, and narrow legacy POST fallback for Series detail/Batch are implemented on source/test SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`. Exact-SHA Go CI [#47541714823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714823) passed both Go 1.26 and 1.27 jobs; exact-SHA Mobile CI [#47541714766](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714766) passed Android, iOS device+simulator and paired artifact verification. Danmaku remains open. These are source/test/build results only; no live upstream acceptance or DRM/device validation is claimed.
 
 
 ### P0 验收
@@ -54,9 +54,9 @@ OpenHongguo v1.0.7 的实际签名矩阵不是“所有目录 GET 都是 V3”�
 
 ## 4. P1：指定 V5 endpoint 的 api5→api3 bounded fallback
 
-OpenHongguo v1.0.7 的 v5RequestWithBackup 仅用于明确映射的 V5 endpoint，api5 primary、api3 backup，切换 host 后重新签名。这不是通用 HTTP fallback。Core 当前 VideoTab B→A 是专用策略，不代表已实现 api5→api3。
+OpenHongguo v1.0.7 的 `v5RequestWithBackup` 仅用于明确映射的 V5 endpoint，api5 primary、api3 backup，切换 host 后重新签名；这不是通用 HTTP fallback。截至 source/test SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`，Core 已将此策略实现到 Series detail、Series batch、ShortRank，VideoTab B→A 仍是独立策略，Danmaku 尚未接入。
 
-实施白名单先覆盖 Series detail、Series batch、ShortRank、Danmaku；播放路线是否加入必须再次从 v1.0.7 固定源码确认。默认生产 origin 才启用内置 backup，自定义 origin/fixture host 不得跳转生产域名。只对空响应、transport failure、5xx 和明确 transient service code（如 101116）尝试备用 host；401/403、429、签名/参数错误和 caller cancellation 立即终止。每次重试计入 operation budget，每个 host attempt 重新签名，诊断只记录 host alias 与 failure class。
+默认生产 origin 才启用内置 api3 backup，自定义 origin/fixture host 不得跳转生产域名。host retry 对 transport/timeout、HTTP 5xx、空 2xx 和明确 transient code 101116 最多尝试一次 api3；auth/rate-limit/其他错误和 caller cancellation 终止。每次 host attempt 都重建/重签，并复用单个 operation budget/context。Series/Batch 在 host policy 完成后，仅对空 2xx、101116、404/405 允许一次 legacy POST fallback；该 fallback 保持配置的 API origin，不把自定义 origin 改写为生产域名。所有重试类别均有 fixture transport regressions，但没有 live service acceptance 证据。
 
 验收覆盖 primary success、eligible failure→backup success、both fail、每 host fresh signature、auth/rate-limit/cancel terminal、custom origin fail-closed、budget exhaustion 和脱敏诊断。
 
@@ -88,11 +88,9 @@ Core 已有独立 Client-owned 2h identity cache、Passport TT-data exchange、M
 
 ## 8. 开发顺序
 
-1. P0 endpoint signer-family correction。
-2. P1 mapped V5 api5→api3 bounded failover。
-3. P1 Danmaku API + Android/iOS JSON façade。
-4. P2 MiniReel final fallback / safe profile replacement。
-5. P3 有边界关闭 M2 parser 收尾，并对固定 SHA 进行独立 M2/M3/M4 review。
-6. Core API 稳定后再进入独立 Android 消费端 M5；未经授权不跨仓修改。
+1. P1 Danmaku API/parser/cursor-time pagination + Android/iOS JSON façade，按 pinned v1.0.7 源码做逐接口迁移。
+2. P2 MiniReel final fallback / safe profile replacement。
+3. P3 有边界关闭 M2 parser 收尾，并对固定 SHA 进行独立 M2/M3/M4 review。
+4. Core API 稳定后再进入独立 Android 消费端 M5；未经授权不跨仓修改。
 
 不复制 OpenHongguo 源码、不引入运行时依赖。本迁移计划不授权创建 stable tag/Release。
