@@ -232,8 +232,8 @@ func preflightShortRankCollections(body []byte) error {
 			CellView struct {
 				Selector struct {
 					Outer struct {
-					Items json.RawMessage `json:"items"`
-				} `json:"outer_row"`
+						Items json.RawMessage `json:"items"`
+					} `json:"outer_row"`
 				} `json:"cell_selector"`
 				Cells json.RawMessage `json:"cell_data"`
 			} `json:"cell_view"`
@@ -253,10 +253,10 @@ func preflightShortRankCollections(body []byte) error {
 	for _, rawSelector := range selectors {
 		var selector struct {
 			Sub struct {
-			Outer struct {
-				Items json.RawMessage `json:"items"`
-			} `json:"outer_row"`
-		} `json:"sub_cell_selector"`
+				Outer struct {
+					Items json.RawMessage `json:"items"`
+				} `json:"outer_row"`
+			} `json:"sub_cell_selector"`
 		}
 		if err := json.Unmarshal(rawSelector, &selector); err != nil {
 			return fmt.Errorf("decode short-rank selector: %w", err)
@@ -276,12 +276,12 @@ func preflightShortRankCollections(body []byte) error {
 		}
 		videos, err := check(cell.Videos, maxShortRankItems, "video rows")
 		if err != nil {
-		return err
-	}
+			return err
+		}
 		actors, err := check(cell.Actors, maxShortRankItems, "actor rows")
 		if err != nil {
-		return err
-	}
+			return err
+		}
 		rowCount += len(videos) + len(actors)
 		if rowCount > maxShortRankItems {
 			return errors.New("short-rank item count exceeds its limit")
