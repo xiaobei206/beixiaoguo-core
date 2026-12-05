@@ -71,6 +71,29 @@ func TestV103SeriesSeasonsRequestAndParserContract(t *testing.T) {
 	}
 }
 
+func TestV103SeriesSeasonsAggregateBudgetCountsRowsWithoutIDs(t *testing.T) {
+	protocol := v103Protocol()
+	makeBody := func(first, second int) []byte {
+		rows := func(count int) string {
+			parts := make([]string, count)
+			for i := range parts {
+				parts[i] = `{"title":"row without a series ID"}`
+			}
+			return strings.Join(parts, ",")
+		}
+		return []byte(`{"code":0,"data":[
+			{"show_type":547,"video_data":[` + rows(first) + `]},
+			{"show_type":547,"video_data":[` + rows(second) + `]}
+		]}`)
+	}
+	if got, err := protocol.ParseSeriesSeasonsResponse(http.StatusOK, makeBody(50, 50)); err != nil || len(got) != 0 {
+		t.Fatalf("exact aggregate row limit = %#v, err=%v", got, err)
+	}
+	if _, err := protocol.ParseSeriesSeasonsResponse(http.StatusOK, makeBody(50, 51)); err == nil {
+		t.Fatal("aggregate season rows above the limit were accepted when rows had no usable IDs")
+	}
+}
+
 func TestV103SeriesSeasonsRejectsInvalidRequestsAndResponses(t *testing.T) {
 	profile := v103TestProfile(t)
 	protocol := v103Protocol()
