@@ -1,3 +1,22 @@
+# 当前接力摘要 — 2026-12-05（附属目录字段审计待推进）
+
+## 本轮接手复核（2026-12-05 14:32 +0800）
+
+- 本轮开始时 main 最近提交：`ded158064d4c70ca189becfbe28b36cb06feb9a7`（文档-only）；代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- 精确 SHA Go CI #47485048094 completed/success：Go 1.26 job #145564641254 与 Go 1.27 job #145564641377 success；Go 1.26 API-baseline step skipped 是 workflow policy，不是必需 job 失败。Mobile CI #47485047994 completed/success：Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 success。逐 job steps 已重新核验。
+- 本轮未改源码/测试，未运行本地 Go 工具链；无新代码 SHA/CI。当前代码/测试 SHA 仍是最近一次完整双平台产物复验基线。
+- V3 独立向量检索未找到适用的 FQNovel V103 oracle。公开 TikTok SignerPy 兼容项目/向量属于不同签名协议；商业签名 API 与逆向文章也不提供可审计、可复现的本协议参考输入/输出。因此不移植、不声称 golden verification。需要可合法使用、脱敏且可追溯的 FQNovel 同协议抓包或独立参考实现。
+- 下一项最高优先级：审计 series/detail parser 的 `secondary_infos`、subtitles、right-text 等附属字段映射、未知字段容错及 Android/iOS façade 一致性；定位源码与现有 fixture 后补最小回归测试。并行等待同协议 V3 参考向量。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权 DRM、低资源测量与实机验收仍 PENDING；不创建 stable tag/Release。
+
+## 当前精确 SHA 与 CI
+
+- 代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。
+- Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094)：completed/success；Go 1.26/1.27 jobs success，API baseline 的 Go 1.26 step 按策略 skipped、Go 1.27 passed。
+- Mobile CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994)：completed/success；Android、iOS、paired artifact verifier 全部 success。
+- 本地 Go 测试：未执行。
+
+---
+
 # 当前接力摘要 — 2026-12-05（SignRequestV3 边界回归与 M6 门禁状态）
 
 ## 本轮接手复核（2026-12-05 14:28 +0800）
