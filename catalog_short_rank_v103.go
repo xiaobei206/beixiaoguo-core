@@ -241,14 +241,20 @@ func preflightShortRankCollections(body []byte) error {
 		return fmt.Errorf("decode short-rank collection envelope: %w", err)
 	}
 	selectors, err := check(wire.Data.CellView.Selector.Outer.Items, maxShortRankSelectors, "selectors")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	cells, err := check(wire.Data.CellView.Cells, maxShortRankItems, "cells")
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	for _, rawSelector := range selectors {
 		var selector struct {
 			Sub struct { Outer struct { Items json.RawMessage `json:"items"` } `json:"outer_row"` } `json:"sub_cell_selector"`
 		}
-		if err := json.Unmarshal(rawSelector, &selector); err != nil { return fmt.Errorf("decode short-rank selector: %w", err) }
+		if err := json.Unmarshal(rawSelector, &selector); err != nil {
+			return fmt.Errorf("decode short-rank selector: %w", err)
+		}
 		if _, err := check(selector.Sub.Outer.Items, maxShortRankSelectors, "nested selectors"); err != nil { return err }
 	}
 	rowCount := 0
@@ -257,17 +263,31 @@ func preflightShortRankCollections(body []byte) error {
 			Videos json.RawMessage `json:"video_data"`
 			Actors json.RawMessage `json:"ugc_user_data"`
 		}
-		if err := json.Unmarshal(rawCell, &cell); err != nil { return fmt.Errorf("decode short-rank cell: %w", err) }
+		if err := json.Unmarshal(rawCell, &cell); err != nil {
+			return fmt.Errorf("decode short-rank cell: %w", err)
+		}
 		videos, err := check(cell.Videos, maxShortRankItems, "video rows")
-		if err != nil { return err }
+		if err != nil {
+		return err
+	}
 		actors, err := check(cell.Actors, maxShortRankItems, "actor rows")
-		if err != nil { return err }
+		if err != nil {
+		return err
+	}
 		rowCount += len(videos) + len(actors)
-		if rowCount > maxShortRankItems { return errors.New("short-rank item count exceeds its limit") }
+		if rowCount > maxShortRankItems {
+			return errors.New("short-rank item count exceeds its limit")
+		}
 		for _, rawActor := range actors {
-			var actor struct { Details json.RawMessage `json:"sub_title_list"` }
-			if err := json.Unmarshal(rawActor, &actor); err != nil { return fmt.Errorf("decode short-rank actor: %w", err) }
-			if _, err := check(actor.Details, maxShortRankItems, "actor subtitle rows"); err != nil { return err }
+			var actor struct {
+				Details json.RawMessage `json:"sub_title_list"`
+			}
+			if err := json.Unmarshal(rawActor, &actor); err != nil {
+				return fmt.Errorf("decode short-rank actor: %w", err)
+			}
+			if _, err := check(actor.Details, maxShortRankItems, "actor subtitle rows"); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
