@@ -257,3 +257,15 @@ func TestCatalogDiscoverCursorRejectsMalformedAndOversizedTokens(t *testing.T) {
 		t.Fatal("oversized offset accepted")
 	}
 }
+
+
+func TestV103DiscoverRejectsOversizedTabArrayBeforeDecode(t *testing.T) {
+	protocol := v103Protocol()
+	channel, err := protocol.ResolveDiscoverChannel("推荐")
+	if err != nil { t.Fatal(err) }
+	oversized := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogAuxiliaryItems+1), ",") + "]"
+	body := []byte(`{"code":0,"data":{"tab_item":` + oversized + `}}`)
+	if _, err := protocol.ParseDiscoverTabResponse(http.StatusOK, body, channel); err == nil {
+		t.Fatal("oversized discover tab array accepted")
+	}
+}
