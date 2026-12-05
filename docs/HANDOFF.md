@@ -1,28 +1,34 @@
 # 当前接力摘要 — 2026-12-05（Dynamic 响应体超限终止性回归）
 
-## 精确 SHA 与 CI
+## 当前 SHA 与真实 CI
 
-- **同步前 main HEAD：** `22c90aa702f3ebf5e555c88defa954568fafb56f`。本轮 README、ROADMAP、M6 与本文件均为文档状态同步；最新 HANDOFF 提交本身是文档-only，代码/测试快照保持不变。
-- **当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)（`test: stop Dynamic fallback on oversized response`）。唯一代码测试变更是新增 `TestV103DynamicOversizedResponseIsTerminal`：配置 64-byte response limit，Dynamic 端点返回 65 bytes，检查 `CodeResponseTooLarge`、`PlaybackFailureResponseTooLarge` diagnostics，且请求必须在 Dynamic 处终止，不得进入 Multi/Legacy。
-- **Go CI：** [47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238) — 当前状态 `in_progress`。
-- **Mobile bindings CI：** [47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326) — 当前状态 `in_progress`。必须逐项确认 Go 1.26.x、Go 1.27.x、Android AAR、iOS XCFramework 和 paired artifact verifier；只有所有适用必需 job completed/success 才能标记本 SHA 通过。
-- **最近完整双平台产物复验 SHA：** [39a4764dc02c2df18df0cf48375560b2aa14603e](https://github.com/xiaobei206/beixiaoguo-core/commit/39a4764dc02c2df18df0cf48375560b2aa14603e)。Go CI #47483079737、Mobile CI #47483079727 成功；Android artifact #15917187346（13,046,678 bytes）、iOS artifact #15917485953（20,213,019 bytes）；paired verifier job #145558983800 成功，校验 SHA-256 清单、源码 commit/workflow ID、module sums、跨端 API 快照与 NOTICE。此证据不覆盖新 SHA 177c297。
-- **本地测试：** 本轮未运行 Go 工具链；不得写成本地 gofmt/vet/test/race/build 通过。
+**当前代码/测试 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)；仅在 `playback_v103_test.go` 增加 Dynamic 响应体超限终止性测试。
+**状态文档同步前 main HEAD：** [bd6541c6c42b1c95d623137b1ca55d1a7765d19e](https://github.com/xiaobei206/beixiaoguo-core/commit/bd6541c6c42b1c95d623137b1ca55d1a7765d19e)；后续提交只同步状态文档，不改变代码/测试 SHA。
+**精确 SHA CI：** Go CI [#47483479238](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238) 与 Mobile bindings CI [#47483479326](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479326) 均 completed/success。
+**最近完整双平台产物复验 SHA：** [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d)；Go 1.27.x、Go 1.26.x、Android AAR、iOS XCFramework、paired artifact verifier 均成功。Android artifact #15916883674（13,047,890 bytes，ZIP SHA-256 `9ac08c0bb0b03728dd093a0b5ca8a10f3f95fa82ddebcb78699f42b2006be762`），iOS artifact #15917203139（20,213,036 bytes，ZIP SHA-256 `1ffafc4bb619d60845c38ae4086fdb2adc5dac20156c2cfe343d5a28b5aa3208`）。
+**验证边界：** Go 1.26 API baseline 按工作流策略 skipped；其他适用步骤成功。本轮未执行本地 Go 工具链。CI/合成 fixture 不证明真实上游、获授权媒体/DRM、持续播放或实体设备。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实服务/授权媒体与实机验收仍 PENDING；不得创建 stable Release。
 
-## Gemini 评估复核
+- Go run #47483479238: [Go 1.27.x job #145559585176](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238/job/145559585176) 与 [Go 1.26.x job #145559585436](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47483479238/job/145559585436) completed/success。1.27 的 API baseline success；1.26 按策略 skipped。两个版本的脚本门禁、依赖/许可 inventory、module verify、format、vet、tests、race 和 build 均成功。
+- Mobile run #47483479326: Android job #145559586060、iOS job #145559585737、verifier #145560287969 completed/success。Verifier log 最终输出 PASS；下载的 Android/iOS artifact ZIP SHA-256 分别为 `9ac08c0bb0b03728dd093a0b5ca8a10f3f95fa82ddebcb78699f42b2006be762` 与 `1ffafc4bb619d60845c38ae4086fdb2adc5dac20156c2cfe343d5a28b5aa3208`。
+- **最近完整双平台产物复验 SHA 已更新为当前代码/测试 SHA 177c297。** 之前 SHA 39a4764 的成功产物是历史 checkpoint，不再是最新产物。
+- 本轮未执行本地 Go 工具链，不把 GitHub Actions 的通过表述为本地通过。
 
-- **确认：** 根 `LICENSE` 不存在；许可证与再分发审批必须由维护者决定，不自行选择。M3 当前只有一个独立 `testdata/m3/` fixture；签名实现有三个测试文件；性能基准记录目前仍只有 M1 桌面开发机基线。
-- **纠正：** 当前 `bindings/mobile/client.go` 已暴露 `ShortRank`、`HotSearch`、`NewReleases`、`Person`、`PersonWorks`、`ShortFilterPanel` 和 `ShortFilter`；不要重复实现。V103 V5 query 已包含 `rom_version`，来自 `profile.Device.PlaybackROMVersion()`。`apiOrigins()` 的 B→A 顺序只供 bodyless `video_tab` host failover 使用；single/multi/Dynamic 使用主源，不应盲目更改。
-- 两份 M2 rereview 文件曾有完全相同 blob SHA `18e1660aef5341b27d27572374e2021d04c9010d`。现保留 follow-up 路径作为说明指针，canonical 报告仍在 `docs/reviews/2026-12-03-m2-rereview.md`。
-- 旧交接历史已原样归档到 [`docs/archive/HANDOFF_HISTORY_2026-12-05.md`](archive/HANDOFF_HISTORY_2026-12-05.md)，本文件只保留当前状态与下一步，避免历史追加继续稀释主状态。
+## 本轮完成的代码与文档
 
-## 当前门禁与下一步
+- [177c297d91612a8ba4180a486f9fef4556ad866d](https://github.com/xiaobei206/beixiaoguo-core/commit/177c297d91612a8ba4180a486f9fef4556ad866d) — `test: stop Dynamic fallback on oversized response`；新增 `TestV103DynamicOversizedResponseIsTerminal`。64-byte response limit + 65-byte Dynamic body 必须返回 `CodeResponseTooLarge`、记录 `PlaybackFailureResponseTooLarge`，不发起 Multi/Legacy 后续请求。
+- 历史交接已原样保存至 [`docs/archive/HANDOFF_HISTORY_2026-12-05.md`](archive/HANDOFF_HISTORY_2026-12-05.md)，主 `HANDOFF.md` 从约 236,527 字符精简到约 3 KB。
+- `docs/reviews/2026-12-03-m2-rereview-followup.md` 已改为指向 canonical review 的说明页；原件在 `docs/reviews/2026-12-03-m2-rereview.md` 保留。替换前两个文件 blob SHA 完全相同。
+- README、ROADMAP、M6 当前状态快照先后更新，本文件最后写入。提交期间只变更状态文档，不改代码/测试 SHA。
 
-- **当前最高优先级：** 检查 177c297 精确 SHA 的两个 workflow 所有 jobs。失败时读取相应日志并做最小原子修复；不得把先前 39a4764 的成功或产物套用到新 SHA。
-- CI 闭环后，继续 Dynamic transport errors、response-body limit、malformed nested model 的终止/降级边界，以及所有 fallback 跨路线的 KeyMaterial source binding；避免重复已经覆盖的分支。
-- 固定最新源码/测试 SHA 后，请独立 Reviewer 针对 M2 carry-forward、M3 与 M4 做 targeted review。开发者自审不替代独立审核。
-- 根 LICENSE/法律与依赖再分发、API freeze、独立 M2/M3/M4 review、M5 consumer integration、真实上游接受、获授权媒体/DRM、低端设备性能测量、Android/iOS/TV 实机和维护者签署均保持 **PENDING**。不得创建 stable tag/Release。
+## 对 Gemini 评估的源码复核
 
-## 历史记录
+- **真实发布问题：** 根 `LICENSE` 不存在；法律/再分发与许可证选择只能由维护者决定。M3 只有一份单独的 `testdata/m3/` fixture；签名实现有三份测试文件；Benchmark 只有 M1 桌面 smoke 基线。
+- **不成立的遗漏：** `bindings/mobile/client.go` 已暴露 `ShortRank`、`HotSearch`、`NewReleases`、`Person`、`PersonWorks`、`ShortFilterPanel`、`ShortFilter`。`v103PlaybackQueryPairs` 已发送 `rom_version`，值来自 `profile.Device.PlaybackROMVersion()`。
+- `apiOrigins()` 的 B→A host 顺序被 `video_tab` bodyless GET host-failover 专门使用；Single/Multi/Dynamic 使用主源。当前证据不支持不加区分地改变顺序。
+- 没有必要为满足“根目录整洁”而在 M6 前做大规模根包/internal 重构；先保持公开 API 和已验证协议行为稳定，以真实缺陷/可复现收益驱动重构。
 
-所有此前按时间追加的交接状态、失败尝试和 CI checkpoint 已完整保存在 [历史归档](archive/HANDOFF_HISTORY_2026-12-05.md)。历史 run 只适用于它们各自记录的 SHA。
+## 未关闭门禁 / 下一项
+
+- 根 LICENSE 与依赖法律/再分发、API freeze、独立 M2 carry-forward/M3/M4 review、M5 消费端集成、真实 upstream、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机与维护者签署仍为 **PENDING**；不创建 stable tag/Release。
+- 下一步继续 Dynamic transport error / body-limit / malformed nested model 的终止与降级边界审计，以及跨路线 KeyMaterial source binding；先核对现有测试再补明确缺口。固定源码 SHA 后请求独立 Reviewer 对 M2 carry-forward、M3、M4 targeted review。
+- 所有此前交接流水与历史 CI 快照保存在 [handoff history archive](archive/HANDOFF_HISTORY_2026-12-05.md)。旧结论仅对各自写明的 SHA 有效。
