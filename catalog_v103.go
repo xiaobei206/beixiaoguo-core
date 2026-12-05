@@ -105,17 +105,24 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 	}
 	var envelope struct {
 		Code json.RawMessage `json:"code"`
-		Tabs []struct {
-			TabType    int  `json:"tab_type"`
-			HasMore    bool `json:"has_more"`
-			NextOffset int  `json:"next_offset"`
-			Data       []struct {
-				VideoData json.RawMessage `json:"video_data"`
-			} `json:"data"`
-		} `json:"search_tabs"`
+		Tabs json.RawMessage `json:"search_tabs"`
 	}
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return CatalogPage{}, fmt.Errorf("decode search response: %w", err)
+	}
+	if err := v103RequireJSONArrayLimit(envelope.Tabs, maxCatalogAuxiliaryItems, "search tabs"); err != nil {
+		return CatalogPage{}, err
+	}
+	var tabs []struct {
+		TabType    int             `json:"tab_type"`
+		HasMore    bool            `json:"has_more"`
+		NextOffset int             `json:"next_offset"`
+		Data       json.RawMessage `json:"data"`
+	}
+	if len(bytes.TrimSpace(envelope.Tabs)) > 0 {
+		if err := json.Unmarshal(envelope.Tabs, &tabs); err != nil {
+			return CatalogPage{}, fmt.Errorf("decode search tabs: %w", err)
+		}
 	}
 	code, err := v103WireString(envelope.Code)
 	if err != nil {
@@ -126,7 +133,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 	}
 
 	page := CatalogPage{Items: []CatalogItem{}}
-	for _, tab := range envelope.Tabs {
+	for _, tab := range tabs {
 		if tab.TabType != 11 {
 			continue
 		}
@@ -134,7 +141,18 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 		if tab.NextOffset > 0 {
 			page.Cursor = strconv.Itoa(tab.NextOffset)
 		}
-		for _, row := range tab.Data {
+		if err := v103RequireJSONArrayLimit(tab.Data, maxCatalogAuxiliaryItems, "search rows"); err != nil {
+			return CatalogPage{}, err
+		}
+		var rows []struct {
+			VideoData json.RawMessage `json:"video_data"`
+		}
+		if len(bytes.TrimSpace(tab.Data)) > 0 {
+			if err := json.Unmarshal(tab.Data, &rows); err != nil {
+				return CatalogPage{}, fmt.Errorf("decode search rows: %w", err)
+			}
+		}
+		for _, row := range rows {
 			if err := v103RequireObjectListLimit(row.VideoData, maxCatalogAuxiliaryItems, "search video_data"); err != nil {
 				return CatalogPage{}, err
 			}
@@ -153,14 +171,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 						SeriesCover  string          `json:"series_cover"`
 						EpisodeCount int             `json:"episode_cnt"`
 						VideoList    json.RawMessage `json:"video_list"`
-						Cards        []struct {
-							SeriesID    json.RawMessage `json:"series_id"`
-							SeriesIDStr json.RawMessage `json:"series_id_str"`
-							Title       string          `json:"series_title"`
-							Intro       string          `json:"series_intro"`
-							Cover       string          `json:"series_cover"`
-							Count       int             `json:"episode_cnt"`
-						} `json:"video_detail_list"`
+						Cards        json.RawMessage `json:"video_detail_list"`
 					} `json:"video_detail"`
 				}
 				if err := json.Unmarshal(rawVideo, &video); err != nil {
@@ -193,7 +204,23 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 					})
 					continue
 				}
-				for _, card := range video.Detail.Cards {
+				if err := v103RequireJSONArrayLimit(video.Detail.Cards, maxCatalogAuxiliaryItems, "search nested cards"); err != nil {
+					return CatalogPage{}, err
+				}
+				var cards []struct {
+					SeriesID    json.RawMessage `json:"series_id"`
+					SeriesIDStr json.RawMessage `json:"series_id_str"`
+					Title       string          `json:"series_title"`
+					Intro       string          `json:"series_intro"`
+					Cover       string          `json:"series_cover"`
+					Count       int             `json:"episode_cnt"`
+				}
+				if len(bytes.TrimSpace(video.Detail.Cards)) > 0 {
+					if err := json.Unmarshal(video.Detail.Cards, &cards); err != nil {
+						return CatalogPage{}, fmt.Errorf("decode search nested cards: %w", err)
+					}
+				}
+				for _, card := range cards {
 					cardID, err := v103FirstWireString(card.SeriesIDStr, card.SeriesID)
 					if err != nil {
 						return CatalogPage{}, fmt.Errorf("decode search card ID: %w", err)
