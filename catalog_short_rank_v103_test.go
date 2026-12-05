@@ -184,7 +184,7 @@ func TestV103ShortRankParserPreflightsNestedCollections(t *testing.T) {
 		name string
 		body string
 	}{
-		{"nested selector items", `{"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[{"sub_cell_selector":{"outer_row":{"items":[` + oversized(`{"selector_item_id":"x"}`) + `]}}}]}}}}`},
+		{"nested selector items", `{"data":{"cell_view":{"cell_selector":{"outer_row":{"items":[{"sub_cell_selector":{"outer_row":{"items":[` + oversized(`{"selector_item_id":"x"}`) + `]}}}]}}}}}`},
 		{"cell_data", `{"data":{"cell_view":{"cell_data":[` + oversized(`{"video_data":[]}`) + `]}}}`},
 		{"video_data", `{"data":{"cell_view":{"cell_data":[{"video_data":[` + oversized(`{"series_id":"1","title":7}`) + `]}]}}}`},
 		{"ugc_user_data", `{"data":{"cell_view":{"cell_data":[{"ugc_user_data":[` + oversized(`{"user_info":7}`) + `]}]}}}`},
