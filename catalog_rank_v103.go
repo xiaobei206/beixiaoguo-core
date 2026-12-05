@@ -1,9 +1,11 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,8 +41,11 @@ func (p V103CatalogProtocol) ParseRankGroupsResponse(statusCode int, body []byte
 	if err != nil || (code != "" && code != "0") {
 		return nil, fmt.Errorf("rank groups returned invalid service code %q", code)
 	}
+	if err := preflightV103RankGroupsTree(body); err != nil {
+		return nil, err
+	}
 	var root any
-	decoder := json.NewDecoder(strings.NewReader(string(body)))
+	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 	if err := decoder.Decode(&root); err != nil {
 		return nil, fmt.Errorf("decode rank-groups tree: %w", err)
@@ -52,6 +57,56 @@ func (p V103CatalogProtocol) ParseRankGroupsResponse(statusCode int, body []byte
 		return nil, err
 	}
 	return groups, nil
+}
+
+// preflightV103RankGroupsTree enforces the same depth/node limits before
+// decoding the response into an interface tree. This prevents a bounded walk
+// from allocating an arbitrarily wide tree before its limits are checked.
+func preflightV103RankGroupsTree(body []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	nodes := 0
+	var walk func(int) error
+	walk = func(depth int) error {
+		if depth > 12 {
+			return errors.New("rank-groups response nesting exceeds its limit")
+		}
+		token, err := decoder.Token()
+		if err != nil {
+			return fmt.Errorf("decode rank-groups tree: %w", err)
+		}
+		nodes++
+		if nodes > 512 {
+			return errors.New("rank-groups response exceeds its node limit")
+		}
+		delim, ok := token.(json.Delim)
+		if !ok || (delim != '{' && delim != '[') {
+			return nil
+		}
+		for decoder.More() {
+			if delim == '{' {
+				if _, err := decoder.Token(); err != nil {
+					return fmt.Errorf("decode rank-groups object key: %w", err)
+				}
+			}
+			if err := walk(depth + 1); err != nil {
+				return err
+			}
+		}
+		if _, err := decoder.Token(); err != nil {
+			return fmt.Errorf("close rank-groups container: %w", err)
+		}
+		return nil
+	}
+	if err := walk(0); err != nil {
+		return err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		if err == nil {
+			return errors.New("rank-groups response contains trailing JSON")
+		}
+		return fmt.Errorf("check rank-groups trailing data: %w", err)
+	}
+	return nil
 }
 
 func walkV103RankGroups(node any, depth int, nodes *int, seen map[string]struct{}, groups *[]CatalogRankGroup) error {
