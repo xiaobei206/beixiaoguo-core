@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -255,6 +256,38 @@ func TestCatalogDiscoverCursorRejectsMalformedAndOversizedTokens(t *testing.T) {
 	next.Offset = maxCatalogDiscoverOffset + 1
 	if _, err := encodeCatalogDiscoverCursor("推荐", next); err == nil {
 		t.Fatal("oversized offset accepted")
+	}
+}
+
+
+func TestV103DiscoverVideoNestedArraysAreBoundedBeforeDecode(t *testing.T) {
+	list := func(count int) string {
+		return "[" + strings.TrimSuffix(strings.Repeat("null,", count), ",") + "]"
+	}
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{
+			name: "video list",
+			body: `{"video_detail":{"video_list":` + list(maxCatalogAuxiliaryItems+1) + `}}`,
+		},
+		{
+			name: "video detail cards",
+			body: `{"video_detail":{"video_detail_list":` + list(maxCatalogAuxiliaryItems+1) + `}}`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := v103AppendDiscoverVideo(json.RawMessage(tc.body), &[]CatalogItem{}); err == nil {
+				t.Fatal("oversized nested array accepted")
+			}
+		})
+	}
+
+	body := `{"video_detail":{"video_list":` + list(maxCatalogAuxiliaryItems) +
+		`, "video_detail_list":` + list(maxCatalogAuxiliaryItems) + `}}`
+	if err := v103AppendDiscoverVideo(json.RawMessage(body), &[]CatalogItem{}); err != nil {
+		t.Fatalf("arrays exactly at the configured limit rejected: %v", err)
 	}
 }
 
