@@ -1,14 +1,16 @@
-## 当前接力摘要 — 2026-12-05 18:35 +0800
+## 当前接力摘要 — 2026-12-05 18:39 +0800
 
-- 远程 `main` HEAD：`d93de8bf6ddf8fc7ee28c15e7aa47b99b2715887`；最后代码/测试 SHA：`af455c9322767fbd39d20fcc1686d0d63fc36a35`。从代码/测试 SHA 到当前 HEAD 的 16 个提交均为文档同步；GitHub compare 显示仅 README、HANDOFF、ROADMAP、M6 状态镜像发生变化。
-- 精确 SHA Go CI [#47509506869](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47509506869) completed/success：Go 1.26.x 与 1.27.x jobs 的 module verify、format、vet、tests、race、build 均成功；Go 1.26 API baseline 按 workflow policy skipped，Go 1.27 passed。
-- 精确 SHA Mobile bindings CI [#47509506862](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47509506862) completed/success：Android AAR (armv7/arm64)、iOS device+simulator XCFramework、paired uploaded-artifact re-verification 全部成功；逐 job 确认 provenance/checksum 与 API snapshot 配对校验成功。只证明 CI 产物，不代表消费端集成或实机验收。
-- 失败前序 SHA `f001fb2751a6b942fa88498e9b21492afb6dbf04` 的 Go CI 两版本在 gofmt 失败；对应 Mobile run 因修正 push 被取消，均不计为通过。
-- 本轮审计 `ParseDiscoverTabResponse` / `ParseDiscoverCellChangeResponse` → `v103ParseDiscoverCellsDepth`：cell、video、card、book 等各局部数组限制为 20，递归 cell 节点上限 512，输出 item 上限 100；但 `video_data`、`video_detail_list`、`book_data` 与递归 `cell_data` 之间没有共享聚合预算。多个父 cell 各自满足 20 项上限时，仍可累计展开大量子记录；输出上限是在处理完当前 cell 后才检查，不能限制全部中间解码工作。这是已由源码路径确认的资源预算缺口，尚非独立审核 Finding。
-- 本轮未运行本地 Go 工具链，未修改源码/测试，也未创建新 CI run；当前代码/测试 SHA 仍为 `af455c9322767fbd39d20fcc1686d0d63fc36a35`，其 Go 与 Mobile CI 均有上述精确 SHA 成功证据。
-- 下一轮最高优先级：为 Discover cell tree 增加 RawMessage 聚合预检，在 typed video/book/card 解码前遍历并限制跨集合总量；新增多层、多父 cell fan-out 且首个子项畸形时仍先报聚合超限的测试，以及精确聚合上限接受测试。保持 object-or-array 形状、既有单集合 20、512 cell 与 100 输出上限不变；随后运行 gofmt、Go tests/vet/race/build 与 Go/Mobile Actions。
+- 本轮状态文档写入前远程 `main` HEAD：`42ecea0211ee8a208a7e69eec7831e63bf8d59e6`（README → ROADMAP → M6 镜像提交后）；最后代码/测试 SHA：`5f4e021e6b39429f0b6a2087df330a5584a1482b`。代码/测试 SHA 后的三个提交只同步 README、ROADMAP、M6 状态镜像；本 HANDOFF 是本轮最后一次状态写入。
+- 修复 Discover parser 的跨集合 fan-out 资源缺口。原先 `v103ParseDiscoverCellsDepth` 对 cell、video、card、book、nested cell_data 各自限量，但没有共享总量预算；多父 cell 可在单集合均不超过 20 时累计展开大量子记录。
+- 新增 `preflightV103DiscoverCells` / `preflightV103DiscoverCellsDepth`：在任何 typed video/book/card decode 前遍历完整 RawMessage cell tree，以 512 aggregate entries 为共同上限，累计 cell 节点、`video_data`、`book_data`、`video_detail_list` 和 `video_list`。保留原每集合 20 项限制、递归深度 12、cell 节点 512、输出 100、既有 object-or-array 形状及解析映射。
+- 新增测试：多父 cell 的跨集合 fan-out 超限，且视频 typed 字段本身畸形时仍先返回 aggregate limit 错误；另有恰好 512 aggregate entries 的接受测试。
+- 原子提交链：实现 `49d6389f8717af98a89f636a1a2576170531c660`；测试 `d70229cbfcd74f6e652cda6570013af589c260c1`；gofmt 修正 `0e94f493f1debf7b8b2f817c1e366e08245b6495`、`5f4e021e6b39429f0b6a2087df330a5584a1482b`。最后 SHA 是代码/测试 SHA。
+- 真实 CI 记录：Go run [#47510579403](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510579403) 对中间 SHA `d70229c...` 因 gofmt 失败；日志精确定位源码 struct field alignment 与测试额外空行，均已修正。该失败 SHA 的 vet/tests/race/build skipped，不计通过。
+- 最终精确 SHA Go CI [#47510617243](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510617243)：截至本记录 Go 1.26.x / 1.27.x jobs 仍 in_progress；依赖校验、格式检查已 success，Go 1.27 API baseline success，Go 1.26 API baseline 按 workflow policy skipped；vet 进行中，tests/race/build 尚未完成。
+- 最终精确 SHA Mobile bindings CI [#47510617554](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47510617554) 仍 pending；Android AAR、iOS XCFramework、paired artifact re-verification 尚无最终结果。没有声称本 SHA CI 或产物验证通过。
+- 本轮未运行本地 Go 工具链；没有真实 upstream、获授权媒体/DRM 或实机验证。
+- 下一轮第一任务：查询精确 SHA `5f4e021...` 的 Go run #47510617243 和 Mobile run #47510617554，逐 job 直到 completed；如失败读日志修复，重新按新 SHA 跑完整 Go/Mobile CI，并完成 Android/iOS provenance、checksum、API snapshot paired verifier。CI 闭环后继续审计 short-rank / search 等 auxiliary parser 的 aggregate fan-out。
 - 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实 upstream 与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 明确授权；不得创建 stable tag/Release。
-
 
 ## 历史接力摘要（已由下方当前摘要取代，2026-12-05 17:5x）
 
