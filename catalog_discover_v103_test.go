@@ -362,7 +362,7 @@ func TestV103DiscoverBoundsAggregateFanoutBeforeTypedDecode(t *testing.T) {
 		t.Fatal(err)
 	}
 	err = v103ParseDiscoverCells(body, &[]CatalogItem{})
-	if err == nil || !strings.Contains(err.Error(), "discover aggregate entry count exceeds its limit") {
+	if err == nil || !strings.Contains(err.Error(), "discover aggregate video count exceeds its limit") {
 		t.Fatalf("expected aggregate fanout error before typed decode, got %v", err)
 	}
 }
