@@ -1,5 +1,14 @@
 # 当前接力摘要 — 2026-12-05（SignRequestV3 边界回归与 M6 门禁状态）
 
+## 本轮接手复核（2026-12-05 14:28 +0800）
+
+- 本轮开始时远程 `main` HEAD：`da4d1c0e3fa94974280aef1a5e660c4904743dbe`。其后仅更新 README、ROADMAP、M6 与 HANDOFF 状态文档；这些提交不改变代码/测试基线。
+- 当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`。重新查询精确 SHA：Go CI #47485048094 completed/success（Go 1.26/1.27 必需步骤均成功；Go 1.26 API baseline 按策略 skipped，Go 1.27 passed）；Mobile CI #47485047994 completed/success（Android AAR、iOS XCFramework、paired artifact verifier 全部 success）。
+- 重新读取 `GPT_HANDOFF_PROMPT.md`、`AGENTS.md`、`docs/HANDOFF.md`、`docs/ROADMAP.md`、`README.md`、`PROJECT_CHARTER.md`、`REVIEW_PROCESS.md`、`M6_RELEASE_READINESS.md` 与 Makefile。发现并修正了文档未明确区分本轮开始时 main HEAD 与代码/测试 SHA 的表述。
+- 本轮未修改源码/测试；未运行本地 Go 工具链。独立 V3 参考向量尚未取得，不能声称密码学 golden verification。根 LICENSE/legal、独立 M2/M3/M4 review、M5、真实 upstream/授权 DRM、低资源测量与实机验收仍 PENDING。
+- 下一步最高优先级：寻找可追溯来源的 V3/签名层参考向量并对照实现，建立非自证的 golden tests；随后请求当前代码 SHA 的独立 M2 carry-forward/M3/M4 targeted review。
+
+
 ## 当前精确 SHA 与 CI
 
 - 当前代码/测试 SHA：[3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)。本轮在 `internal/v103sign/sign_v3_test.go` 新增 UTF-8/保留字符 Query 编码的精确断言、8 KiB 参数不截断、非 nil 空 Body 与 nil Body 的 headers 差异、秒边界 `ts`/`x-khronos`/`_rticket` 一致性；原有非正 timestamp 测试扩展为 0、-1、-1000。
