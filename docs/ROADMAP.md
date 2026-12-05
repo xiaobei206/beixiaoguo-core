@@ -12,6 +12,25 @@
 - **Next action:** use fixed SHA `54db6f932325e565d480287be68e49768dba94d8` as the target for an independent M2 carry-forward/M3/M4 review. Reopen Core code only for a reproducible review finding or source-backed v1.0.7 parity gap; do not repeat the closed parser sweep without new evidence. M5 remains a separate consumer-repository phase and is not changed here without explicit authorization.
 - **PENDING gates:** independent M2 carry-forward/M3/M4 review; independent FQNovel SignRequestV3 oracle; live Passport/upstream acceptance; authorized media/DRM and sustained playback; low-resource Android measurement and physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag or Release is authorized.
 
+## Current priorities
+
+| Priority | Workstream | Core status | Next acceptance |
+|---|---|---|---|
+| P0 | Endpoint signer families | Implemented with endpoint/path-family regression tests | Keep the allowlist narrow; an independent SignRequestV3 oracle remains pending |
+| P1 | V5 api5→api3 fallback | Implemented for Series detail, Series batch, ShortRank and Danmaku; mapped routes only, bounded, re-signed and charged to the shared request budget | Keep auth/rate-limit/cancellation terminal and custom origins fail-closed |
+| P1 | Series/Batch legacy POST fallback | Narrow fallback for empty 2xx, service code 101116, and HTTP 404/405; stays on configured origin | Preserve path allowlist and bounded replay |
+| P1 | Danmaku API | Time-window pagination, duration fallback, opaque series/episode-bound cursor, parser and Android/iOS JSON façade | Live authorized data and consumer display remain external acceptance |
+| P2 | MiniReel shared-profile recovery | Staged atomic replacement plus at most one bounded playback retry after a confirmed route-local identity refresh/retry failure | Keep old profile on failure, avoid post-close cache mutation and prevent retry-budget overruns |
+| P2 | M2 parser resource bounds | The documented bounded Core-side audit is closed; no further reproducible gap was found in that scoped inventory | Reopen only for a reproducible defect; independent M2 carry-forward review remains pending |
+| P2 | M4 mobile façade lifecycle/API parity | 29-method Go/Android/iOS business API parity; exclusive profile Cancel/Close/1,000 ms timeout regression coverage; exact-SHA Go and paired Android+iOS artifact CI passed on `54db6f9` | Independent M2/M3/M4 review; real consumer integration and physical-device lifecycle acceptance remain open |
+| Gate | M3/M4/M5/M6 | Core automation and exact-SHA CI evidence are recorded; independent review, app integration and physical acceptance remain open | Keep independent review, live authorized media, app integration, device acceptance and release authorization as separate gates |
+
+Preserve Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial; do not downgrade these only to mirror upstream structure. The compatibility matrix is in [the v1.0.7 migration document](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md), and the authoritative next-session state is in [HANDOFF.md](HANDOFF.md).
+
+**Next action:** submit fixed source/test SHA `54db6f932325e565d480287be68e49768dba94d8` for independent M2 carry-forward/M3/M4 review. Reopen Core changes only for a reproducible review finding or source-backed v1.0.7 parity gap; do not repeat the closed parser sweep without new evidence. M5 is a separate consumer-repository phase and must not be modified without explicit authorization.
+
+**PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource Android and physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag/Release is authorized.
+
 ## Historical verification snapshot — 2026-12-05 22:35 +0800
 
 - Verified remote `main` before this status sync: `74f31f2088530c8bb0a2e0b16635edc7af60d005`. GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` reports 12 later commits, all limited to README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-file changes.
