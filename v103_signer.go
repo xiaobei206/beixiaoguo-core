@@ -152,7 +152,7 @@ func (s *V103Signer) Sign(ctx context.Context, input SigningInput) (Signature, e
 			return Signature{}, fmt.Errorf("v1.0.7 legacy catalog POST signing failed: %w", err)
 		}
 
-	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath || u.Path == v103PlaybackDynamicPath):
+	case input.Method == http.MethodPost && (u.Path == v103PlaybackSinglePath || u.Path == v103PlaybackMultiPath || u.Path == v103PlaybackDynamicPath || isV103DanmakuPath(u.Path)):
 		pairs, nowMillis, err := splitV103PlaybackQuery(u.RawQuery)
 		if err != nil {
 			return Signature{}, err

@@ -107,6 +107,7 @@ type Client struct {
 	closed                   bool
 	operations               map[*clientOperation]struct{}
 	playbackIdentityCache    *playbackIdentityCache
+	danmakuDurations         danmakuDurationCache
 	playbackIdentityProvider playbackIdentityProvider
 }
 

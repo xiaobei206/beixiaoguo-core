@@ -171,19 +171,22 @@ func (c *Client) ListDanmaku(ctx context.Context, seriesID, episodeID string, op
 		}
 		current = decoded
 	} else {
-		duration, err := c.episodeDanmakuDuration(ctx, seriesID, episodeID)
-		if err != nil {
-			return DanmakuPage{}, err
-		}
-		current.DurationMS = duration
 		current.StartMS = options.StartMS
-	}
-	if current.StartMS >= current.DurationMS {
-		return DanmakuPage{Items: []Danmaku{}, StartMS: current.StartMS}, nil
 	}
 
 	var page DanmakuPage
 	err := c.withOperationBudget(ctx, func(operation context.Context) error {
+		if options.Cursor == "" {
+			duration, err := c.episodeDanmakuDuration(operation, seriesID, episodeID)
+			if err != nil {
+				return err
+			}
+			current.DurationMS = duration
+		}
+		if current.StartMS >= current.DurationMS {
+			page = DanmakuPage{Items: []Danmaku{}, StartMS: current.StartMS}
+			return nil
+		}
 		profile, err := c.ensureActiveDevice(operation)
 		if err != nil {
 			return err
@@ -363,6 +366,8 @@ func (p V103CatalogProtocol) buildDanmakuRequest(
 		closeRequestBody(request)
 		return nil, err
 	}
+	// The pinned player uses application/json on the comment-list endpoint.
+	request.Header.Set("Accept", "application/json")
 	return request, nil
 }
 

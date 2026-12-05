@@ -303,6 +303,20 @@ func (c *Client) GetSeriesDetail(seriesID string) (string, error) {
 	})
 }
 
+// ListDanmaku loads one bounded time-window page for an episode.
+// Pass the returned cursor unchanged to continue the same episode. Set startMS
+// only for a fresh seek; cursor and non-zero startMS are mutually exclusive.
+func (c *Client) ListDanmaku(seriesID string, episodeID string, cursor string, startMS int64, pageSize int32) (string, error) {
+	if len(cursor) > maxOptionsJSONBytes {
+		return "", errors.New("danmaku cursor exceeds its size limit")
+	}
+	return c.withOperation(func(ctx context.Context) (any, error) {
+		return c.inner.ListDanmaku(ctx, seriesID, episodeID, core.DanmakuOptions{
+			Cursor: cursor, StartMS: startMS, PageSize: int(pageSize),
+		})
+	})
+}
+
 // CatalogAlbum loads public multi-season album metadata.
 func (c *Client) CatalogAlbum(albumID string) (string, error) {
 	return c.withOperation(func(ctx context.Context) (any, error) {

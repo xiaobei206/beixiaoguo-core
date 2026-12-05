@@ -62,6 +62,9 @@ type CatalogSuggestion struct{ ... }
 type Client struct{ ... }
     func NewClient(options Options) (*Client, error)
 type CoreError struct{ ... }
+type Danmaku struct{ ... }
+type DanmakuOptions struct{ ... }
+type DanmakuPage struct{ ... }
 type DeviceDescriptor struct{ ... }
 type DeviceHeartbeatProtocol interface{ ... }
 type DeviceProfile struct{ ... }
