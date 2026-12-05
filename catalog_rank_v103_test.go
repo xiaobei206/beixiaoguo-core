@@ -219,7 +219,6 @@ func TestClientClassicRankRequestsReuseActiveProfileAndSigner(t *testing.T) {
 	}
 }
 
-
 func TestV103RankRowsRejectOversizedBookDataArray(t *testing.T) {
 	rows := make([]any, maxCatalogAuxiliaryItems+1)
 	for i := range rows {
