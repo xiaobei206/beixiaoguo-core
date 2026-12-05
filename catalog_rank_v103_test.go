@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"context"
 	"net/http"
 	"net/http/httptest"
