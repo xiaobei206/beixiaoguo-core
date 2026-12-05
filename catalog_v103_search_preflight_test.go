@@ -131,18 +131,19 @@ func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testi
 }
 
 func TestV103SearchPreflightBoundsAggregateSeriesVideoListFanoutBeforeTypedDecode(t *testing.T) {
-	makeVideo := func(malformedTitle bool) map[string]any {
+	makeVideo := func(malformedCover bool) map[string]any {
 		episodes := make([]any, maxCatalogAuxiliaryItems)
-		seriesTitle := any("Fixture")
-		if malformedTitle {
+		seriesCover := any("https://img.invalid/cover.jpg")
+		if malformedCover {
 			// The aggregate resource bound must fail before this field reaches
 			// ParseSearchResponse's typed video decoder.
-			seriesTitle = 7
+			seriesCover = 7
 		}
 		return map[string]any{
 			"series_id": "7100000000000101",
 			"video_detail": map[string]any{
-				"series_title": seriesTitle,
+				"series_title": "Fixture",
+				"series_cover": seriesCover,
 				"episode_cnt":  0,
 				"video_list":   episodes,
 			},

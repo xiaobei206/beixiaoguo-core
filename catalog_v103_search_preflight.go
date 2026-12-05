@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 const maxV103SearchAggregateItems = maxCatalogAuxiliaryItems * maxCatalogAuxiliaryItems
@@ -71,7 +72,11 @@ func preflightV103SearchCollections(body []byte) error {
 			}
 			for videoIndex, rawVideo := range videos {
 				var video struct {
-					Detail struct {
+					SeriesID    json.RawMessage `json:"series_id"`
+					SeriesIDStr json.RawMessage `json:"series_id_str"`
+					Title       string          `json:"title"`
+					Detail      struct {
+						SeriesTitle  string          `json:"series_title"`
 						EpisodeCount int             `json:"episode_cnt"`
 						VideoList    json.RawMessage `json:"video_list"`
 						Cards        json.RawMessage `json:"video_detail_list"`
@@ -80,11 +85,18 @@ func preflightV103SearchCollections(body []byte) error {
 				if err := json.Unmarshal(rawVideo, &video); err != nil {
 					return fmt.Errorf("decode search preflight video %d: %w", videoIndex+1, err)
 				}
-				// ParseSearchResponse also decodes video_list when episode_cnt is
-				// absent/zero. Count that fan-out here before typed decoding, or
-				// a response can stay under the row/video/card budgets while
-				// allocating hundreds of thousands of episode entries.
-				if video.Detail.EpisodeCount == 0 {
+				id, err := v103FirstWireString(video.SeriesIDStr, video.SeriesID)
+				if err != nil {
+					return fmt.Errorf("decode search preflight video %d series ID: %w", videoIndex+1, err)
+				}
+				title := strings.TrimSpace(video.Detail.SeriesTitle)
+				if title == "" {
+					title = strings.TrimSpace(video.Title)
+				}
+				// ParseSearchResponse decodes video_list only for a recognized
+				// series item with zero/missing episode_cnt. Count that fan-out
+				// before typed decoding, matching the parser's skip conditions.
+				if id != "" && title != "" && video.Detail.EpisodeCount == 0 {
 					episodes, err := v103SearchJSONArray(video.Detail.VideoList, maxCatalogAuxiliaryItems, "series video_list")
 					if err != nil {
 						return err
