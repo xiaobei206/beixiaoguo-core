@@ -1,3 +1,16 @@
+## 当前接力摘要（2026-12-05 17:5x +0800）
+
+- 本轮状态文档写入前远程 `main` HEAD：`b0f5c7a7546fdc6284bdf308f9eb3c9d4658ef04`（README → ROADMAP → M6 状态镜像提交之后）；最后代码/测试 SHA：`ae37320b91cc5d7af28d89e62f4625e7fab405e7`。本次 HANDOFF 为最后一次状态文档写入。
+- 完成 M2 short-rank parser 的 RawMessage preflight：在 typed decode 前限制顶层 selectors、nested selector board items、cell_data、每个 cell 的 video_data / ugc_user_data、跨 cell work+actor 聚合条数，以及 actor sub_title_list。保持现有公共模型、输出语义和 20 项限制不变。
+- 原子提交链：实现 `8b3127e60f2d1befb9eedd376991b93be58f070c`；测试 `ca5e01120ac9d4da65101acba1a3a276cd61e064`；exact-limit 测试 `465e5485c3909b2f2099f91956d1ced73bee0524`；gofmt 修正 `52bf350fc24f683dde55f4e8dedb510a4bde7cf9`、`31918831426945af5adfee22edaf540255fed266`；修正 nested-selector JSON fixture 后最终代码/测试 SHA 为 `ae37320b91cc5d7af28d89e62f4625e7fab405e7`。
+- 回归测试：超限且首行字段类型错误时优先返回 limit error，覆盖 nested selectors、cell_data、video_data、ugc_user_data、actor subtitle rows；exact-limit 接受覆盖 selectors、video rows、actor subtitle rows。
+- 精确 SHA `ae37320...` 的 Go CI [#47506055451](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506055451) completed/success：Go 1.26.x 与 1.27.x 的 dependency verification、format、vet、tests、race、build 均 success；Go 1.26 API baseline step 按 workflow policy skipped，Go 1.27 passed。
+- 精确 SHA `ae37320...` 的 Mobile bindings CI [#47506055427](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47506055427) completed/success：Android AAR job #145630557076、iOS device+simulator XCFramework job #145630556923、paired uploaded-artifact re-verification job #145631002293 均 completed/success。以上仅证明 CI 构建与产物复验，不代表真实上游、授权媒体/DRM 或实机验收。
+- 失败尝试如实保留：Go CI #47505804137、#47505856041 因 gofmt 失败；#47505960034 在 go test 阶段发现 nested-selector fixture JSON 少一个闭合括号。均已按实际日志修正，失败 SHA 不计入通过。其间被后续 push 取消的 workflow 也不计为通过。
+- 本轮未运行本地 Go 工具链；所有 format/vet/test/race/build 结论来自精确 SHA GitHub Actions。开发者自查不等同独立审核。
+- 下一轮最高优先级：继续审计 `ParseHotSearchResponse` 的 Lynx data、video_data、video_topic、secondary_info_list 及 nested board cell arrays，确保 RawMessage preflight 在 typed decode 前实施明确的单项与聚合预算；增加 oversized-malformed 与 exact-limit fixtures，再运行 Go/Mobile CI。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、独立 SignRequestV3 oracle、真实上游与获授权媒体/DRM、低资源测量、M5、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权；不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 17:39 +0800）
 
 - 本轮重新核实远程 `main` 最新提交仍为文档-only `71cf18db33e5777c8e61140229af7e254deb3264`（`docs: record short-rank parser audit handoff`）；最后代码/测试 SHA 仍为 `6fe97f01ceb533a1448b1865b8a2294917d147dd`。最近提交列表中该 HEAD 之后没有新提交；本轮没有源码/测试写入。
