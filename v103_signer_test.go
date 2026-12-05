@@ -48,7 +48,7 @@ func TestV103SignerPreservesOriginAndPathAndAddsLegacySignature(t *testing.T) {
 			t.Errorf("missing %s signature header", header)
 		}
 	}
-	assertCompleteV103ArgusLadon(t, signed.Headers)
+	assertLegacyV103ArgusLadon(t, signed.Headers)
 	if signed.Headers.Get("x-tt-dt") != "" {
 		t.Fatal("empty optional x-tt-dt header must be omitted")
 	}
@@ -133,3 +133,152 @@ func assertCompleteV103ArgusLadon(t *testing.T, headers http.Header) {
 		t.Fatalf("x-ladon is not a complete envelope: decoded_len=%d err=%v", len(ladon), err)
 	}
 }
+
+func TestV103SignerDispatchesV107EndpointFamilies(t *testing.T) {
+	profile := v103TestProfile(t)
+	protocol := v103Protocol()
+	now := time.Date(2026, 12, 4, 13, 14, 15, 456000000, time.UTC)
+	sign := func(request *http.Request) (Signature, *url.URL) {
+		t.Helper()
+		var body []byte
+		var err error
+		if request.Body != nil {
+			body, err = readRequestBodyForV103Test(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		result, err := NewV103Signer().Sign(context.Background(), SigningInput{
+			Method: request.Method, URL: request.URL.String(), Body: body, Profile: profile,
+		})
+		if err != nil {
+			t.Fatalf("sign %s %s: %v", request.Method, request.URL.Path, err)
+		}
+		final, err := url.Parse(result.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result, final
+	}
+	assertLegacy := func(label string, signature Signature) {
+		t.Helper()
+		assertLegacyV103ArgusLadon(t, signature.Headers)
+		for _, name := range []string{"x-gorgon", "x-helios", "x-medusa", "x-khronos"} {
+			if signature.Headers.Get(name) == "" {
+				t.Errorf("%s missing %s", label, name)
+			}
+		}
+	}
+	assertMobile := func(label string, signature Signature) {
+		t.Helper()
+		assertCompleteV103ArgusLadon(t, signature.Headers)
+		for _, name := range []string{"x-gorgon", "x-helios", "x-medusa", "x-khronos"} {
+			if signature.Headers.Get(name) == "" {
+				t.Errorf("%s missing %s", label, name)
+			}
+		}
+	}
+
+	search, err := protocol.BuildSearchRequest(profile, CatalogSearchOptions{Query: "test"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	searchSig, searchURL := sign(search)
+	assertLegacy("Search", searchSig)
+	if searchURL.Query().Get("ts") == "" {
+		t.Fatalf("legacy Search query lost ts: %s", searchURL.RawQuery)
+	}
+
+	cues, err := protocol.BuildSearchCuesRequest(profile, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cueSig, cueURL := sign(cues)
+	assertLegacy("SearchCue", cueSig)
+	if cueURL.Query().Get("ts") == "" {
+		t.Fatalf("legacy SearchCue query lost ts: %s", cueURL.RawQuery)
+	}
+
+	suggest, err := protocol.BuildSearchSuggestionsRequest(profile, "test", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	suggestSig, suggestURL := sign(suggest)
+	assertMobile("SearchSuggest sign_v3", suggestSig)
+	if suggestURL.Query().Get("ts") == "" || suggestURL.Query().Get("version_name") != v103VersionName {
+		t.Fatalf("SearchSuggest did not use its sign_v3 request profile: %s", suggestURL.RawQuery)
+	}
+
+	classicRank, err := protocol.BuildRankRowsRequest(profile, "", 0, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rankSig, rankURL := sign(classicRank)
+	assertLegacy("classic rank rows", rankSig)
+	if rankURL.Query().Get("cell_id") != v103DefaultRankCellID || rankURL.Query().Get("ts") == "" {
+		t.Fatalf("classic rank rows did not retain legacy route: %s", rankURL.RawQuery)
+	}
+
+	shortRank, err := protocol.BuildShortRankRequest(profile, "human", "human_hot_play", 0, nil, "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shortRankSig, shortRankURL := sign(shortRank)
+	assertMobile("ShortRank V5", shortRankSig)
+	if shortRankURL.Query().Get("ts") != "" ||
+		shortRankURL.Query().Get("version_name") != v103PlaybackVersionName ||
+		shortRankURL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("ShortRank did not use V5 profile: %s", shortRankURL.RawQuery)
+	}
+
+	detail, err := protocol.BuildSeriesDetailRequest(profile, "7100000000000101", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	detailSig, detailURL := sign(detail)
+	assertMobile("Series detail V5", detailSig)
+	if detailURL.Query().Get("ts") != "" || detailURL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("Series detail did not use V5 query profile: %s", detailURL.RawQuery)
+	}
+
+	batch, err := protocol.BuildSeriesBatchRequest(profile, []string{"7100000000000101", "7100000000000102"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	batchSig, batchURL := sign(batch)
+	assertMobile("Series batch V5", batchSig)
+	if batchURL.Query().Get("ts") != "" || batchURL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("Series batch did not use V5 query profile: %s", batchURL.RawQuery)
+	}
+
+	legacyQuery := "aid=8662&ts=1796476455&_rticket=1796476455456"
+	for _, path := range []string{
+		v103AlbumPath,
+		v103PersonWorksPathPrefix + "7100000000000101" + v103PersonWorksPathSuffix,
+		v103ShortFilterPath,
+	} {
+		result, err := NewV103Signer().Sign(context.Background(), SigningInput{
+			Method: http.MethodPost,
+			URL: "https://api.example.invalid" + path + "?" + legacyQuery,
+			Body: []byte("{\"probe\":true}"),
+			Profile: profile,
+		})
+		if err != nil {
+			t.Fatalf("legacy POST %s: %v", path, err)
+		}
+		assertLegacy(path, result)
+	}
+}
+
+func assertLegacyV103ArgusLadon(t *testing.T, headers http.Header) {
+	t.Helper()
+	argus, err := base64.StdEncoding.DecodeString(headers.Get("x-argus"))
+	if err != nil || len(argus) != 4 {
+		t.Fatalf("legacy x-argus must be a 4-byte timestamp stub: len=%d err=%v", len(argus), err)
+	}
+	ladon, err := base64.StdEncoding.DecodeString(headers.Get("x-ladon"))
+	if err != nil || len(ladon) != 4 {
+		t.Fatalf("legacy x-ladon must be a 4-byte timestamp stub: len=%d err=%v", len(ladon), err)
+	}
+}
+

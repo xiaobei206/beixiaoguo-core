@@ -127,9 +127,14 @@ func TestV103BuildSeriesDetailRequestBodyAndHeaders(t *testing.T) {
 		decoded.BizParam.NeedAllVideoDefinition || decoded.BizParam.NeedMP4Align || decoded.BizParam.FromVideoID != "" {
 		t.Fatalf("unexpected detail body: %s", raw)
 	}
-	if request.Header.Get("Content-Type") != "application/json; charset=UTF-8" ||
-		request.Header.Get("x-ss-stub") == "" || request.Header.Get("User-Agent") == "" {
-		t.Fatalf("missing protocol headers: %#v", request.Header)
+	if request.Header.Get("Content-Type") != "application/json; charset=utf-8" ||
+		request.Header.Get("x-ss-stub") == "" || !strings.Contains(request.Header.Get("User-Agent"), "/74332 ") {
+		t.Fatalf("missing V5 protocol headers: %#v", request.Header)
+	}
+	query := request.URL.Query()
+	if query.Get("ts") != "" || query.Get("version_name") != v103PlaybackVersionName ||
+		query.Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("series detail query does not match V5 profile: %s", request.URL.RawQuery)
 	}
 	if _, err := v103Protocol().BuildSeriesDetailRequest(profile, "not-an-id", now); err == nil {
 		t.Fatal("invalid series ID accepted")

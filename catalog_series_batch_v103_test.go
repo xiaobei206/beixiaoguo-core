@@ -27,6 +27,11 @@ func TestV103SeriesBatchRequestParserAndSigning(t *testing.T) {
 	if request.Header.Get("x-ss-stub") == "" || request.Header.Get("Content-Type") == "" {
 		t.Fatalf("series batch headers = %v", request.Header)
 	}
+	batchQuery := request.URL.Query()
+	if batchQuery.Get("ts") != "" || batchQuery.Get("version_name") != v103PlaybackVersionName ||
+		batchQuery.Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("series batch query does not match V5 profile: %s", request.URL.RawQuery)
+	}
 	var body map[string]any
 	if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
 		t.Fatal(err)

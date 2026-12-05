@@ -51,6 +51,11 @@ func TestV103ShortRankRequestPreservesFirstAndNextPageParameters(t *testing.T) {
 	if first.Method != http.MethodGet || first.URL.Path != v103RankCellsPath {
 		t.Fatalf("first page request = %s %s", first.Method, first.URL)
 	}
+	if first.URL.Query().Get("ts") != "" ||
+		first.URL.Query().Get("version_name") != v103PlaybackVersionName ||
+		first.URL.Query().Get("rom_version") != profile.Device.PlaybackROMVersion() {
+		t.Fatalf("ShortRank query does not match V5 profile: %s", first.URL.RawQuery)
+	}
 	query, err := url.ParseQuery(first.URL.RawQuery)
 	if err != nil {
 		t.Fatal(err)

@@ -4,8 +4,9 @@
 // origin/path invariants around the returned query and headers.
 package v103sign
 
-// SignRequest signs an ordered query and optional body using the compatibility
-// profile. New Core request paths should use SignRequestV3 to preserve errors.
+// SignRequest signs an ordered query and optional body using the legacy
+// timestamp-only request family. New Core paths should use the error-returning
+// SignLegacyRequest or the distinct SignRequestV3 entry point.
 func SignRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string) {
 	return signRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
 }

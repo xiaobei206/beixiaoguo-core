@@ -13,21 +13,21 @@ import (
 	"strings"
 )
 
-// SignGET builds the query string and portable signature headers for one GET.
+// SignGET builds one legacy GET query and its timestamp-only signature headers.
 // pairs are encoded in the given order. ts and _rticket are appended.
 // A nil entropy draws fresh random fields. Header values are not logged here.
 func SignGET(pairs [][2]string, nowMillis int64, deviceID, versionName string, entropy *Entropy) (string, map[string]string) {
 	return signRequest("/reading/bookapi/search/tab/v", pairs, nowMillis, deviceID, versionName, nil, entropy)
 }
 
-// SignPOST signs one JSON body. The returned headers include the body stub.
+// SignPOST builds one legacy POST signature. The returned headers include the body stub.
 // The caller must send the same body bytes that were signed.
 func SignPOST(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string) {
 	return signRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
 }
 
 func signRequest(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string) {
-	query, headers, err := signRequestV3("https://reading.snssdk.com"+path, pairs, nowMillis, deviceID, versionName, body, entropy)
+	query, headers, err := signLegacyRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
 	if err != nil {
 		return "", nil
 	}
