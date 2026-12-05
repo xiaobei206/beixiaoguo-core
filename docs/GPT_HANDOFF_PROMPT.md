@@ -13,6 +13,20 @@ OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/
 > 仓库：<https://github.com/xiaobei206/beixiaoguo-core>  
 > 默认分支：`main`
 
+## 0.1 开发方向重置：实现优先，审计收尾（2026-12-05）
+
+此前持续多轮的工作出现了“状态核对 → 更新多份文档 → 再次核对”的循环。本节优先于下文旧的逐轮文档同步措辞：
+
+1. **主线目标是完成可用功能，不是增加提交数量。** 默认每个开发切片应改变生产代码行为，或补齐一个消费者实际需要的 API/协议能力。测试应跟随该实现；不要用重复 test-only/docs-only 提交营造进展。
+2. **M2 parser 工作设为有限收尾。** 当前已修复 series-batch duplicate-null map semantics 与 classic rank-groups pre-allocation tree bounds。接下来只对尚未覆盖的 catalog parser 做一次明确范围的收尾检查（rank rows、discover 与仍存在的完整树/RawMessage 入口）；只在能证明语义不一致、超限分配或聚合资源缺口时修改。检查结束且没有确定缺陷，就关闭 Core 侧 M2 parser-hardening，不得无限循环扩大审计范围。
+3. **转向功能完整性，而不是继续叠防御层。** M2 收尾后，按已知 v1.0.3 可观察行为、Core 公开 API 和第一消费者需要，建立有限的“缺失功能”清单；先实现真实缺失的目录/播放行为，再补对应回归。已有功能及已有完整测试不得重复开发。
+4. **M3 按实际源码判断，不按旧 TODO 复活任务。** Dynamic request/route、MiniReel 独立播放身份、Passport refresh、请求预算、诊断和 per-stream KeyMaterial 已有实现与 fake-transport 覆盖。只处理当前源码中仍缺失的完整行为；真实服务接受、签名独立 oracle、授权媒体 DRM 解密和持续播放列入外部验收，不以反复合成测试替代。
+5. **M4 的下一目标是消费端可集成性。** 确保 Android/iOS façade 对同一核心行为保持一致、API/数据模型有明确契约。Core 的代码完成后，M5 在独立 Android 仓库推进；未获维护者明确授权，不跨仓修改。
+6. **文档降频。** HANDOFF 在代码/测试 SHA 或下一项实质任务变化时集中更新；ROADMAP 只在范围/优先级/里程碑变化时更新；README 只在用户可见接口/用法变化时更新；M6 只在发布门禁变化时更新。一次开发批次最多做一个必要的文档同步提交；不得每次 CI 查询都更新四份文档。
+7. **完成定义分层。** “代码实现完成”“Go/移动 CI 通过”“独立审核通过”“真实服务/授权媒体验证”“消费端集成”“实体设备验收”“允许发布”是不同状态。只剩外部门禁时如实报告并停止制造本地测试或文档提交。
+
+**当前下一步：** 先核验最近的 rank-groups parser fix 对应精确 SHA 的 CI（当前 HANDOFF/ROADMAP 记录 Go 与双平台 Mobile 已通过），然后执行一次有边界的剩余 parser 收尾；完成后将重心转向功能缺口清单与真实缺失行为实现。
+
 ## 1. 任务目标
 
 你是 Beixiaoguo Core 的持续开发负责人。每轮接手后，恢复真实项目状态，检查上一轮工作，审查并修复问题，继续推进路线图中的可执行任务，完成测试、原子提交和文档交接。
