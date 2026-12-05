@@ -1,4 +1,16 @@
-## Current development snapshot — 2026-12-05 19:14 +0800
+## Current development snapshot — 2026-12-05 19:18 +0800
+
+- Last source/test SHA: `7110a747550278de332ea79f5f6c0b258375fa12`; current main HEAD after documentation-only sync is recorded in `docs/HANDOFF.md`.
+- The shared `v103RequireJSONArrayLimit` helper now counts JSON array elements incrementally with `json.Decoder` over `bytes.Reader`, retaining at most one element RawMessage at a time, stopping immediately when the configured limit is exceeded, validating delimiters, and rejecting negative limits. Existing parser callers inherit the lower peak-allocation behavior without changing public limits or typed decode semantics.
+- Regression test: `TestV103JSONArrayLimitCountsIncrementally` covers exact-limit acceptance, over-limit rejection before typed decoding, non-array rejection, and negative-limit rejection.
+- Exact-SHA Go CI [run #47513371119](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371119) for `7110a747550278de332ea79f5f6c0b258375fa12`: completed/success. Go 1.26.x and 1.27.x jobs passed module verification, formatting, vet, tests, race tests, and builds; Go 1.27 public API baseline passed and Go 1.26 baseline was skipped by workflow policy.
+- Exact-SHA Mobile bindings CI [run #47513371099](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47513371099): completed/success. Android AAR, iOS device+simulator XCFramework, and paired uploaded-artifact source-SHA/checksum/API-snapshot re-verification jobs all completed/success.
+- These CI results cover source/test SHA `7110a747...`, not the later documentation-only main HEAD. They establish CI build/package verification, not live upstream acceptance, authorized-media/DRM behavior, consumer-app integration, low-resource measurements, or physical-device playback.
+- No local Go toolchain was run in this session. No new source or test change was made in this session.
+- Next automated work: continue the category-filter and remaining M2 parser response-shape / aggregate fan-out audit. Trace each parser's actual decode path and existing limits before changing code; add oversized-malformed and exact-limit fixtures only for demonstrated preflight gaps, then run exact-SHA Go and Mobile CI.
+- Still pending: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized-media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, Android/iOS/TV physical-device acceptance, and explicit stable-release authorization. No stable tag or Release is authorized.
+
+
 
 - Last source/test SHA: `7110a747550278de332ea79f5f6c0b258375fa12`. Subsequent commits in this status-sync sequence are documentation-only; the authoritative current `main` HEAD is recorded at the top of `docs/HANDOFF.md`.
 - Replaced `v103RequireJSONArrayLimit`'s eager `[]json.RawMessage` materialization with incremental `json.Decoder` counting over `bytes.Reader`. The helper now retains at most one element RawMessage at a time, returns as soon as the configured count is exceeded, validates array delimiters, and rejects negative limits. Existing callers across catalog parsers inherit the lower peak allocation behavior without changing collection limits or typed decode semantics.
