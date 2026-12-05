@@ -292,7 +292,6 @@ func TestV103PersonProfileRejectsOversizedMetadataArrays(t *testing.T) {
 	}
 }
 
-
 func TestV103PersonWorksTabsRejectsOversizedArraysBeforeTypedDecode(t *testing.T) {
 	protocol := v103Protocol()
 	overLimit := "[" + strings.TrimSuffix(strings.Repeat("null,", maxCatalogAuxiliaryItems+1), ",") + "]"
@@ -317,7 +316,6 @@ func TestV103PersonWorksTabsRejectsOversizedArraysBeforeTypedDecode(t *testing.T
 		})
 	}
 }
-
 
 func TestV103PersonWorksRejectsOversizedRowsAndTagsBeforeTypedDecode(t *testing.T) {
 	protocol := v103Protocol()
