@@ -1,12 +1,14 @@
-## Current development snapshot — 2026-12-05 16:5x +0800
+## Current development snapshot — 2026-12-05 17:0x +0800
 
-- Current code/test SHA: `fd6e708bc3528601870cc23b924561c5dd514173`; implementation commit: `73374d95bcef36953963b9efb699019207910511`; regression test commit: `600b26b06b32d8c1a8bdebdda20253024bd9633f`; formatting correction is the final code/test SHA.
-- Fixed `ParseShortFilterResponse` so `video_data` is checked as a bounded JSON array with `v103RequireJSONArrayLimit` before decoding typed item structs. Added oversized-array rejection and exact-limit acceptance tests.
-- Exact-SHA Go CI for intermediate test SHA `600b26b...` (#47501434916) failed both Go 1.26/1.27 at `make fmt-check` only: one extra blank line in `catalog_short_filter_v103_test.go`; vet/tests/race/build were skipped. This was corrected in `fd6e708...`.
-- Exact-SHA CI for `fd6e708...`: Go CI #47501540300 was in progress and Mobile bindings CI #47501540310 pending at last query. No conclusion or artifact verifier result is claimed yet. The preceding `860ac987...` Go and Mobile workflows completed successfully, but do not cover this change.
-- Local Go toolchain unavailable; local gofmt/vet/test/race/build/diff-check not run.
-- Next: inspect exact-SHA Go 1.26/1.27, Android AAR, iOS XCFramework and paired artifact verifier; fix any failure. Continue nested response preflight audit for category/detail parser collections with boundary tests.
-- Remaining gates: independent M2 carry-forward/M3/M4 review, SignRequestV3 independent oracle, live upstream/authorized media/DRM, low-resource measurements, M5 integration, root LICENSE/legal, physical-device acceptance and stable-release authorization. No stable tag/Release.
+- Current main HEAD before this documentation sync: `aa32fda07b650ebf784c6afd6dd2114cdf47ec83`; current code/test SHA: the same commit.
+- Fixed a confirmed parser resource-boundary gap in `ParseSeriesDetailResponse` and `parseV103RelatedNovel`: `series_sub_title_list` (max 16), `secondary_infos` (max 64), and `ShowInEpisodeIndex` (max 64) are now retained as `json.RawMessage`, length-checked before typed-slice decoding, then decoded. This removes allocation-before-limit-check behavior without changing the public model.
+- Added regression coverage proving oversized arrays with incompatible element types fail at preflight rather than typed decoding, plus exact-limit acceptance for all three collections. Existing detail/novel fixtures and validation tests remain in place.
+- Exact-SHA Go CI [#47502141166](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502141166): completed/success. Go 1.26 job #145618325176 and Go 1.27 job #145618325343 passed dependency verification, formatting, vet, tests, race tests and builds. Go 1.27 public API baseline passed; Go 1.26 baseline step was skipped per workflow policy.
+- Exact-SHA Mobile bindings CI [#47502141244](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47502141244): completed/success. Android AAR job #145618391269, iOS XCFramework job #145618390958 and paired uploaded-artifact verifier #145618827459 all passed. Android artifact #15924349625 (13,083,129 bytes; API digest `sha256:3297f37fb49bea81b58b94997d1634e3bafa6b415b6c8043602876057a5021af`); iOS artifact #15924369279 (20,255,359 bytes; API digest `sha256:b54021720fae29f6014aaa6a0975b61f8bb7e6c5779e0c16f674f4f56ce9205b`). Paired verifier checked checksums, source SHA and matching API snapshots.
+- Intermediate failures retained, not counted as passes: SHA `eead32b...` failed Go fmt-check because of alignment in `catalog_v103.go`; SHA `75ef2af...` passed fmt but Go 1.26 vet found a test-only `:=` redeclaration. Both were corrected in `aa32fda...`; the final exact-SHA workflows above are green.
+- Local Go toolchain unavailable; no local gofmt/vet/test/race/build/diff-check was run. The listed checks are GitHub Actions evidence for the exact code/test SHA only.
+- Next: continue the nested collection preflight audit through remaining M2 category/filter and auxiliary parsers; preserve max/exact-limit tests. Independent M2 carry-forward/M3/M4 review remains a separate gate.
+- Remaining gates: independent M2 carry-forward/M3/M4 review, a traceable independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
 
