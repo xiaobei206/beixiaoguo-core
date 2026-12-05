@@ -1,10 +1,10 @@
 # Beixiaoguo Core
 
-> **Current implementation snapshot (2026-12-04):** Latest code/test SHA: [5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06](https://github.com/xiaobei206/beixiaoguo-core/commit/5bccc4a37f0c04c67d8cadc3f34cacb41ab1ae06). This test-only increment adds a fake-transport path through the real Passport identity provider and V103 Dynamic route: encrypted registration responses are decrypted by the provider, a synthetic 110001 triggers one identity refresh, and the same Dynamic route succeeds with the new identity. It asserts identity query fields, signer headers, ROM version, request budget and unchanged catalog ProfileStore. No production source, public Go/mobile API, dependency or binding code changed. Exact-SHA Go CI [#47364996655](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996655) passed on Go 1.26.x and 1.27.x; Mobile CI [#47364996705](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47364996705) passed Android AAR, iOS XCFramework and artifact re-verification.
+**当前验证快照（2026-12-05；以精确 SHA 的 GitHub Actions 为准）：** 最近代码/测试 SHA 为 [e17bef9023695fc590cc598e7f1e41ab92019be8](https://github.com/xiaobei206/beixiaoguo-core/commit/e17bef9023695fc590cc598e7f1e41ab92019be8)。Go CI [#47385039330](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039330) 在 Go 1.26.x、1.27.x 上完成成功，包含格式、vet、测试、race、构建与适用的 API/依赖门禁。
 
-> Exact-SHA artifacts: Android AAR #15854928885 (13,042,227 bytes; SHA-256 863389984ae2e2acd16a9d0f2d61f0b9d636bf4994dae56e5a97f1de96636253) and iOS XCFramework #15856980304 (20,206,593 bytes; SHA-256 404c64170381b84e996ecf63732472bb55918409dacb345b4e62d0cfbdd50042). Verifier job #145153364933 downloaded both artifacts and checked manifests, exact source SHA/workflow ID, module sums, public API snapshots and third-party notices.
+> **同一 SHA 的移动绑定尚未通过：** Mobile bindings CI [#47385039139](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47385039139) 结论为 failure。Android AAR job #145223009104 成功并上传 artifact #15866251314（13,047,480 bytes）；iOS XCFramework job #145223008914 为 cancelled，最终产物复验 job #145232567097 为 skipped。不能把 Android 单端成功写成双平台通过；最近一次完整双平台复验成功仍是历史 SHA 5bccc4a，不能替代当前 SHA 的证据。
 
-> The route test uses synthetic responses and a fake transport. It does not prove live Passport acceptance, real upstream 110001 causality, authorized DRM decryption, sustained media playback or physical-device behavior. Series secondary metadata (right text, subtitles, secondary rows, platform, age gate and counters) is already implemented in the shared single/batch parser with bounded synthetic tests; no redundant model was added. Root LICENSE, dependency/legal sign-off, independent M2/M3/M4 review, M5 consumer integration and owner acceptance remain open; no stable/production-ready claim. See [handoff](docs/HANDOFF.md), [roadmap](docs/ROADMAP.md), [MiniReel audit](docs/compatibility/2026-12-04-minireel-playback-identity-audit.md) and [M6 release readiness](docs/M6_RELEASE_READINESS.md).
+> 测试覆盖使用 synthetic responses/fake transport，不证明真实上游接受、授权媒体/DRM 解密、持续播放或实体设备行为。根 LICENSE、依赖法律/再分发确认、当前 SHA 的独立 M2/M3/M4 审核、M5 消费端集成、旧设备资源测量与维护者最终验收仍未完成；没有获准发布 stable 版本。
 
 > A lightweight, cross-platform media protocol and playback core.
 
@@ -29,13 +29,13 @@ The new project exists to:
 
 ## Current status
 
-M1/M1.1 已完成，M1.1 独立审核通过。M2 的 Core 实现持续推进，包含 v1.0.3 搜索、作品详情/分集、系列批量详情、推荐、专辑/多季元数据，以及 `video_relate_book` 对应的 `CatalogNovel` 公共只读模型；底层仍由设备注册/激活、guest state、签名和请求预算保护。`7172b3b5c4483b16e27e53967f505f5157cb8027` 的 Go 双版本与 Android/iOS bindings/artifact re-verification CI 均通过。测试使用合成 fixture；没有真实红果线上请求/响应与当前设备验收证据，因此不能标记为 Protocol-Verified 或 Device-Verified。
+- **M1/M1.1:** Core engineering skeleton, boundaries and baseline workflow are established; M1.1 has a historical independent-review pass for its reviewed SHA.
+- **M2:** Device lifecycle, signing/Transport boundaries and multiple catalog APIs (search, detail/episodes, series metadata, discovery/ranking and related novel data) are implemented with bounded fixture tests. Real upstream request/response acceptance, full protocol evidence, current-SHA independent review and older-device measurement remain open.
+- **M3:** Playback routing, Dynamic/DASH parsing, bounded fallback/request budgets, MiniReel Passport registration/activation, isolated playback identity refresh, diagnostics and per-stream KeyMaterial ownership have substantial synthetic regression coverage. Real upstream acceptance, authorized DRM decryption, sustained media playback and current-SHA independent M3 review are not verified.
+- **M4:** The Android AAR job succeeded for code/test SHA e17bef9, but its iOS XCFramework job was cancelled and the paired-artifact verifier was skipped. The current SHA is **not** a verified dual-platform artifact checkpoint.
+- **M5/M6:** Consumer-app integration, Android/iOS/TV device acceptance, release/legal review and maintainer sign-off remain pending. No stable release is approved.
 
-M3 已有通用播放协调器、v1.0.3 route adapter、parser、codec fallback 与逐 Stream 的受保护状态模型；新增动态 DASH 视频/独立音轨解析、动态表示数量上限和 `buildPlayback` 音轨元数据保留回归。single/multi host、`rom_version`、`fallback_api` 恢复以及 ByteVC2/VVC 过滤有合成 fixture 和双版本 Go CI 证据。首轮 M3 审核整改曾对旧 SHA 获得 targeted review PASS WITH CARRY-FORWARD；该结论不自动覆盖当前 `main` 后续源码。线上签名接受、真实响应结构、媒体授权/DRM 播放链路及 Android/iOS 实机仍未验证。移动 façade 不向普通应用 JSON 导出 `KeyMaterial` 或派生内容密钥。
-
-当前不要求开发过程依赖人工操作或设备测试；自动化测试、race、静态检查与双版本 CI 仍是每次代码切片的基本门槛。真实设备验证集中安排在开发阶段完成后一次性进行，期间所有未验证的协议/播放边界均明确标记。
-
-本项目不修改稳定仓库 openhongguo，也不依赖 GPL-3.0 的 lvguo-core 运行。M4 的 `bindings/mobile` façade 与 Android AAR/iOS XCFramework 构建工作流已进入 `main`；最新主线精确 SHA 的双平台移动绑定 CI 结果见顶部状态与 [HANDOFF](docs/HANDOFF.md)。Android UI 集成与旧设备验收属于 M5/最终阶段，不能由绑定 CI 代替。
+Use [HANDOFF](docs/HANDOFF.md) as the single current status source, [ROADMAP](docs/ROADMAP.md) for milestone scope, and [M6 Release Readiness](docs/M6_RELEASE_READINESS.md) for release gates. Historical CI successes apply only to the exact SHA recorded for them.
 
 ## Quick start
 
