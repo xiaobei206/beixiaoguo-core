@@ -1,11 +1,13 @@
-## Current verification snapshot — 2026-12-05 20:27 +0800
+## Current verification snapshot — 2026-12-05 20:34 +0800
 
-- Current remote `main` HEAD before this status sync: `d9786afae59cd9b7e7b7567b33aea75c999f50d5`. A GitHub compare from the last source/test SHA to this HEAD reports 12 commits ahead and only Markdown changes in README, HANDOFF, M6 readiness, ROADMAP, and benchmark notes; no Go source, tests, workflow, dependency, or generated-artifact changes. Last source/test SHA remains `df1071df5e14c3d8ef6cf564228f8146ff97ab88`.
-- Exact-SHA Go CI [run #47519288267](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288267): completed/success. Go 1.26.x job `145671776196` and Go 1.27.x job `145671776401` both succeeded; formatting, vet, tests, race tests, and package build passed. Go 1.26 API-baseline step was skipped by the workflow's explicit matrix condition; Go 1.27 API baseline passed.
-- Exact-SHA Mobile bindings CI [run #47519288286](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47519288286): completed/success. Android AAR job `145671865353`, iOS device+simulator XCFramework job `145671865588`, and paired uploaded-artifact checksum/source-SHA/API-snapshot verifier job `145672311165` all succeeded.
-- The benchmark `BenchmarkV103SeriesBatchNearResponseLimit` is present, but execution with `-benchmem -count=5` and heap-profile collection on Go 1.26/1.27 remain **not run**. No local Go toolchain/tests/diff-check were executed in this session. Do not infer benchmark performance or peak RSS.
-- Next automated task: make the near-8-MiB benchmark reproducibly executable in CI (or another available Go 1.26/1.27 runner), collect actual `inuse_space` and `alloc_space` profiles, then use measured evidence to decide whether aggregate preflight is warranted; continue M2 endpoint/response-shape audit.
+- Latest mainline workflow/configuration SHA: `7c07e906fc5fbecb5aac6bc55691bc5568f1a433` (adds the Go workflow path to Mobile bindings CI triggers). The preceding benchmark automation commit is `5d3705003d56ba0cd518cbc6172617bdb38c8372`; benchmark documentation update is `382d50c60e75895b44466fe81b484c1f74caff94`.
+- Go CI now includes the near-limit series-batch benchmark on Go 1.26.x and 1.27.x: five `-benchmem` samples, a separate one-iteration heap profile, pprof `inuse_space` and `alloc_space` reports, and a 14-day artifact per matrix job. This is CI-runner measurement, not low-end Android evidence or peak RSS.
+- The Mobile bindings workflow now also triggers when `.github/workflows/go.yml` changes, ensuring workflow-level changes are covered by both required CI tracks.
+- Exact-SHA Actions for latest workflow SHA `7c07e906fc5fbecb5aac6bc55691bc5568f1a433` were not yet returned by GitHub at this snapshot; therefore Go CI, Mobile bindings CI, and benchmark artifacts are **pending / not verified**. The earlier Go run #47520154458 targets `5d3705003d56ba0cd518cbc6172617bdb38c8372` and was still in progress when checked; it must not be attributed to the newer SHA.
+- No local Go toolchain, benchmark, pprof, vet, tests, race, build, or diff-check was run in this session. Do not claim benchmark values, artifact availability, or a performance conclusion.
+- Next: verify both workflows and both benchmark artifacts against the exact latest SHA; inspect benchmark output/profile reports and use measured evidence to decide whether aggregate preflight is warranted. Continue M2 endpoint/response-shape audit.
 - Independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized-media/DRM validation, low-resource-device measurement, M5 integration, root LICENSE/legal decisions, Android/iOS/TV physical-device acceptance, and explicit stable Release authorization remain pending. No stable tag/Release is authorized.
+
 
 ## Historical snapshot — 2026-12-05 19:58 +0800
 
