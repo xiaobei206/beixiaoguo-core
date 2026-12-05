@@ -1,12 +1,10 @@
-## Current development snapshot — 2026-12-05 16:53 +0800
+## Current development snapshot — 2026-12-05 16:5x +0800
 
-- Current code/test SHA: `860ac987aaadfebc41155c68190a8ab5bf1d0432` (`style: format search parser limit tests`); parser implementation is `f5bdd469ed4a3dd8e6142652e3aa9c5d0e8f2d8b`, regression tests were added in `6a0c23aa0cb5c1e5c4dfff03888a494a7e5a001f`.
-- M2 search parser now bounds `search_tabs`, each tab's `data` rows, and nested `video_detail_list` cards before typed slice decoding. Existing `video_data` and fallback `video_list` checks remain.
-- Tests cover oversized tabs/rows/nested cards and exact-limit acceptance for tabs/rows; existing oversized `video_data` regression remains.
-- Exact-SHA CI for `6a0c23a...` Go CI #47501018060 failed at `make fmt-check` only: gofmt requested removal of one extra blank line and alignment of a map literal in `catalog_v103_test.go`. Both Go versions stopped before vet/tests/race/build. This formatting was corrected in `860ac98...`.
-- Exact-SHA CI for `860ac98...`: Go CI #47501108983 is queued; Mobile bindings CI #47501108950 is pending. No current-SHA tests or artifact verifier conclusions are available yet.
-- Previous complete Go + Mobile CI success applies to `0e57e5188df0c3a2a6f08f2a88d59e3d91ef1bdf` only. Local Go toolchain is unavailable; local gofmt, vet, go test, race, build and diff checks were not run.
-- Next: inspect exact-SHA Go/Mobile jobs and repair any failure; then continue category filter option/response-shape audit and remaining nested detail parser preflight with exact-limit positive tests.
+- Current code/test SHA: `600b26b06b32d8c1a8bdebdda20253024bd9633f`; implementation commit: `73374d95bcef36953963b9efb699019207910511`.
+- Fixed a remaining M2 parser resource-boundary defect in `ParseShortFilterResponse`: `video_data` is now checked as a bounded JSON array with `v103RequireJSONArrayLimit` before decoding into typed item structs. The former length check ran only after typed slice allocation.
+- Regression test commit `600b26b...` covers an oversized content array and exact-limit acceptance. The source commit's Go CI #47501421359 and Mobile bindings CI #47501421475 were in progress at last query; final code/test SHA Go CI #47501434916 and Mobile bindings CI #47501434918 were pending. No result is yet claimed for either run, and no local Go toolchain is available for local gofmt/vet/test/race/build.
+- The immediately preceding code/test SHA `860ac987aaadfebc41155c68190a8ab5bf1d0432` has completed-success Go CI #47501108983 and Mobile bindings CI #47501108950. Those results do not cover the new short-filter change.
+- Next: inspect exact-SHA Go 1.26/1.27 jobs, Android AAR, iOS XCFramework and paired artifact verifier for `600b26b...`; repair any failure. Then continue the nested response preflight audit across remaining detail/category parsers with exact-limit tests.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, SignRequestV3 independent oracle, live upstream/authorized media/DRM, low-resource measurements, M5 integration, root LICENSE/legal, physical-device acceptance and stable-release authorization. No stable tag/Release.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
