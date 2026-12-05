@@ -1,20 +1,21 @@
-## Current verification snapshot — 2026-12-05
+## Current verification snapshot — 2026-12-05 (exact source/test SHA)
 
-- Main HEAD before this status sync: source/test SHA `9cc08e87d2cbfa7607af5255b67bf7211295600c`. This is the latest code/test commit; subsequent commits in this sync are documentation-only.
-- Upstream reference remains OpenHongguo [v1.0.7](https://github.com/xiaobei206/openhongguo/releases/tag/v1.0.7), source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`; v1.0.3 remains historical baseline only.
-- Exact-SHA Go CI [#47539597188](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47539597188) completed/success: Go 1.26 job #145734627724 and Go 1.27 job #145734627377 both passed format, vet, tests, race, build, five-sample benchmark, heap-profile capture and upload. Go 1.27 public API baseline passed; Go 1.26 baseline was skipped by matrix policy.
-- Exact-SHA Mobile CI [#47539596756](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47539596756) completed/success: Android AAR #145734720895, iOS device+simulator XCFramework #145734721008, and paired artifact verifier #145735160950 all passed, including archive checks, provenance, checksums, source SHA and matching API snapshots.
-- Code/test change: `V103Signer` now dispatches legacy GET, legacy POST, dedicated SearchSuggest SignV3GET and Mobile V5 by endpoint; Series detail, Series batch and ShortRank builders now carry the Mobile V5 7.4.3.32 query profile including the device-derived `rom_version`. Deterministic route-family and legacy signer tests were added. This is source-level protocol alignment, not proof of live service acceptance.
-- Remaining: Series/SeriesBatch qualified-failure legacy POST fallback; mapped V5 api5→api3 bounded host fallback; Danmaku API/parser/mobile façade; P2 MiniReel final fallback and safe profile replacement. M2 parser work remains bounded close-out only.
-- No local Go commands, live upstream, authorized media/DRM, consumer-app, low-resource or physical-device tests were run. No stable tag or Release is authorized.
-- PENDING: independent M2/M3/M4 review; independent V3 signing oracle; live upstream; authorized DRM/media; Android/iOS/TV acceptance; M5; root LICENSE/legal sign-off; release authorization.
+- Exact source/test SHA: `a506af6e6d3bd3dc61c03689ad4272946abb2fb3` (legacy Series fallback and bounded V5 host fallback are in this SHA).
+- Upstream target remains OpenHongguo v1.0.7, pinned at `d4080728a1ee077ac776314e3a33b9d9b39b1146`; v1.0.3 is a historical regression baseline only.
+- Exact-SHA Go CI [#47541714823](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714823) completed/success: Go 1.26 job #145741224451 and Go 1.27 job #145741224656 both passed formatting, vet, tests, race tests, package build, five-sample batch-parser benchmark, heap-profile capture and evidence upload. Go 1.27 API-baseline check passed; Go 1.26 API-baseline check is intentionally skipped by matrix policy.
+- Exact-SHA Mobile bindings CI [#47541714766](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47541714766) completed/success: iOS device+simulator XCFramework #145741254859, Android AAR #145741255130, and paired artifact verifier #145741764041 passed.
+- Current tested behavior: endpoint signer-family dispatch; Series detail, Series batch and ShortRank bounded api5→api3 failover on eligible failures; Series detail/Batch one-shot legacy POST fallback only for empty 2xx, service code 101116, or 404/405. Every attempt is rebuilt/re-signed and shares the operation budget/context. Custom origins are barred from the built-in api3 host; legacy fallback stays on the configured origin.
+- Intermediate feature commits with formatting/import/test-fixture CI failures were corrected; the pass claims above apply only to the exact final SHA `a506af6e6d3bd3dc61c03689ad4272946abb2fb3`.
+- No local Go command was run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, consuming-app, low-resource or physical-device test is claimed. No stable tag or Release was created.
+- Remaining executable work: implement the pinned v1.0.7 Danmaku API/parser/cursor/time pagination and Android/iOS JSON façade; then review MiniReel final fallback/safe profile replacement and close the bounded M2 parser audit.
+- PENDING: independent M2/M3/M4 review; independent SignRequestV3 oracle; live upstream and authorized media/DRM validation; physical-device/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization.
 
 ## OpenHongguo v1.0.7 parity roadmap
 
 | Priority | Workstream | Core status | Acceptance |
 |---|---|---|---|
-| P0 | Endpoint signer families | Endpoint-specific legacy GET/POST, dedicated SearchSuggest SignV3GET and Mobile V5 dispatch implemented and regression-tested on source/test SHA 9cc08e8; Series/SeriesBatch qualified-failure legacy POST fallback remains | Keep endpoint allowlist; cover body/query/header semantics and only retry explicit recoverable failures |
-| P1 | V5 api5→api3 failover | Missing for mapped data endpoints; VideoTab B→A is separate | Mapped endpoints only; re-sign per host; retry eligible empty/transport/5xx/101116; auth/rate-limit/cancel terminal; custom origin fail-closed |
+| P0 | Endpoint signer families | Legacy GET/POST, dedicated SearchSuggest SignV3GET and Mobile V5 dispatch are covered; Series/SeriesBatch qualified-failure legacy POST fallback is implemented on source/test SHA a506af6 and exact-SHA Go/Mobile CI passes | Keep endpoint allowlist; cover body/query/header semantics and only retry explicit recoverable failures |
+| P1 | V5 api5→api3 failover | Implemented for Series detail, Series batch and ShortRank on source/test SHA a506af6; VideoTab B→A remains a separate policy; Danmaku is not yet included | Mapped endpoints only; re-sign per host; retry eligible empty/transport/5xx/101116; auth/rate-limit/cancel terminal; custom origin fail-closed |
 | P1 | Danmaku API | Not implemented | Go API/parser/cursor/time pagination + Android/iOS JSON façade and bounded failure tests |
 | P2 | MiniReel final fallback | 2h isolated identity, Passport exchange, generation-aware refresh and route-local retry already implemented | Budgeted safe fallback with old-profile preservation on failure |
 | P2 | Safe profile replacement | Registration lock exists; DeleteProfile is not atomic replacement | Failed replacement must retain old profile |
@@ -23,7 +24,7 @@
 Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial. Do not downgrade them merely to copy upstream structure. Live acceptance, authorized DRM/media, independent review, physical-device tests and M5 remain separate gates.
 
 
-## Current verification snapshot — 2026-12-05 22:35 +0800
+## Historical verification snapshot — 2026-12-05 22:35 +0800
 
 - Verified remote `main` before this status sync: `74f31f2088530c8bb0a2e0b16635edc7af60d005`. GitHub compare from source/test SHA `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546` reports 12 later commits, all limited to README, HANDOFF, M6 readiness and ROADMAP; no source, test, workflow, dependency or generated-file changes.
 - Current source/test SHA remains `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, differential tests `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`.
@@ -42,7 +43,7 @@ Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, 
 - Next executable work: continue M2 parser compatibility and aggregate resource-boundary audit (duplicate envelope members, nested fan-out and malformed inputs), then inspect other catalog parsers for equivalent bounded-preflight semantic drift.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:28 +0800
+## Historical verification snapshot — 2026-12-05 22:28 +0800
 
 - Current source/test SHA: `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`; implementation commit `6d3de26c0107b9db6eb3dccdbe358a939ab2f1d5`, regression-test commit `5a1570d2c9b8f95a85bd3eeada2bbfb5ec601546`.
 - Parser audit found a compatibility edge: a later duplicate top-level `"data": null` resets the destination map under Go `encoding/json`, but streaming preflight previously retained keys from earlier duplicate data members and could reject a response the typed decoder would accept. Preflight now clears its unique-key set and overflow flag on null. Differential cases cover object→null and object→null→object sequences.
@@ -51,7 +52,7 @@ Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, 
 - Next executable work: verify both exact-SHA workflows/jobs, inspect failures if any, then continue M2 parser compatibility and aggregate resource-boundary audit. Preserve the 8 MiB response cap and existing map decode semantics.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:31 +0800
+## Historical verification snapshot — 2026-12-05 22:31 +0800
 
 - Current source/test SHA: `899251d8a59ae0fe9ae3673f94d39bd3aa41165e` (isolated series-batch parser benchmark fixture); workflow SHA: `fa5ac0b6837f5e455061ec12213167ebeba834ef` (runs both isolated parser and near-response-limit benchmark families).
 - Exact workflow-SHA Go CI [#47529950335](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47529950335) completed/success. Go 1.26 job #145704670910 and Go 1.27 job #145704671190 passed guards, dependency/license checks, formatting, vet, unit tests, race tests, build, five-sample benchmarks, heap-profile capture and artifact upload. Go 1.26 API-baseline step was policy-skipped; Go 1.27 baseline passed.
@@ -62,7 +63,7 @@ Keep Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, 
 - No local Go commands were run because the repository worktree/toolchain is not mounted. No live upstream, authorized media/DRM, low-resource device, consumer-app or physical-device validation is claimed. No stable tag or Release was created.
 - PENDING: independent M2 carry-forward/M3/M4 review; independent V103 SignRequestV3 oracle; live upstream and authorized media/DRM validation; low-resource/physical-device measurement; M5 consumer integration; root LICENSE/legal decision; Android/iOS/TV acceptance; explicit stable-release authorization. No stable tag or Release is authorized.
 
-## Current verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
+## Historical verification snapshot — 2026-12-05 22:10 +0800 (session handoff correction)
 
 - Verified remote `main` HEAD: `7b98b50688cf7e1f335799fe1da0237b4415d4fc` (`style: normalize handoff snapshot spacing`). The prior 22:06 snapshot named `4e78faeb3cd81d639489956a1d67dcdf15f8e302` as its handoff HEAD; the actual current main has advanced to the SHA above.
 - GitHub compare `3114fc694b8f4cd7c478eef789a888829d658339...7b98b50688cf7e1f335799fe1da0237b4415d4fc`: 13 commits ahead, 4 files changed only: `README.md`, `docs/HANDOFF.md`, `docs/M6_RELEASE_READINESS.md`, `docs/ROADMAP.md`. No source, test, workflow, dependency or generated-file changes. Last code/test SHA remains `3114fc694b8f4cd7c478eef789a888829d658339`.
