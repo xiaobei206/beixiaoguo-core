@@ -1,9 +1,10 @@
 ## 当前发布门禁快照（2026-12-05）
 
-- **当前代码/测试 SHA：** [821db28da8d92242b2be6048c1b1fd39df76a597](https://github.com/xiaobei206/beixiaoguo-core/commit/821db28da8d92242b2be6048c1b1fd39df76a597)；新增 malformed nested Dynamic model fallback 测试。
-- **Go CI：** [#47484254250](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254250) 在 `fmt-check` 失败，vet/test/race/build 均跳过。
-- **Mobile CI：** [#47484254197](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254197) 仍 in_progress；Android、iOS 与 paired artifact verifier 尚无最终结论。
-- **最近完整 Go+Mobile 全绿 SHA：** `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`；Go #47484000064、Mobile #47484000090、verifier #145561746433 全部成功。其 Android/iOS 产物不属于当前 SHA。
+- **当前代码/测试 SHA：** [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；仅格式化修正新增 nested Dynamic test fixture。
+- **Go CI：** [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) 当前 queued，尚无最终结论。
+- **Mobile CI：** [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) 当前 in_progress；Android、iOS 与 paired artifact verifier 尚无本 SHA 最终结论。
+- **中间父 SHA：** `821db28da8d92242b2be6048c1b1fd39df76a597` 的 Mobile + verifier 成功但 Go fmt-check 失败；不将它写为完整通过。
+- **最近完整 Go+Mobile 全绿 SHA：** `4430896d8c1cdb17d322cc6c548d12f8b4f7c985`；Go #47484000064、Mobile #47484000090、verifier #145561746433 全部成功。该产物不属于当前 SHA。
 - **本地测试：** 本轮未运行 Go 工具链。CI/fixture 不证明真实上游、获授权 DRM/媒体或设备播放。
 - **发布阻塞项：** 根 `LICENSE` 不存在；依赖许可证/再分发确认、API freeze、独立 M2/M3/M4 审核、M5 消费端集成、真实上游接受、获授权媒体/DRM、旧设备资源测量、Android/iOS/TV 实机验收与维护者签署均为 PENDING。不得创建 stable tag/Release。
 
