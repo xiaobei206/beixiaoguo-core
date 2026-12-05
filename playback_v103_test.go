@@ -2620,21 +2620,21 @@ func TestV103DynamicTransportErrorIsTerminal(t *testing.T) {
 		}
 		return &http.Response{
 			StatusCode: status,
-			Header: make(http.Header),
-			Body: io.NopCloser(bytes.NewReader(nil)),
-			Request: request,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(bytes.NewReader(nil)),
+			Request:    request,
 		}, nil
 	})
 
 	client, err := NewClient(Options{
-		RoundTripper: roundTrip,
-		ProfileStore: &playbackMemoryStore{profile: stored},
-		Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: "https://device.invalid"},
+		RoundTripper:     roundTrip,
+		ProfileStore:     &playbackMemoryStore{profile: stored},
+		Device:           testDevice(),
+		DeviceProtocol:   &fixtureDeviceProtocol{origin: "https://device.invalid"},
 		PlaybackProtocol: NewV103PlaybackProtocol(),
-		Signer: NewV103Signer(),
-		RequestTimeout: 2 * time.Second,
-		Clock: func() time.Time { return now },
+		Signer:           NewV103Signer(),
+		RequestTimeout:   2 * time.Second,
+		Clock:            func() time.Time { return now },
 	})
 	if err != nil {
 		t.Fatal(err)
