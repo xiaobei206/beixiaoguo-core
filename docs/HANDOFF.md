@@ -1,10 +1,11 @@
-## 最终当前状态（2026-12-05 14:40 +0800）
+## 最终当前状态（2026-12-05 14:44 +0800）
 
-- 本轮开始时远程 main HEAD：文档-only `30b56750494c651e6a9f4065e76171d6cbdf956d`。随后按规程先同步 README（`6b17024bf0e324f9ee1cf66d7168ec871d20b21a`）、ROADMAP（`900e8e4ddd7284b1266444f07d977e5279413822`）、M6（`4b0c6358a31b365c7300226bdd38a179cb7569a6`），本 HANDOFF 为最后状态文档写入。
-- 最后代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`；重新读取该 commit，唯一变更文件为 `internal/v103sign/sign_v3_test.go`。精确 Go CI #47485048094、Mobile CI #47485047994 均 completed/success；Mobile 包含 Android AAR、iOS XCFramework、paired artifact verifier 全部 success。CI 证据不代表真实上游或设备验收。
-- 本轮源码审查确认此前 HANDOFF/ROADMAP 所称“series/detail 附属字段审计待做”已过时：`catalog_detail.go` 已定义并验证 `RightText`、`Subtitles`、`SecondaryInfos`、平台/年龄/指标；`catalog_v103.go` 映射对应 wire 字段并有边界/未知 kind 处理；`catalog_series_batch_v103.go` 复用同一 parser；`bindings/mobile/client.go` 通过 JSON envelope 输出；`bindings/mobile/series_secondary_metadata_test.go` 验证 mobile 字段保留。现有 fixture、single/batch 测试和实现期审查记录均存在。没有重复实现，也没有修改源码。
-- 本轮未运行本地 Go 工具链，未修改代码/测试；本轮工作为源码审查和纠正文档中的过期待办。当前状态文档同步提交均为 docs-only，不产生新代码/测试 SHA。
-- 下一轮最高优先级：继续寻找可追溯、同协议的 FQNovel V103 SignRequestV3 独立参考向量；不要把实现自身输出当 golden oracle。随后针对当前代码 SHA 请求独立 M2 carry-forward/M3/M4 review，并继续推进不依赖人工实机的自动化任务。
+- 本轮接手时远程 `main` HEAD：文档-only `cf1ee5dad1eddde12e8af59dba26d1c030451997`。按同步规程先更新 README（`083bfba405b79ba43776754d9500175bc809972b`）、ROADMAP（`ae1d2538ac35b44f1c45a53fce649161a9752081`）、M6（`9ccdb82c368933283e8df7b3de528b9418cdae7d`），本 HANDOFF 为最后状态文档写入。
+- 最后代码/测试 SHA：`3d0352d21ca58c444113554d37e921ced9e19bb4`。重新读取该 commit 的完整元数据，唯一变更文件为 `internal/v103sign/sign_v3_test.go`；后续提交均为文档-only。
+- 精确代码 SHA Go CI #47485048094、Mobile CI #47485047994 均 completed/success。Go 1.26.x job #145564641254、Go 1.27.x job #145564641377、Android AAR job #145564641026、iOS XCFramework job #145564641268、paired artifact verifier job #145565151975 全部 completed/success。没有将这些结果扩展到真实上游或设备验收。
+- 本轮复核 SignRequestV3 实现、固定熵测试和签名兼容档案，并搜索独立参考向量。未发现同时满足 FQNovel V103 同协议、来源可追溯、输入/输出可复现的独立 oracle；不同协议签名资料不采纳。不得用当前实现自身输出生成所谓 golden oracle。
+- series/detail 附属字段与 mobile JSON façade 已在现有代码/测试覆盖，不重复开发。本轮未修改源码/测试，未运行本地 Go 工具链；本轮工作为精确 SHA/CI 回核、签名参考资料调查和状态文档同步。
+- 下一轮最高优先级：准备针对代码/测试 SHA `3d0352d21ca58c444113554d37e921ced9e19bb4` 的独立 M2 carry-forward/M3/M4 targeted review 材料；并继续审查可独立验证的自动化缺陷。独立审核必须由独立审核流程完成，不能把本轮自审写成独立 PASS。
 - 根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实上游/授权媒体/DRM、低资源测量和 Android/iOS/TV 实机验收仍 PENDING；不创建 stable tag/Release。
 
 ## 最终当前状态（2026-12-05 14:38 +0800）
