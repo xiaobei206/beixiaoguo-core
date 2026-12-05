@@ -41,10 +41,7 @@ func (p playbackProfileResetDeviceProtocol) BuildActivationRequest(_ DeviceProfi
 
 func TestPlaybackRetriesOnceAfterAtomicSharedProfileReplacement(t *testing.T) {
 	const episodeID = "episode-profile-reset-success"
-	profile, err := v103TestRegisteredProfile(t)
-	if err != nil {
-		t.Fatal(err)
-	}
+	profile := v103TestRegisteredProfile(t)
 	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
 	if err != nil {
 		t.Fatal(err)
@@ -162,10 +159,7 @@ func TestPlaybackRetriesOnceAfterAtomicSharedProfileReplacement(t *testing.T) {
 
 func TestPlaybackProfileReplacementRecoveryIsBoundedToOnePass(t *testing.T) {
 	const episodeID = "episode-profile-reset-bounded"
-	profile, err := v103TestRegisteredProfile(t)
-	if err != nil {
-		t.Fatal(err)
-	}
+	profile := v103TestRegisteredProfile(t)
 	stored, err := encodeDeviceProfile(profile, defaultMaxProfileBytes)
 	if err != nil {
 		t.Fatal(err)
