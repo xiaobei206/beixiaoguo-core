@@ -28,16 +28,19 @@ v1.0.3 保留为 Core 启动时的历史回归基线，以及维护者曾在 And
 
 OpenHongguo v1.0.7 的实际签名矩阵不是“所有目录 GET 都是 V3”或“所有 POST 都是 V3”：
 
-| Endpoint family | OpenHongguo v1.0.7 | Core 当前 | 动作 |
+| Endpoint family | OpenHongguo v1.0.7 | Core 当前（source/test SHA 9cc08e8） | 动作 |
 |---|---|---|---|
-| Search / Discover / cell-change / SearchCue / HotSearch / NewReleases / classic rank / Person profile | legacy signGET | 多条 GET 进入通用 SignRequestV3 分支 | P0：恢复 legacy GET signing |
-| Search Suggest | mobile SignV3GET | 当前通用 SignRequestV3，不等同于专用 mobile SignV3GET | P0：独立 family，仅用于已确认 Suggest |
-| Series detail / Series batch | Mobile V5；特定失败类别可 legacy POST fallback | 当前 v103SeriesPath / v103SeriesBatchPath 仍走通用 SignRequestV3 | P0：切换 V5 + 有界 legacy fallback |
-| ShortRank | Mobile V5 + api5→api3 fallback | 当前 short-rank 请求落入通用 SignRequestV3 | P0：切换 V5 并接入 host policy |
-| Classic ranking rows | legacy signGET | 普通目录签名映射；需锁定 path，不与 ShortRank 混淆 | P0：逐 path 测试 |
+| Search / Discover / cell-change / SearchCue / HotSearch / NewReleases / classic rank / Person profile | legacy signGET | `V103Signer` 显式路由至独立 `SignLegacyRequest`；Search/SearchCue/classic-rank 代表性 dispatch 有测试 | family mapping 已实现；继续补充逐 path coverage |
+| Search Suggest | mobile SignV3GET | 仅 Search Suggest path 路由到独立 `SignRequestV3`；与 legacy GET 明确区分 | family mapping 已实现；保持 Suggest-only allowlist |
+| Series detail / Series batch | Mobile V5；特定失败类别可 legacy POST fallback | builder 已使用 V5 7.4.3.32 查询 profile、设备派生 `rom_version`、V5 headers；signer 路由 V5；legacy POST fallback 尚未实现 | V5 family 已实现；仍需补 qualified-failure legacy fallback |
+| ShortRank | Mobile V5 + api5→api3 fallback | builder 使用 V5 query/ROM profile，签名 dispatch 按 ShortRank cell + 无 `ts` 精确路由 V5；api5→api3 fallback 尚未实现 | V5 family 已实现；等待 P1 host policy |
+| Classic ranking rows | legacy signGET | 仍使用 legacy GET；通过普通 cell / `ts` 与共享 rank-cells path 上的 ShortRank V5 分流 | family mapping 已实现；保持路径分流回归 |
 | Danmaku | Mobile V5 + api5→api3 fallback | Core 无对应 API/path | P1：新增 API/parser |
-| Album detail / Person works / ShortFilter | legacy signPOST | Core 若干 POST 当前由通用 SignRequestV3 处理 | P1：恢复 legacy POST signing |
+| Album detail / Person works / ShortFilter | legacy signPOST | `V103Signer` 显式路由至独立 legacy POST 签名家族 | family mapping 已实现；补充端点回归覆盖 |
 | Playback Single / Dynamic / Multi / VideoTab | endpoint-specific Mobile V5 | Core 已有 V5 signer、VideoTab B→A、Dynamic、Multi/no-scene Multi | 主体已实现，保留 Core 额外路线 |
+
+**2026-12-05 implementation update:** endpoint-to-signer-family dispatch has landed on source/test SHA `9cc08e87d2cbfa7607af5255b67bf7211295600c`. Exact-SHA Go CI #47539597188 and Mobile CI #47539596756 (including paired artifact verifier #145735160950) completed successfully. This closes the signer-family routing portion only; Series/SeriesBatch legacy retry, api5→api3 host fallback and Danmaku remain open. No live upstream acceptance or DRM/device validation is claimed.
+
 
 ### P0 验收
 
