@@ -1454,55 +1454,216 @@ func TestCancelAndCloseStopReplaceDeviceProfile(t *testing.T) {
 	}
 }
 
-func TestCancelStopsResetProfile(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		switch request.URL.Path {
-		case "/register":
-			_, _ = writer.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022","klink_egdi":"fixture-egdi"}`))
-		case "/activate":
-			writer.WriteHeader(http.StatusNoContent)
-		default:
-			http.NotFound(writer, request)
+func TestCancelAndCloseStopResetProfile(t *testing.T) {
+	for _, action := range []string{"cancel", "close"} {
+		t.Run(action, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				switch request.URL.Path {
+				case "/register":
+					_, _ = writer.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\",\"klink_egdi\":\"fixture-egdi\"}"))
+				case "/activate":
+					writer.WriteHeader(http.StatusNoContent)
+				default:
+					http.NotFound(writer, request)
+				}
+			}))
+			defer server.Close()
+
+			store := &memoryProfileStore{}
+			blockingStore := &blockingDeleteProfileStore{
+				ProfileStore: store,
+				entered:      make(chan struct{}),
+				release:      make(chan struct{}),
+			}
+			client := newTestMobileClientWithProfileStore(t, server, blockingStore, store, replacementTestDeviceProtocol{origin: server.URL})
+			defer client.Close()
+			// Unblock the store before Close drains operations on any failure path.
+			defer close(blockingStore.release)
+			if _, err := client.EnsureActiveDevice(); err != nil {
+				t.Fatalf("EnsureActiveDevice: %v", err)
+			}
+			before := client.ProfileJSON()
+
+			result := make(chan error, 1)
+			go func() {
+				_, err := client.ResetProfile()
+				result <- err
+			}()
+			select {
+			case <-blockingStore.entered:
+			case <-time.After(2 * time.Second):
+				t.Fatal("profile deletion did not reach the blocking store")
+			}
+
+			if action == "close" {
+				closed := make(chan struct{})
+				go func() {
+					client.Close()
+					close(closed)
+				}()
+				select {
+				case <-closed:
+				case <-time.After(2 * time.Second):
+					t.Fatal("Close did not cancel and drain profile reset")
+				}
+			} else {
+				client.Cancel()
+			}
+
+			select {
+			case err := <-result:
+				if err == nil || err.Error() != string(core.CodeCanceled) {
+					t.Fatalf("profile reset error = %v, want %q", err, core.CodeCanceled)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatal("profile reset did not stop after cancellation")
+			}
+			if action == "cancel" && client.ProfileJSON() != before {
+				t.Fatal("canceled profile reset changed the committed profile")
+			}
+		})
+	}
+}
+
+func TestOperationTimeoutStopsExclusiveProfileOperations(t *testing.T) {
+	t.Run("replace device profile", func(t *testing.T) {
+		entered := make(chan struct{})
+		release := make(chan struct{})
+		var releaseOnce sync.Once
+		releaseRequest := func() { releaseOnce.Do(func() { close(release) }) }
+
+		var mu sync.Mutex
+		registrations := 0
+		var enteredOnce sync.Once
+		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			switch request.URL.Path {
+			case "/register":
+				mu.Lock()
+				registrations++
+				call := registrations
+				mu.Unlock()
+				if call == 1 {
+					_, _ = writer.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\",\"klink_egdi\":\"fixture-egdi\"}"))
+					return
+				}
+				enteredOnce.Do(func() { close(entered) })
+				select {
+				case <-request.Context().Done():
+				case <-release:
+				}
+			case "/activate":
+				writer.WriteHeader(http.StatusNoContent)
+			default:
+				http.NotFound(writer, request)
+			}
+		}))
+		defer server.Close()
+
+		store := &memoryProfileStore{}
+		inner, err := core.NewClient(core.Options{
+			RoundTripper: roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+				return server.Client().Transport.RoundTrip(request)
+			}),
+			ProfileStore:   store,
+			Device:         testDevice(),
+			DeviceProtocol: replacementTestDeviceProtocol{origin: server.URL},
+			RequestTimeout: 10 * time.Second,
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
-	}))
-	defer server.Close()
+		client := newClient(inner, store)
+		defer client.Close()
+		// Release the test server before Close on any failure path.
+		defer releaseRequest()
 
-	store := &memoryProfileStore{}
-	blockingStore := &blockingDeleteProfileStore{
-		ProfileStore: store,
-		entered:      make(chan struct{}),
-		release:      make(chan struct{}),
-	}
-	client := newTestMobileClientWithProfileStore(t, server, blockingStore, store, replacementTestDeviceProtocol{origin: server.URL})
-	defer client.Close()
-	// Unblock the store before Close drains operations on any failure path.
-	defer close(blockingStore.release)
-	if _, err := client.EnsureActiveDevice(); err != nil {
-		t.Fatalf("EnsureActiveDevice: %v", err)
-	}
-	before := client.ProfileJSON()
-
-	result := make(chan error, 1)
-	go func() {
-		_, err := client.ResetProfile()
-		result <- err
-	}()
-	select {
-	case <-blockingStore.entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("profile deletion did not reach the blocking store")
-	}
-
-	client.Cancel()
-	select {
-	case err := <-result:
-		if err == nil || err.Error() != string(core.CodeCanceled) {
-			t.Fatalf("profile reset error = %v, want %q", err, core.CodeCanceled)
+		if _, err := client.EnsureActiveDevice(); err != nil {
+			t.Fatalf("EnsureActiveDevice: %v", err)
 		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("profile reset did not stop after Cancel")
-	}
-	if client.ProfileJSON() != before {
-		t.Fatal("canceled profile reset changed the committed profile")
-	}
+		before := client.ProfileJSON()
+		if err := client.SetOperationTimeoutMillis(minOperationTimeoutMillis); err != nil {
+			t.Fatalf("set operation timeout: %v", err)
+		}
+
+		result := make(chan error, 1)
+		started := time.Now()
+		go func() {
+			_, err := client.ReplaceDeviceProfile()
+			result <- err
+		}()
+		select {
+		case <-entered:
+		case <-time.After(2 * time.Second):
+			t.Fatal("replacement registration did not reach the blocking request")
+		}
+		select {
+		case err := <-result:
+			if err == nil || err.Error() != string(core.CodeTimeout) {
+				t.Fatalf("profile replacement error = %v, want %q", err, core.CodeTimeout)
+			}
+			if elapsed := time.Since(started); elapsed > 2500*time.Millisecond {
+				t.Fatalf("replacement ignored the 1-second mobile operation timeout: elapsed=%s", elapsed)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("profile replacement did not stop after its configured mobile timeout")
+		}
+		if client.ProfileJSON() != before {
+			t.Fatal("timed-out profile replacement changed the committed profile")
+		}
+	})
+
+	t.Run("reset profile", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			switch request.URL.Path {
+			case "/register":
+				_, _ = writer.Write([]byte("{\"device_id_str\":\"7100000000000011\",\"install_id_str\":\"7200000000000022\",\"klink_egdi\":\"fixture-egdi\"}"))
+			case "/activate":
+				writer.WriteHeader(http.StatusNoContent)
+			default:
+				http.NotFound(writer, request)
+			}
+		}))
+		defer server.Close()
+
+		store := &memoryProfileStore{}
+		blockingStore := &blockingDeleteProfileStore{
+			ProfileStore: store,
+			entered:      make(chan struct{}),
+			release:      make(chan struct{}),
+		}
+		client := newTestMobileClientWithProfileStore(t, server, blockingStore, store, replacementTestDeviceProtocol{origin: server.URL})
+		defer client.Close()
+		// Unblock the store before Close drains operations on any failure path.
+		defer close(blockingStore.release)
+
+		if _, err := client.EnsureActiveDevice(); err != nil {
+			t.Fatalf("EnsureActiveDevice: %v", err)
+		}
+		before := client.ProfileJSON()
+		if err := client.SetOperationTimeoutMillis(minOperationTimeoutMillis); err != nil {
+			t.Fatalf("set operation timeout: %v", err)
+		}
+
+		result := make(chan error, 1)
+		go func() {
+			_, err := client.ResetProfile()
+			result <- err
+		}()
+		select {
+		case <-blockingStore.entered:
+		case <-time.After(2 * time.Second):
+			t.Fatal("profile deletion did not reach the blocking store")
+		}
+		select {
+		case err := <-result:
+			if err == nil || err.Error() != string(core.CodeTimeout) {
+				t.Fatalf("profile reset error = %v, want %q", err, core.CodeTimeout)
+			}
+		case <-time.After(3 * time.Second):
+			t.Fatal("profile reset did not stop after its configured mobile timeout")
+		}
+		if client.ProfileJSON() != before {
+			t.Fatal("timed-out profile reset changed the committed profile")
+		}
+	})
 }
