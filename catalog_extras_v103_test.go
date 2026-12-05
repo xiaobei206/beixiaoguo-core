@@ -454,7 +454,7 @@ func TestV103CategoryParsersPreflightCollectionLimits(t *testing.T) {
 		options[i] = map[string]any{"name": map[string]any{"invalid": true}, "value": "v"}
 	}
 	ruleBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
-		"rule": map[string]any{"category_dim_theme": options},
+		"rule": map[string]any{"book_status": options},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -493,7 +493,7 @@ func TestV103CategoryParsersAcceptExactCollectionLimits(t *testing.T) {
 	}
 	landingBody, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{
 		"book_info": books,
-		"rule":      map[string]any{"category_dim_theme": options},
+		"rule":      map[string]any{"book_status": options},
 	}})
 	if err != nil {
 		t.Fatal(err)
