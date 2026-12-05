@@ -345,7 +345,6 @@ func TestV103DiscoverRejectsOversizedTabArrayBeforeDecode(t *testing.T) {
 	}
 }
 
-
 func TestV103DiscoverBoundsAggregateFanoutBeforeTypedDecode(t *testing.T) {
 	cells := make([]any, maxCatalogAuxiliaryItems)
 	for i := range cells {
