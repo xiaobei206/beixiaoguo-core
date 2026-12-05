@@ -290,6 +290,48 @@ func TestV103DiscoverVideoNestedArraysAreBoundedBeforeDecode(t *testing.T) {
 	}
 }
 
+func TestV103DiscoverCellCollectionsAreBoundedBeforeDecode(t *testing.T) {
+	list := func(count int) string {
+		return "[" + strings.TrimSuffix(strings.Repeat("null,", count), ",") + "]"
+	}
+	cases := []struct {
+		name string
+		raw  string
+	}{
+		{name: "root cells", raw: list(maxCatalogAuxiliaryItems + 1)},
+		{name: "video_data", raw: `[{"video_data":` + list(maxCatalogAuxiliaryItems+1) + `}]`},
+		{name: "video detail cards", raw: `[{"video_detail":{"video_detail_list":` + list(maxCatalogAuxiliaryItems+1) + `}}]`},
+		{name: "book_data", raw: `[{"book_data":` + list(maxCatalogAuxiliaryItems+1) + `}]`},
+		{name: "nested cell_data", raw: `[{"cell_data":` + list(maxCatalogAuxiliaryItems+1) + `}]`},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := v103ParseDiscoverCells(json.RawMessage(tc.raw), &[]CatalogItem{}); err == nil {
+				t.Fatal("oversized discover collection accepted")
+			}
+		})
+	}
+
+	// Each independently bounded collection accepts the exact configured limit.
+	boundaryCases := []struct {
+		name string
+		raw  string
+	}{
+		{name: "root cells", raw: list(maxCatalogAuxiliaryItems)},
+		{name: "video_data", raw: `[{"video_data":` + list(maxCatalogAuxiliaryItems) + `}]`},
+		{name: "video detail cards", raw: `[{"video_detail":{"video_detail_list":` + list(maxCatalogAuxiliaryItems) + `}}]`},
+		{name: "book_data", raw: `[{"book_data":` + list(maxCatalogAuxiliaryItems) + `}]`},
+		{name: "nested cell_data", raw: `[{"cell_data":` + list(maxCatalogAuxiliaryItems) + `}]`},
+	}
+	for _, tc := range boundaryCases {
+		t.Run(tc.name+"/at-limit", func(t *testing.T) {
+			if err := v103ParseDiscoverCells(json.RawMessage(tc.raw), &[]CatalogItem{}); err != nil {
+				t.Fatalf("collection at configured limit rejected: %v", err)
+			}
+		})
+	}
+}
+
 func TestV103DiscoverRejectsOversizedTabArrayBeforeDecode(t *testing.T) {
 	protocol := v103Protocol()
 	channel, err := protocol.ResolveDiscoverChannel("推荐")
