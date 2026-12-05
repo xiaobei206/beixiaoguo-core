@@ -1,3 +1,14 @@
+## 当前接力摘要（2026-12-05 16:5x +0800）
+
+- 本轮状态文档写入前远程 `main` HEAD：`30aa108e4e2fb95b81cb0679f7b80cee6ee9b1d3`（README、ROADMAP、M6 顺序同步之后）；最后代码/测试 SHA：`600b26b06b32d8c1a8bdebdda20253024bd9633f`。本 HANDOFF 将作为本轮最后一次状态文档写入；其提交后 main HEAD 再前进一个文档提交。
+- 修复 M2 短筛选 parser 的“先展开后限量”缺陷：`ParseShortFilterResponse` 对 `video_data` 先调用 `v103RequireJSONArrayLimit(..., maxCatalogShortFilterItems, ...)`，再解码 typed item slice；移除了分配后才检查长度的旧逻辑。实现提交：`73374d95bcef36953963b9efb699019207910511`。
+- 测试提交/最终代码测试 SHA：`600b26b06b32d8c1a8bdebdda20253024bd9633f`。新增 oversized content array 拒绝与恰好达到配置上限的接受测试。
+- 精确 CI：实现 SHA `73374d9...` 的 Go CI #47501421359、Mobile bindings CI #47501421475 查询时 in_progress；最终测试 SHA `600b26b...` 的 Go CI #47501434916、Mobile bindings CI #47501434918 查询时 pending。均不能记为通过；当前尚无该 SHA 的 job 结论或 AAR/XCFramework/paired verifier 结果。前一代码/测试 SHA `860ac987aaadfebc41155c68190a8ab5bf1d0432` 的 Go CI #47501108983、Mobile CI #47501108950 completed/success，但不覆盖本轮新变更。
+- 本地 Go 工具链不可用；本轮未本地执行 gofmt、go vet、go test、race、build 或 diff check。不得把 CI 排队/运行中写成测试通过。
+- 状态镜像提交顺序：README `d35b65c6c5ff5a8d8a22646adf1016fe48ba8ab0` → ROADMAP `b7a7c6974e48b368c88f3761969a7e9d4789074f` → M6 `30aa108e4e2fb95b81cb0679f7b80cee6ee9b1d3`；本 HANDOFF 是最后状态写入。
+- 下一轮最高优先级：核查 `600b26b...` 的 Go 1.26/1.27、Android AAR、iOS XCFramework、paired artifact verifier 逐 job 结果；如失败按日志修复并重跑。随后继续剩余嵌套响应 parser 的预检审计，优先 category filter 与 detail 附属集合，并补超限/精确上限测试。
+- 未关闭门禁：独立 M2 carry-forward/M3/M4 review、SignRequestV3 同协议独立 oracle、真实上游及获授权媒体/DRM、低资源测量、M5 集成、根 LICENSE/legal、Android/iOS/TV 实机验收及 stable release 授权。不得创建 stable tag/Release。
+
 ## 当前接力摘要（2026-12-05 16:54 +0800）
 
 - 本轮 HANDOFF 写入前远程 `main` HEAD：`cd21e848f391217cb89efce8d4b37c048e2be889`（README、ROADMAP、M6 状态镜像提交之后）；最后代码/测试 SHA：`860ac987aaadfebc41155c68190a8ab5bf1d0432`。HANDOFF 本次提交之后的 main HEAD 将再前进一个文档提交，代码/测试 SHA 不变。
