@@ -357,7 +357,6 @@ func TestV103ShortFilterAcceptsSelectorArraysAtConfiguredLimits(t *testing.T) {
 	}
 }
 
-
 func TestV103ShortFilterBoundsContentBeforeTypedDecode(t *testing.T) {
 	protocol := V103CatalogProtocol{}
 	list := func(count int) string {
