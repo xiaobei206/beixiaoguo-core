@@ -179,3 +179,10 @@ func TestGetCatalogAlbumUsesLifecycleAndSignedTransport(t *testing.T) {
 		t.Fatalf("request sequence = %s, want %s", got, want)
 	}
 }
+
+func TestV103CatalogAlbumPreflightsSeasonArrayBeforeExpansion(t *testing.T) {
+ rows := make([]string, maxCatalogAlbumSeasons+1)
+ for i := range rows { rows[i] = `{}` }
+ body := `{"code":0,"data":{"album_data":{"album_id":"7100000000000801","series_list":[` + strings.Join(rows, ",") + `]}}}`
+ if _, err := v103Protocol().ParseCatalogAlbumResponse(http.StatusOK, []byte(body), "7100000000000801"); err == nil { t.Fatal("oversized album season array accepted") }
+}
