@@ -201,7 +201,6 @@ func TestGetSeriesBatchUsesCoreLifecycleAndReturnsInputOrder(t *testing.T) {
 	}
 }
 
-
 func TestGetSeriesBatchChunksTwentyIDsInOrderAndSharesOneBudget(t *testing.T) {
 	ids := make([]string, maxCatalogSeriesBatchTotalIDs)
 	for index := range ids {
@@ -328,7 +327,6 @@ func TestNewClientValidatesSeriesBatchRequestBudget(t *testing.T) {
 	}
 	_ = client.Close()
 }
-
 
 func TestV103SeriesBatchDataPreflightCountsUniqueKeysBeforeDecode(t *testing.T) {
 	makeBody := func(count int, duplicate bool) []byte {

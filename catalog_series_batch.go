@@ -15,9 +15,9 @@ const (
 	// A public operation may issue at most two sequential requests.
 	maxCatalogSeriesBatchTotalIDs = 20
 	// Bound duplicate-heavy caller input before normalization and deduplication.
-	maxCatalogSeriesBatchInputIDs = 40
+	maxCatalogSeriesBatchInputIDs   = 40
 	defaultSeriesBatchRequestBudget = 10
-	maxSeriesBatchRequestBudget = 64
+	maxSeriesBatchRequestBudget     = 64
 )
 
 // catalogSeriesBatchProtocol is an optional capability that does not expand
