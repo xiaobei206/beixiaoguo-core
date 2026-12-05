@@ -2,10 +2,10 @@
 
 # Beixiaoguo Core
 
-**审计基线（2026-12-05）：** 本轮开始时 `main` HEAD 为 `da4d1c0e3fa94974280aef1a5e660c4904743dbe`（仅文档提交，未改变代码/测试）；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`，其 Go 与 Mobile CI 证据见下方。后续状态文档提交不改变该代码/测试 SHA。
+**前一轮审计基线（2026-12-05，历史快照）：** 前一轮开始时 `main` HEAD 为 `da4d1c0e3fa94974280aef1a5e660c4904743dbe`（仅文档提交，未改变代码/测试）；当前代码/测试 SHA 仍为 `3d0352d21ca58c444113554d37e921ced9e19bb4`，其 Go 与 Mobile CI 证据见下方。后续状态文档提交不改变该代码/测试 SHA。
 
 **当前代码/测试 SHA：** [3d0352d21ca58c444113554d37e921ced9e19bb4](https://github.com/xiaobei206/beixiaoguo-core/commit/3d0352d21ca58c444113554d37e921ced9e19bb4)；本轮只增加 V3 签名边界回归测试和 gofmt 修正。
-**本轮开始时 main HEAD：** [da4d1c0e3fa94974280aef1a5e660c4904743dbe](https://github.com/xiaobei206/beixiaoguo-core/commit/da4d1c0e3fa94974280aef1a5e660c4904743dbe)；后续提交仅同步状态文档。
+**前一轮开始时 main HEAD：** [da4d1c0e3fa94974280aef1a5e660c4904743dbe](https://github.com/xiaobei206/beixiaoguo-core/commit/da4d1c0e3fa94974280aef1a5e660c4904743dbe)；后续提交仅同步状态文档。
 **精确 SHA CI：** Go CI [#47485048094](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485048094) 与 Mobile bindings CI [#47485047994](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47485047994) completed/success。Go 1.26 #145564641254、Go 1.27 #145564641377、Android AAR #145564641026、iOS XCFramework #145564641268、paired artifact verifier #145565151975 全部成功。
 **双平台产物：** Android artifact #15917752871（13,046,728 bytes，下载 ZIP SHA-256 `0989ae153d9c7883715696fecb5810dafb2081ae9dd7d9417093ff9fdeb6127d`）；iOS artifact #15917901896（20,213,046 bytes，下载 ZIP SHA-256 `4ea0c96a2257e8239bbef996d94c8ac2db66c3468d74d8340708a36599c67a8c`）。Verifier PASS：清单、源码 SHA、workflow run、module sums 与 public API snapshot 一致。
 **验证边界：** 本轮未运行本地 Go 工具链。CI/fixture 不证明真实上游、授权 DRM/媒体、持续播放或实体设备表现。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实服务/授权媒体与实机验收仍 PENDING；不得创建 stable Release。
