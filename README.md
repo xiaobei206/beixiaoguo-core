@@ -1,10 +1,9 @@
 # Beixiaoguo Core
 
-**当前代码/测试 SHA：** [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；只修正新增 nested Dynamic fixture 的 gofmt 对齐，没有改变测试逻辑。
-**状态文档同步前 main HEAD：** [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；其后仅同步状态文档。
-**当前精确 SHA CI：** Go CI [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) queued，Mobile CI [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) in_progress；尚无本 SHA 最终结论。
-**中间检查点：** 父测试 SHA `821db28da8d92242b2be6048c1b1fd39df76a597` 的 Mobile CI [#47484254197](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254197) 和产物复验成功，但 Go CI [#47484254250](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484254250) 在 `fmt-check` 失败（后续步骤跳过），因此不是完整通过 SHA。
-**最近完整 Go+Mobile 全绿 SHA：** [4430896d8c1cdb17d322cc6c548d12f8b4f7c985](https://github.com/xiaobei206/beixiaoguo-core/commit/4430896d8c1cdb17d322cc6c548d12f8b4f7c985)；Go #47484000064、Mobile #47484000090、paired verifier #145561746433 success。Android artifact #15917433132 (13,046,843 bytes) and iOS artifact #15917263664 (20,213,017 bytes) 属于该 SHA，不覆盖当前 SHA。
+**当前代码/测试 SHA：** [04501abe48efbfddcf36efedd95f72c363afb8b3](https://github.com/xiaobei206/beixiaoguo-core/commit/04501abe48efbfddcf36efedd95f72c363afb8b3)；Dynamic 回归覆盖 body-limit、transport error 和 malformed nested model 的终止/降级路径。
+**状态文档同步前 main HEAD：** [80ad46d795a0a150e628711ad20eb3f1d38997df](https://github.com/xiaobei206/beixiaoguo-core/commit/80ad46d795a0a150e628711ad20eb3f1d38997df)；本轮后续仅同步状态文档。
+**精确 SHA CI：** Go CI [#47484442313](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442313) 与 Mobile bindings CI [#47484442311](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47484442311) completed/success。Go 1.26.x job #145562698812、Go 1.27.x job #145562699044、Android AAR job #145562699268、iOS XCFramework job #145562699003、paired artifact verifier #145563144046 全部 success。
+**双平台产物：** Android artifact #15918270285（13,047,135 bytes，下载 ZIP SHA-256 `1f42e26f4722b422e66cf3352442596e86d38b0ac07aa62e788c7db611a9becc`），iOS artifact #15917159993（20,213,038 bytes，下载 ZIP SHA-256 `e9a39a5acd3580b90c94b85cd0a6bfd7ef0d7dc5506a10e2d7727c7a68da424a`）。Verifier PASS：两端产物匹配 SHA256SUMS、当前源码 SHA、workflow run、模块 sums 与公开 API 快照。
 **验证边界：** 本轮未运行本地 Go 工具链。CI/fixture 不证明真实上游、获授权 DRM/媒体、持续播放或实体设备。根 LICENSE/legal、独立 M2/M3/M4 review、API freeze、M5、真实服务/授权媒体与实机验收仍 PENDING；不得创建 stable Release。
 
 > A lightweight, cross-platform media protocol and playback core.
@@ -30,7 +29,7 @@ The new project exists to:
 - **M1/M1.1:** Core engineering skeleton, boundaries and baseline workflow are established; M1.1 has a historical independent-review pass for its reviewed SHA.
 - **M2:** Device lifecycle, signing/Transport boundaries and multiple catalog APIs (search, detail/episodes, series metadata, discovery/ranking and related novel data) are implemented with bounded fixture tests. Real upstream request/response acceptance, full protocol evidence, current-SHA independent review and older-device measurement remain open.
 - **M3:** Playback routing, Dynamic/DASH parsing, bounded fallback/request budgets, MiniReel Passport registration/activation, isolated playback identity refresh, diagnostics and per-stream KeyMaterial ownership have substantial synthetic regression coverage. Real upstream acceptance, authorized DRM decryption, sustained media playback and current-SHA independent M3 review are not verified.
-- **M4:** The latest complete Go+Mobile checkpoint is SHA 4430896. Parent SHA 821db28 built and verified Android/iOS artifacts but failed Go `fmt-check`; current SHA 04501ab only corrects that formatting issue and its Go/Mobile workflows are newly queued/in progress. Earlier artifacts do not verify 04501ab.
+- **M4:** Current SHA 04501abe48efbfddcf36efedd95f72c363afb8b3 passed Go 1.26/1.27, Android AAR, iOS XCFramework and paired artifact verification. Verifier confirmed both artifacts match the source SHA/workflow run, manifests, module sums and public API snapshot. This still does not count as physical-device acceptance.
 - **M5/M6:** Consumer-app integration, Android/iOS/TV device acceptance, release/legal review and maintainer sign-off remain pending. No stable release is approved.
 
 Use [HANDOFF](docs/HANDOFF.md) as the single current status source, [ROADMAP](docs/ROADMAP.md) for milestone scope, and [M6 Release Readiness](docs/M6_RELEASE_READINESS.md) for release gates. Historical CI successes apply only to the exact SHA recorded for them.
