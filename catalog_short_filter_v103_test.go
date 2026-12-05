@@ -356,3 +356,21 @@ func TestV103ShortFilterAcceptsSelectorArraysAtConfiguredLimits(t *testing.T) {
 		t.Fatalf("selector options at limit = %#v, err=%v", parsed.Rows, err)
 	}
 }
+
+
+func TestV103ShortFilterBoundsContentBeforeTypedDecode(t *testing.T) {
+	protocol := V103CatalogProtocol{}
+	list := func(count int) string {
+		return "[" + strings.TrimSuffix(strings.Repeat("null,", count), ",") + "]"
+	}
+	body := []byte(`{"code":0,"data":{"video_data":` + list(maxCatalogShortFilterItems+1) + `}}`)
+	if _, err := protocol.ParseShortFilterResponse(http.StatusOK, body); err == nil ||
+		!strings.Contains(err.Error(), "content items") {
+		t.Fatalf("oversized short-filter content error = %v, want preflight limit rejection", err)
+	}
+
+	body = []byte(`{"code":0,"data":{"video_data":` + list(maxCatalogShortFilterItems) + `}}`)
+	if _, err := protocol.ParseShortFilterResponse(http.StatusOK, body); err != nil {
+		t.Fatalf("content at configured limit rejected: %v", err)
+	}
+}
