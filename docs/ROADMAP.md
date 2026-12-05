@@ -1,11 +1,11 @@
-## Current development snapshot — 2026-12-05 17:25 +0800
+## Current development snapshot — 2026-12-05 17:29 +0800
 
-- Current code/test SHA: `569a6bf1d910c00511277555251f94d73ada5420` (implementation `dc1a80b8feca0f2493929fe7e6ff6245d0b104a2`; test commit is the code/test validation target).
-- Continued M2 parser resource-boundary work in `ParseNewReleasesResponse`: release-calendar per-item `categories` and `rec_tags` now remain `json.RawMessage` until their configured array limits are checked, then decode into typed slices.
-- Added malformed oversized-element preflight regressions and exact-limit acceptance coverage for both metadata arrays.
-- Exact-SHA Actions: Go CI [#47503303364](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303364) was `in_progress`; Mobile bindings CI [#47503303337](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503303337) was `pending` at the last query. No job conclusion or Android/iOS artifact verifier result was available yet. Earlier code/test SHA `7e644d9...` has Go CI #47503010608 and Mobile CI #47503010618 completed/success (Go 1.26/1.27; Android AAR, iOS XCFramework, paired verifier), but those results do not cover this change.
-- No local Go formatting, vet, unit tests, race tests, build, or complete diff check was executed in this session. Do not claim local validation.
-- Next: inspect the exact-SHA CI jobs and fix any failures; then continue nested RawMessage preflight audit in remaining auxiliary parsers.
+- Current code/test SHA: `a40efd0ac7f9e5d962bbe4ef55b84442f6dd2d89` (release-calendar `categories` / `rec_tags` RawMessage preflight implementation plus boundary tests and formatting fix).
+- `ParseNewReleasesResponse` now checks each item's category and recommendation-tag array lengths before typed decoding; oversized malformed-element regressions and exact-limit acceptance tests were added.
+- CI history for this slice: Go CI #47503303364 on test SHA `569a6bf...` failed only at `make fmt-check`; log identified unformatted compact test statements. Fixed in `a40efd0...`. Mobile CI #47503303337 for `569a6bf...` was still in progress at last query and does not cover the formatting-fix SHA.
+- Exact-SHA Actions for `a40efd0...`: Go CI [#47503412438](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503412438) queued; Mobile bindings CI [#47503412434](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47503412434) pending. No job results or artifact verifier results yet.
+- No local Go formatting, vet, tests, race, build, or full diff-check was executed. Do not claim local validation.
+- Next: inspect exact-SHA CI and fix any failure; then continue the remaining auxiliary parser preflight audit.
 - Remaining gates: independent M2 carry-forward/M3/M4 review, independent SignRequestV3 oracle, live upstream and authorized media/DRM validation, low-resource measurements, M5 integration, root LICENSE/legal decisions, physical-device acceptance and explicit stable-release authorization. No stable tag or Release is authorized.
 
 ## 当前状态回核（2026-12-05 15:24 +0800）
