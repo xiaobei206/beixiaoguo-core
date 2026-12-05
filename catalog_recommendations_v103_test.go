@@ -193,3 +193,25 @@ func TestV103SeriesRecommendationsPreflightsCollectionsBeforeExpansion(t *testin
 		t.Fatal("oversized recommendation rows accepted")
 	}
 }
+
+
+func TestV103SeriesRecommendationsPreflightsAggregateRowsAcrossCells(t *testing.T) {
+	protocol := v103Protocol()
+	row := `{"series_id":"7100000000000705","title":"Related work"}`
+	rows := func(count int) string {
+		return "[" + strings.TrimSuffix(strings.Repeat(row+",", count), ",") + "]"
+	}
+	body := func(first, second int) []byte {
+		return []byte(`{"code":0,"data":[
+			{"show_type":401,"video_data":` + rows(first) + `},
+			{"show_type":160,"video_data":` + rows(second) + `}
+		]}`)
+	}
+
+	if _, err := protocol.ParseSeriesRecommendationsResponse(http.StatusOK, body(50, 50)); err != nil {
+		t.Fatalf("aggregate at exact limit rejected: %v", err)
+	}
+	if _, err := protocol.ParseSeriesRecommendationsResponse(http.StatusOK, body(51, 50)); err == nil {
+		t.Fatal("aggregate recommendation rows above the limit were accepted")
+	}
+}
