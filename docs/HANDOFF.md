@@ -1,6 +1,6 @@
 ## 当前接力摘要（2026-12-05）
 
-- 本轮状态文档同步前远程 `main` HEAD：`72bdea3b2a767cef3afa9e65ae56379a22d10987`（README、ROADMAP、M6 状态镜像已更新）；最后代码/测试 SHA：`6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`。本 HANDOFF 为本轮最后一次状态文档写入。
+- 本轮状态文档同步前远程 `main` HEAD：`b5e9c2a7512bea21f5dcdb71320876fd4a796004`（README、ROADMAP、M6 状态镜像已更新）；最后代码/测试 SHA：`6a7af1389aa1b4064e04e0f8ec787fe8245e2f16`。本 HANDOFF 为本轮最后一次状态文档写入。
 - 本轮继续 M2 parser “先限量再展开”审计，修复 `ParsePersonWorksTabsResponse` 与 `ParsePersonWorksResponse`：
   - `tabs` 和每个 parent 的 `sub_tabs` 均改为 `json.RawMessage`，在 typed slice decode 前通过 `v103RequireJSONArrayLimit(maxCatalogAuxiliaryItems)`。
   - person works 的 `data_list` 改为 RawMessage，先执行 `maxCatalogPersonItems` 上限检查，再逐行解码；每个有效 work 的 `expand.sub_title_list` 先检查 `maxCatalogAuxiliaryItems` 再解码 tags。
