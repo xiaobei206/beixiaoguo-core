@@ -80,6 +80,9 @@ func (p V103CatalogProtocol) ParseSeriesRecommendationsResponse(statusCode int, 
 	if len(cells) > maxCatalogSeriesRecommendationCells {
 		return CatalogSeriesRecommendations{}, errors.New("series recommendations response exceeds its cell limit")
 	}
+	if err := preflightV103SeriesRecommendationRows(cells); err != nil {
+		return CatalogSeriesRecommendations{}, err
+	}
 
 	var fallback CatalogSeriesRecommendations
 	for index, rawCell := range cells {
@@ -134,6 +137,41 @@ func (p V103CatalogProtocol) ParseSeriesRecommendationsResponse(statusCode int, 
 		fallback.Items = []CatalogItem{}
 	}
 	return fallback, nil
+}
+
+// preflightV103SeriesRecommendationRows bounds the total rows expanded across
+// all plan cells, not just each individual cell. The parser may inspect many
+// fallback cells before selecting show_type=160 (or the first non-empty cell).
+func preflightV103SeriesRecommendationRows(cells []json.RawMessage) error {
+	var total int
+	for index, rawCell := range cells {
+		var cell struct {
+			VideoData json.RawMessage `json:"video_data"`
+			CellData  json.RawMessage `json:"cell_data"`
+		}
+		if err := json.Unmarshal(rawCell, &cell); err != nil {
+			return fmt.Errorf("decode recommendation cell %d preflight: %w", index+1, err)
+		}
+		rawRows := cell.VideoData
+		if len(bytes.TrimSpace(rawRows)) == 0 || bytes.Equal(bytes.TrimSpace(rawRows), []byte("null")) {
+			rawRows = cell.CellData
+		}
+		if len(bytes.TrimSpace(rawRows)) == 0 || bytes.Equal(bytes.TrimSpace(rawRows), []byte("null")) {
+			continue
+		}
+		if err := v103RequireObjectListLimit(rawRows, maxCatalogSeriesRecommendations, "recommendation rows"); err != nil {
+			return fmt.Errorf("recommendation cell %d: %w", index+1, err)
+		}
+		rows, err := v103ObjectList(rawRows)
+		if err != nil {
+			return fmt.Errorf("decode recommendation cell %d rows preflight: %w", index+1, err)
+		}
+		if len(rows) > maxCatalogSeriesRecommendations-total {
+			return errors.New("series recommendations response exceeds its aggregate item limit")
+		}
+		total += len(rows)
+	}
+	return nil
 }
 
 func parseV103PlanSeriesRows(raw json.RawMessage) ([]CatalogItem, error) {
