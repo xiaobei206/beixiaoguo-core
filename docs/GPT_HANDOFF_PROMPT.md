@@ -2,7 +2,7 @@
 
 ## 0. 维护者恢复开发优先级（2026-12-04 更新）
 
-维护者已明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止仍可自动完成的工作。每轮以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID、`CatalogNovel`，以及 `secondary_infos`、subtitles/right-text 附属字段映射；v1.0.7 signer-family、受限 V5 fallback、Danmaku 与 MiniReel 有界身份回退也已纳入兼容矩阵。不要重复实现这些已完成项；发现新的差异必须有上游源码、fixture 或失败用例证据。M4 façade API/lifecycle parity 的当前测试 SHA 是 `54db6f932325e565d480287be68e49768dba94d8`，精确 SHA Go 与 Android/iOS CI 均通过，详见 HANDOFF。
+维护者已明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止仍可自动完成的工作。每轮以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID、`CatalogNovel`，以及 `secondary_infos`、subtitles/right-text 附属字段映射；v1.0.7 signer-family、受限 V5 fallback、Danmaku 与 MiniReel 有界身份回退也已纳入兼容矩阵。不要重复实现这些已完成项；发现新的差异必须有上游源码、fixture 或失败用例证据。M4 façade API/lifecycle parity 的基线测试 SHA 为 `54db6f932325e565d480287be68e49768dba94d8`；后续 v1.0.7 设备激活语义修复与回归测试的最新 Core SHA 为 `296d0c3a13312f11c234faf355dbad5cdf31b93f`，该 SHA 的 Go CI 与 Android/iOS 绑定 CI 均精确通过。M2-Q1 已由 pinned v1.0.7 源码确认：仅 HTTP 200 标记激活成功，响应 Body 不解析；Core 已按该行为修复。详见 HANDOFF。
 
 OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/retry 已在其精确源码 SHA `d229629f187f47d6e8160d664ee81b3d0b9d175a` 的 Go/Node fake-server CI 通过；真实服务端接受与实机播放仍未验证。lvguo-core 为 GPL-3.0，只研究可观察行为，不复制源码或引入运行时依赖。Core 对 MiniReel 的实现必须 clean-room 设计并纳入统一请求预算。
 
@@ -25,7 +25,7 @@ OpenHongguo 是只读参考仓库。MiniReel route-local empty/`110001` refresh/
 6. **文档降频。** HANDOFF 在代码/测试 SHA 或下一项实质任务变化时集中更新；ROADMAP 只在范围/优先级/里程碑变化时更新；README 只在用户可见接口/用法变化时更新；M6 只在发布门禁变化时更新。一次开发批次最多做一个必要的文档同步提交；不得每次 CI 查询都更新四份文档。
 7. **完成定义分层。** “代码实现完成”“Go/移动 CI 通过”“独立审核通过”“真实服务/授权媒体验证”“消费端集成”“实体设备验收”“允许发布”是不同状态。只剩外部门禁时如实报告并停止制造本地测试或文档提交。
 
-**当前下一步：** 将固定代码/测试 SHA `54db6f932325e565d480287be68e49768dba94d8` 交由独立 Reviewer 完成 M2 carry-forward/M3/M4 targeted review，并逐条记录真实 Finding 与 SHA 范围。开发者不得把自己的复核冒充独立审核。只有 reviewer 发现可复现 Core 缺陷或新的 v1.0.7 行为差异时才继续相应代码修复；M5 消费端集成、真实服务/授权媒体验证、低资源测量、实体设备验收和 legal/release 决策分别由其责任方完成。
+**当前下一步：** 将固定代码/测试 SHA `296d0c3a13312f11c234faf355dbad5cdf31b93f` 交由独立 Reviewer 完成 M2 carry-forward/M3/M4 targeted review，重点核查本轮 M2-Q1 激活状态语义修复及其调用路径，并逐条记录真实 Finding 与 SHA 范围。M2-Q1 的源码契约已解决：OpenHongguo v1.0.7 只在 HTTP 200 时缓存激活状态，且不解析响应 Body；Core 的回归测试与精确 SHA CI 已通过。真实服务是否接受当前请求仍未验证。开发者不得把自己的复核冒充独立审核。只有 reviewer 发现可复现 Core 缺陷或新的 v1.0.7 行为差异时才继续相应代码修复；M5 消费端集成、真实服务/授权媒体验证、低资源测量、实体设备验收和 legal/release 决策分别由其责任方完成。若剩余事项均属独立审核、维护者决策或外部设备/服务验收，且没有新的合理自动化任务，不要通过重复审计或文档提交制造进展。
 
 ## 1. 任务目标
 

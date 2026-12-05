@@ -147,6 +147,22 @@ The current PR #7 branch now includes a source-derived signer for the implemente
 Local tests and CI do not establish live acceptance. Exact code/test SHA `304c5e5302cff955c5d6a64cdee2f3e9da6726cb` passed Actions [run #70](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47098088220) on Go 1.26.11 and 1.27.4, including vet, tests, race and build. The live service's acceptance, returned guest state, current response shape, and actual device operation remain **Protocol-Verified = Open / Device-Verified = Not verified**. Synthetic fixture files remain synthetic.
 
 
+
+### v1.0.7 activation response semantics follow-up (2026-12-05)
+
+The previous Core implementation treated any HTTP 2xx response from `/service/2/app_alert_check/` as successful activation and cached the device ID. This was broader than the pinned reference behavior.
+
+The pinned OpenHongguo v1.0.7 source is commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`. In `sdk/client.go` (blob `69f3b2a422183d0282d0cf80f3c6f83180e44b02`), the activation path records the response status and body length for logging, but only stores `activatedDeviceID` when `resp.StatusCode == 200`. It does not decode the response body or inspect a business-level response code.
+
+Core now mirrors that contract:
+- `V103DeviceProtocol` accepts only HTTP 200 as activation success and intentionally leaves the response body opaque.
+- A private optional `deviceActivationResponseValidator` hook lets the built-in adapter apply that endpoint-specific rule without changing the public `DeviceProtocol` interface or breaking custom protocol implementations.
+- HTTP 201/202/204 are rejected as `CodeHTTPStatus`; because validation runs before setting `activatedDeviceID`, they are not cached as activated.
+- `TestV103ActivationRequiresHTTP200AndDoesNotCacheOther2xx` proves that 204 is rejected, activation is retried, 200 succeeds, and the successful identity is then cached. `TestV103ActivationHTTP200DoesNotParseResponseBody` verifies an opaque non-JSON body is not parsed.
+
+This resolves the source-contract portion of historical carry-forward `M2-Q1` from `docs/reviews/2026-12-03-m2-rereview-third.md`. It does **not** establish that the live app-alert endpoint currently returns or accepts the same response; no production request or redacted real response capture was obtained. Protocol-Verified and Device-Verified therefore remain Open / Not verified. The correction and tests are at Core source/test SHA `296d0c3a13312f11c234faf355dbad5cdf31b93f`; exact-SHA Go CI run [#47554678971](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47554678971) and Mobile bindings CI run [#47554678924](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47554678924) both completed successfully.
+
+
 ## 11. Heartbeat implementation (exact SHA 86593b11eae29c4f72ce04bdd721ba9e14cf7c6b)
 
 The latest Core code has a real heartbeat implementation, not only a protocol sketch:
