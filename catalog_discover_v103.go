@@ -394,12 +394,26 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 			Intro        string            `json:"series_intro"`
 			Cover        string            `json:"series_cover"`
 			EpisodeCount json.RawMessage   `json:"episode_cnt"`
-			VideoList    []json.RawMessage `json:"video_list"`
-			Cards        []json.RawMessage `json:"video_detail_list"`
+			VideoList    json.RawMessage `json:"video_list"`
+			Cards        json.RawMessage `json:"video_detail_list"`
 		} `json:"video_detail"`
 	}
 	if err := json.Unmarshal(raw, &video); err != nil {
 		return fmt.Errorf("decode discover video: %w", err)
+	}
+	if err := v103RequireJSONArrayLimit(video.Detail.VideoList, maxCatalogAuxiliaryItems, "discover video list"); err != nil {
+		return err
+	}
+	if err := v103RequireJSONArrayLimit(video.Detail.Cards, maxCatalogAuxiliaryItems, "discover video detail cards"); err != nil {
+		return err
+	}
+	videoList, err := v103ObjectList(video.Detail.VideoList)
+	if err != nil {
+		return fmt.Errorf("decode discover video list: %w", err)
+	}
+	cards, err := v103ObjectList(video.Detail.Cards)
+	if err != nil {
+		return fmt.Errorf("decode discover video detail cards: %w", err)
 	}
 	id, err := v103FirstWireString(video.IDString, video.ID)
 	if err != nil {
@@ -415,7 +429,7 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 	}
 	count, err := v103DiscoverWireInt(video.Detail.EpisodeCount)
 	if err != nil || count == 0 {
-		count = len(video.Detail.VideoList)
+		count = len(videoList)
 	}
 	if count == 0 {
 		count, _ = v103DiscoverWireInt(video.EpisodeCount)
@@ -424,7 +438,7 @@ func v103AppendDiscoverVideo(raw json.RawMessage, out *[]CatalogItem) error {
 	if id != "" && title != "" {
 		*out = append(*out, CatalogItem{ID: id, Title: title, Description: intro, CoverURL: cover, EpisodeCount: count})
 	}
-	for _, card := range video.Detail.Cards {
+	for _, card := range cards {
 		if err := v103AppendDiscoverCard(card, out); err != nil {
 			return err
 		}
