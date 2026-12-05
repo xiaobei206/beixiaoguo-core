@@ -387,3 +387,30 @@ func TestValidateCatalogHotSearchRejectsUnsafeCoverAndUnboundedText(t *testing.T
 		t.Fatalf("rejected valid hot-search result: %v", err)
 	}
 }
+
+func TestV103SearchSuggestionsRejectOversizedArraysBeforeMaterializingRows(t *testing.T) {
+	protocol := v103Protocol()
+	oversized := make([]string, maxCatalogAuxiliaryItems+1)
+	for i := range oversized {
+		oversized[i] = "suggestion"
+	}
+	plain, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"query_result": oversized}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := protocol.ParseSearchSuggestionsResponse(http.StatusOK, plain); err == nil {
+		t.Fatal("accepted oversized plain suggestions")
+	}
+
+	structured := make([]map[string]any, maxCatalogAuxiliaryItems+1)
+	for i := range structured {
+		structured[i] = map[string]any{"name": "suggestion", "keyword": "123"}
+	}
+	rich, err := json.Marshal(map[string]any{"code": 0, "data": map[string]any{"query_result_v2": structured}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := protocol.ParseSearchSuggestionsResponse(http.StatusOK, rich); err == nil {
+		t.Fatal("accepted oversized structured suggestions")
+	}
+}
