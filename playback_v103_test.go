@@ -2189,7 +2189,10 @@ func TestV103DynamicRouteTerminalHTTPFailuresDoNotAdvance(t *testing.T) {
 		{name: "401 authentication", status: http.StatusUnauthorized, failure: PlaybackFailureAuthentication},
 		{name: "403 authentication", status: http.StatusForbidden, failure: PlaybackFailureAuthentication},
 		{name: "429 rate limited", status: http.StatusTooManyRequests, failure: PlaybackFailureRateLimited},
-		{name: "503 server", status: http.StatusServiceUnavailable, failure: PlaybackFailureServer},
+		{name: "500 internal server error", status: http.StatusInternalServerError, failure: PlaybackFailureServer},
+		{name: "502 bad gateway", status: http.StatusBadGateway, failure: PlaybackFailureServer},
+		{name: "503 service unavailable", status: http.StatusServiceUnavailable, failure: PlaybackFailureServer},
+		{name: "504 gateway timeout", status: http.StatusGatewayTimeout, failure: PlaybackFailureServer},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
