@@ -42,6 +42,43 @@ func (s *replacementFaultStore) setSaveFailure(fail bool) {
 	s.mu.Unlock()
 }
 
+
+type cancellationDuringSaveStore struct {
+	base      *memoryProfileStore
+	mu        sync.Mutex
+	blockNext bool
+	started   chan struct{}
+}
+
+func (s *cancellationDuringSaveStore) Load(ctx context.Context) (Profile, error) {
+	return s.base.Load(ctx)
+}
+
+func (s *cancellationDuringSaveStore) Save(ctx context.Context, profile Profile) error {
+	s.mu.Lock()
+	block := s.blockNext
+	if block {
+		s.blockNext = false
+	}
+	s.mu.Unlock()
+	if block {
+		close(s.started)
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return s.base.Save(ctx, profile)
+}
+
+func (s *cancellationDuringSaveStore) Delete(ctx context.Context) error {
+	return s.base.Delete(ctx)
+}
+
+func (s *cancellationDuringSaveStore) arm() {
+	s.mu.Lock()
+	s.blockNext = true
+	s.mu.Unlock()
+}
+
 func seedReplacementProfile(t *testing.T, store ProfileStore) (DeviceProfile, Profile) {
 	t.Helper()
 	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
@@ -279,4 +316,90 @@ func TestPlaybackIdentityCacheInvalidateCancelsActiveRefresh(t *testing.T) {
 	if hasValue {
 		t.Fatal("invalidated in-flight refresh published a stale identity")
 	}
+}
+
+
+// TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProfile
+// covers cancellation after the replacement request is in flight but before the
+// server returns a candidate identity.
+func TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProfile(t *testing.T) {
+	store := &memoryProfileStore{}
+	_, oldStored := seedReplacementProfile(t, store)
+	started := make(chan struct{})
+	var startOnce sync.Once
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		startOnce.Do(func() { close(started) })
+		<-r.Context().Done()
+	}))
+	t.Cleanup(server.Close)
+	client := newReplacementTestClient(t, server, store)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.ReplaceDeviceProfile(ctx)
+		done <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("replacement registration request did not start")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err == nil || ErrorCodeOf(err) != CodeCanceled {
+			t.Fatalf("ReplaceDeviceProfile error=%v, want CodeCanceled after in-flight registration cancellation", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("replacement did not stop after registration cancellation")
+	}
+	assertProfileStoreBytes(t, store, oldStored)
+}
+
+// TestReplaceDeviceProfileCancellationDuringPersistencePreservesPreviousProfile
+// covers cancellation while the atomic ProfileStore commit is still pending.
+func TestReplaceDeviceProfileCancellationDuringPersistencePreservesPreviousProfile(t *testing.T) {
+	store := &cancellationDuringSaveStore{
+		base:    &memoryProfileStore{},
+		started: make(chan struct{}),
+	}
+	_, oldStored := seedReplacementProfile(t, store)
+	store.arm()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != v103RegisterPath {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = fmt.Fprint(w, `{"device_id_str":"7100000000000099","install_id_str":"7200000000000088","klink_egdi":"new-egdi"}`)
+	}))
+	t.Cleanup(server.Close)
+	client := newReplacementTestClient(t, server, store)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.ReplaceDeviceProfile(ctx)
+		done <- err
+	}()
+	select {
+	case <-store.started:
+	case <-time.After(time.Second):
+		cancel()
+		t.Fatal("replacement did not reach ProfileStore.Save")
+	}
+	cancel()
+	select {
+	case err := <-done:
+		if err == nil || ErrorCodeOf(err) != CodeCanceled {
+			t.Fatalf("ReplaceDeviceProfile error=%v, want CodeCanceled after persistence cancellation", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("replacement did not stop after persistence cancellation")
+	}
+	assertProfileStoreBytes(t, store, oldStored)
 }
