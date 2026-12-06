@@ -219,10 +219,21 @@ This change is implemented and its Go CI matrix passes at exact SHA `7d214ffba69
 - 参考基线为 `xiaobei206/openhongguo` commit `c38e6e063173845b3f65f8f294981a38d41321ba` 的 `sdk/books.go`、`internal/protocol/request.go`、`internal/protocol/parse.go`、`internal/protocol/app.go`。Fixture/CI 不证明线上分类 ID 或筛选值仍未变化，也不证明真实服务接受与设备验收通过。
 
 
-## 15. Series seasons plan cell（source-informed v1.0.6）
+## 15. Series seasons discovery (pinned v1.0.7)
 
-Core exposes `GetSeriesSeasons` and the equivalent mobile `SeriesSeasons` facade. The V1.0.6 reference contract builds a signed GET to `/reading/bookapi/plan/v1/` with `book_id=<seriesID>`, `from=single_col_same_ip_series`, `scene=10`, a per-call `session_uuid`, `user_is_login=0`, then `filter_ids=<seriesID>`. The parser selects only `show_type=547` and reads `video_data` rows as season ID, title, cover, episode count and season index. Results are deduplicated and sorted by season index, then series ID.
+Core exposes `GetSeriesSeasons` and the equivalent mobile `SeriesSeasons` facade. The pinned OpenHongguo v1.0.7 `Seasons()` flow is now represented as a bounded Core operation:
 
-The current Core API intentionally implements the explicit plan-cell read only. It returns an empty list when the service omits that cell; it does not yet reproduce the old SDK's fallback chain through the album endpoint, shortened-title search and multi-series detail. The old fallback depends on related-album metadata not yet present in `CatalogSeriesDetail`, and multi-video-detail remains a separate V5-signed capability. Do not report full legacy `Seasons()` parity.
+1. Load the current series detail through the existing V5 `video_detail` capability so Core has the canonical title, season index/status, multi-season flag and related album ID.
+2. Read the signed detail-page plan endpoint `/reading/bookapi/plan/v1/`; a non-empty `show_type=547` cell remains authoritative.
+3. If that cell is absent/empty or fails non-terminally, fetch the related album and return its season list when present.
+4. If album metadata does not provide seasons, and the item is marked multi-season or has a related album, derive a base title by stripping the season suffix, search one bounded page of up to 20 short-play results using at most the first six title runes, retain equal/prefix base-title matches, and load at most 10 candidate series through the existing V5 multi-detail batch endpoint. When the current detail has a related album ID, only candidates from that same album are retained.
 
-Reference: `xiaobei206/openhongguo@v1.0.6`, immutable commit `f64f149b4a8dbd46f74a6879d52d14c3ebf207ba`, `sdk/series.go` (`Seasons`, `seriesSeasons`, `sortSeasons`, `seasonBaseTitle`) and `internal/protocol/request.go` (`PlanFromSeriesSeasons`, `SignedSeasonPairs`); the reference repository was read-only and remains unchanged. Evidence is source-inspected plus synthetic parser/httptest CI only; live protocol and physical-device acceptance remain unverified.
+The outer operation applies a 24-exchange budget when the caller has not already supplied a request budget; all nested detail/plan/album/search/batch calls share that budget and the caller's cancellation/client lifetime. Existing `CatalogAlbumSeason` validation, ID de-duplication and season-index/ID sorting are applied to fallback results. A one-off series without a related album returns just its current season rather than searching unrelated same-title works.
+
+Compatibility is preserved for clients configured without a `SeriesProtocol`: they continue to use the former explicit-plan-only path. The public Go/mobile method signatures are unchanged; no generated binding or public API baseline update was required.
+
+Regression coverage includes the signed detail + plan lifecycle, current-detail status overriding stale plan status, title suffix/matching rules, related-album short-circuit, album-failure → search → multi-detail fallback, same-album filtering, single-season no-search behavior, shared nested request budget, and plan-only compatibility when `SeriesProtocol` is not configured. The mobile façade test now supplies the detail response required by this end-to-end flow.
+
+Reference: `xiaobei206/openhongguo` v1.0.7, immutable source commit `d4080728a1ee077ac776314e3a33b9d9b39b1146`, `sdk/series.go` (`Seasons`, `seriesSeasons`, `seasonBaseTitle`, `sortSeasons`) and the existing catalog/series protocol builders. The upstream repository remains read-only.
+
+Evidence: source/test SHA `1e0b9d8b0767e8c3f58798206c4544d8ad13e76a`; exact-SHA Go CI [#47590473158](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47590473158) and Mobile bindings CI [#47590473131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47590473131) completed/success. This proves synthetic fixtures, Go toolchain verification and mobile packaging/provenance only. Live upstream acceptance, real account behavior and physical-device playback remain unverified.

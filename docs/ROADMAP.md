@@ -1,4 +1,16 @@
-## Current milestone snapshot — 2026-12-05 (v1.0.7 sign_v3 header parity)
+## Current milestone snapshot — 2026-12-05 (v1.0.7 Series Seasons fallback)
+
+- **Current source/test SHA:** `1e0b9d8b0767e8c3f58798206c4544d8ad13e76a`; remote main at the start of this docs sync was the same SHA. The documentation sync does not alter source or tests.
+- **Automated compatibility gap closed:** `GetSeriesSeasons` now follows the pinned v1.0.7 discovery chain: signed series detail → explicit plan cell → related album → bounded short-title search → multi-detail batch. Nested calls share a 24-exchange budget (or a stricter caller budget), search is capped at 20 results, and batch candidates at ten. The previous plan-only behavior remains available when a client has no `SeriesProtocol`. No public Go/mobile API changed.
+- **Exact-SHA Go CI:** [run #47590473158](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47590473158), source/test SHA `1e0b9d8...`, completed/success. Go 1.26 job #145895420385 and Go 1.27 job #145895420141 passed guards, dependency verification, format, vet, unit tests, race tests, builds, benchmark and heap-profile upload. Go 1.27 API baseline passed; Go 1.26 baseline was policy-skipped.
+- **Exact-SHA Mobile bindings CI:** [run #47590473131](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/47590473131), same SHA, completed/success. Android #145895495622, iOS device+simulator #145895495831 and artifact re-verifier #145895959909 all passed checksum manifests, source-SHA provenance, module sums, public API snapshot parity and third-party notice embedding.
+- **Local validation limitation:** no local Go commands or `git diff --check` were run because the worktree was not mounted and the local toolchain is below the CI matrix.
+- **Next:** independent M2 carry-forward/M3/M4 review against fixed source/test SHA `1e0b9d8...`, including this Seasons fallback and the existing signer, budget, playback, activation and KeyMaterial boundaries. The developer pass is not independent sign-off.
+- **Remaining gates:** independent SignRequestV3 golden vector; live Passport/app-alert/upstream acceptance; authorized DRM/media and sustained playback; M5 consumer integration; low-resource and physical Android/iOS/TV acceptance; root LICENSE/legal approval; explicit stable-release authorization. No tag or Release is authorized. No further automatable v1.0.7 Core gap was established by this scoped source comparison; do not add activity-ranking or other out-of-scope behavior without maintainer decision.
+
+---
+
+## Historical milestone snapshot — 2026-12-05 (v1.0.7 sign_v3 header parity)
 
 - **Single current-state source:** [docs/HANDOFF.md](HANDOFF.md) records the source/test SHA, exact-SHA CI evidence and remaining gates. Current source/test SHA: `084be76f2819bf6090b1ab4355e4b6f1a1c00505`; main HEAD immediately before this documentation sync was the same SHA.
 - **Compatibility correction:** pinned OpenHongguo v1.0.7 uses AID `8662` by default for both Argus and Ladon, feeds the supplied registered device ID to Argus, and calls V3 Medusa with the zeroed device-risk marker. Core now matches those behaviors; legacy Medusa's historical marker is preserved.
