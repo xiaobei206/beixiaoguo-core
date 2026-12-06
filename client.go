@@ -259,16 +259,17 @@ func (c *Client) Do(ctx context.Context, req *http.Request) (*http.Response, err
 // DoSigned takes ownership of req.Body and closes it exactly once on return;
 // callers must not reuse or separately close that original body.
 func (c *Client) DoSigned(ctx context.Context, req *http.Request, profile DeviceProfile) (*http.Response, error) {
-	return c.doSigned(ctx, req, profile, nil, false)
+	return c.doSigned(ctx, req, profile, nil, false, false)
 }
 
 // doSignedWithSigningBody applies a protocol-specific signer input while keeping
-// the transmitted HTTP request body unchanged.
+// the transmitted HTTP request body unchanged. The bodyless V5 video_tab route
+// signs a non-nil empty slice, but its POST-only entity headers must not be sent.
 func (c *Client) doSignedWithSigningBody(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte) (*http.Response, error) {
-	return c.doSigned(ctx, req, profile, signingBody, true)
+	return c.doSigned(ctx, req, profile, signingBody, true, true)
 }
 
-func (c *Client) doSigned(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte, override bool) (*http.Response, error) {
+func (c *Client) doSigned(ctx context.Context, req *http.Request, profile DeviceProfile, signingBody []byte, override, stripBodyHeaders bool) (*http.Response, error) {
 	defer closeRequestBody(req)
 	if c == nil || ctx == nil || req == nil || req.URL == nil {
 		return nil, newCoreError(CodeInvalidArgument, "client.do_signed", errors.New("client, context, request and URL are required"))
@@ -278,6 +279,13 @@ func (c *Client) doSigned(ctx context.Context, req *http.Request, profile Device
 		signed, err := c.signRequestWithBodyOverride(budgeted, req, profile, signingBody, override)
 		if err != nil {
 			return err
+		}
+		if stripBodyHeaders {
+			// video_tab uses []byte{} to calculate MD5(empty), but it is a
+			// bodyless GET. Do not leak signer-generated POST entity headers.
+			signed.Header.Del("Content-Type")
+			signed.Header.Del("Content-Encoding")
+			signed.Header.Del("x-ss-stub")
 		}
 		response, err = c.doWithPolicy(budgeted, signed, requestPolicy{signed: true})
 		return err

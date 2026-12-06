@@ -1737,6 +1737,19 @@ func TestV103PlaybackClientResolvesThroughCoreSignerAndTransport(t *testing.T) {
 			if request.Method != http.MethodGet || request.URL.Scheme != "https" {
 				t.Errorf("VideoTab request target = %s %s", request.Method, request.URL)
 			}
+			if request.Body != nil {
+				t.Errorf("VideoTab transmitted a body: %#v", request.Body)
+			}
+			for _, name := range []string{"Content-Type", "Content-Encoding", "x-ss-stub"} {
+				if request.Header.Get(name) != "" {
+					t.Errorf("bodyless VideoTab unexpectedly sent %s: %q", name, request.Header.Get(name))
+				}
+			}
+			for _, name := range []string{"x-khronos", "x-gorgon", "x-helios", "x-medusa", "x-argus", "x-ladon"} {
+				if request.Header.Get(name) == "" {
+					t.Errorf("VideoTab missing V5 security header %s", name)
+				}
+			}
 			// This fixture is scoped to the Single response; VideoTab is an
 			// explicit unsupported-route response so the resolver may advance.
 			status = http.StatusNotFound
