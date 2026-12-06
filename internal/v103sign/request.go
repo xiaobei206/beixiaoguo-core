@@ -165,11 +165,7 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 	// Medusa consumes this exact URL but hashes its query and body fields only;
 	// the origin/path are not part of the Medusa digest in the current profile.
 	rawURL := base.String() + "?" + query
-	argusAid := playbackAID(query)
-	ladonAid := queryValue(query, "aid")
-	if ladonAid == "" {
-		ladonAid = "8662"
-	}
+	aid := signV3AID(query)
 	argusNonce := ent.ArgusNonce | 1
 	ladonNonce := ent.LadonNonce | 1
 	argusBodyMD5 := [16]byte{}
@@ -185,11 +181,11 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		"passport-sdk-version":      "50561",
 		"x-vc-bdturing-sdk-version": "3.7.2.cn",
 		"x-khronos":                 strconv.FormatUint(uint64(khronos), 10),
-		"x-ladon":                   ladonHeader(khronos, ladonNonce, ladonAid),
-		"x-argus":                   argusHeader(query, argusBodyMD5, khronos, argusNonce, argusAid, queryValue(query, "device_id"), queryValue(query, "iid")),
+		"x-ladon":                   ladonHeader(khronos, ladonNonce, aid),
+		"x-argus":                   argusHeader(query, argusBodyMD5, khronos, argusNonce, aid, deviceID, queryValue(query, "iid")),
 		"x-gorgon":                  xGorgonWithFlags(query, body, hasBody, khronos, ent.GorgonRandom, [2]byte{}, gorgonSDKVersion),
 		"x-helios":                  assembleHelios(khronos, ent.GorgonRandom),
-		"x-medusa":                  assembleMedusa(rawURL, body, hasBody, khronos, deviceID, versionName, ent),
+		"x-medusa":                  assembleMedusaV3(rawURL, body, hasBody, khronos, deviceID, versionName, ent),
 		"x-tt-dt":                   "",
 	}
 	if hasBody {
@@ -198,6 +194,15 @@ func signRequestV3(baseURL string, pairs [][2]string, nowMillis int64, deviceID,
 		headers["x-ss-stub"] = strings.ToUpper(hex.EncodeToString(sum[:]))
 	}
 	return query, headers, nil
+}
+
+// signV3AID returns the mobile sign_v3 app ID, including the pinned
+// v1.0.7 default used by both Argus and Ladon when aid is absent.
+func signV3AID(query string) string {
+	if aid := queryValue(query, "aid"); aid != "" {
+		return aid
+	}
+	return "8662"
 }
 
 // setV3QueryParam updates the first existing value in place, or appends the

@@ -271,3 +271,63 @@ func TestSignRequestV3UpdatesExistingTicketFieldsInPlace(t *testing.T) {
 		t.Fatalf("x-ss-req-ticket = %q, want query ticket %q", got, queryValue(query, "_rticket"))
 	}
 }
+
+func TestSignRequestV3UsesPinnedAIDAndDeviceArgument(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	const deviceID = "argus-device-argument"
+	const queryDeviceID = "query-device-id"
+	cases := []struct {
+		name string
+		pairs [][2]string
+		wantAID string
+	}{
+		{
+			name: "default AID",
+			pairs: [][2]string{{"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
+			wantAID: "8662",
+		},
+		{
+			name: "explicit AID",
+			pairs: [][2]string{{"aid", "12345"}, {"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
+			wantAID: "12345",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entropy := testV3Entropy()
+			query, headers, err := SignRequestV3(base, tc.pairs, now, deviceID, "7.4.3.32", nil, entropy)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expectedArgus := argusHeader(query, [16]byte{}, uint32(now/1000), entropy.ArgusNonce|1, tc.wantAID, deviceID, "7100000000000012")
+			if got := headers["x-argus"]; got != expectedArgus {
+				t.Fatalf("x-argus does not use sign_v3 AID/device arguments")
+			}
+			expectedLadon := ladonHeader(uint32(now/1000), entropy.LadonNonce|1, tc.wantAID)
+			if got := headers["x-ladon"]; got != expectedLadon {
+				t.Fatalf("x-ladon does not use the same sign_v3 AID")
+			}
+		})
+	}
+}
+
+func TestSignRequestV3UsesZeroedMedusaRiskMarker(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	const deviceID = "7100000000000011"
+	const versionName = "7.4.3.32"
+	entropy := testV3Entropy()
+	query, headers, err := SignRequestV3(base, [][2]string{{"aid", "8662"}}, now, deviceID, versionName, nil, entropy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := assembleMedusaWithFlags(base+"?"+query, nil, false, uint32(now/1000), deviceID, versionName, *entropy, [8]byte{})
+	if got := headers["x-medusa"]; got != want {
+		t.Fatal("sign_v3 must use the zeroed Medusa device-risk marker")
+	}
+	legacy := assembleMedusa(base+"?"+query, nil, false, uint32(now/1000), deviceID, versionName, *entropy)
+	if headers["x-medusa"] == legacy {
+		t.Fatal("sign_v3 Medusa must not reuse the legacy device-risk marker")
+	}
+}
