@@ -324,12 +324,18 @@ func TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProf
 	store := &memoryProfileStore{}
 	_, oldStored := seedReplacementProfile(t, store)
 	started := make(chan struct{})
+	serverDone := make(chan struct{})
 	var startOnce sync.Once
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		startOnce.Do(func() { close(started) })
-		<-r.Context().Done()
+		select {
+		case <-r.Context().Done():
+		case <-serverDone:
+		}
 	}))
-	t.Cleanup(server.Close)
+	defer server.Close()
+	defer server.CloseClientConnections()
+	defer close(serverDone)
 	client := newReplacementTestClient(t, server, store)
 
 	ctx, cancel := context.WithCancel(context.Background())
