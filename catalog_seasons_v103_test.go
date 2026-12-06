@@ -365,7 +365,7 @@ func TestGetSeriesSeasonsReturnsOnlyCurrentSingleSeasonWhenPlanCellMissing(t *te
 	protocol := V103CatalogProtocol{APIOrigin: server.URL, RandomInt31: func() (int32, error) { return 31, nil }}
 	client, err := NewClient(Options{
 		RoundTripper: server.Client().Transport, ProfileStore: &memoryProfileStore{}, Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: server.URL},
+		DeviceProtocol:  &fixtureDeviceProtocol{origin: server.URL},
 		CatalogProtocol: protocol, CatalogExtrasProtocol: protocol, SeriesProtocol: protocol,
 		Signer: NewV103Signer(), RequestBudget: 1, MaxConcurrentRequests: 1,
 	})
@@ -472,7 +472,7 @@ func TestSeriesSeasonsPreservesPlanOnlyCompatibilityWithoutSeriesProtocol(t *tes
 	protocol := V103CatalogProtocol{APIOrigin: server.URL, RandomInt31: func() (int32, error) { return 43, nil }}
 	client, err := NewClient(Options{
 		RoundTripper: server.Client().Transport, ProfileStore: &memoryProfileStore{}, Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: server.URL},
+		DeviceProtocol:        &fixtureDeviceProtocol{origin: server.URL},
 		CatalogExtrasProtocol: protocol, Signer: NewV103Signer(),
 		RequestBudget: 1, MaxConcurrentRequests: 1,
 	})
