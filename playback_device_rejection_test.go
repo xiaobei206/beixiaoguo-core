@@ -14,10 +14,13 @@ type deviceRejectionPlaybackIdentityProvider struct {
 }
 
 func (p deviceRejectionPlaybackIdentityProvider) RefreshPlaybackIdentity(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
-	*p.calls++
+	*p.calls = *p.calls + 1
 	return playbackIdentity{
-		DeviceID: "passport-device", InstallID: "passport-install",
-		CDID: "passport-cdid", OpenUDID: "passport-openudid", ClientUDID: "passport-client",
+		DeviceID:   "passport-device",
+		InstallID:  "passport-install",
+		CDID:       "passport-cdid",
+		OpenUDID:   "passport-openudid",
+		ClientUDID: "passport-client",
 	}, nil
 }
 
