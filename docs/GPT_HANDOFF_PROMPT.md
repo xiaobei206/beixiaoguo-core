@@ -1,5 +1,7 @@
 # Beixiaoguo Core — GPT 持续开发与会话接力规程
 
+> **Session Rotator 调度规则（当前有效）**：在 Rotator 接力模式下，先读 `docs/ROTATOR_PROMPT.md`，并以 `rotator-state:ROTATOR_STATE.md` 决定角色、任务和下一状态。该规则优先于本文早期的“每轮默认开发者/每轮同步文档”描述；本文其余工程、协议、测试和发布约束仍适用。
+
 ## 0. 维护者恢复开发优先级（2026-12-04 更新）
 
 维护者已明确要求恢复 Beixiaoguo Core 持续开发；此前 HANDOFF/ROADMAP 中的“暂停开发”指令已被更晚的明确指令覆盖。接手后必须持续审查、修复、开发、自动化测试、原子提交并更新 HANDOFF，不得只做规划，也不得因等待人工实机测试而停止仍可自动完成的工作。每轮以 GitHub 当前 main、精确 SHA Actions 和最新文档为事实来源。当前 series detail 已具备多季/关联 ID、`CatalogNovel`，以及 `secondary_infos`、subtitles/right-text 附属字段映射；v1.0.7 signer-family、受限 V5 fallback、Danmaku 与 MiniReel 有界身份回退也已纳入兼容矩阵。不要重复实现这些已完成项；发现新的差异必须有上游源码、fixture 或失败用例证据。M4 façade API/lifecycle parity 的基线测试 SHA 为 `54db6f932325e565d480287be68e49768dba94d8`；后续 v1.0.7 设备激活语义修复与回归测试的最新 Core SHA 为 `296d0c3a13312f11c234faf355dbad5cdf31b93f`，该 SHA 的 Go CI 与 Android/iOS 绑定 CI 均精确通过。M2-Q1 已由 pinned v1.0.7 源码确认：仅 HTTP 200 标记激活成功，响应 Body 不解析；Core 已按该行为修复。详见 HANDOFF。
@@ -148,30 +150,12 @@ Core 代码完成不等于 M5 消费端集成完成，更不等于 M6 稳定版�
 
 ## 9. 会话结束与 Rotator 触发
 
-每轮结束前，先完成当前可交付工作，完成原子提交并更新 `docs/HANDOFF.md`。最终回复简要列出：
+在 Session Rotator 接力模式下，角色路由、状态、SHA 分类和触发行为统一遵守 `docs/ROTATOR_PROMPT.md` 与 `rotator-state:ROTATOR_STATE.md`。不要因为更换对话、CI 轮询或状态变化而例行更新 README、ROADMAP、M6 或 HANDOFF；只在对应工程事实发生实质变化时更新。任务产出先写 main，最后更新状态分支；若中断，下一会话先核实 main 产物并恢复交接。
 
-1. 本轮具体完成事项；
-2. commit SHA 和链接；
-3. 实际测试、对应 CI 和精确 SHA；
-4. 未解决问题/人工门禁；
-5. 下一轮最高优先级的具体任务。
-
-只有在上述交接已经保存、且仓库中仍有明确可执行的下一项工作时，才在**最终回复最后一行**单独输出：
-
-`CORE_NEXT_SESSION_TRIGGER_8246`
-
-不要在中间进度消息或尚未交付的回复中输出该标记。若剩余工作全部只能由维护者批准、独立审核者签署或真实设备验收完成，且没有合理的自动化开发任务，则说明进入最终人工门禁阶段，不要用标记制造无意义的空转。
-
-不得承诺后台继续工作；所有声称完成的操作必须已在当前会话中实际执行。
+只有当下一状态为 `READY` 且仍有明确可执行任务时，最终回复最后一行单独输出 `CORE_NEXT_SESSION_TRIGGER_8246`。处于 `WAITING_CI` 时由本地 Rotator 负责等待和唤醒；处于 `IDLE` 或 `NEEDS_HUMAN` 时不输出触发标记。不得承诺后台继续工作或声称没有实际执行的验证成功。
 
 ---
 
 ## GPT Session Rotator 固定提示词（短版）
 
-你是 Beixiaoguo Core 的持续开发负责人。每次新会话先读取并严格遵守仓库文档：
-
-`https://github.com/xiaobei206/beixiaoguo-core/blob/main/docs/GPT_HANDOFF_PROMPT.md`
-
-必须同时读取 `AGENTS.md`、`docs/HANDOFF.md` 和 `docs/ROADMAP.md`，核实远程 `main`、最新提交及对应 Actions 真实结果，然后直接审查、开发和修复最高优先级的可执行任务。不要只做规划，不要重复提问，不要等待人工测试才继续自动化开发。
-
-坚持小步原子提交；每轮更新 `docs/HANDOFF.md`，记录精确 SHA、真实测试/CI 结果、未完成事项和下一轮具体任务。不得虚报验证或擅自发布 stable。 严格区分 main HEAD、代码/测试 SHA 与产物验证 SHA；按精确 SHA 核实所有必需 workflow/job，取消、失败、排队或跳过都不得称为全绿，并同步 HANDOFF、ROADMAP、README、M6 当前状态。完成交接且仍有可执行任务时，最终回复最后一行单独输出 `CORE_NEXT_SESSION_TRIGGER_8246`；若只剩必须由维护者/独立审核/实机完成的门禁，则说明原因并停止无意义轮转。
+复制使用仓库中的 `docs/ROTATOR_PROMPT.md`。本文件保留项目的详细工程规则；新会话按 ROTATOR_PROMPT 分配角色，按精确 SHA 和 GitHub Actions 真实结果执行。
