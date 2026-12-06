@@ -19,7 +19,7 @@ This is not “fully accepted.” Independent SignRequestV3 oracle, real Passpor
 
 ## 2. Feature matrix
 
-| Area | v1.0.7 target behavior | Core current state (`1e0b9d8`) | Remaining limit |
+| Area | v1.0.7 target behavior | Core current state (`c53e6d2`) | Remaining limit |
 |---|---|---|---|
 | Endpoint signer families | Per-endpoint legacy GET, legacy POST, Search Suggest mobile SignV3GET and Mobile V5 | Explicit endpoint/path-family dispatch; sign_v3 uses the dedicated mobile encoder, replaces existing `ts` / `_rticket` in place, shares the v1.0.7 `aid=8662` default across Argus/Ladon, uses the signer-supplied device ID for Argus, and selects the zeroed V3 Medusa risk marker; legacy Medusa/signing behavior is preserved. Series detail/Batch/ShortRank/Danmaku use Mobile V5. | Source regression tests do not replace independent signing golden vectors or live-service acceptance |
 | Search filters | Pinned v1.0.7 `SearchOptions.Filters` is valid for the short-play/comprehensive tab; allowlisted values become comma-joined `selected_items` after `user_is_login`, with duplicates removed in first-seen order | `CatalogSearchOptions.Filters` accepts five pinned values under a 16-entry input cap; the V103 builder adds `selected_items` only when non-empty, and mobile `SearchCatalogWithOptions(optionsJSON)` is strict and size-bounded while the old three-argument method stays compatible | The Core parser remains specific to `tab_type=11`; this does not add other search-tab response schemas or demonstrate live server acceptance |
