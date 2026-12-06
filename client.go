@@ -852,8 +852,23 @@ func (b *boundedResponseBody) Close() error {
 	return b.closeErr
 }
 
-// readAndCloseResponse fully reads a bounded response and always releases it.
+// readAndCloseResponse consumes a bounded response and applies shared business-envelope
+// classification for endpoints whose response contract recognizes device rejection.
 func readAndCloseResponse(response *http.Response) ([]byte, error) {
+	body, err := readAndCloseResponseBody(response)
+	if err != nil {
+		return nil, err
+	}
+	if err := v103DeviceRejectionError(response.StatusCode, body); err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
+// readAndCloseResponseBody consumes a bounded response and releases its Body without
+// interpreting endpoint-specific business envelopes. Use it for endpoints such as
+// V103 activation, whose pinned contract treats an HTTP 200 response body as opaque.
+func readAndCloseResponseBody(response *http.Response) ([]byte, error) {
 	if response == nil || response.Body == nil {
 		return nil, newCoreError(CodeTransport, "response.read", errors.New("response body is missing"))
 	}
@@ -864,9 +879,6 @@ func readAndCloseResponse(response *http.Response) ([]byte, error) {
 	}
 	if closeErr != nil {
 		return nil, classifyTransportError(closeErr, "response.close")
-	}
-	if err := v103DeviceRejectionError(response.StatusCode, body); err != nil {
-		return nil, err
 	}
 	return body, nil
 }

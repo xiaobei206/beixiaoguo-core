@@ -499,7 +499,7 @@ func (c *Client) ensureActiveDevice(ctx context.Context) (DeviceProfile, error) 
 	if err != nil {
 		return DeviceProfile{}, newCoreError(CodeDeviceActivation, "device.activate", err)
 	}
-	body, readErr := readAndCloseResponse(response)
+	body, readErr := readAndCloseResponseBody(response)
 	if readErr != nil {
 		return DeviceProfile{}, readErr
 	}

@@ -505,3 +505,101 @@ func TestV103ActivationHTTP200DoesNotParseResponseBody(t *testing.T) {
 		}
 	}
 }
+
+
+// TestV103ActivationBodyIsOpaqueDuringCatalogRead ensures a rejection-shaped
+// envelope from HTTP-200 app-alert activation cannot trigger shared-profile
+// replacement before the catalog operation is performed.
+func TestV103ActivationBodyIsOpaqueDuringCatalogRead(t *testing.T) {
+	var requests []string
+	var registrations, activations, searches int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		switch r.URL.Path {
+		case v103RegisterPath:
+			registrations++
+			deviceID, installID := "7100000000000011", "7200000000000022"
+			if registrations >= 3 {
+				deviceID, installID = "7100000000000099", "7200000000000088"
+			}
+			response := map[string]string{
+				"device_id_str":  deviceID,
+				"install_id_str": installID,
+			}
+			if registrations%2 == 0 {
+				response["klink_egdi"] = "fixture-egdi"
+			}
+			if err := json.NewEncoder(w).Encode(response); err != nil {
+				t.Errorf("encode registration response: %v", err)
+			}
+		case v103ActivationPath:
+			activations++
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"code":0,"BaseResp":{"StatusCode":263175}}`))
+		case v103SearchPath:
+			searches++
+			if got := r.URL.Query().Get("device_id"); got != "7100000000000011" {
+				t.Errorf("search used device ID %q, want original identity", got)
+			}
+			_, _ = w.Write([]byte(`{"code":0,"search_tabs":[{"tab_type":11,"has_more":false,"data":[{"video_data":[{"series_id_str":"7100000000000101","video_detail":{"series_title":"Activation Body Opaque","episode_cnt":1}}]}]}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	store := &memoryProfileStore{}
+	client, err := NewClient(Options{
+		RoundTripper: server.Client().Transport,
+		ProfileStore: store,
+		Device:       testDevice(),
+		DeviceProtocol: V103DeviceProtocol{
+			RegisterOrigin: server.URL, ActivationOrigin: server.URL,
+		},
+		CatalogProtocol: V103CatalogProtocol{
+			APIOrigin:   server.URL,
+			RandomInt31: func() (int32, error) { return 7, nil },
+		},
+		Signer:        &fixtureSigner{},
+		RequestBudget: 8,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	page, err := client.SearchCatalog(context.Background(), CatalogSearchOptions{Query: "activation body"})
+	if err != nil {
+		t.Fatalf("SearchCatalog with rejection-shaped HTTP-200 activation body: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != "7100000000000101" ||
+		page.Items[0].Title != "Activation Body Opaque" {
+		t.Fatalf("unexpected catalog page: %#v", page)
+	}
+	if registrations != 2 || activations != 1 || searches != 1 {
+		t.Fatalf("opaque activation body caused extra lifecycle calls: registrations=%d activations=%d searches=%d requests=%#v",
+			registrations, activations, searches, requests)
+	}
+	wantRequests := []string{
+		"POST " + v103RegisterPath,
+		"POST " + v103RegisterPath,
+		"GET " + v103ActivationPath,
+		"GET " + v103SearchPath,
+	}
+	if got := strings.Join(requests, ","); got != strings.Join(wantRequests, ",") {
+		t.Fatalf("request sequence = %#v, want %#v", requests, wantRequests)
+	}
+
+	stored, err := client.LoadProfile(context.Background())
+	if err != nil {
+		t.Fatalf("LoadProfile after catalog request: %v", err)
+	}
+	persisted, err := decodeDeviceProfile(stored, defaultMaxProfileBytes)
+	if err != nil {
+		t.Fatalf("decode persisted profile: %v", err)
+	}
+	if persisted.DeviceID != "7100000000000011" || persisted.InstallID != "7200000000000022" {
+		t.Fatalf("activation response body rotated the identity: device=%q install=%q",
+			persisted.DeviceID, persisted.InstallID)
+	}
+}
