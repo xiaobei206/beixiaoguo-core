@@ -278,18 +278,18 @@ func TestSignRequestV3UsesPinnedAIDAndDeviceArgument(t *testing.T) {
 	const deviceID = "argus-device-argument"
 	const queryDeviceID = "query-device-id"
 	cases := []struct {
-		name string
-		pairs [][2]string
+		name    string
+		pairs   [][2]string
 		wantAID string
 	}{
 		{
-			name: "default AID",
-			pairs: [][2]string{{"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
+			name:    "default AID",
+			pairs:   [][2]string{{"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
 			wantAID: "8662",
 		},
 		{
-			name: "explicit AID",
-			pairs: [][2]string{{"aid", "12345"}, {"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
+			name:    "explicit AID",
+			pairs:   [][2]string{{"aid", "12345"}, {"device_id", queryDeviceID}, {"iid", "7100000000000012"}},
 			wantAID: "12345",
 		},
 	}
