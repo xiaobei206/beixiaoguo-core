@@ -161,11 +161,24 @@ def helios():
 
 def main():
     query = select_query()
-    print(json.dumps({
+    actual = {
         "query": query,
         "x_gorgon": gorgon(query),
         "x_helios": helios(),
-    }, indent=2, sort_keys=True))
+    }
+    expected = {
+        "query": "aid=8662&device_id=7100000000000011&iid=7100000000000012&device_type=25053RT47C&version_name=7.4.3.32&channel=update_64&ts=1800000000&_rticket=1800000000124",
+        "x_gorgon": "8404341200006054f1d3bfe2dd90abd52ffdaa16feece34d7db2",
+        "x_helios": "NBIAAOoj5BKaVw1SCQR0PFpCv0mAvv9JmCn+a0B0j+sA/7fW",
+    }
+    if actual != expected:
+        raise SystemExit("independent sign_v3 vector drifted:\n" + json.dumps(actual, indent=2, sort_keys=True))
+    if __import__("sys").argv[1:] == ["--check"]:
+        print("independent sign_v3 stable-vector check: PASS")
+        return
+    if __import__("sys").argv[1:]:
+        raise SystemExit("usage: sign_v3_golden.py [--check]")
+    print(json.dumps(actual, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

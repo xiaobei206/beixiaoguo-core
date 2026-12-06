@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "**/*.go"
+      - "internal/v103sign/testdata/**"
       - "go.mod"
       - "go.sum"
       - "Makefile"
@@ -20,6 +21,7 @@ on:
   pull_request:
     paths:
       - "**/*.go"
+      - "internal/v103sign/testdata/**"
       - "go.mod"
       - "go.sum"
       - "Makefile"

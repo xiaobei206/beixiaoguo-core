@@ -1,12 +1,15 @@
 GO ?= go
 GOMOBILE_VERSION := v0.0.0-20261202152028-1141fba19917
 
-.PHONY: test test-go test-race test-release-preflight check-dependency-license-inventory test-dependency-license-inventory check-public-api-baseline test-public-api-baseline build-third-party-notices test-third-party-notices lint fmt-check vet build bench install-gomobile mobile-bind-android mobile-bind-ios
+.PHONY: test test-go test-sign-v3-golden test-race test-release-preflight check-dependency-license-inventory test-dependency-license-inventory check-public-api-baseline test-public-api-baseline build-third-party-notices test-third-party-notices lint fmt-check vet build bench install-gomobile mobile-bind-android mobile-bind-ios
 
 test: test-go
 
-test-go:
+test-go: test-sign-v3-golden
 	$(GO) test -count=1 ./...
+
+test-sign-v3-golden:
+	python3 internal/v103sign/testdata/sign_v3_golden.py --check
 
 test-release-preflight:
 	bash scripts/release-preflight-test.sh
