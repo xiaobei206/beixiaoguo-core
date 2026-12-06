@@ -3,11 +3,10 @@ cycle_id: CORE-001
 
 role: DEVELOPER
 dev_mode: FEATURE
-handoff_status: READY
-
+handoff_status: IN_PROGRESS
 work_item_id: RECOVERY-OPAQUE-ACTIVATION-7345D2F4
-turn_id: null
-claimed_at: null
+turn_id: CORE-001-20261206T080430Z-OPAQUE-ACTIVATION
+claimed_at: "2026-12-06T08:04:30Z"
 attempt_count: 0
 
 code_sha: "7345d2f4edd4ffd40d34320859d6cc44b4854350"
