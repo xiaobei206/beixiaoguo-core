@@ -102,7 +102,7 @@ def rc4_gorgon(data, key):
 
 def gorgon(query):
     query_md5 = hashlib.md5(query.encode("ascii")).digest()
-    data = query_md5[:4] + bytes(12) + struct.pack("<I", SDK_CODE) + struct.pack(">I", NOW_MILLIS // 1000)
+    data = query_md5[:4] + bytes(8) + struct.pack("<I", SDK_CODE) + struct.pack(">I", NOW_MILLIS // 1000)
     key = bytes([
         0x4A, 0, 0x16, (GORGON_RANDOM >> 8) & 0xFF,
         0x47, 0x6C, 0, GORGON_RANDOM & 0xFF,
