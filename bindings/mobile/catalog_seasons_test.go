@@ -16,6 +16,12 @@ func TestMobileSeriesSeasonsReturnsDataAndProfile(t *testing.T) {
 			_, _ = w.Write([]byte(`{"device_id_str":"7100000000000011","install_id_str":"7200000000000022"}`))
 		case "/activate":
 			w.WriteHeader(http.StatusNoContent)
+		case "/novel/player/video_detail/v1/":
+			_, _ = w.Write([]byte(`{"code":0,"data":{"video_data":{
+				"series_id_str":"7100000000000801","series_title":"Mobile Series",
+				"episode_cnt":8,"series_status":1,"is_multi_season":false,
+				"season_index":1,"video_list":[]
+			}}}`))
 		case "/reading/bookapi/plan/v1/":
 			if r.URL.Query().Get("from") != "single_col_same_ip_series" ||
 				r.URL.Query().Get("filter_ids") != "7100000000000801" ||
