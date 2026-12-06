@@ -24,7 +24,7 @@ This is **not** a new full M2/M3/M4 milestone sign-off, a re-review of the earli
 
 The target commit's actual diff contains one changed path:
 
-- `device_profile_replace_test.go` — six added lines and two removed lines, confined to `TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProfile`.
+- `device_profile_replace_test.go` — eight added lines and two removed lines, confined to `TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProfile`.
 
 No production source, dependency, generated binding, workflow, Makefile, or build/validation file changed in the target commit.
 
