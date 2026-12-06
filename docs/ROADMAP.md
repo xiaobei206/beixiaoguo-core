@@ -67,7 +67,7 @@
 
 | Priority | Workstream | Core status | Next acceptance |
 |---|---|---|---|
-| P0 | Endpoint signer families | Implemented with endpoint/path-family regression tests | Keep the allowlist narrow; independent SignRequestV3 oracle remains pending |
+| P0 | Endpoint signer families | Implemented with endpoint/path-family regression tests and implementation-diverse Argus/Medusa vectors | Keep the allowlist narrow; independently observed device/wire signer confirmation and live acceptance remain pending |
 | P1 | V103 device activation semantics | Matches pinned v1.0.7 source: only HTTP 200 caches activation; response body is intentionally opaque; 201/202/204 regression-tested as failures | Live app-alert endpoint acceptance and independently captured response evidence remain pending |
 | P1 | V5 api5→api3 fallback | Implemented for Series detail, Series batch, ShortRank and Danmaku; mapped routes only, bounded, re-signed and charged to the shared request budget | Keep auth/rate-limit/cancellation terminal and custom origins fail-closed |
 | P1 | Series/Batch legacy POST fallback | Narrow fallback for empty 2xx, service code 101116, and HTTP 404/405; stays on configured origin | Preserve path allowlist and bounded replay |
@@ -79,7 +79,7 @@
 
 Preserve Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial; do not downgrade these only to mirror upstream structure. The compatibility matrix is in [the v1.0.7 migration document](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md), and the authoritative next-session state is in [HANDOFF.md](HANDOFF.md).
 
-**Next action:** an independent Reviewer should target fixed source/test SHA `1e0b9d8b0767e8c3f58798206c4544d8ad13e76a` for M2 carry-forward/M3/M4 review, including the v1.0.7 Seasons fallback, signer families, request budgets, playback routes, activation semantics and KeyMaterial boundaries. Reopen Core changes only for a reproducible review finding or a new source-backed parity gap; do not repeat the closed parser inventory. M5 remains a separate consumer-repository phase and must not be modified without explicit authorization.
+**Next action:** an independent Reviewer should target the fixed current source/test SHA `5c865e69bf9889a9d2a30f12c1d287f35c465efc` for M2 carry-forward/M3/M4 review, including the v1.0.7 Seasons fallback, signer families and implementation-diverse SignRequestV3 vectors, request budgets, playback routes, activation semantics and KeyMaterial boundaries. Reopen Core changes only for a reproducible review finding or a new source-backed parity gap; do not repeat the closed parser inventory. M5 remains a separate consumer-repository phase and must not be modified without explicit authorization.
 
 **PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert and authorized media/DRM validation; low-resource Android and physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag/Release is authorized.
 
