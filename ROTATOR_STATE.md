@@ -3,10 +3,10 @@ cycle_id: CORE-001
 
 role: AUDITOR
 dev_mode: FEATURE
-handoff_status: READY
+handoff_status: IN_PROGRESS
 work_item_id: AUDIT-CANCEL-HANDLER-b4e4685d
-turn_id: null
-claimed_at: null
+turn_id: "AUDIT-CANCEL-HANDLER-b4e4685d-2026-12-06T09:26:43.246Z"
+claimed_at: "2026-12-06T09:26:43.246Z"
 attempt_count: 0
 
 code_sha: "b4e4685d1f41246b2d418c68322853c4b88a3541"
