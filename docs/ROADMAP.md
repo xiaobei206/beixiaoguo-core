@@ -78,7 +78,7 @@
 
 Preserve Core-specific Dynamic/no-scene Multi, VideoTab-first routing, diagnostics, budgets and per-stream KeyMaterial; do not downgrade these only to mirror upstream structure. The compatibility matrix is in [the v1.0.7 migration document](compatibility/2026-12-05-openhongguo-v1.0.7-migration.md), and the authoritative next-session state is in [HANDOFF.md](HANDOFF.md).
 
-**Next action:** submit fixed source/test SHA `296d0c3a13312f11c234faf355dbad5cdf31b93f` for independent M2 carry-forward/M3/M4 review, including M2-Q1 activation behavior. Reopen Core changes only for a reproducible review finding or source-backed parity gap; do not repeat the closed parser inventory. M5 is a separate consumer-repository phase and must not be modified without explicit authorization.
+**Next action:** an independent Reviewer should target fixed source/test SHA `1e0b9d8b0767e8c3f58798206c4544d8ad13e76a` for M2 carry-forward/M3/M4 review, including the v1.0.7 Seasons fallback, signer families, request budgets, playback routes, activation semantics and KeyMaterial boundaries. Reopen Core changes only for a reproducible review finding or a new source-backed parity gap; do not repeat the closed parser inventory. M5 remains a separate consumer-repository phase and must not be modified without explicit authorization.
 
 **PENDING external/review gates:** independent M2 carry-forward/M3/M4 review; independent SignRequestV3 oracle; live Passport/app-alert and authorized media/DRM validation; low-resource Android and physical Android/iOS/TV acceptance; M5 consumer integration; root LICENSE/legal sign-off; explicit stable-release authorization. No tag/Release is authorized.
 
