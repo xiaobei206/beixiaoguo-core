@@ -20,8 +20,9 @@ handoff_note: >
   AUDITOR 已完成对固定 code_sha/audit_sha
   b4e4685d1f41246b2d418c68322853c4b88a3541 的定向只读审核。目标提交
   9fc9b61cb556479f18192b35ba6627795e1d9926..b4e4685d1f41246b2d418c68322853c4b88a3541
-  仅修改 device_profile_replace_test.go 的取消测试 handler 清理。审核报告已先提交
-  main：docs/reviews/2026-12-06-cancel-handler-review.md，报告结论为本切片
+  仅修改 device_profile_replace_test.go 的取消测试 handler 清理。审核报告已提交
+  main：docs/reviews/2026-12-06-cancel-handler-review.md（main report commit
+  023eb853e2c784ea23429d25418d7b3a0ae93537）；报告结论为本切片
   PASS WITH CARRY-FORWARD；未发现 P0/P1/P2/Note，不新增 open_findings。
 
   Go CI #47632506170 精确 head SHA 匹配，completed/success。Go 1.26 job
@@ -32,10 +33,11 @@ handoff_note: >
   XCFramework #146028053806、paired artifact verifier #146028622548 均 success。
   本地 Go tests 未执行。
 
-  main 审核报告提交为 2143a020cd942eb889bf8928fabcb0f231ecc4ac；与 b4e4685
-  比较，后续仅有 docs/ROTATOR_PROMPT.md 和本审核报告两处纯文档变更，code_sha
-  保持 b4e4685。旧报告 M2-M4-P2-01 仍作为独立 P2 备注保留，未由本次窄范围审核
-  复核或关闭，且不属于 open_findings。
+  main 审核报告提交后再次校验：main HEAD 为
+  023eb853e2c784ea23429d25418d7b3a0ae93537；从 b4e4685 比较，后续仅有
+  docs/ROTATOR_PROMPT.md 和本审核报告两处纯文档变更，code_sha 保持 b4e4685。
+  旧报告 M2-M4-P2-01 仍作为独立 P2 备注保留，未由本次窄范围审核复核或关闭，
+  且不属于 open_findings。
 
   ROADMAP 中此前列出的取消/持久化失败测试、Passport Dynamic/Multi/no-scene
   refresh registration HTTP 503 E2E 已存在于当前目标源码；v1.0.7 自动化兼容清单
