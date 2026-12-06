@@ -3,11 +3,11 @@ cycle_id: CORE-001
 
 role: AUDITOR
 dev_mode: FEATURE
-handoff_status: READY
+handoff_status: IN_PROGRESS
 
 work_item_id: AUDIT-7345d2f4
-turn_id: null
-claimed_at: null
+turn_id: "AUDITOR-7345d2f4-2026-12-06T075847578Z"
+claimed_at: "2026-12-06T07:58:47.578Z"
 attempt_count: 0
 
 code_sha: "7345d2f4edd4ffd40d34320859d6cc44b4854350"
