@@ -424,7 +424,7 @@ func TestGetSeriesSeasonsPrefersRelatedAlbumFallback(t *testing.T) {
 	protocol := V103CatalogProtocol{APIOrigin: server.URL, RandomInt31: func() (int32, error) { return 41, nil }}
 	client, err := NewClient(Options{
 		RoundTripper: server.Client().Transport, ProfileStore: &memoryProfileStore{}, Device: testDevice(),
-		DeviceProtocol: &fixtureDeviceProtocol{origin: server.URL},
+		DeviceProtocol:  &fixtureDeviceProtocol{origin: server.URL},
 		CatalogProtocol: protocol, CatalogExtrasProtocol: protocol, SeriesProtocol: protocol,
 		Signer: NewV103Signer(), RequestBudget: 1, MaxConcurrentRequests: 1,
 	})
