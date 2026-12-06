@@ -143,7 +143,6 @@ func TestDeviceRecoveryRequiresPinnedUpstreamRejectionSentinel(t *testing.T) {
 	}
 }
 
-
 // TestConcurrentSearchCatalogDeviceRejectionsShareOneReplacement ensures two
 // public operations that observed the same rejected profile share one staged
 // replacement and both retry within their original operation budgets.

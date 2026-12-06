@@ -506,7 +506,6 @@ func TestV103ActivationHTTP200DoesNotParseResponseBody(t *testing.T) {
 	}
 }
 
-
 // TestV103ActivationBodyIsOpaqueDuringCatalogRead ensures a rejection-shaped
 // envelope from HTTP-200 app-alert activation cannot trigger shared-profile
 // replacement before the catalog operation is performed.

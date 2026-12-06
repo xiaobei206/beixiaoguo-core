@@ -42,7 +42,6 @@ func (s *replacementFaultStore) setSaveFailure(fail bool) {
 	s.mu.Unlock()
 }
 
-
 type cancellationDuringSaveStore struct {
 	base      *memoryProfileStore
 	mu        sync.Mutex
