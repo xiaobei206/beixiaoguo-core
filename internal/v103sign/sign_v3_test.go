@@ -370,7 +370,6 @@ func TestSignRequestV3UsesZeroedMedusaRiskMarker(t *testing.T) {
 	}
 }
 
-
 // TestSignRequestV3MatchesIndependentArgusAndMedusaVectors pins the two
 // security headers that were not covered by the original partial Python oracle.
 // Expected values come from the standalone standard-library Python implementation
