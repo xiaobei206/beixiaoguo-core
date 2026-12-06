@@ -38,8 +38,14 @@ func v103DeviceRejectionError(statusCode int, body []byte) error {
 	}
 	switch strings.TrimSpace(status) {
 	case "263175", "263176":
-		return newCoreError(CodeDeviceRejected, "response.device", errors.New("upstream rejected the anonymous device or installation"))
+		return newCoreError(CodeDeviceRejected, "response.device", errV103DeviceRejected)
 	default:
 		return nil
 	}
+}
+
+var errV103DeviceRejected = errors.New("upstream rejected the anonymous device or installation")
+
+func isV103DeviceRejectedError(err error) bool {
+	return errors.Is(err, errV103DeviceRejected)
 }

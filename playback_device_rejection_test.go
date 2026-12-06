@@ -61,6 +61,7 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 		}, nil
 	})
 
+	identityCalls := 0
 	client, err := NewClient(Options{
 		RoundTripper:          roundTrip,
 		ProfileStore:          store,
@@ -74,6 +75,16 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 		t.Fatal(err)
 	}
 	defer client.Close()
+	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+		identityCalls++
+		return playbackIdentity{
+			DeviceID:   "passport-device",
+			InstallID:  "passport-install",
+			CDID:       "passport-cdid",
+			OpenUDID:   "passport-openudid",
+			ClientUDID: "passport-client",
+		}, nil
+	})
 
 	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
 	if err != nil {
@@ -81,6 +92,9 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 	}
 	if resolution.Selection.Stream.URL != "https://media.invalid/recovered.mp4" {
 		t.Fatalf("selected stream = %#v", resolution.Selection.Stream)
+	}
+	if identityCalls != 2 {
+		t.Fatalf("MiniReel identity provider calls=%d, want initial identity and post-profile-replacement identity only", identityCalls)
 	}
 	if registrations != 1 || activations != 2 || playbackCalls != 2 {
 		t.Fatalf("direct recovery calls: registrations=%d activations=%d playback=%d",

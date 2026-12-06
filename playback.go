@@ -452,7 +452,8 @@ func (c *Client) ResolvePlayback(ctx context.Context, episodeID string, options 
 }
 
 // resolvePlaybackBudgeted runs at most one full shared-profile recovery after
-// the route-local MiniReel identity rotation has already failed. Every pass and
+// the pinned upstream rejects the anonymous device or an exhausted MiniReel
+// identity rotation requires a shared-profile reset. Every pass and
 // the replacement registration spend from the same operation budget.
 func (c *Client) resolvePlaybackBudgeted(
 	budgeted context.Context,
@@ -473,8 +474,8 @@ func (c *Client) resolvePlaybackBudgeted(
 		resolution = pass
 		resolveErr = passErr
 
-		eligible := ErrorCodeOf(passErr) == CodeDeviceRejected ||
-			(resetEligible && ErrorCodeOf(passErr) == CodeProtocol)
+		eligible := isV103DeviceRejectedError(passErr) ||
+			(resetEligible && (ErrorCodeOf(passErr) == CodeDeviceRejected || ErrorCodeOf(passErr) == CodeProtocol))
 		if passErr == nil || !eligible || recoveryUsed {
 			break
 		}
@@ -628,6 +629,7 @@ func (c *Client) resolvePlaybackPassBudgeted(
 			// Empty 2xx bodies and the explicit anonymous-limit code 110001 are
 			// the only route failures that trigger one generation-aware refresh.
 			if identityGeneration > 0 && !identityRefreshed &&
+				!isV103DeviceRejectedError(routeErr) &&
 				(kind == PlaybackFailureEmptyResponse || kind == PlaybackFailureDeviceRejected) {
 				identityRefreshed = true
 				refreshed, nextGeneration, refreshErr := c.getPlaybackIdentityAfterFailure(budgeted, identityGeneration)

@@ -191,7 +191,7 @@ func seriesSeasonFallbackTerminalError(ctx context.Context, err error) error {
 		return nil
 	}
 	switch ErrorCodeOf(err) {
-	case CodeCanceled, CodeTimeout, CodeRequestBudgetExceeded, CodeConcurrencyLimit:
+	case CodeCanceled, CodeTimeout, CodeRequestBudgetExceeded, CodeConcurrencyLimit, CodeDeviceRejected:
 		return err
 	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
