@@ -473,8 +473,8 @@ func (c *Client) resolvePlaybackBudgeted(
 		resolution = pass
 		resolveErr = passErr
 
-		eligible := resetEligible &&
-			(ErrorCodeOf(passErr) == CodeDeviceRejected || ErrorCodeOf(passErr) == CodeProtocol)
+		eligible := ErrorCodeOf(passErr) == CodeDeviceRejected ||
+			(resetEligible && ErrorCodeOf(passErr) == CodeProtocol)
 		if passErr == nil || !eligible || recoveryUsed {
 			break
 		}

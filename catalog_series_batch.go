@@ -68,7 +68,8 @@ func (c *Client) GetSeriesBatch(ctx context.Context, seriesIDs []string) ([]Cata
 	}
 
 	found := make(map[string]CatalogSeriesDetail, len(ids))
-	err := c.withOperationBudgetLimit(ctx, c.seriesBatchRequestBudget, func(operation context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.series_batch", c.seriesBatchRequestBudget, func(operation context.Context) error {
+		found = make(map[string]CatalogSeriesDetail, len(ids))
 		profile, err := c.ensureActiveDevice(operation)
 		if err != nil {
 			return err

@@ -153,7 +153,7 @@ func (c *Client) Person(ctx context.Context, userID string) (CatalogPerson, erro
 		return CatalogPerson{}, newCoreError(CodeSignerUnavailable, op, nil)
 	}
 	var result CatalogPerson
-	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err
@@ -209,7 +209,7 @@ func (c *Client) PersonWorks(ctx context.Context, userID, token string) (Catalog
 		return CatalogPersonWorksPage{}, newCoreError(CodeInvalidArgument, op+".cursor", errors.New("cursor belongs to a different person"))
 	}
 	var page CatalogPersonWorksPage
-	err = c.withOperationBudgetLimit(ctx, c.personWorksRequestBudget, func(budgeted context.Context) error {
+	err = c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.person_works", c.personWorksRequestBudget, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err

@@ -75,7 +75,7 @@ type CatalogExtrasProtocol interface {
 // The returned list is bounded and normalized but keeps the service order.
 func (c *Client) SearchSuggestions(ctx context.Context, prefix string) ([]CatalogSuggestion, error) {
 	var result []CatalogSuggestion
-	err := c.withClientOperation(ctx, "catalog.suggestions", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.suggestions", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.searchSuggestions(operationCtx, prefix)
 		return innerErr
@@ -142,7 +142,7 @@ func (c *Client) searchSuggestions(ctx context.Context, prefix string) ([]Catalo
 // HotSearch loads the public search landing page with guesses and ranking boards.
 func (c *Client) HotSearch(ctx context.Context) (CatalogHotSearch, error) {
 	var result CatalogHotSearch
-	err := c.withClientOperation(ctx, "catalog.hot_search", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.hot_search", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.hotSearch(operationCtx)
 		return innerErr
@@ -186,7 +186,7 @@ func (c *Client) hotSearch(ctx context.Context) (CatalogHotSearch, error) {
 // These are prompts such as "书名" or "主角", not a hot-search ranking.
 func (c *Client) SearchCues(ctx context.Context) ([]string, error) {
 	var result []string
-	err := c.withClientOperation(ctx, "catalog.search_cues", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.search_cues", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.searchCues(operationCtx)
 		return innerErr

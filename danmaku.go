@@ -175,7 +175,7 @@ func (c *Client) ListDanmaku(ctx context.Context, seriesID, episodeID string, op
 	}
 
 	var page DanmakuPage
-	err := c.withOperationBudget(ctx, func(operation context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(operation context.Context) error {
 		if options.Cursor == "" {
 			duration, err := c.episodeDanmakuDuration(operation, seriesID, episodeID)
 			if err != nil {

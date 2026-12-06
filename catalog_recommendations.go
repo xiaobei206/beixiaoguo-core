@@ -34,7 +34,7 @@ const maxCatalogSeriesRecommendations = 100
 // falls back to the first non-empty cell, matching the v1.0.3 client behavior.
 func (c *Client) GetSeriesRecommendations(ctx context.Context, seriesID string) (CatalogSeriesRecommendations, error) {
 	var result CatalogSeriesRecommendations
-	err := c.withClientOperation(ctx, "catalog.series_recommendations", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.series_recommendations", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.getSeriesRecommendations(operationCtx, seriesID)
 		return innerErr

@@ -84,7 +84,7 @@ type catalogShortFilterCursor struct {
 // the default short-play filter family.
 func (c *Client) ShortFilterPanel(ctx context.Context, genre string) ([]CatalogShortFilterRow, error) {
 	var result []CatalogShortFilterRow
-	err := c.withClientOperation(ctx, "catalog.short_filter.panel", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.short_filter.panel", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.shortFilterPanel(operationCtx, genre)
 		return innerErr
@@ -132,7 +132,7 @@ func (c *Client) shortFilterPanel(ctx context.Context, genre string) ([]CatalogS
 // selections, service session and IDs already shown to the caller.
 func (c *Client) ShortFilter(ctx context.Context, options CatalogShortFilterOptions) (CatalogShortFilterPage, error) {
 	var result CatalogShortFilterPage
-	err := c.withClientOperation(ctx, "catalog.short_filter", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.short_filter", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.shortFilter(operationCtx, options)
 		return innerErr

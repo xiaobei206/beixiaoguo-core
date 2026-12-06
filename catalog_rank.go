@@ -69,7 +69,7 @@ func (c *Client) GetCatalogRankGroups(ctx context.Context) ([]CatalogRankGroup, 
 	}
 
 	var groups []CatalogRankGroup
-	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err
@@ -118,7 +118,7 @@ func (c *Client) GetCatalogRankRows(ctx context.Context, options CatalogRankRows
 	}
 
 	var result CatalogRankPage
-	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err

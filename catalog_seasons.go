@@ -43,7 +43,8 @@ func (c *Client) GetSeriesSeasons(ctx context.Context, seriesID string) ([]Catal
 	// consumers that have not configured a SeriesProtocol yet.
 	if c.seriesProtocol == nil {
 		var result []CatalogAlbumSeason
-		err := c.withOperationBudgetLimit(ctx, defaultSeriesSeasonsRequestBudget, func(operation context.Context) error {
+		err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.series_seasons", defaultSeriesSeasonsRequestBudget, func(operation context.Context) error {
+			result = nil
 			var innerErr error
 			result, innerErr = c.getSeriesSeasons(operation, seriesID)
 			return innerErr
@@ -58,7 +59,8 @@ func (c *Client) GetSeriesSeasons(ctx context.Context, seriesID string) ([]Catal
 	}
 
 	var result []CatalogAlbumSeason
-	err := c.withOperationBudgetLimit(ctx, defaultSeriesSeasonsRequestBudget, func(operation context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.series_seasons", defaultSeriesSeasonsRequestBudget, func(operation context.Context) error {
+			result = nil
 		detail, err := c.GetSeriesDetail(operation, seriesID)
 		if err != nil {
 			return err

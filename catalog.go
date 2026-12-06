@@ -113,7 +113,7 @@ func (c *Client) SearchCatalog(ctx context.Context, options CatalogSearchOptions
 	}
 	options.Query = query
 	var page CatalogPage
-	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err

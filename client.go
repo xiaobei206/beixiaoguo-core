@@ -40,7 +40,7 @@ type Options struct {
 	// response-body reads. Zero selects 4. It is independent of HTTP/2 streams.
 	MaxConcurrentRequests int
 	// RequestBudget is the maximum exchanges per standard high-level operation,
-	// including followed redirects. Zero selects 4; PersonWorks, SeriesBatch and
+	// including followed redirects. Zero selects 8; PersonWorks, SeriesBatch and
 	// playback have dedicated operation budgets.
 	RequestBudget int
 	// SeriesBatchRequestBudget bounds device preflight, all batch chunks and fallbacks.
@@ -65,14 +65,14 @@ type Options struct {
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
 	// PersonWorksRequestBudget bounds first-page tab discovery, works listing and
-	// device preflight. Zero selects 5 exchanges for a fresh identity with heartbeat.
+	// device preflight. Zero selects 8 exchanges, including one device-recovery replay.
 	PersonWorksRequestBudget int
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol
 	// PlaybackRequestBudget bounds device preflight, routes, fallback variants,
 	// one MiniReel identity rotation, one replacement registration, and the
 	// shared-profile recovery pass. Zero selects 43 exchanges; non-playback
-	// operations retain their separate default 4-exchange budget.
+	// operations use an 8-exchange default budget.
 	PlaybackRequestBudget int
 	// Signer signs a request without changing its method, origin, path or body.
 	Signer Signer
@@ -864,6 +864,9 @@ func readAndCloseResponse(response *http.Response) ([]byte, error) {
 	}
 	if closeErr != nil {
 		return nil, classifyTransportError(closeErr, "response.close")
+	}
+	if err := v103DeviceRejectionError(response.StatusCode, body); err != nil {
+		return nil, err
 	}
 	return body, nil
 }

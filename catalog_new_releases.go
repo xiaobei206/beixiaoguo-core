@@ -120,7 +120,7 @@ func decodeCatalogNewReleasesCursor(token string) (catalogNewReleasesCursor, err
 // cursor is bound to the selected date; pass it unchanged to continue paging.
 func (c *Client) NewReleases(ctx context.Context, options CatalogNewReleasesOptions) (CatalogNewReleasesPage, error) {
 	var result CatalogNewReleasesPage
-	err := c.withClientOperation(ctx, "catalog.new_releases", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.new_releases", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.newReleases(operationCtx, options)
 		return innerErr

@@ -50,8 +50,10 @@ const (
 	defaultMaxRequestBodyBytes      = int64(1 << 20)
 	maxConfigurableRequestBodyBytes = int64(8 << 20)
 	defaultMaxConcurrent            = 4
-	defaultRequestBudget            = 4
-	defaultPersonWorksRequestBudget = 5
+	// The default budget covers one full anonymous-profile replacement and
+	// replay of a two-exchange catalog read, including first-use registration.
+	defaultRequestBudget            = 8
+	defaultPersonWorksRequestBudget = 8
 	maxRedirects                    = 10
 )
 

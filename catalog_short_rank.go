@@ -215,7 +215,7 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 	}
 
 	var page CatalogShortRankPage
-	err = c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err = c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err

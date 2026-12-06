@@ -189,7 +189,7 @@ func decodeCatalogCategoryCursor(token string) (catalogCategoryCursor, error) {
 // GetCatalogCategories loads the audience tabs for one novel category.
 func (c *Client) GetCatalogCategories(ctx context.Context, categoryID string) (CatalogCategories, error) {
 	var result CatalogCategories
-	err := c.withClientOperation(ctx, "catalog.categories", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.categories", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.getCatalogCategories(operationCtx, categoryID)
 		return innerErr
@@ -233,7 +233,7 @@ func (c *Client) getCatalogCategories(ctx context.Context, categoryID string) (C
 // returned cursor owns category, tab and filters for all later pages.
 func (c *Client) GetCatalogCategoryLanding(ctx context.Context, categoryID string, options CatalogCategoryLandingOptions) (CatalogCategoryLandingPage, error) {
 	var result CatalogCategoryLandingPage
-	err := c.withClientOperation(ctx, "catalog.category_landing", func(operationCtx context.Context) error {
+	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.category_landing", c.requestBudgetLimit, func(operationCtx context.Context) error {
 		var innerErr error
 		result, innerErr = c.getCatalogCategoryLanding(operationCtx, categoryID, options)
 		return innerErr

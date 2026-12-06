@@ -101,7 +101,7 @@ func (c *Client) GetSeriesDetail(ctx context.Context, seriesID string) (CatalogS
 	}
 
 	var detail CatalogSeriesDetail
-	err := c.withOperationBudget(ctx, func(budgeted context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(budgeted context.Context) error {
 		profile, err := c.ensureActiveDevice(budgeted)
 		if err != nil {
 			return err

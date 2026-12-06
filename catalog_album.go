@@ -55,7 +55,7 @@ func (c *Client) GetCatalogAlbum(ctx context.Context, albumID string) (CatalogAl
 		return CatalogAlbum{}, newCoreError(CodeProtocolUnavailable, "catalog.album", errors.New("album protocol is not implemented"))
 	}
 	var album CatalogAlbum
-	err := c.withOperationBudget(ctx, func(operation context.Context) error {
+	err := c.withDeviceRecoveryOperationBudget(ctx, func(operation context.Context) error {
 		profile, err := c.ensureActiveDevice(operation)
 		if err != nil {
 			return err
