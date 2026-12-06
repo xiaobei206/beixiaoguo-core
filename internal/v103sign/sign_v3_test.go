@@ -369,3 +369,32 @@ func TestSignRequestV3UsesZeroedMedusaRiskMarker(t *testing.T) {
 		t.Fatal("sign_v3 Medusa must not reuse the legacy device-risk marker")
 	}
 }
+
+
+// TestSignRequestV3MatchesIndependentArgusAndMedusaVectors pins the two
+// security headers that were not covered by the original partial Python oracle.
+// Expected values come from the standalone standard-library Python implementation
+// in testdata/sign_v3_golden.py, based on the pinned OpenHongguo v1.0.7 contract.
+func TestSignRequestV3MatchesIndependentArgusAndMedusaVectors(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	pairs := [][2]string{
+		{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"},
+		{"device_type", "25053RT47C"}, {"version_name", "7.4.3.32"}, {"channel", "update_64"},
+	}
+	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const wantArgus = "8oHyrVYEy1xDCDlx64ko40qCRBT7y6Vm3AX5Xs2tZKMmCNm8AzF4ltbVVIXixOtUjPsEdEpAlsim6MyfPyOBUyQWZHb1uUC+GQiTaj+Fh2e8Bccl5y0vG5IlU6kzTU2YMOIDLI7MlYSnGu/yI7yyXg743C8AsuX1j34tSNSiPOEE/s1OKdbiH2lfVPwCd9JBzCSoOL6569Gb28zXFDrpw/tOZQ2Tm36ig9zGrtHdTs4SECgxJ67Xf0AhqcpzOmLZX4ZFuj/h4rriV1j45uJyTr4aBMEYA5moghhIvFBpvsagX/uQ24588rhHXNO8BkCMhCU="
+	const wantMedusa = "A9JJa/c6FpHXBZVQ1viBG1cdKHMhQwAB8jVENyIZA3KNGK+EMBCB0361tJQR/3jEZFFxFJPxLxN4qxWX4vh1ykdPu5URgrsA2UDKPtQdARSJzjdd11NVQEF1h6srymcVaOZHKgMYjpvxqk9Fz2ZUy8SqOzzqNvY152+GvvsWcY8hEAwHaySxpCekFmDK01cAnFp9HPntP0zwijH3nRb9yQcuW68PsDgKYcIaprZcSNda3xwlAJhObE5jhvsq/Qaq9hqY6QiE8ACs19VAJaDCzBdd741aBxNYSBZvzguvbMG5ckedutB2Svacg8LbE40f6LSmuPaBOT59He2NJY87vv09fegCC/Kgx8cvnjG7YfpJV1SstoVdFtWLjGvr5NWdI45hqC3RWAj19m46Ta+Uy8wr/19FainodrMwJHHqWhLCvQDBcRaUr96tMZZDY31/U4EmEI3Yrl9gM3tQuKRQxEZv3AzCQllKBkED6V9s2d9yIXnNDJuiYQjQu9rukfUzUXYBuKHP3Rf9g5nSsNLU6lHxWUY2D108eX4BuOdYOgEGuTm1L5x6EG8ennQmkCu3VX4XFZmKHV9eglSLZ45nxkYCzwOieAlgOphCAV3F9kJt98KyGDxSubKiJsnpTVHqHsbZsz1S9Tv01/SVSNz7oXy7m3IkYlrur3g8hPimSCLD19R8gW3XixEmCWtnefUnU6g6HsOA6Heslnhgvqn8GC4VP0Fbj+hwhdS+Rh0/Lhfi2HUUuFNGxH6U/B+WW6L69XnehISb1LdYZ1+SvSh2K+I+S+MSszf5u9CF0WL1Wg3BY7r7x0RQrd+CsCsN6lhd2kWcjN3U4cYEG8OpS5BFMBGHKIAgFrS+5ARLiNrrfbit2kaDamf0/Q6ifas+IrrfyCwz5T4vbo8utsmw9lybpQ26hss0J3qpRnMCf/u6RwJXIoc+VLwWcTSl1Bf/cBtTnrNjHFQKk4xq99AUiutVU84JU6OpdvWo2CJdBCQe//zXHv/812WH"
+	if got := headers["x-argus"]; got != wantArgus {
+		t.Errorf("independent x-argus vector mismatch:\n got: %s\nwant: %s", got, wantArgus)
+	}
+	if got := headers["x-medusa"]; got != wantMedusa {
+		t.Errorf("independent x-medusa vector mismatch:\n got: %s\nwant: %s", got, wantMedusa)
+	}
+	if query != "aid=8662&device_id=7100000000000011&iid=7100000000000012&device_type=25053RT47C&version_name=7.4.3.32&channel=update_64&ts=1800000000&_rticket=1800000000124" {
+		t.Fatalf("signed query changed while asserting security header vectors: %s", query)
+	}
+}
