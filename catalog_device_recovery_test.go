@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -113,5 +114,29 @@ func TestSearchCatalogDeviceRecoveryStopsAfterOneReplacement(t *testing.T) {
 	if registrations != 2 || activations != 2 || searches != 2 {
 		t.Fatalf("automatic device recovery was not one-shot: registrations=%d activations=%d searches=%d requests=%#v",
 			registrations, activations, searches, requests)
+	}
+}
+
+func TestDeviceRecoveryRequiresPinnedUpstreamRejectionSentinel(t *testing.T) {
+	var requests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		http.NotFound(w, r)
+	}))
+	defer server.Close()
+
+	client, device, _ := newDeviceRecoverySearchClient(t, server)
+	parserErr := newCoreError(CodeDeviceRejected, "catalog.parse", errors.New("route-specific parser rejected this payload"))
+	calls := 0
+	err := client.withDeviceRecoveryOperationBudget(context.Background(), func(context.Context) error {
+		calls++
+		return parserErr
+	})
+	if err != parserErr {
+		t.Fatalf("operation error = %v, want original non-upstream rejection %v", err, parserErr)
+	}
+	if calls != 1 || device.registrations.Load() != 0 || device.activations.Load() != 0 || requests != 0 {
+		t.Fatalf("non-upstream rejection triggered recovery: operation_calls=%d registrations=%d activations=%d HTTP_requests=%d",
+			calls, device.registrations.Load(), device.activations.Load(), requests)
 	}
 }

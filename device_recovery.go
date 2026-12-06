@@ -45,7 +45,7 @@ func (c *Client) withDeviceRecoveryOperationBudgetLimit(
 		for resets := 0; ; {
 			expectedGeneration := c.playbackProfileGeneration.Load()
 			err := operation(operationCtx)
-			if ErrorCodeOf(err) != CodeDeviceRejected || resets >= maxAutomaticDeviceProfileResets {
+			if !isV103DeviceRejectedError(err) || resets >= maxAutomaticDeviceProfileResets {
 				return err
 			}
 			resets++
