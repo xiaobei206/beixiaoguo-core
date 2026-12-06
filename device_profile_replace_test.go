@@ -317,7 +317,6 @@ func TestPlaybackIdentityCacheInvalidateCancelsActiveRefresh(t *testing.T) {
 	}
 }
 
-
 // TestReplaceDeviceProfileCancellationDuringRegistrationPreservesPreviousProfile
 // covers cancellation after the replacement request is in flight but before the
 // server returns a candidate identity.
