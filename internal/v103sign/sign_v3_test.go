@@ -68,6 +68,40 @@ func TestSignRequestV3UsesFullArgusLadonAndCurrentBranch(t *testing.T) {
 	}
 }
 
+// TestSignRequestV3MatchesIndependentStableVector pins the encoded query and
+// stable Gorgon/Helios outputs against a separate Python standard-library oracle.
+// The reference contract is OpenHongguo v1.0.7 at d4080728a1ee077ac776314e3a33b9d9b39b1146;
+// see testdata/sign_v3_golden.py. Argus/Ladon/Medusa are not pinned by this partial vector.
+func TestSignRequestV3MatchesIndependentStableVector(t *testing.T) {
+	const now = int64(1_800_000_000_123)
+	const base = "https://api5-normal-sinfonlinea.fqnovel.com/reading/bookapi/search/tab/v"
+	pairs := [][2]string{
+		{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"},
+		{"device_type", "25053RT47C"}, {"version_name", "7.4.3.32"}, {"channel", "update_64"},
+	}
+	const wantQuery = "aid=8662&device_id=7100000000000011&iid=7100000000000012&device_type=25053RT47C&version_name=7.4.3.32&channel=update_64&ts=1800000000&_rticket=1800000000124"
+	const wantGorgon = "8404341200006054f1d3bfe2dd90abd52ffdaa16feece34d7db2"
+	const wantHelios = "NBIAAOoj5BKaVw1SCQR0PFpCv0mAvv9JmCn+a0B0j+sA/7fW"
+
+	query, headers, err := SignRequestV3(base, pairs, now, "7100000000000011", "7.4.3.32", nil, testV3Entropy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if query != wantQuery {
+		t.Errorf("query vector mismatch:\n got: %s\nwant: %s", query, wantQuery)
+	}
+	if got := headers["x-gorgon"]; got != wantGorgon {
+		t.Errorf("x-gorgon vector = %q, want %q", got, wantGorgon)
+	}
+	if got := headers["x-helios"]; got != wantHelios {
+		t.Errorf("x-helios vector = %q, want %q", got, wantHelios)
+	}
+	if headers["x-khronos"] != "1800000000" || headers["x-ss-req-ticket"] != "1800000000124" {
+		t.Errorf("header timestamps drifted from the pinned query: khronos=%q ticket=%q",
+			headers["x-khronos"], headers["x-ss-req-ticket"])
+	}
+}
+
 func TestSignRequestV3BindsExactPOSTBody(t *testing.T) {
 	const now = int64(1_800_000_000_123)
 	pairs := [][2]string{{"aid", "8662"}, {"device_id", "7100000000000011"}, {"iid", "7100000000000012"}, {"version_name", "7.4.3.32"}}
