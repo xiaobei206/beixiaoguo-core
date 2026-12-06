@@ -65,7 +65,7 @@ type Options struct {
 	// SeriesProtocol builds and parses series detail and episode metadata.
 	SeriesProtocol SeriesProtocol
 	// PersonWorksRequestBudget bounds first-page tab discovery, works listing and
-	// device preflight. Zero selects 8 exchanges, including one device-recovery replay.
+	// device preflight. Zero selects 10 exchanges, including one device-recovery replay.
 	PersonWorksRequestBudget int
 	// PlaybackProtocol builds and parses playback requests without doing I/O.
 	PlaybackProtocol PlaybackProtocol

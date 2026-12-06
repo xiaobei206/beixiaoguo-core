@@ -60,7 +60,7 @@ func (c *Client) GetSeriesSeasons(ctx context.Context, seriesID string) ([]Catal
 
 	var result []CatalogAlbumSeason
 	err := c.withDeviceRecoveryOperationBudgetLimit(ctx, "catalog.series_seasons", defaultSeriesSeasonsRequestBudget, func(operation context.Context) error {
-			result = nil
+		result = nil
 		detail, err := c.GetSeriesDetail(operation, seriesID)
 		if err != nil {
 			return err

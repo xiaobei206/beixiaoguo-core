@@ -14,12 +14,13 @@ func newDeviceRecoverySearchClient(t *testing.T, server *httptest.Server) (*Clie
 	device := &fixtureDeviceProtocol{origin: server.URL}
 	signer := &fixtureSigner{}
 	client, err := NewClient(Options{
-		RoundTripper: server.Client().Transport,
-		ProfileStore: &memoryProfileStore{},
-		Device: testDevice(),
-		DeviceProtocol: device,
+		RoundTripper:    server.Client().Transport,
+		ProfileStore:    &memoryProfileStore{},
+		Device:          testDevice(),
+		DeviceProtocol:  device,
+		
 		CatalogProtocol: fixtureCatalogProtocol{origin: server.URL},
-		Signer: signer,
+		Signer:          signer,
 		// Zero deliberately exercises the bounded default recovery budget.
 	})
 	if err != nil {

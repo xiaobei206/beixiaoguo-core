@@ -23,7 +23,7 @@ func TestReadAndCloseResponseRecognizesPinnedDeviceRejectionCodes(t *testing.T) 
 			body := `{"code":0,"BaseResp":{"StatusCode":` + tc.code + `}}`
 			_, err := readAndCloseResponse(&http.Response{
 				StatusCode: http.StatusOK,
-				Body: io.NopCloser(strings.NewReader(body)),
+				Body:       io.NopCloser(strings.NewReader(body)),
 			})
 			if got := ErrorCodeOf(err); got != tc.want {
 				t.Fatalf("error code=%q, want %q (err=%v)", got, tc.want, err)
@@ -45,7 +45,7 @@ func TestReadAndCloseResponsePreservesBusinessCodeAndHTTPPrecedence(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			body, err := readAndCloseResponse(&http.Response{
 				StatusCode: tc.status,
-				Body: io.NopCloser(strings.NewReader(tc.body)),
+				Body:       io.NopCloser(strings.NewReader(tc.body)),
 			})
 			if err != nil {
 				t.Fatalf("unexpected device-rejection classification: %v", err)

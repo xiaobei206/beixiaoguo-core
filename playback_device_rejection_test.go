@@ -55,9 +55,9 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 		}
 		return &http.Response{
 			StatusCode: status,
-			Header: http.Header{"Content-Type": []string{"application/json"}},
-			Body: io.NopCloser(bytes.NewReader(body)),
-			Request: request,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(bytes.NewReader(body)),
+			Request:    request,
 		}, nil
 	})
 

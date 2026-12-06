@@ -53,7 +53,7 @@ const (
 	// The default budget covers one full anonymous-profile replacement and
 	// replay of a two-exchange catalog read, including first-use registration.
 	defaultRequestBudget            = 8
-	defaultPersonWorksRequestBudget = 8
+	defaultPersonWorksRequestBudget = 10
 	maxRedirects                    = 10
 )
 
