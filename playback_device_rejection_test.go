@@ -9,6 +9,18 @@ import (
 	"time"
 )
 
+type deviceRejectionPlaybackIdentityProvider struct {
+	calls *int
+}
+
+func (p deviceRejectionPlaybackIdentityProvider) RefreshPlaybackIdentity(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
+	*p.calls++
+	return playbackIdentity{
+		DeviceID: "passport-device", InstallID: "passport-install",
+		CDID: "passport-cdid", OpenUDID: "passport-openudid", ClientUDID: "passport-client",
+	}, nil
+}
+
 func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing.T) {
 	const episodeID = "episode-direct-device-rejection"
 	profile := v103TestRegisteredProfile(t)
@@ -75,16 +87,7 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 		t.Fatal(err)
 	}
 	defer client.Close()
-	client.playbackIdentityProvider = playbackIdentityProviderFunc(func(_ time.Time, _ DeviceDescriptor, _ playbackIdentityExchange) (playbackIdentity, error) {
-		identityCalls++
-		return playbackIdentity{
-			DeviceID:   "passport-device",
-			InstallID:  "passport-install",
-			CDID:       "passport-cdid",
-			OpenUDID:   "passport-openudid",
-			ClientUDID: "passport-client",
-		}, nil
-	})
+	client.playbackIdentityProvider = deviceRejectionPlaybackIdentityProvider{calls: &identityCalls}
 
 	resolution, err := client.ResolvePlayback(context.Background(), episodeID, PlaybackOptions{})
 	if err != nil {
