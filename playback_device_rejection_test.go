@@ -24,12 +24,12 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 		parseErrors: make(map[PlaybackRoute]error),
 		unavailable: make(map[PlaybackRoute]bool),
 		routeAttempts: map[PlaybackRoute]int{
-			PlaybackRouteSingleV5: 0,
-			PlaybackRouteMultiV5: 0,
-			PlaybackRouteVideoTab: 0,
-			playbackRouteDynamicV5: 0,
+			PlaybackRouteSingleV5:       0,
+			PlaybackRouteMultiV5:        0,
+			PlaybackRouteVideoTab:       0,
+			playbackRouteDynamicV5:      0,
 			playbackRouteNoSceneMultiV5: 0,
-			PlaybackRouteLegacy: 1,
+			PlaybackRouteLegacy:         1,
 		},
 	}
 	registrations, activations, playbackCalls := 0, 0, 0
@@ -62,13 +62,13 @@ func TestPlaybackReplacesDirectlyRejectedDeviceWithoutMiniReelRefresh(t *testing
 	})
 
 	client, err := NewClient(Options{
-		RoundTripper: roundTrip,
-		ProfileStore: store,
-		Device: testDevice(),
-		DeviceProtocol: playbackProfileResetDeviceProtocol{origin: "https://device.invalid"},
-		PlaybackProtocol: protocol,
+		RoundTripper:          roundTrip,
+		ProfileStore:          store,
+		Device:                testDevice(),
+		DeviceProtocol:        playbackProfileResetDeviceProtocol{origin: "https://device.invalid"},
+		PlaybackProtocol:      protocol,
 		PlaybackRequestBudget: defaultPlaybackRequestBudget,
-		Clock: func() time.Time { return time.Date(2026, 12, 5, 18, 45, 0, 0, time.UTC) },
+		Clock:                 func() time.Time { return time.Date(2026, 12, 5, 18, 45, 0, 0, time.UTC) },
 	})
 	if err != nil {
 		t.Fatal(err)
