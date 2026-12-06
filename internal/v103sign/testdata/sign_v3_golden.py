@@ -2,9 +2,9 @@
 """Independent oracle for stable sign_v3 request fields.
 
 Reference contract: xiaobei206/openhongguo v1.0.7, commit
-d4080728a1ee077ac776314e3a33b9d9b39b1146, internal/protocol/sign/request_v3.go.
-This script intentionally depends only on the Python standard library; it does
-not import or execute the Core Go implementation.
+d4080728a1ee077ac776314e3a33b9d9b39b1146, internal/protocol/sign/request_v3.go
+and playback.go. This script intentionally depends only on the Python standard
+library; it does not import or execute the Core Go implementation.
 """
 import base64
 import hashlib
@@ -18,6 +18,8 @@ CHANNEL_ID = "1588093228"
 SDK_CODE = 67503104
 NOW_MILLIS = 1_800_000_000_123
 GORGON_RANDOM = 0x1234
+LADON_NONCE = 0x50607080 | 1  # sign_v3 entropy nonce is forced odd
+LICENSE_ID = "1611921764"
 PAIRS = [
     ("aid", "8662"),
     ("device_id", "7100000000000011"),
@@ -124,6 +126,47 @@ def ror64(value, count):
     return ((value >> count) | (value << (64 - count))) & MASK64
 
 
+def rol64(value, count):
+    count &= 63
+    if count == 0:
+        return value & MASK64
+    return ((value << count) | (value >> (64 - count))) & MASK64
+
+
+def ladon():
+    """Independent port of the pinned Ladon 34-round ARX envelope."""
+    seed = struct.pack("<I", LADON_NONCE)
+    digest = hashlib.md5(seed + APP_ID.encode("ascii")).digest()
+    # The profile expands the ASCII MD5 hex digest, not the raw digest bytes.
+    hex_key = digest.hex().encode("ascii")
+    k = int.from_bytes(hex_key[:8], "little")
+    pending = [
+        int.from_bytes(hex_key[8:16], "little"),
+        int.from_bytes(hex_key[16:24], "little"),
+        int.from_bytes(hex_key[24:32], "little"),
+    ]
+    round_keys = []
+    for index in range(34):
+        round_keys.append(k)
+        value = (ror64(pending[0], 8) + k) & MASK64
+        value ^= index
+        pending = [pending[1], pending[2], value]
+        k = value ^ rol64(k, 3)
+
+    plain = f"{NOW_MILLIS // 1000}-{LICENSE_ID}-{APP_ID}".encode("ascii")
+    padding = 16 - (len(plain) % 16)
+    plain = bytearray(plain + bytes([padding]) * padding)
+    for offset in range(0, len(plain), 16):
+        left = int.from_bytes(plain[offset:offset + 8], "little")
+        right = int.from_bytes(plain[offset + 8:offset + 16], "little")
+        for round_key in round_keys:
+            right = (round_key ^ ((left + ror64(right, 8)) & MASK64)) & MASK64
+            left = (right ^ rol64(left, 3)) & MASK64
+        plain[offset:offset + 8] = left.to_bytes(8, "little")
+        plain[offset + 8:offset + 16] = right.to_bytes(8, "little")
+    return base64.b64encode(seed + plain).decode("ascii")
+
+
 def helios():
     seed = struct.pack("<I", GORGON_RANDOM) + APP_ID.encode("ascii")
     ascii_hex = hashlib.md5(seed).hexdigest().encode("ascii")
@@ -165,11 +208,13 @@ def main():
         "query": query,
         "x_gorgon": gorgon(query),
         "x_helios": helios(),
+        "x_ladon": ladon(),
     }
     expected = {
         "query": "aid=8662&device_id=7100000000000011&iid=7100000000000012&device_type=25053RT47C&version_name=7.4.3.32&channel=update_64&ts=1800000000&_rticket=1800000000124",
         "x_gorgon": "8404341200006054f1d3bfe2dd90abd52ffdaa16feece34d7db2",
         "x_helios": "NBIAAOoj5BKaVw1SCQR0PFpCv0mAvv9JmCn+a0B0j+sA/7fW",
+        "x_ladon": "gXBgUBkBaiNZvzaaX2KYEYijNaSZDPiiR8mfARpcw4Gb+gua",
     }
     if actual != expected:
         raise SystemExit("independent sign_v3 vector drifted:\n" + json.dumps(actual, indent=2, sort_keys=True))
