@@ -263,19 +263,18 @@ func encodeComponent(s string) string {
 }
 
 func drawEntropy(nowMillis int64) Entropy {
-	var buf [24]byte
+	var buf [32]byte
 	_, _ = rand.Read(buf[:])
-	n := binary.LittleEndian.Uint64(buf[:8])
 	return Entropy{
-		EnvLaunch:     100 + int64(n%21),
-		EnvPID:        10001 + int64(binary.LittleEndian.Uint16(buf[8:10])%2000),
+		EnvLaunch:     100 + int64(binary.LittleEndian.Uint16(buf[0:2])%21),
+		EnvPID:        10001 + int64(binary.LittleEndian.Uint16(buf[2:4])%2000),
 		NowSecs:       nowMillis / 1000,
-		MessageRandom: binary.LittleEndian.Uint32(buf[0:4]),
-		Random:        binary.LittleEndian.Uint32(buf[4:8]),
-		PackedRandom:  binary.LittleEndian.Uint32(buf[8:12]),
-		GorgonRandom:  uint32(binary.LittleEndian.Uint16(buf[12:14])),
-		HeliosRandom:  binary.LittleEndian.Uint32(buf[12:16]),
-		ArgusNonce:    binary.LittleEndian.Uint32(buf[16:20]),
-		LadonNonce:    binary.LittleEndian.Uint32(buf[20:24]),
+		MessageRandom: binary.LittleEndian.Uint32(buf[4:8]),
+		Random:        binary.LittleEndian.Uint32(buf[8:12]),
+		PackedRandom:  binary.LittleEndian.Uint32(buf[12:16]),
+		GorgonRandom:  uint32(binary.LittleEndian.Uint16(buf[16:18])),
+		HeliosRandom:  binary.LittleEndian.Uint32(buf[20:24]),
+		ArgusNonce:    binary.LittleEndian.Uint32(buf[24:28]),
+		LadonNonce:    binary.LittleEndian.Uint32(buf[28:32]),
 	}
 }

@@ -71,8 +71,17 @@ func SignPlaybackPOST(path string, pairs [][2]string, nowMillis int64, deviceID,
 		bodyMD5 = md5Raw(body)
 	}
 	aid := playbackAID(query)
-	headers["x-argus"] = argusHeader(query, bodyMD5, ts, randUint32(), aid, queryValue(query, "device_id"), queryValue(query, "iid"))
-	headers["x-ladon"] = ladonHeader(ts, randUint32(), aid)
+	argusNonce, ladonNonce := randUint32()|1, randUint32()|1
+	if entropy != nil {
+		if entropy.ArgusNonce != 0 {
+			argusNonce = entropy.ArgusNonce | 1
+		}
+		if entropy.LadonNonce != 0 {
+			ladonNonce = entropy.LadonNonce | 1
+		}
+	}
+	headers["x-argus"] = argusHeader(query, bodyMD5, ts, argusNonce, aid, queryValue(query, "device_id"), queryValue(query, "iid"))
+	headers["x-ladon"] = ladonHeader(ts, ladonNonce, aid)
 	delete(headers, "x-medusa")
 	return query, headers, nil
 }

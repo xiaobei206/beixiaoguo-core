@@ -6,6 +6,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/md5"
+	crand "crypto/rand"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
@@ -357,11 +358,10 @@ func buildV103DeviceRegisterBody(profile DeviceProfile, deviceID, installID stri
 }
 
 func v103TTEncrypt(input []byte) ([]byte, error) {
-	const prefixHex = "3176c9b6d71579d7e82179c9e7cbde787b54d541bad3b15f2e8fed92293fa25a"
 	const constantHex = "4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58"
-	prefix, err := hex.DecodeString(prefixHex)
-	if err != nil {
-		return nil, err
+	prefix := make([]byte, 32)
+	if _, err := crand.Read(prefix); err != nil {
+		return nil, fmt.Errorf("generate tt-data seed: %w", err)
 	}
 	constant, err := hex.DecodeString(constantHex)
 	if err != nil {
