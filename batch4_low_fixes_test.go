@@ -169,11 +169,11 @@ func TestV103PlaybackWireItemAcceptsM3U8AsFallbackURL(t *testing.T) {
 
 func TestDanmakuCursorUsesDistinctPrefixAndDecodesLegacyD1(t *testing.T) {
 	c := danmakuCursor{
-		Version: 1,
-		SeriesID: "7100000000000101",
-		EpisodeID: "7200000000000201",
-		DurationMS: 90000,
-		StartMS: 30000,
+		Version:       1,
+		SeriesID:      "7100000000000101",
+		EpisodeID:     "7200000000000201",
+		DurationMS:    90000,
+		StartMS:       30000,
 		ServiceCursor: "srv",
 	}
 	token, err := encodeDanmakuCursor(c)
