@@ -226,8 +226,12 @@ func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 		!strings.Contains(request.Header.Get("User-Agent"), "Redmi K80 Pro") {
 		t.Fatalf("activation headers incomplete: %#v", request.Header)
 	}
-	if _, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, now); err != nil {
+	defaultReq, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, now)
+	if err != nil {
 		t.Fatalf("default activation origin should be configured: %v", err)
+	}
+	if defaultReq.URL.Host != "log5-applog-lf.fqnovel.com" {
+		t.Fatalf("default activation host = %q, want log5-applog-lf.fqnovel.com", defaultReq.URL.Host)
 	}
 }
 

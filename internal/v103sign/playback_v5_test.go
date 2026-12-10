@@ -6,6 +6,7 @@ import (
 	"crypto/md5"
 	"encoding/base64"
 	"encoding/hex"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -19,6 +20,13 @@ func TestPlaybackV5SignKeepsTheTicketSlot(t *testing.T) {
 	}
 	if !strings.HasPrefix(query, "a=1&_rticket=") || !strings.HasSuffix(query, "&device_id=7100000000000001") || strings.Count(query, "_rticket=") != 1 {
 		t.Fatalf("query = %s", query)
+	}
+	values, err := url.ParseQuery(query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := headers["x-ss-req-ticket"], values.Get("_rticket"); got == "" || got != want {
+		t.Fatalf("x-ss-req-ticket = %q, want final _rticket %q", got, want)
 	}
 	if headers["x-medusa"] == "" || headers["x-helios"] == "" || headers["x-ss-stub"] == "" {
 		t.Fatalf("headers = %v", headers)

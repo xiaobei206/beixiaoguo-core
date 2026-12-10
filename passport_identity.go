@@ -35,7 +35,8 @@ const (
 // passportMiniReelIdentityProvider creates a separate ephemeral playback
 // identity. It never loads or persists catalog ProfileStore identifiers.
 type passportMiniReelIdentityProvider struct {
-	random io.Reader
+	random            io.Reader
+	activationTimeout time.Duration
 }
 
 var _ playbackIdentityProvider = passportMiniReelIdentityProvider{}
@@ -45,6 +46,13 @@ func (p passportMiniReelIdentityProvider) entropy() io.Reader {
 		return p.random
 	}
 	return rand.Reader
+}
+
+func (p passportMiniReelIdentityProvider) effectiveActivationTimeout() time.Duration {
+	if p.activationTimeout > 0 {
+		return p.activationTimeout
+	}
+	return 4 * time.Second
 }
 
 func (p passportMiniReelIdentityProvider) RefreshPlaybackIdentity(
@@ -94,7 +102,7 @@ func (p passportMiniReelIdentityProvider) RefreshPlaybackIdentity(
 	// The reference client performs this activation as best effort. Keep it
 	// inside Core's bounded exchange callback; playback remains usable if the
 	// optional activation endpoint is unavailable.
-	activation, cancel, activationErr := buildPassportMiniReelActivation(local.Device, registered, now)
+	activation, cancel, activationErr := buildPassportMiniReelActivation(local.Device, registered, now, p.effectiveActivationTimeout())
 	if activationErr == nil {
 		_, _, activationErr = exchange(activation)
 		cancel()
@@ -257,6 +265,7 @@ func buildPassportMiniReelActivation(
 	device DeviceDescriptor,
 	registration passportMiniReelRegistration,
 	now time.Time,
+	timeout time.Duration,
 ) (*http.Request, context.CancelFunc, error) {
 	if now.IsZero() || !validV103SeriesID(registration.DeviceID) || !validV103SeriesID(registration.InstallID) {
 		return nil, nil, errors.New("invalid Passport activation inputs")
@@ -273,7 +282,10 @@ func buildPassportMiniReelActivation(
 		"version_name":    {miniReelVersionName},
 		"_rticket":        {strconv.FormatInt(now.UnixMilli(), 10)},
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	if timeout <= 0 {
+		timeout = 4 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
 		miniReelActivationOrigin+miniReelActivationPath+"?"+query.Encode(), nil)
 	if err != nil {

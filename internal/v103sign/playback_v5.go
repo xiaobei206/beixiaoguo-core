@@ -45,7 +45,8 @@ func (s *PlaybackV5Signer) Sign(pairs [][2]string, nowMillis int64, body []byte,
 		slot = len(withTicket) - 1
 	}
 	for offset := int64(0); offset < 1024; offset++ {
-		withTicket[slot][1] = strconv.FormatInt(nowMillis+offset, 10)
+		ticketText := strconv.FormatInt(nowMillis+offset, 10)
+		withTicket[slot][1] = ticketText
 		query := encodeQuery(withTicket)
 		queryHash := sm3Sum([]byte(query))
 		iv := getIV(getIV(getIV(0x20230928, queryHash[:]), bodyMD5[:]), le32(ts))
@@ -63,13 +64,14 @@ func (s *PlaybackV5Signer) Sign(pairs [][2]string, nowMillis int64, body []byte,
 			aid = "1967"
 		}
 		headers := map[string]string{
-			"x-khronos":     strconv.FormatUint(uint64(ts), 10),
-			"x-gorgon":      xGorgonWithFlags(query, body, body != nil, ts, ent.GorgonRandom, [2]byte{}, 0x040a0300),
-			"x-argus":       argusHeader(query, bodyMD5, ts, randUint32(), aid, queryValue(query, "device_id"), queryValue(query, "iid")),
-			"x-ladon":       ladonHeader(ts, randUint32(), aid),
-			"x-helios":      playbackV5Helios(ts, ent.HeliosRandom),
-			"x-medusa":      s.medusa(query, queryHash, bodyMD5, ts, nowMillis, ent),
-			"x-xs-from-web": "0",
+			"x-ss-req-ticket": ticketText,
+			"x-khronos":       strconv.FormatUint(uint64(ts), 10),
+			"x-gorgon":        xGorgonWithFlags(query, body, body != nil, ts, ent.GorgonRandom, [2]byte{}, 0x040a0300),
+			"x-argus":         argusHeader(query, bodyMD5, ts, randUint32(), aid, queryValue(query, "device_id"), queryValue(query, "iid")),
+			"x-ladon":         ladonHeader(ts, randUint32(), aid),
+			"x-helios":        playbackV5Helios(ts, ent.HeliosRandom),
+			"x-medusa":        s.medusa(query, queryHash, bodyMD5, ts, nowMillis, ent),
+			"x-xs-from-web":   "0",
 		}
 		if body != nil {
 			headers["Content-Type"] = "application/json; charset=utf-8"

@@ -3,6 +3,8 @@ package core
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -162,7 +164,7 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 		if requestErr != nil {
 			return PlaybackRequest{}, requestErr
 		}
-		p.applyV5Headers(request, profile, now, false)
+		p.applyV5Headers(request, profile, now, nil)
 		return PlaybackRequest{
 			Request: request, Signing: PlaybackSigningV5,
 			SigningBody: []byte{}, OverrideSigningBody: true,
@@ -183,7 +185,7 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	p.applyV5Headers(request, profile, now, true)
+	p.applyV5Headers(request, profile, now, body)
 	return PlaybackRequest{Request: request, Signing: PlaybackSigningV5}, nil
 }
 
@@ -353,10 +355,13 @@ func (p V103PlaybackProtocol) buildLegacyPlaybackRequest(episodeID string, profi
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	query, signatureHeaders := v103sign.SignPlaybackPOST(
+	query, signatureHeaders, err := v103sign.SignPlaybackPOST(
 		v103PlaybackLegacyPath, pairs, now.UnixMilli(),
 		profile.DeviceID, v103VersionName, body, nil,
 	)
+	if err != nil {
+		return PlaybackRequest{}, err
+	}
 	rawURL := strings.TrimRight(origin, "/") + v103PlaybackLegacyPath + "?" + query
 	request, err := http.NewRequest(http.MethodPost, rawURL, bytes.NewReader(body))
 	if err != nil {
@@ -577,7 +582,7 @@ func v103PlaybackQueryPairs(profile DeviceProfile, deviceType string, now time.T
 	return pairs, nil
 }
 
-func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile DeviceProfile, now time.Time, hasBody bool) {
+func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile DeviceProfile, now time.Time, body []byte) {
 	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
 	request.Header.Set("User-Agent", v103PlaybackUserAgent(profile.Device))
 	request.Header.Set("x-ss-req-ticket", strconv.FormatInt(now.UnixMilli(), 10))
@@ -585,9 +590,11 @@ func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile Devi
 	request.Header.Set("passport-sdk-version", "5051452")
 	request.Header.Set("x-vc-bdturing-sdk-version", "4.0.3.cn")
 	request.Header.Set("x-xs-from-web", "0")
-	if hasBody {
+	if body != nil {
 		request.Header.Set("Content-Type", "application/json; charset=utf-8")
 		request.Header.Set("Content-Encoding", "gzip")
+		sum := md5.Sum(body)
+		request.Header.Set("x-ss-stub", strings.ToUpper(hex.EncodeToString(sum[:])))
 	}
 	if profile.StoreRegion != "" {
 		request.Header.Set("x-tt-store-region", profile.StoreRegion)
