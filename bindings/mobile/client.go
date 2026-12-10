@@ -82,7 +82,11 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 				return nil, errors.New("invalid_argument")
 			}
 		}
-		initialProfile = []byte(profileJSON)
+		canonicalProfile, err := json.Marshal(saved)
+		if err != nil {
+			return nil, errors.New("profile_invalid")
+		}
+		initialProfile = canonicalProfile
 	} else {
 		if err := decodeDeviceJSON(deviceJSON, &device); err != nil {
 			return nil, errors.New("invalid_argument")
@@ -743,10 +747,11 @@ func scanJSONValueAtDepth(decoder *json.Decoder, depth int) error {
 				if !ok {
 					return errors.New("invalid JSON object member")
 				}
-				if _, exists := seen[key]; exists {
+				foldedKey := strings.ToLower(key)
+				if _, exists := seen[foldedKey]; exists {
 					return errors.New("duplicate JSON object member")
 				}
-				seen[key] = struct{}{}
+				seen[foldedKey] = struct{}{}
 				if err := scanJSONValueAtDepth(decoder, depth+1); err != nil {
 					return err
 				}
