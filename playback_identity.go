@@ -56,6 +56,7 @@ func (i playbackIdentity) valid() bool {
 type playbackIdentityRefresh struct {
 	done       chan struct{}
 	cancel     context.CancelFunc
+	waiters    int
 	value      playbackIdentity
 	generation uint64
 	err        error
@@ -90,7 +91,17 @@ func (c *playbackIdentityCache) get(
 	now time.Time,
 	refresh func(context.Context) (playbackIdentity, error),
 ) (playbackIdentity, uint64, error) {
-	return c.getInternal(ctx, force, 0, false, now, refresh)
+	return c.getInternal(ctx, force, 0, false, now, refresh, nil, nil)
+}
+
+func (c *playbackIdentityCache) getWithLifecycle(
+	ctx context.Context,
+	force bool,
+	now time.Time,
+	refresh func(context.Context) (playbackIdentity, error),
+	retain, release func(),
+) (playbackIdentity, uint64, error) {
+	return c.getInternal(ctx, force, 0, false, now, refresh, retain, release)
 }
 
 // refreshIfGeneration avoids a second rotation when another resolve operation
@@ -101,7 +112,17 @@ func (c *playbackIdentityCache) refreshIfGeneration(
 	now time.Time,
 	refresh func(context.Context) (playbackIdentity, error),
 ) (playbackIdentity, uint64, error) {
-	return c.getInternal(ctx, true, failedGeneration, true, now, refresh)
+	return c.getInternal(ctx, true, failedGeneration, true, now, refresh, nil, nil)
+}
+
+func (c *playbackIdentityCache) refreshIfGenerationWithLifecycle(
+	ctx context.Context,
+	failedGeneration uint64,
+	now time.Time,
+	refresh func(context.Context) (playbackIdentity, error),
+	retain, release func(),
+) (playbackIdentity, uint64, error) {
+	return c.getInternal(ctx, true, failedGeneration, true, now, refresh, retain, release)
 }
 
 func (c *playbackIdentityCache) getInternal(
@@ -111,49 +132,90 @@ func (c *playbackIdentityCache) getInternal(
 	checkGeneration bool,
 	now time.Time,
 	refresh func(context.Context) (playbackIdentity, error),
+	retain, release func(),
 ) (playbackIdentity, uint64, error) {
 	if c == nil || ctx == nil || refresh == nil {
 		return playbackIdentity{}, 0, errors.New("cache, context and refresh function are required")
 	}
-	if err := ctx.Err(); err != nil {
-		return playbackIdentity{}, 0, err
-	}
+	for attempt := 0; attempt < 2; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return playbackIdentity{}, 0, err
+		}
+		c.mu.Lock()
+		if c.closed {
+			c.mu.Unlock()
+			return playbackIdentity{}, 0, errPlaybackIdentityCacheClosed
+		}
+		if checkGeneration && c.hasValue && c.generation != expectedGeneration && now.Before(c.expiresAt) {
+			value, generation := c.value, c.generation
+			c.mu.Unlock()
+			return value, generation, nil
+		}
+		if !force && c.hasValue && now.Before(c.expiresAt) {
+			value, generation := c.value, c.generation
+			c.mu.Unlock()
+			return value, generation, nil
+		}
 
-	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
-		return playbackIdentity{}, 0, errPlaybackIdentityCacheClosed
-	}
-	if checkGeneration && c.hasValue && c.generation != expectedGeneration && now.Before(c.expiresAt) {
-		value, generation := c.value, c.generation
-		c.mu.Unlock()
-		return value, generation, nil
-	}
-	if !force && c.hasValue && now.Before(c.expiresAt) {
-		value, generation := c.value, c.generation
-		c.mu.Unlock()
-		return value, generation, nil
-	}
-	if flight := c.refresh; flight != nil {
-		c.mu.Unlock()
+		flight := c.refresh
+		if flight != nil {
+			flight.waiters++
+			c.mu.Unlock()
+		} else {
+			// Inherit operation/budget/trace values, but detach cancellation and
+			// deadline so one leader cannot cancel a refresh shared by other callers.
+			refreshCtx, cancelRefresh := context.WithCancel(context.WithoutCancel(ctx))
+			flight = &playbackIdentityRefresh{
+				done: make(chan struct{}), cancel: cancelRefresh,
+				waiters: 1, generation: c.generation,
+			}
+			c.refresh = flight
+			// Retain before scheduling the worker so a canceled caller cannot
+			// release the last Client operation reference before the goroutine starts.
+			if retain != nil {
+				retain()
+			}
+			c.mu.Unlock()
+			go c.runRefresh(flight, refreshCtx, now, refresh, release)
+		}
+
 		select {
 		case <-ctx.Done():
+			c.leaveRefresh(flight)
 			return playbackIdentity{}, 0, ctx.Err()
 		case <-flight.done:
-			if flight.err != nil {
-				return playbackIdentity{}, flight.generation, flight.err
+			if err := ctx.Err(); err != nil {
+				c.leaveRefresh(flight)
+				return playbackIdentity{}, 0, err
 			}
-			return flight.value, flight.generation, nil
+			value, generation, err := flight.value, flight.generation, flight.err
+			c.leaveRefresh(flight)
+			if err != nil {
+				if attempt == 0 && ctx.Err() == nil && ErrorCodeOf(err) == CodeRequestBudgetExceeded {
+					continue
+				}
+				return playbackIdentity{}, generation, err
+			}
+			return value, generation, nil
 		}
 	}
-	refreshCtx, cancelRefresh := context.WithCancel(ctx)
-	flight := &playbackIdentityRefresh{done: make(chan struct{}), cancel: cancelRefresh, generation: c.generation}
-	c.refresh = flight
-	c.mu.Unlock()
+	return playbackIdentity{}, 0, errRequestBudgetExceeded
+}
 
+func (c *playbackIdentityCache) runRefresh(
+	flight *playbackIdentityRefresh,
+	refreshCtx context.Context,
+	now time.Time,
+	refresh func(context.Context) (playbackIdentity, error),
+	release func(),
+) {
+	if release != nil {
+		defer release()
+	}
+	defer flight.cancel()
 	value, err := refresh(refreshCtx)
-	if err == nil && ctx.Err() != nil {
-		err = ctx.Err()
+	if err == nil && refreshCtx.Err() != nil {
+		err = refreshCtx.Err()
 	}
 	if err == nil && !value.valid() {
 		err = errors.New("refreshed playback identity is invalid")
@@ -161,11 +223,8 @@ func (c *playbackIdentityCache) getInternal(
 
 	c.mu.Lock()
 	if flight.finished {
-		err = flight.err
-		generation := flight.generation
 		c.mu.Unlock()
-		cancelRefresh()
-		return playbackIdentity{}, generation, err
+		return
 	}
 	if c.closed {
 		err = errPlaybackIdentityCacheClosed
@@ -182,15 +241,34 @@ func (c *playbackIdentityCache) getInternal(
 	}
 	flight.err = err
 	flight.finished = true
-	c.refresh = nil
+	if c.refresh == flight {
+		c.refresh = nil
+	}
 	close(flight.done)
 	c.mu.Unlock()
-	cancelRefresh()
+}
 
-	if err != nil {
-		return playbackIdentity{}, flight.generation, err
+func (c *playbackIdentityCache) leaveRefresh(flight *playbackIdentityRefresh) {
+	if c == nil || flight == nil {
+		return
 	}
-	return value, flight.generation, nil
+	var cancel context.CancelFunc
+	c.mu.Lock()
+	if flight.waiters > 0 {
+		flight.waiters--
+	}
+	if flight.waiters == 0 && !flight.finished && c.refresh == flight {
+		flight.err = context.Canceled
+		flight.generation = c.generation
+		flight.finished = true
+		c.refresh = nil
+		close(flight.done)
+		cancel = flight.cancel
+	}
+	c.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 // invalidate removes the cached identity after the catalog profile is replaced.
@@ -301,9 +379,9 @@ func (c *Client) getPlaybackIdentityForGeneration(ctx context.Context, force boo
 		return provider.RefreshPlaybackIdentity(c.clock(), c.device, exchange)
 	}
 	if checkGeneration {
-		return cache.refreshIfGeneration(ctx, failedGeneration, c.clock(), refresh)
+		return cache.refreshIfGenerationWithLifecycle(ctx, failedGeneration, c.clock(), refresh, operation.retain, operation.release)
 	}
-	return cache.get(ctx, force, c.clock(), refresh)
+	return cache.getWithLifecycle(ctx, force, c.clock(), refresh, operation.retain, operation.release)
 }
 
 func (c *Client) cachedPlaybackIdentity() (playbackIdentity, uint64, bool) {

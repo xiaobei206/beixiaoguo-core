@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -418,6 +419,15 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 	var outer map[string]json.RawMessage
 	if err := json.Unmarshal(body, &outer); err != nil {
 		return PlaybackCandidate{}, fmt.Errorf("fallback response is not JSON: %w", err)
+	}
+	if code, codeErr := v103WireString(outer["code"]); codeErr != nil {
+		return PlaybackCandidate{}, errors.New("fallback response code is invalid")
+	} else if code != "" && code != "0" {
+		kind := PlaybackFailureProtocol
+		if code == "110001" {
+			kind = PlaybackFailureDeviceRejected
+		}
+		return PlaybackCandidate{}, NewPlaybackProtocolError(kind, fmt.Errorf("fallback service returned code %s", code))
 	}
 	var inner json.RawMessage
 	if raw := outer["video_info"]; len(raw) > 0 {
@@ -845,10 +855,16 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 	}
 	var list []json.RawMessage
 	if trimmed[0] == '[' {
+		if err := v103RequireJSONArrayLimit(trimmed, v103PlaybackMaxRepresentations, "playback video list"); err != nil {
+			return nil, err
+		}
 		if err := json.Unmarshal(trimmed, &list); err != nil {
 			return nil, errors.New("playback video list is invalid")
 		}
 	} else if trimmed[0] == '{' {
+		if err := preflightV103PlaybackMapItems(trimmed); err != nil {
+			return nil, err
+		}
 		var keyed map[string]json.RawMessage
 		if err := json.Unmarshal(trimmed, &keyed); err != nil {
 			return nil, errors.New("playback video map is invalid")
@@ -890,6 +906,37 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+
+// preflightV103PlaybackMapItems enforces the representation cap before a
+// map-form video_list is expanded into a Go map and then a slice.
+func preflightV103PlaybackMapItems(raw []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	token, err := decoder.Token()
+	if err != nil || token != json.Delim('{') {
+		return errors.New("playback video map is invalid")
+	}
+	count := 0
+	for decoder.More() {
+		if _, err := decoder.Token(); err != nil {
+			return errors.New("playback video map is invalid")
+		}
+		count++
+		if count > v103PlaybackMaxRepresentations {
+			return errors.New("playback response exceeds the 32-representation limit")
+		}
+		if err := skipV103JSONValue(decoder); err != nil {
+			return errors.New("playback video map is invalid")
+		}
+	}
+	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
+		return errors.New("playback video map is invalid")
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return errors.New("playback video map is invalid")
+	}
+	return nil
 }
 
 type v103PlaybackWireItem struct {
