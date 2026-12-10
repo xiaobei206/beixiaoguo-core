@@ -413,11 +413,6 @@ func (c *Client) replaceDeviceProfile(ctx context.Context, expectedGeneration *u
 		}
 		captureAnonymousGuestCookies(&candidate, response.Cookies())
 		candidate.RegisteredAt = c.clock().UTC()
-		if candidate.KlinkEGDI != "" && candidate.TTReq != "" {
-			nowMillis := candidate.RegisteredAt.UnixMilli()
-			candidate.LastDeviceHeartbeatAt = nowMillis
-			candidate.LastDeviceHeartbeatAttemptAt = nowMillis
-		}
 		if err := validateDeviceProfile(candidate); err != nil || candidate.DeviceID == "" || candidate.InstallID == "" {
 			return newCoreError(CodeDeviceRegistration, op, errors.New("registration response did not contain a valid identity pair"))
 		}
@@ -653,6 +648,11 @@ func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error
 	}
 	captureAnonymousGuestCookies(&profile, response.Cookies())
 	profile.RegisteredAt = c.clock().UTC()
+	if profile.KlinkEGDI != "" && profile.TTReq != "" {
+		nowMillis := profile.RegisteredAt.UnixMilli()
+		profile.LastDeviceHeartbeatAt = nowMillis
+		profile.LastDeviceHeartbeatAttemptAt = nowMillis
+	}
 	if err := validateDeviceProfile(profile); err != nil || profile.DeviceID == "" || profile.InstallID == "" {
 		return DeviceProfile{}, newCoreError(CodeDeviceRegistration, "device.register", fmt.Errorf("registration response did not contain a valid identity pair"))
 	}
