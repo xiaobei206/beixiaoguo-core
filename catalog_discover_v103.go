@@ -426,6 +426,28 @@ func preflightV103DiscoverCellsDepth(raw json.RawMessage, depth int, budget, epi
 				}
 			}
 		}
+		// Cell-level video_detail is parsed below as well; account for its
+		// card fan-out before typed card decoding allocates the result.
+		if encoded := cell["video_detail"]; len(encoded) > 0 {
+			var detail struct {
+				Cards json.RawMessage `json:"video_detail_list"`
+			}
+			if err := json.Unmarshal(encoded, &detail); err != nil {
+				return fmt.Errorf("decode discover cell video detail preflight: %w", err)
+			}
+			if len(detail.Cards) > 0 {
+				if err := v103RequireJSONArrayLimit(detail.Cards, maxCatalogAuxiliaryItems, "discover cell video cards"); err != nil {
+					return err
+				}
+				var cards []json.RawMessage
+				if err := json.Unmarshal(detail.Cards, &cards); err != nil {
+					return fmt.Errorf("decode discover cell video cards preflight: %w", err)
+				}
+				if err := addEntries(len(cards), "cell video card"); err != nil {
+					return err
+				}
+			}
+		}
 		if nested := cell["cell_data"]; len(nested) > 0 {
 			if err := preflightV103DiscoverCellsDepth(nested, depth+1, budget, episodeBudget); err != nil {
 				return err
