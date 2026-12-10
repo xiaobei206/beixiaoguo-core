@@ -157,11 +157,13 @@ func (c *playbackIdentityCache) getInternal(
 			return value, generation, nil
 		}
 
+		isLeader := false
 		flight := c.refresh
 		if flight != nil {
 			flight.waiters++
 			c.mu.Unlock()
 		} else {
+			isLeader = true
 			// Inherit operation/budget/trace values, but detach cancellation and
 			// deadline so one leader cannot cancel a refresh shared by other callers.
 			refreshCtx, cancelRefresh := context.WithCancel(context.WithoutCancel(ctx))
@@ -191,7 +193,7 @@ func (c *playbackIdentityCache) getInternal(
 			value, generation, err := flight.value, flight.generation, flight.err
 			c.leaveRefresh(flight)
 			if err != nil {
-				if attempt == 0 && ctx.Err() == nil && ErrorCodeOf(err) == CodeRequestBudgetExceeded {
+				if attempt == 0 && !isLeader && ctx.Err() == nil && ErrorCodeOf(err) == CodeRequestBudgetExceeded {
 					continue
 				}
 				return playbackIdentity{}, generation, err

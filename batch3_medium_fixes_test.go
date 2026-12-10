@@ -176,7 +176,7 @@ func TestV103SeriesBatchPreflightMatchesCaseInsensitiveFieldNames(t *testing.T) 
 func TestV103DiscoverPreflightCountsCellVideoDetailCards(t *testing.T) {
 	var body strings.Builder
 	body.WriteByte('[')
-	for cell := 0; cell < 9; cell++ {
+	for cell := 0; cell < maxV103DiscoverAggregateEntries/maxCatalogAuxiliaryItems+1; cell++ {
 		if cell > 0 {
 			body.WriteByte(',')
 		}

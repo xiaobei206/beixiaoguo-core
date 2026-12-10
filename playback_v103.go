@@ -855,9 +855,6 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 	}
 	var list []json.RawMessage
 	if trimmed[0] == '[' {
-		if err := v103RequireJSONArrayLimit(trimmed, v103PlaybackMaxRepresentations, "playback video list"); err != nil {
-			return nil, err
-		}
 		if err := json.Unmarshal(trimmed, &list); err != nil {
 			return nil, errors.New("playback video list is invalid")
 		}
