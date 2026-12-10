@@ -24,6 +24,9 @@ type Entropy struct {
 
 func xmxor(data, key []byte) []byte {
 	n := len(data)
+	if n < 4 || len(key) < 30 {
+		return nil
+	}
 	encoded := make([]byte, n)
 	for i := 0; i < n; i++ {
 		at := (i * 4) & 28

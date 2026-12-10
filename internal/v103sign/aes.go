@@ -169,6 +169,9 @@ func (a aesV3) block(value []byte) []byte {
 }
 
 func (a aesV3) encrypt(data, iv []byte) []byte {
+	if len(data) < 248 || len(iv) < 16 {
+		return nil
+	}
 	source := append([]byte{}, data...)
 	var plaintext [32]byte
 	for i := 0; i < 31; i++ {

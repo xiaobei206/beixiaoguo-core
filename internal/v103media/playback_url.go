@@ -7,6 +7,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/sha512"
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"strings"
@@ -50,10 +51,12 @@ func DecodePlaybackURL(value, seed string) (string, error) {
 		if padding < 1 || padding > aes.BlockSize || padding > len(plain) {
 			return "", errors.New("playback URL padding is invalid")
 		}
-		for _, value := range plain[len(plain)-padding:] {
-			if int(value) != padding {
-				return "", errors.New("playback URL padding is invalid")
-			}
+		paddingOK := 1
+		for i := 0; i < padding; i++ {
+			paddingOK &= subtle.ConstantTimeByteEq(plain[len(plain)-1-i], byte(padding))
+		}
+		if paddingOK != 1 {
+			return "", errors.New("playback URL padding is invalid")
 		}
 		raw = plain[:len(plain)-padding]
 	}
