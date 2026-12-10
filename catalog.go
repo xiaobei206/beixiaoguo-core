@@ -150,7 +150,7 @@ func (c *Client) SearchCatalog(ctx context.Context, options CatalogSearchOptions
 		if page.Items == nil {
 			page.Items = []CatalogItem{}
 		}
-		if len(page.Items) > options.PageSize || len(page.Cursor) > 1024 {
+		if len(page.Items) > maxCatalogSearchRows || len(page.Cursor) > 1024 {
 			return newCoreError(CodeProtocol, "catalog.search.parse", errors.New("catalog page exceeds its bounds"))
 		}
 		if page.HasMore && page.Cursor == "" {

@@ -436,11 +436,11 @@ func preflightV103DiscoverCellsDepth(raw json.RawMessage, depth int, budget, epi
 				return fmt.Errorf("decode discover cell video detail preflight: %w", err)
 			}
 			if len(detail.Cards) > 0 {
-				if err := v103RequireJSONArrayLimit(detail.Cards, maxCatalogAuxiliaryItems, "discover cell video cards"); err != nil {
+				if err := v103RequireObjectListLimit(detail.Cards, maxCatalogAuxiliaryItems, "discover cell video cards"); err != nil {
 					return err
 				}
-				var cards []json.RawMessage
-				if err := json.Unmarshal(detail.Cards, &cards); err != nil {
+				cards, err := v103ObjectList(detail.Cards)
+				if err != nil {
 					return fmt.Errorf("decode discover cell video cards preflight: %w", err)
 				}
 				if err := addEntries(len(cards), "cell video card"); err != nil {

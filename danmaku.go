@@ -214,7 +214,7 @@ func (c *Client) ListDanmaku(ctx context.Context, seriesID, episodeID string, op
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.danmaku.parse", err)
 		}
-		if len(window.Items) > options.PageSize {
+		if len(window.Items) > maxDanmakuResponseItems {
 			return newCoreError(CodeProtocol, "catalog.danmaku.parse", errors.New("Danmaku page exceeds its item limit"))
 		}
 		page = DanmakuPage{
@@ -458,7 +458,7 @@ func (p V103CatalogProtocol) parseDanmakuResponse(statusCode int, body []byte) (
 		if err != nil || offset < 0 {
 			continue
 		}
-		text := strings.TrimSpace(comment.Common.Content.Text)
+		text := normalizeV103DisplayText(comment.Common.Content.Text)
 		if text == "" {
 			continue
 		}

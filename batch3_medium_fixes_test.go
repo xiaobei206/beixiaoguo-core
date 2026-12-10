@@ -259,14 +259,36 @@ func TestShortRankInheritsSessionWhenContinuationOmitsIt(t *testing.T) {
 
 func TestDanmakuParserSkipsInvalidTextRows(t *testing.T) {
 	raw := []byte(`{"code":0,"data":{"data_list":[
-		{"comment":{"comment_id":"9100000000000001","common":{"content":{"text":"bad\nrow"}},"expand":{"offset_time":120}}},
+		{"comment":{"comment_id":"9100000000000001","common":{"content":{"text":"line1\nline2"}},"expand":{"offset_time":120}}},
+		{"comment":{"comment_id":"9100000000000003","common":{"content":{"text":"bad\u0000ctrl"}},"expand":{"offset_time":180}}},
 		{"comment":{"comment_id":"9100000000000002","common":{"content":{"text":"clean row"}},"expand":{"offset_time":250}}}
 	]}}`)
 	window, err := (V103CatalogProtocol{}).parseDanmakuResponse(http.StatusOK, raw)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(window.Items) != 1 || window.Items[0].Text != "clean row" {
+	if err != nil { t.Fatal(err) }
+	if len(window.Items) != 2 || window.Items[0].Text != "line1 line2" || window.Items[1].Text != "clean row" {
 		t.Fatalf("items=%+v", window.Items)
 	}
+}
+
+func TestM5CatalogMissingShowTypeAndMultilineDescriptions(t *testing.T) {
+	seasonsBody := []byte(`{"code":0,"data":[{"cell_name":"banner"},{"show_type":547,"video_data":[{"series_id":"7100000000000801","title":"Season 1","season_index":1}]}]}`)
+	seasons, err := (V103CatalogProtocol{}).ParseSeriesSeasonsResponse(http.StatusOK, seasonsBody)
+	if err != nil || len(seasons) != 1 {
+		t.Fatalf("missing show_type in unrelated cell broke seasons: seasons=%#v err=%v", seasons, err)
+	}
+	nrPage := CatalogNewReleasesPage{Date: "20261204", Items: []CatalogNewRelease{{SeriesID: "7100000000000901", Title: "Drama", Description: "line1\nline2"}}}
+	if err := validateCatalogNewReleasesPage(&nrPage); err != nil || nrPage.Items[0].Description != "line1 line2" {
+		t.Fatalf("multiline new-release description failed: %+v err=%v", nrPage, err)
+	}
+	catPage := CatalogCategoryLandingPage{CategoryID: "68", Description: "line1\r\nline2"}
+	if err := validateCatalogCategoryLandingPage(&catPage); err != nil || catPage.Description != "line1 line2" {
+		t.Fatalf("multiline category description failed: %+v err=%v", catPage, err)
+	}
+}
+
+func TestV103DiscoverCellVideoDetailAcceptsSingleObject(t *testing.T) {
+	body := []byte(`[{"video_detail":{"video_detail_list":{"series_id":"7100000000001001","series_title":"Single object"}}}]`)
+	var items []CatalogItem
+	if err := v103ParseDiscoverCells(body, &items); err != nil { t.Fatalf("single-object video_detail_list was rejected: %v", err) }
+	if len(items) != 1 || items[0].ID != "7100000000001001" || items[0].Title != "Single object" { t.Fatalf("unexpected discover items: %+v", items) }
 }

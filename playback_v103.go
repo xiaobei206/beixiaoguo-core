@@ -412,9 +412,14 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 	if statusCode < 200 || statusCode >= 300 {
 		return PlaybackCandidate{}, fmt.Errorf("unexpected fallback HTTP status %d", statusCode)
 	}
-	if candidate, err := parseV103PlaybackCandidate(body, episodeID); err == nil {
+	candidate, primaryErr := parseV103PlaybackCandidate(body, episodeID)
+	if primaryErr == nil {
 		candidate.FallbackAPI = ""
 		return candidate, nil
+	}
+	var protocolErr *PlaybackProtocolError
+	if errors.As(primaryErr, &protocolErr) {
+		return PlaybackCandidate{}, primaryErr
 	}
 	var outer map[string]json.RawMessage
 	if err := json.Unmarshal(body, &outer); err != nil {
@@ -871,20 +876,22 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 			keys = append(keys, key)
 		}
 		sort.Strings(keys)
+		items := make([]v103PlaybackWireItem, 0, len(keys))
 		for _, key := range keys {
 			var item v103PlaybackWireItem
 			if err := json.Unmarshal(keyed[key], &item); err != nil {
 				return nil, errors.New("playback representation is invalid")
 			}
 			if item.Definition == "" && item.Meta.Definition == "" {
-				item.Definition = key
+				if definition != "" {
+					item.Definition = definition
+				} else {
+					item.Definition = key
+				}
 			}
-			normalized, marshalErr := json.Marshal(item)
-			if marshalErr != nil {
-				return nil, errors.New("playback representation is invalid")
-			}
-			list = append(list, normalized)
+			items = append(items, item)
 		}
+		return items, nil
 	} else {
 		return nil, errors.New("playback video list is neither array nor object")
 	}

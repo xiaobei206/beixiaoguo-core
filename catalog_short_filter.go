@@ -208,13 +208,14 @@ func (c *Client) shortFilter(ctx context.Context, options CatalogShortFilterOpti
 			seen = append(seen, item.ID)
 		}
 		if len(seen) > maxCatalogShortFilterSeenIDs {
-			return CatalogShortFilterPage{}, newCoreError(CodeContentUnavailable, operation+".cursor", errors.New("short-filter cursor has reached its bounded history limit"))
-		}
-		page.Cursor, err = encodeCatalogShortFilterCursor(catalogShortFilterCursor{
-			Version: 1, Offset: result.NextOffset, Seen: seen, Session: session, Selections: selections,
-		})
-		if err != nil {
-			return CatalogShortFilterPage{}, newCoreError(CodeProtocol, operation+".cursor", err)
+			page.HasMore = false
+		} else {
+			page.Cursor, err = encodeCatalogShortFilterCursor(catalogShortFilterCursor{
+				Version: 1, Offset: result.NextOffset, Seen: seen, Session: session, Selections: selections,
+			})
+			if err != nil {
+				return CatalogShortFilterPage{}, newCoreError(CodeProtocol, operation+".cursor", err)
+			}
 		}
 	}
 	return page, nil

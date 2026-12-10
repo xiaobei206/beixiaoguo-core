@@ -88,11 +88,7 @@ func (p V103CatalogProtocol) ParseSeriesSeasonsResponse(statusCode int, body []b
 		if err := json.Unmarshal(rawCell, &cell); err != nil {
 			return nil, fmt.Errorf("decode series-seasons cell %d: %w", cellIndex+1, err)
 		}
-		showTypeText, err := v103WireString(cell.ShowType)
-		if err != nil {
-			return nil, fmt.Errorf("series-seasons cell %d has an invalid show type", cellIndex+1)
-		}
-		showType, err := strconv.Atoi(showTypeText)
+		showType, err := v103DiscoverWireInt(cell.ShowType)
 		if err != nil || showType < 0 {
 			return nil, fmt.Errorf("series-seasons cell %d has an invalid show type", cellIndex+1)
 		}

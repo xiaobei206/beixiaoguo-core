@@ -83,7 +83,7 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 			}
 		}
 		canonicalProfile, err := json.Marshal(saved)
-		if err != nil {
+		if err != nil || len(canonicalProfile) > maxProfileJSONBytes {
 			return nil, errors.New("profile_invalid")
 		}
 		initialProfile = canonicalProfile
