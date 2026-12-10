@@ -908,7 +908,6 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 	return items, nil
 }
 
-
 // preflightV103PlaybackMapItems enforces the representation cap before a
 // map-form video_list is expanded into a Go map and then a slice.
 func preflightV103PlaybackMapItems(raw []byte) error {
