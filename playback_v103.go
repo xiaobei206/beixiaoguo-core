@@ -477,7 +477,7 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
-	candidate, err := parseV103PlaybackCandidate(wrapped, episodeID)
+	candidate, err = parseV103PlaybackCandidate(wrapped, episodeID)
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
