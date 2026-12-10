@@ -797,17 +797,17 @@ func (c *Client) doWithPolicy(ctx context.Context, req *http.Request, policy req
 
 type boundedResponseBody struct {
 	io.ReadCloser
-	cancel       context.CancelFunc
-	release      func()
-	stopAfterMu  sync.Mutex
-	stopAfter    func() bool
-	finished     bool
-	ctx          context.Context
-	op           string
-	limit        int64
-	read         int64
-	closeOnce    sync.Once
-	closeErr     error
+	cancel      context.CancelFunc
+	release     func()
+	stopAfterMu sync.Mutex
+	stopAfter   func() bool
+	finished    bool
+	ctx         context.Context
+	op          string
+	limit       int64
+	read        int64
+	closeOnce   sync.Once
+	closeErr    error
 }
 
 func (b *boundedResponseBody) setStopAfter(stop func() bool) {
