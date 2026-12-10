@@ -13,7 +13,9 @@ import (
 )
 
 const (
-	v103DefaultRankCellID = "7224069876808155173"
+	v103DefaultRankCellID  = "7224069876808155173"
+	maxV103RankGroupsDepth = 24
+	maxV103RankGroupsNodes = 65536
 )
 
 // V103CatalogProtocol implements the legacy bookmall classic ranking surfaces.
@@ -44,16 +46,9 @@ func (p V103CatalogProtocol) ParseRankGroupsResponse(statusCode int, body []byte
 	if err := preflightV103RankGroupsTree(body); err != nil {
 		return nil, err
 	}
-	var root any
-	decoder := json.NewDecoder(bytes.NewReader(body))
-	decoder.UseNumber()
-	if err := decoder.Decode(&root); err != nil {
-		return nil, fmt.Errorf("decode rank-groups tree: %w", err)
-	}
 	groups := make([]CatalogRankGroup, 0, 8)
 	seen := make(map[string]struct{})
-	nodes := 0
-	if err := walkV103RankGroups(root, 0, &nodes, seen, &groups); err != nil {
+	if err := extractV103RankGroups(body, seen, &groups); err != nil {
 		return nil, err
 	}
 	return groups, nil
@@ -67,7 +62,7 @@ func preflightV103RankGroupsTree(body []byte) error {
 	nodes := 0
 	var walk func(int) error
 	walk = func(depth int) error {
-		if depth > 12 {
+		if depth > maxV103RankGroupsDepth {
 			return errors.New("rank-groups response nesting exceeds its limit")
 		}
 		token, err := decoder.Token()
@@ -75,7 +70,7 @@ func preflightV103RankGroupsTree(body []byte) error {
 			return fmt.Errorf("decode rank-groups tree: %w", err)
 		}
 		nodes++
-		if nodes > 512 {
+		if nodes > maxV103RankGroupsNodes {
 			return errors.New("rank-groups response exceeds its node limit")
 		}
 		delim, ok := token.(json.Delim)
@@ -109,68 +104,102 @@ func preflightV103RankGroupsTree(body []byte) error {
 	return nil
 }
 
-func walkV103RankGroups(node any, depth int, nodes *int, seen map[string]struct{}, groups *[]CatalogRankGroup) error {
-	if depth > 12 {
-		return errors.New("rank-groups response nesting exceeds its limit")
-	}
-	*nodes++
-	if *nodes > 512 {
-		return errors.New("rank-groups response exceeds its node limit")
-	}
-	switch value := node.(type) {
-	case map[string]any:
-		if raw, ok := value["rank_with_category_data"]; ok {
-			category, ok := raw.(map[string]any)
-			if ok {
-				if list, ok := category["rank_algo_list"].([]any); ok {
-					for _, row := range list {
-						item, ok := row.(map[string]any)
-						if !ok {
-							continue
-						}
-						id := v103RankAnyString(item["rank_algo"])
-						name := strings.TrimSpace(v103RankAnyString(item["rank_name"]))
-						if id == "" || name == "" || len(id) > 32 || hasControlChars(id) || len(name) > 64 || hasControlChars(name) {
-							continue
-						}
-						if _, ok := seen[id]; ok {
-							continue
-						}
-						seen[id] = struct{}{}
-						*groups = append(*groups, CatalogRankGroup{ID: id, Name: name})
-						if len(*groups) >= 100 {
-							return nil
-						}
+// extractV103RankGroups streams the bookmall response and decodes only the
+// rank category subtree. Unrelated preloaded books are never materialized as an
+// interface{} tree.
+func extractV103RankGroups(body []byte, seen map[string]struct{}, groups *[]CatalogRankGroup) error {
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	var walk func(int) error
+	walk = func(depth int) error {
+		if depth > maxV103RankGroupsDepth {
+			return errors.New("rank-groups response nesting exceeds its limit")
+		}
+		token, err := decoder.Token()
+		if err != nil {
+			return fmt.Errorf("decode rank-groups tree: %w", err)
+		}
+		delim, ok := token.(json.Delim)
+		if !ok || (delim != '{' && delim != '[') {
+			return nil
+		}
+		for decoder.More() {
+			if delim == '{' {
+				keyToken, err := decoder.Token()
+				if err != nil {
+					return fmt.Errorf("decode rank-groups object key: %w", err)
+				}
+				key, ok := keyToken.(string)
+				if !ok {
+					return errors.New("rank-groups object key is not a string")
+				}
+				if key == "rank_with_category_data" {
+					var raw json.RawMessage
+					if err := decoder.Decode(&raw); err != nil {
+						return fmt.Errorf("decode rank_with_category_data: %w", err)
 					}
+					if err := appendV103RankGroupsFromCategory(raw, seen, groups); err != nil {
+						return err
+					}
+					continue
 				}
 			}
-		}
-		for _, child := range value {
-			if err := walkV103RankGroups(child, depth+1, nodes, seen, groups); err != nil {
+			if err := walk(depth + 1); err != nil {
 				return err
 			}
 		}
-	case []any:
-		for _, child := range value {
-			if err := walkV103RankGroups(child, depth+1, nodes, seen, groups); err != nil {
-				return err
-			}
+		if _, err := decoder.Token(); err != nil {
+			return fmt.Errorf("close rank-groups container: %w", err)
+		}
+		return nil
+	}
+	return walk(0)
+}
+
+func appendV103RankGroupsFromCategory(raw json.RawMessage, seen map[string]struct{}, groups *[]CatalogRankGroup) error {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 || raw[0] != '{' || len(*groups) >= maxCatalogRankItems {
+		return nil
+	}
+	var category struct {
+		List json.RawMessage `json:"rank_algo_list"`
+	}
+	if err := json.Unmarshal(raw, &category); err != nil {
+		return nil
+	}
+	listRaw := bytes.TrimSpace(category.List)
+	if len(listRaw) == 0 || listRaw[0] != '[' {
+		return nil
+	}
+	if err := v103RequireJSONArrayLimit(listRaw, maxCatalogRankItems, "rank algo list"); err != nil {
+		return err
+	}
+	var rows []struct {
+		ID   json.RawMessage `json:"rank_algo"`
+		Name json.RawMessage `json:"rank_name"`
+	}
+	if err := json.Unmarshal(listRaw, &rows); err != nil {
+		return nil
+	}
+	for _, row := range rows {
+		id, idErr := v103WireString(row.ID)
+		nameRaw, nameErr := v103WireString(row.Name)
+		if idErr != nil || nameErr != nil {
+			continue
+		}
+		name := strings.TrimSpace(nameRaw)
+		if id == "" || name == "" || len(id) > 32 || hasControlChars(id) || len(name) > 64 || hasControlChars(name) {
+			continue
+		}
+		if _, exists := seen[id]; exists {
+			continue
+		}
+		seen[id] = struct{}{}
+		*groups = append(*groups, CatalogRankGroup{ID: id, Name: name})
+		if len(*groups) >= maxCatalogRankItems {
+			break
 		}
 	}
 	return nil
-}
-
-func v103RankAnyString(value any) string {
-	switch item := value.(type) {
-	case string:
-		return item
-	case json.Number:
-		return item.String()
-	case float64:
-		return strconv.FormatInt(int64(item), 10)
-	default:
-		return ""
-	}
 }
 
 func (p V103CatalogProtocol) BuildRankRowsRequest(profile DeviceProfile, cellID string, offset int, now time.Time) (*http.Request, error) {

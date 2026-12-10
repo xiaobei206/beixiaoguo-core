@@ -8,9 +8,9 @@ import (
 
 func TestV103SearchPreflightBoundsAggregateVideoFanout(t *testing.T) {
 	makeTab := func() map[string]any {
-		rows := make([]any, maxCatalogAuxiliaryItems)
+		rows := make([]any, maxCatalogSearchRows)
 		for i := range rows {
-			videos := make([]any, maxCatalogAuxiliaryItems)
+			videos := make([]any, maxCatalogSearchRows)
 			for j := range videos {
 				videos[j] = map[string]any{
 					"title":        "work",
@@ -34,9 +34,9 @@ func TestV103SearchPreflightBoundsAggregateVideoFanout(t *testing.T) {
 
 func TestV103SearchPreflightChecksAggregateBeforeTypedVideoDecode(t *testing.T) {
 	makeTab := func(malformedFirst bool) map[string]any {
-		rows := make([]any, maxCatalogAuxiliaryItems)
+		rows := make([]any, maxCatalogSearchRows)
 		for i := range rows {
-			videos := make([]any, maxCatalogAuxiliaryItems)
+			videos := make([]any, maxCatalogSearchRows)
 			for j := range videos {
 				title := "valid"
 				if malformedFirst && i == 0 && j == 0 {
@@ -59,9 +59,9 @@ func TestV103SearchPreflightChecksAggregateBeforeTypedVideoDecode(t *testing.T) 
 }
 
 func TestV103SearchPreflightAcceptsExactAggregateVideoLimit(t *testing.T) {
-	rows := make([]any, maxCatalogAuxiliaryItems)
+	rows := make([]any, maxCatalogSearchRows)
 	for i := range rows {
-		videos := make([]any, maxCatalogAuxiliaryItems)
+		videos := make([]any, maxCatalogSearchRows)
 		for j := range videos {
 			videos[j] = map[string]any{"series_id": "7100000000000101", "video_detail": map[string]any{"series_title": "Fixture"}}
 		}
@@ -77,9 +77,9 @@ func TestV103SearchPreflightAcceptsExactAggregateVideoLimit(t *testing.T) {
 }
 
 func TestV103SearchPreflightAcceptsExactAggregateNestedCardLimit(t *testing.T) {
-	videos := make([]any, maxCatalogAuxiliaryItems)
+	videos := make([]any, maxCatalogSearchRows)
 	for i := range videos {
-		cards := make([]any, maxCatalogAuxiliaryItems)
+		cards := make([]any, maxCatalogSearchRows)
 		for j := range cards {
 			cards[j] = map[string]any{"title": "card"}
 		}
@@ -100,9 +100,9 @@ func TestV103SearchPreflightAcceptsExactAggregateNestedCardLimit(t *testing.T) {
 }
 
 func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testing.T) {
-	videos := make([]any, maxCatalogAuxiliaryItems)
+	videos := make([]any, maxCatalogSearchRows)
 	for i := range videos {
-		cards := make([]any, maxCatalogAuxiliaryItems)
+		cards := make([]any, maxCatalogSearchRows)
 		for j := range cards {
 			cards[j] = map[string]any{"title": "card"}
 		}
@@ -132,7 +132,7 @@ func TestV103SearchPreflightBoundsAggregateNestedCardsBeforeTypedDecode(t *testi
 
 func TestV103SearchPreflightBoundsAggregateSeriesVideoListFanoutBeforeTypedDecode(t *testing.T) {
 	makeVideo := func(malformedCover bool) map[string]any {
-		episodes := make([]any, maxCatalogAuxiliaryItems)
+		episodes := make([]any, maxCatalogSeriesEpisodes)
 		seriesCover := any("https://img.invalid/cover.jpg")
 		if malformedCover {
 			// The aggregate resource bound must fail before this field reaches
@@ -149,14 +149,11 @@ func TestV103SearchPreflightBoundsAggregateSeriesVideoListFanoutBeforeTypedDecod
 			},
 		}
 	}
-	videos := make([]any, maxCatalogAuxiliaryItems+1)
+	videos := make([]any, 5)
 	for i := range videos {
 		videos[i] = makeVideo(i == 0)
 	}
-	rows := []any{
-		map[string]any{"video_data": videos[:maxCatalogAuxiliaryItems]},
-		map[string]any{"video_data": videos[maxCatalogAuxiliaryItems:]},
-	}
+	rows := []any{map[string]any{"video_data": videos}}
 	body, err := json.Marshal(map[string]any{
 		"code": 0,
 		"search_tabs": []any{map[string]any{
@@ -174,9 +171,9 @@ func TestV103SearchPreflightBoundsAggregateSeriesVideoListFanoutBeforeTypedDecod
 }
 
 func TestV103SearchPreflightAcceptsExactAggregateSeriesVideoListLimit(t *testing.T) {
-	videos := make([]any, maxCatalogAuxiliaryItems)
+	videos := make([]any, 4)
 	for i := range videos {
-		episodes := make([]any, maxCatalogAuxiliaryItems)
+		episodes := make([]any, maxCatalogSeriesEpisodes)
 		videos[i] = map[string]any{
 			"series_id": "7100000000000101",
 			"video_detail": map[string]any{

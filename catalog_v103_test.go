@@ -627,7 +627,7 @@ func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
 		t.Fatal("oversized series video_data array was accepted")
 	}
 
-	tooManyEpisodes := make([]any, maxCatalogAuxiliaryItems+1)
+	tooManyEpisodes := make([]any, maxCatalogSeriesEpisodes+1)
 	for i := range tooManyEpisodes {
 		tooManyEpisodes[i] = map[string]any{"vid": "episode"}
 	}
@@ -639,7 +639,7 @@ func TestV103SeriesDetailRejectsOversizedPrimaryCollections(t *testing.T) {
 }
 
 func TestV103SearchRejectsOversizedVideoDataArray(t *testing.T) {
-	videos := make([]any, maxCatalogAuxiliaryItems+1)
+	videos := make([]any, maxCatalogSearchRows+1)
 	for i := range videos {
 		videos[i] = map[string]any{"series_id_str": "7100000000000101", "title": "Fixture"}
 	}
@@ -678,7 +678,7 @@ func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
 		}
 	})
 	t.Run("search rows", func(t *testing.T) {
-		rows := make([]any, tooMany)
+		rows := make([]any, maxCatalogSearchRows+1)
 		for i := range rows {
 			rows[i] = map[string]any{"video_data": []any{}}
 		}
@@ -688,7 +688,7 @@ func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
 		}
 	})
 	t.Run("nested cards", func(t *testing.T) {
-		cards := make([]any, tooMany)
+		cards := make([]any, maxCatalogSearchRows+1)
 		for i := range cards {
 			cards[i] = map[string]any{"series_id": "7100000000000101", "series_title": "Fixture"}
 		}
@@ -703,7 +703,7 @@ func TestV103SearchRejectsOversizedCollectionsBeforeTypedDecode(t *testing.T) {
 }
 
 func TestV103SearchAcceptsCollectionsAtConfiguredLimit(t *testing.T) {
-	rows := make([]any, maxCatalogAuxiliaryItems)
+	rows := make([]any, maxCatalogSearchRows)
 	for i := range rows {
 		rows[i] = map[string]any{"video_data": []any{}}
 	}

@@ -269,7 +269,7 @@ func TestV103DiscoverVideoNestedArraysAreBoundedBeforeDecode(t *testing.T) {
 	}{
 		{
 			name: "video list",
-			body: `{"video_detail":{"video_list":` + list(maxCatalogAuxiliaryItems+1) + `}}`,
+			body: `{"video_detail":{"video_list":` + list(maxCatalogSeriesEpisodes+1) + `}}`,
 		},
 		{
 			name: "video detail cards",
@@ -283,7 +283,7 @@ func TestV103DiscoverVideoNestedArraysAreBoundedBeforeDecode(t *testing.T) {
 		})
 	}
 
-	body := `{"video_detail":{"video_list":` + list(maxCatalogAuxiliaryItems) +
+	body := `{"video_detail":{"video_list":` + list(maxCatalogSeriesEpisodes) +
 		`, "video_detail_list":` + list(maxCatalogAuxiliaryItems) + `}}`
 	if err := v103AppendDiscoverVideo(json.RawMessage(body), &[]CatalogItem{}); err != nil {
 		t.Fatalf("arrays exactly at the configured limit rejected: %v", err)
