@@ -7,7 +7,10 @@ import (
 	"strings"
 )
 
-const maxV103SearchAggregateItems = maxCatalogAuxiliaryItems * maxCatalogAuxiliaryItems
+const (
+	maxV103SearchAggregateItems    = maxCatalogSearchRows * maxCatalogSearchRows
+	maxV103SearchAggregateEpisodes = maxCatalogSeriesEpisodes * 4
+)
 
 type v103SearchPreflightBudget struct {
 	rows     int
@@ -16,8 +19,8 @@ type v103SearchPreflightBudget struct {
 	episodes int
 }
 
-func (b *v103SearchPreflightBudget) add(target *int, count int, name string) error {
-	if count > maxV103SearchAggregateItems-*target {
+func (b *v103SearchPreflightBudget) add(target *int, count, limit int, name string) error {
+	if count > limit-*target {
 		return fmt.Errorf("search aggregate %s count exceeds its limit", name)
 	}
 	*target += count
@@ -49,11 +52,11 @@ func preflightV103SearchCollections(body []byte) error {
 		if tab.Type != 11 {
 			continue
 		}
-		rows, err := v103SearchJSONArray(tab.Data, maxCatalogAuxiliaryItems, "rows")
+		rows, err := v103SearchJSONArray(tab.Data, maxCatalogSearchRows, "rows")
 		if err != nil {
 			return err
 		}
-		if err := budget.add(&budget.rows, len(rows), "row"); err != nil {
+		if err := budget.add(&budget.rows, len(rows), maxV103SearchAggregateItems, "row"); err != nil {
 			return err
 		}
 		for rowIndex, rawRow := range rows {
@@ -63,11 +66,11 @@ func preflightV103SearchCollections(body []byte) error {
 			if err := json.Unmarshal(rawRow, &row); err != nil {
 				return fmt.Errorf("decode search preflight row %d: %w", rowIndex+1, err)
 			}
-			videos, err := v103SearchObjectList(row.Videos, maxCatalogAuxiliaryItems, "video_data")
+			videos, err := v103SearchObjectList(row.Videos, maxCatalogSearchRows, "video_data")
 			if err != nil {
 				return err
 			}
-			if err := budget.add(&budget.videos, len(videos), "video"); err != nil {
+			if err := budget.add(&budget.videos, len(videos), maxV103SearchAggregateItems, "video"); err != nil {
 				return err
 			}
 			for videoIndex, rawVideo := range videos {
@@ -100,19 +103,19 @@ func preflightV103SearchCollections(body []byte) error {
 				// series item with zero/missing episode_cnt. Count that fan-out
 				// before typed decoding, matching the parser's skip conditions.
 				if id != "" && title != "" && video.Detail.EpisodeCount == 0 {
-					episodes, err := v103SearchJSONArray(video.Detail.VideoList, maxCatalogAuxiliaryItems, "series video_list")
+					episodes, err := v103SearchJSONArray(video.Detail.VideoList, maxCatalogSeriesEpisodes, "series video_list")
 					if err != nil {
 						return err
 					}
-					if err := budget.add(&budget.episodes, len(episodes), "episode"); err != nil {
+					if err := budget.add(&budget.episodes, len(episodes), maxV103SearchAggregateEpisodes, "episode"); err != nil {
 						return err
 					}
 				}
-				cards, err := v103SearchJSONArray(video.Detail.Cards, maxCatalogAuxiliaryItems, "nested cards")
+				cards, err := v103SearchJSONArray(video.Detail.Cards, maxCatalogSearchRows, "nested cards")
 				if err != nil {
 					return err
 				}
-				if err := budget.add(&budget.cards, len(cards), "card"); err != nil {
+				if err := budget.add(&budget.cards, len(cards), maxV103SearchAggregateItems, "card"); err != nil {
 					return err
 				}
 			}

@@ -214,7 +214,7 @@ func (c *Client) ListDanmaku(ctx context.Context, seriesID, episodeID string, op
 		if err != nil {
 			return newCoreError(CodeProtocol, "catalog.danmaku.parse", err)
 		}
-		if len(window.Items) > options.PageSize {
+		if len(window.Items) > maxDanmakuResponseItems {
 			return newCoreError(CodeProtocol, "catalog.danmaku.parse", errors.New("Danmaku page exceeds its item limit"))
 		}
 		page = DanmakuPage{
@@ -279,7 +279,7 @@ func encodeDanmakuCursor(cursor danmakuCursor) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	token := "d1." + base64.RawURLEncoding.EncodeToString(raw)
+	token := "dm1." + base64.RawURLEncoding.EncodeToString(raw)
 	if len(token) > maxDanmakuCursorBytes {
 		return "", errors.New("Danmaku cursor exceeds its size limit")
 	}
@@ -288,7 +288,10 @@ func encodeDanmakuCursor(cursor danmakuCursor) (string, error) {
 
 func decodeDanmakuCursor(token string) (danmakuCursor, error) {
 	var cursor danmakuCursor
-	payload, ok := strings.CutPrefix(token, "d1.")
+	payload, ok := strings.CutPrefix(token, "dm1.")
+	if !ok {
+		payload, ok = strings.CutPrefix(token, "d1.")
+	}
 	if !ok || len(token) > maxDanmakuCursorBytes {
 		return cursor, errors.New("Danmaku cursor is not valid")
 	}
@@ -455,12 +458,12 @@ func (p V103CatalogProtocol) parseDanmakuResponse(statusCode int, body []byte) (
 		if err != nil || offset < 0 {
 			continue
 		}
-		text := strings.TrimSpace(comment.Common.Content.Text)
+		text := normalizeV103DisplayText(comment.Common.Content.Text)
 		if text == "" {
 			continue
 		}
 		if len(text) > maxDanmakuTextBytes || hasControlChars(text) {
-			return danmakuWindow{}, errors.New("Danmaku text is invalid or exceeds its size limit")
+			continue
 		}
 		id, err := v103WireString(comment.ID)
 		if err != nil || len(id) > maxDanmakuIDBytes || hasControlChars(id) {

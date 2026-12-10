@@ -26,6 +26,8 @@ const (
 	v103VersionCode               = "73932"
 	v103SearchPath                = "/reading/bookapi/search/tab/v"
 	v103SeriesPath                = "/novel/player/video_detail/v1/"
+	maxCatalogSeriesEpisodes      = 2000
+	maxCatalogSearchRows          = 50
 )
 
 // V103CatalogProtocol builds search and single-series request shapes and parses
@@ -151,7 +153,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 		if tab.NextOffset > 0 {
 			page.Cursor = strconv.Itoa(tab.NextOffset)
 		}
-		if err := v103RequireJSONArrayLimit(tab.Data, maxCatalogAuxiliaryItems, "search rows"); err != nil {
+		if err := v103RequireJSONArrayLimit(tab.Data, maxCatalogSearchRows, "search rows"); err != nil {
 			return CatalogPage{}, err
 		}
 		var rows []struct {
@@ -163,7 +165,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 			}
 		}
 		for _, row := range rows {
-			if err := v103RequireObjectListLimit(row.VideoData, maxCatalogAuxiliaryItems, "search video_data"); err != nil {
+			if err := v103RequireObjectListLimit(row.VideoData, maxCatalogSearchRows, "search video_data"); err != nil {
 				return CatalogPage{}, err
 			}
 			videos, err := v103ObjectList(row.VideoData)
@@ -198,7 +200,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 				if id != "" && title != "" {
 					count := video.Detail.EpisodeCount
 					if count == 0 {
-						if itemErr := v103RequireJSONArrayLimit(video.Detail.VideoList, maxCatalogAuxiliaryItems, "search series video_list"); itemErr != nil {
+						if itemErr := v103RequireJSONArrayLimit(video.Detail.VideoList, maxCatalogSeriesEpisodes, "search series video_list"); itemErr != nil {
 							return CatalogPage{}, itemErr
 						}
 						items, itemErr := v103ObjectList(video.Detail.VideoList)
@@ -214,7 +216,7 @@ func (p V103CatalogProtocol) ParseSearchResponse(statusCode int, body []byte) (C
 					})
 					continue
 				}
-				if err := v103RequireJSONArrayLimit(video.Detail.Cards, maxCatalogAuxiliaryItems, "search nested cards"); err != nil {
+				if err := v103RequireJSONArrayLimit(video.Detail.Cards, maxCatalogSearchRows, "search nested cards"); err != nil {
 					return CatalogPage{}, err
 				}
 				var cards []struct {
@@ -463,7 +465,7 @@ func (p V103CatalogProtocol) parseSeriesDetailData(codeRaw, videoData, relatedBo
 	if err != nil {
 		return CatalogSeriesDetail{}, err
 	}
-	if err := v103RequireJSONArrayLimit(wire.Episodes, maxCatalogAuxiliaryItems, "series video_list"); err != nil {
+	if err := v103RequireJSONArrayLimit(wire.Episodes, maxCatalogSeriesEpisodes, "series video_list"); err != nil {
 		return CatalogSeriesDetail{}, err
 	}
 	rawEpisodes, err := v103ObjectList(wire.Episodes)
@@ -591,13 +593,19 @@ func parseV103NonNegativeInt64(raw json.RawMessage, field string) (int64, error)
 	return parsed, nil
 }
 
+// normalizeV103DisplayText accepts benign line breaks/tabs in upstream display
+// copy and reduces them to a single space; schema and URL fields stay strict.
+func normalizeV103DisplayText(value string) string {
+	return strings.Join(strings.Fields(value), " ")
+}
+
 func parseV103SeriesSubtitles(values []string) ([]string, error) {
 	if len(values) > 16 {
 		return nil, errors.New("series subtitle count exceeds its limit")
 	}
 	out := make([]string, 0, len(values))
 	for index, value := range values {
-		value = strings.TrimSpace(value)
+		value = normalizeV103DisplayText(value)
 		if value == "" {
 			continue
 		}
@@ -619,7 +627,7 @@ func parseV103SecondaryInfos(values []struct {
 	}
 	out := make([]CatalogSecondaryInfo, 0, len(values))
 	for index, value := range values {
-		content := strings.TrimSpace(value.Content)
+		content := normalizeV103DisplayText(value.Content)
 		schema := strings.TrimSpace(value.Schema)
 		if content == "" {
 			continue

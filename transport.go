@@ -35,6 +35,7 @@ var (
 	errSignedRedirect        = errors.New("redirect blocked for signed request")
 	errUnsafeMethodRedirect  = errors.New("redirect blocked for state-changing request")
 	errNoRedirect            = errors.New("redirect disabled for request")
+	errTooManyRedirects      = errors.New("stopped after 10 redirects")
 	errRequestBudgetExceeded = errors.New("request budget exceeded")
 	errResponseTooLarge      = errors.New("response body exceeds configured limit")
 )
@@ -119,7 +120,7 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 		}
 		// Redirects are only safe by default for explicitly read-only methods.
 		// Do not maintain a blacklist: extension methods may have side effects.
-		if via[0].Method != http.MethodGet && via[0].Method != http.MethodHead {
+		if via[0].Method != "" && via[0].Method != http.MethodGet && via[0].Method != http.MethodHead {
 			return errUnsafeMethodRedirect
 		}
 		if !sameOrigin(req.URL, via[0].URL) {
@@ -127,7 +128,7 @@ func checkRedirect(req *http.Request, via []*http.Request) error {
 		}
 	}
 	if len(via) >= maxRedirects {
-		return errors.New("stopped after 10 redirects")
+		return errTooManyRedirects
 	}
 	if budget, ok := req.Context().Value(requestBudgetKey{}).(*requestBudget); ok && budget != nil {
 		if err := budget.consume(); err != nil {

@@ -82,7 +82,11 @@ func NewClient(deviceJSON string, profileJSON string) (*Client, error) {
 				return nil, errors.New("invalid_argument")
 			}
 		}
-		initialProfile = []byte(profileJSON)
+		canonicalProfile, err := json.Marshal(saved)
+		if err != nil || len(canonicalProfile) > maxProfileJSONBytes {
+			return nil, errors.New("profile_invalid")
+		}
+		initialProfile = canonicalProfile
 	} else {
 		if err := decodeDeviceJSON(deviceJSON, &device); err != nil {
 			return nil, errors.New("invalid_argument")
@@ -166,11 +170,11 @@ func (c *Client) SearchCues() (string, error) {
 // SeriesBatch loads a bounded batch of series details from a JSON string array.
 func (c *Client) SeriesBatch(seriesIDsJSON string) (string, error) {
 	if len(seriesIDsJSON) > maxOptionsJSONBytes {
-		return "", errors.New("series ID JSON exceeds its size limit")
+		return "", errors.New("options_too_large")
 	}
 	seriesIDs, err := decodeSeriesBatchIDs(seriesIDsJSON)
 	if err != nil {
-		return "", errors.New("series IDs must be a JSON array of strings")
+		return "", errors.New("options_invalid")
 	}
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.GetSeriesBatch(ctx, seriesIDs)
@@ -267,7 +271,10 @@ func (c *Client) CatalogCategories(categoryID string) (string, error) {
 func (c *Client) CatalogCategoryLanding(categoryID string, tab string, filtersJSON string, cursor string) (string, error) {
 	filters, err := decodeCatalogCategoryFilters(filtersJSON)
 	if err != nil {
-		return "", err
+		if len(filtersJSON) > maxOptionsJSONBytes {
+			return "", errors.New("options_too_large")
+		}
+		return "", errors.New("options_invalid")
 	}
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.GetCatalogCategoryLanding(ctx, categoryID, core.CatalogCategoryLandingOptions{
@@ -318,7 +325,7 @@ func (c *Client) GetSeriesDetail(seriesID string) (string, error) {
 // only for a fresh seek; cursor and non-zero startMS are mutually exclusive.
 func (c *Client) ListDanmaku(seriesID string, episodeID string, cursor string, startMS int64, pageSize int32) (string, error) {
 	if len(cursor) > maxOptionsJSONBytes {
-		return "", errors.New("danmaku cursor exceeds its size limit")
+		return "", errors.New("invalid_argument")
 	}
 	return c.withOperation(func(ctx context.Context) (any, error) {
 		return c.inner.ListDanmaku(ctx, seriesID, episodeID, core.DanmakuOptions{
@@ -391,7 +398,9 @@ func (c *Client) ResetProfile() (string, error) {
 
 	// beginOperation adds to activeOperations while holding mu. Setting
 	// resetting in beginExclusiveOperation prevents any further additions.
-	c.activeOperations.Wait()
+	if err := c.waitActiveOperations(ctx); err != nil {
+		return "", err
+	}
 	if err := inner.DeleteProfile(ctx); err != nil {
 		return "", mobileCoreError(err)
 	}
@@ -408,7 +417,9 @@ func (c *Client) ReplaceDeviceProfile() (string, error) {
 	}
 	defer c.finishExclusiveOperation(operationID, cancel)
 
-	c.activeOperations.Wait()
+	if err := c.waitActiveOperations(ctx); err != nil {
+		return "", err
+	}
 	profile, err := inner.ReplaceDeviceProfile(ctx)
 	if err != nil {
 		return "", mobileCoreError(err)
@@ -428,6 +439,23 @@ func (c *Client) ReplaceDeviceProfile() (string, error) {
 		return "", errors.New("serialization_failed")
 	}
 	return string(encoded), nil
+}
+
+func (c *Client) waitActiveOperations(ctx context.Context) error {
+	drained := make(chan struct{})
+	go func() {
+		c.activeOperations.Wait()
+		close(drained)
+	}()
+	select {
+	case <-drained:
+		return nil
+	case <-ctx.Done():
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return errors.New(string(core.CodeTimeout))
+		}
+		return errors.New(string(core.CodeCanceled))
+	}
 }
 
 func (c *Client) beginExclusiveOperation() (*core.Client, context.Context, uint64, context.CancelFunc, error) {
@@ -743,10 +771,11 @@ func scanJSONValueAtDepth(decoder *json.Decoder, depth int) error {
 				if !ok {
 					return errors.New("invalid JSON object member")
 				}
-				if _, exists := seen[key]; exists {
+				foldedKey := strings.ToLower(key)
+				if _, exists := seen[foldedKey]; exists {
 					return errors.New("duplicate JSON object member")
 				}
-				seen[key] = struct{}{}
+				seen[foldedKey] = struct{}{}
 				if err := scanJSONValueAtDepth(decoder, depth+1); err != nil {
 					return err
 				}

@@ -211,6 +211,7 @@ func validateCatalogNewReleasesPage(page *CatalogNewReleasesPage) error {
 		item := &page.Items[index]
 		item.SeriesID = strings.TrimSpace(item.SeriesID)
 		item.Title = strings.TrimSpace(item.Title)
+		item.Description = normalizeV103DisplayText(item.Description)
 		if !validV103SeriesID(item.SeriesID) || item.SeriesID == "0" || item.Title == "" ||
 			len(item.Title) > maxCatalogNewReleaseTextBytes || hasControlChars(item.Title) ||
 			len(item.Description) > 2048 || hasControlChars(item.Description) ||

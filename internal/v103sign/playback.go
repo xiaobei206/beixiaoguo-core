@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"math/bits"
 	"net/url"
 	"strconv"
@@ -53,21 +54,36 @@ var (
 // Medusa header rides along with a valid 551 envelope the live service answers
 // playback with an empty 200 body, while removing it returns the full model
 // (observed 2026-11-10). Account and non-playback requests keep their Medusa.
-func SignPlaybackPOST(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string) {
-	query, headers := signRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
-	// signRequest may bump khronos by a few milliseconds to pick an F13 branch,
+func SignPlaybackPOST(path string, pairs [][2]string, nowMillis int64, deviceID, versionName string, body []byte, entropy *Entropy) (string, map[string]string, error) {
+	query, headers, err := signLegacyRequest(path, pairs, nowMillis, deviceID, versionName, body, entropy)
+	if err != nil {
+		return "", nil, err
+	}
+	// signLegacyRequest may bump khronos by a few milliseconds to pick an F13 branch,
 	// so read back the timestamp it actually put in the query.
-	khronos, _ := strconv.ParseUint(headers["x-khronos"], 10, 64)
+	khronos, err := strconv.ParseUint(headers["x-khronos"], 10, 64)
+	if err != nil {
+		return "", nil, fmt.Errorf("legacy playback signing produced invalid x-khronos: %w", err)
+	}
 	ts := uint32(khronos)
 	bodyMD5 := [16]byte{}
 	if len(body) > 0 {
 		bodyMD5 = md5Raw(body)
 	}
 	aid := playbackAID(query)
-	headers["x-argus"] = argusHeader(query, bodyMD5, ts, randUint32(), aid, queryValue(query, "device_id"), queryValue(query, "iid"))
-	headers["x-ladon"] = ladonHeader(ts, randUint32(), aid)
+	argusNonce, ladonNonce := randUint32()|1, randUint32()|1
+	if entropy != nil {
+		if entropy.ArgusNonce != 0 {
+			argusNonce = entropy.ArgusNonce | 1
+		}
+		if entropy.LadonNonce != 0 {
+			ladonNonce = entropy.LadonNonce | 1
+		}
+	}
+	headers["x-argus"] = argusHeader(query, bodyMD5, ts, argusNonce, aid, queryValue(query, "device_id"), queryValue(query, "iid"))
+	headers["x-ladon"] = ladonHeader(ts, ladonNonce, aid)
 	delete(headers, "x-medusa")
-	return query, headers
+	return query, headers, nil
 }
 
 // argusHeader builds the x-argus value. query is the exact signed query sent on

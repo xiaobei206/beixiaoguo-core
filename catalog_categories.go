@@ -351,6 +351,10 @@ func validateCatalogCategories(result *CatalogCategories) error {
 }
 
 func validateCatalogCategoryLandingPage(result *CatalogCategoryLandingPage) error {
+	if result != nil {
+		result.CategoryName = strings.TrimSpace(result.CategoryName)
+		result.Description = normalizeV103DisplayText(result.Description)
+	}
 	if result == nil || !validCatalogCategoryID(result.CategoryID) ||
 		len(result.CategoryName) > maxCatalogCategoryTextBytes || hasControlChars(result.CategoryName) ||
 		len(result.Description) > 2048 || hasControlChars(result.Description) ||

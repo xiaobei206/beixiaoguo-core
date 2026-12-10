@@ -367,10 +367,13 @@ func (c *Client) replaceDeviceProfile(ctx context.Context, expectedGeneration *u
 		if expectedGeneration != nil && c.playbackProfileGeneration.Load() != *expectedGeneration {
 			current, err := c.loadDeviceProfile(operationCtx)
 			if err != nil {
-				return err
+				if ErrorCodeOf(err) != CodeProfileNotFound {
+					return err
+				}
+			} else {
+				result = current
+				return nil
 			}
-			result = current
-			return nil
 		}
 
 		candidate, err := NewAnonymousDeviceProfile(c.device, nil, c.clock)
@@ -528,13 +531,14 @@ func (c *Client) ensureDeviceHeartbeat(ctx context.Context, profile DeviceProfil
 	const heartbeatInterval = int64((6 * time.Hour) / time.Millisecond)
 	const retryInterval = int64((30 * time.Minute) / time.Millisecond)
 	due := profile.KlinkEGDI == "" || profile.LastDeviceHeartbeatAt <= 0 ||
+		nowMillis < profile.LastDeviceHeartbeatAt ||
 		nowMillis-profile.LastDeviceHeartbeatAt >= heartbeatInterval
 	if !due {
 		return profile
 	}
 	if profile.LastDeviceHeartbeatAttemptAt > 0 &&
-		(nowMillis < profile.LastDeviceHeartbeatAttemptAt ||
-			nowMillis-profile.LastDeviceHeartbeatAttemptAt < retryInterval) {
+		nowMillis >= profile.LastDeviceHeartbeatAttemptAt &&
+		nowMillis-profile.LastDeviceHeartbeatAttemptAt < retryInterval {
 		return profile
 	}
 
@@ -644,6 +648,11 @@ func (c *Client) registerDeviceLocked(ctx context.Context) (DeviceProfile, error
 	}
 	captureAnonymousGuestCookies(&profile, response.Cookies())
 	profile.RegisteredAt = c.clock().UTC()
+	if profile.KlinkEGDI != "" && profile.TTReq != "" {
+		nowMillis := profile.RegisteredAt.UnixMilli()
+		profile.LastDeviceHeartbeatAt = nowMillis
+		profile.LastDeviceHeartbeatAttemptAt = nowMillis
+	}
 	if err := validateDeviceProfile(profile); err != nil || profile.DeviceID == "" || profile.InstallID == "" {
 		return DeviceProfile{}, newCoreError(CodeDeviceRegistration, "device.register", fmt.Errorf("registration response did not contain a valid identity pair"))
 	}

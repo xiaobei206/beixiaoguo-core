@@ -9,6 +9,11 @@ import (
 	"strings"
 )
 
+const (
+	maxShortRankTotalNestedSelectors = maxShortRankSelectors * maxShortRankSelectors
+	maxShortRankTotalActorSubtitles  = maxShortRankItems * maxShortRankItems
+)
+
 // ParseShortRankResponse parses selector metadata and either work or actor rows
 // from the v1.0.3 cell/change response. Numeric identifiers may be strings or
 // JSON numbers, matching the legacy wire format.
@@ -268,7 +273,7 @@ func preflightShortRankCollections(body []byte) error {
 			return err
 		}
 		nestedSelectorCount += len(boards)
-		if nestedSelectorCount > maxShortRankSelectors {
+		if nestedSelectorCount > maxShortRankTotalNestedSelectors {
 			return errors.New("short-rank aggregate nested selector count exceeds its limit")
 		}
 	}
@@ -306,7 +311,7 @@ func preflightShortRankCollections(body []byte) error {
 				return err
 			}
 			subtitleRowCount += len(details)
-			if subtitleRowCount > maxShortRankItems {
+			if subtitleRowCount > maxShortRankTotalActorSubtitles {
 				return errors.New("short-rank aggregate actor subtitle count exceeds its limit")
 			}
 		}

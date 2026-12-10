@@ -6,6 +6,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/md5"
+	crand "crypto/rand"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
@@ -76,7 +77,7 @@ func (p V103DeviceProtocol) BuildHeartbeatRequest(profile DeviceProfile, now tim
 }
 
 func (p V103DeviceProtocol) buildV103DeviceRegisterRequest(profile DeviceProfile, body []byte) (*http.Request, error) {
-	origin, err := v103RegistrationOrigin(p.RegisterOrigin)
+	origin, err := v103DeviceOrigin(p.RegisterOrigin, defaultV103RegisterOrigin)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +161,7 @@ func (p V103DeviceProtocol) BuildActivationRequest(profile DeviceProfile, now ti
 	if now.IsZero() {
 		return nil, errors.New("activation timestamp is required")
 	}
-	origin, err := v103RegistrationOrigin(p.ActivationOrigin)
+	origin, err := v103DeviceOrigin(p.ActivationOrigin, v103ActivationOrigin)
 	if err != nil {
 		return nil, err
 	}
@@ -198,18 +199,18 @@ func (p V103DeviceProtocol) validateActivationResponse(statusCode int, _ []byte)
 	return nil
 }
 
-func v103RegistrationOrigin(configured string) (*url.URL, error) {
+func v103DeviceOrigin(configured, defaultOrigin string) (*url.URL, error) {
 	value := strings.TrimRight(strings.TrimSpace(configured), "/")
 	if value == "" {
-		value = defaultV103RegisterOrigin
+		value = defaultOrigin
 	}
 	u, err := url.Parse(value)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
 		(u.Path != "" && u.Path != "/") {
-		return nil, errors.New("registration origin must be an HTTP(S) origin without path, query, userinfo or fragment")
+		return nil, errors.New("device origin must be an HTTP(S) origin without path, query, userinfo or fragment")
 	}
 	if u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname())) {
-		return nil, errors.New("registration requires HTTPS outside loopback tests")
+		return nil, errors.New("device origin requires HTTPS outside loopback tests")
 	}
 	u.Path = ""
 	return u, nil
@@ -357,11 +358,10 @@ func buildV103DeviceRegisterBody(profile DeviceProfile, deviceID, installID stri
 }
 
 func v103TTEncrypt(input []byte) ([]byte, error) {
-	const prefixHex = "3176c9b6d71579d7e82179c9e7cbde787b54d541bad3b15f2e8fed92293fa25a"
 	const constantHex = "4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58"
-	prefix, err := hex.DecodeString(prefixHex)
-	if err != nil {
-		return nil, err
+	prefix := make([]byte, 32)
+	if _, err := crand.Read(prefix); err != nil {
+		return nil, fmt.Errorf("generate tt-data seed: %w", err)
 	}
 	constant, err := hex.DecodeString(constantHex)
 	if err != nil {

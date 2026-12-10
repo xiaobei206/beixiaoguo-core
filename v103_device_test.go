@@ -70,12 +70,11 @@ func TestV103BuildRegistrationRequestAndDecryptEnvelope(t *testing.T) {
 
 func decryptV103RegistrationEnvelope(t *testing.T, body []byte) []byte {
 	t.Helper()
-	prefix, _ := hex.DecodeString("3176c9b6d71579d7e82179c9e7cbde787b54d541bad3b15f2e8fed92293fa25a")
 	constant, _ := hex.DecodeString("4dd4c2e6b83162090e52b3c7a6733ba41cb2462b829ab58a196b39db57177524f49baf7f08e8d68d26a72e37c1a95a2f1f05a51892aef2949732b62a38aadd58")
-	if len(body) < 6+len(prefix)+aes.BlockSize || !bytes.Equal(body[:6], []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) ||
-		!bytes.Equal(body[6:6+len(prefix)], prefix) {
-		t.Fatal("tt-data prefix mismatch")
+	if len(body) < 6+32+aes.BlockSize || !bytes.Equal(body[:6], []byte{0x74, 0x63, 0x05, 0x10, 0x00, 0x00}) {
+		t.Fatal("tt-data envelope prefix mismatch")
 	}
+	prefix := body[6 : 6+32]
 	ciphertext := body[6+len(prefix):]
 	if len(ciphertext)%aes.BlockSize != 0 {
 		t.Fatal("ciphertext is not block aligned")
@@ -226,8 +225,12 @@ func TestV103ActivationBuildsObservedLegacyRequest(t *testing.T) {
 		!strings.Contains(request.Header.Get("User-Agent"), "Redmi K80 Pro") {
 		t.Fatalf("activation headers incomplete: %#v", request.Header)
 	}
-	if _, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, now); err != nil {
+	defaultReq, err := (V103DeviceProtocol{}).BuildActivationRequest(profile, now)
+	if err != nil {
 		t.Fatalf("default activation origin should be configured: %v", err)
+	}
+	if defaultReq.URL.Host != "log5-applog-lf.fqnovel.com" {
+		t.Fatalf("default activation host = %q, want log5-applog-lf.fqnovel.com", defaultReq.URL.Host)
 	}
 }
 

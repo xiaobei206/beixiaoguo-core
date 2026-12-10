@@ -3,9 +3,12 @@ package core
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/md5"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"sort"
@@ -162,7 +165,7 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 		if requestErr != nil {
 			return PlaybackRequest{}, requestErr
 		}
-		p.applyV5Headers(request, profile, now, false)
+		p.applyV5Headers(request, profile, now, nil)
 		return PlaybackRequest{
 			Request: request, Signing: PlaybackSigningV5,
 			SigningBody: []byte{}, OverrideSigningBody: true,
@@ -183,7 +186,7 @@ func (p V103PlaybackProtocol) buildV5PlaybackRequest(route PlaybackRoute, episod
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	p.applyV5Headers(request, profile, now, true)
+	p.applyV5Headers(request, profile, now, body)
 	return PlaybackRequest{Request: request, Signing: PlaybackSigningV5}, nil
 }
 
@@ -353,10 +356,13 @@ func (p V103PlaybackProtocol) buildLegacyPlaybackRequest(episodeID string, profi
 	if err != nil {
 		return PlaybackRequest{}, err
 	}
-	query, signatureHeaders := v103sign.SignPlaybackPOST(
+	query, signatureHeaders, err := v103sign.SignPlaybackPOST(
 		v103PlaybackLegacyPath, pairs, now.UnixMilli(),
 		profile.DeviceID, v103VersionName, body, nil,
 	)
+	if err != nil {
+		return PlaybackRequest{}, err
+	}
 	rawURL := strings.TrimRight(origin, "/") + v103PlaybackLegacyPath + "?" + query
 	request, err := http.NewRequest(http.MethodPost, rawURL, bytes.NewReader(body))
 	if err != nil {
@@ -406,13 +412,27 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 	if statusCode < 200 || statusCode >= 300 {
 		return PlaybackCandidate{}, fmt.Errorf("unexpected fallback HTTP status %d", statusCode)
 	}
-	if candidate, err := parseV103PlaybackCandidate(body, episodeID); err == nil {
+	candidate, primaryErr := parseV103PlaybackCandidate(body, episodeID)
+	if primaryErr == nil {
 		candidate.FallbackAPI = ""
 		return candidate, nil
+	}
+	var protocolErr *PlaybackProtocolError
+	if errors.As(primaryErr, &protocolErr) {
+		return PlaybackCandidate{}, primaryErr
 	}
 	var outer map[string]json.RawMessage
 	if err := json.Unmarshal(body, &outer); err != nil {
 		return PlaybackCandidate{}, fmt.Errorf("fallback response is not JSON: %w", err)
+	}
+	if code, codeErr := v103WireString(outer["code"]); codeErr != nil {
+		return PlaybackCandidate{}, errors.New("fallback response code is invalid")
+	} else if code != "" && code != "0" {
+		kind := PlaybackFailureProtocol
+		if code == "110001" {
+			kind = PlaybackFailureDeviceRejected
+		}
+		return PlaybackCandidate{}, NewPlaybackProtocolError(kind, fmt.Errorf("fallback service returned code %s", code))
 	}
 	var inner json.RawMessage
 	if raw := outer["video_info"]; len(raw) > 0 {
@@ -457,7 +477,7 @@ func (p V103PlaybackProtocol) ParseFallbackResponse(_ PlaybackRoute, statusCode 
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
-	candidate, err := parseV103PlaybackCandidate(wrapped, episodeID)
+	candidate, err = parseV103PlaybackCandidate(wrapped, episodeID)
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
@@ -577,7 +597,7 @@ func v103PlaybackQueryPairs(profile DeviceProfile, deviceType string, now time.T
 	return pairs, nil
 }
 
-func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile DeviceProfile, now time.Time, hasBody bool) {
+func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile DeviceProfile, now time.Time, body []byte) {
 	request.Header.Set("Accept", "application/json; charset=utf-8,application/x-protobuf")
 	request.Header.Set("User-Agent", v103PlaybackUserAgent(profile.Device))
 	request.Header.Set("x-ss-req-ticket", strconv.FormatInt(now.UnixMilli(), 10))
@@ -585,9 +605,11 @@ func (p V103PlaybackProtocol) applyV5Headers(request *http.Request, profile Devi
 	request.Header.Set("passport-sdk-version", "5051452")
 	request.Header.Set("x-vc-bdturing-sdk-version", "4.0.3.cn")
 	request.Header.Set("x-xs-from-web", "0")
-	if hasBody {
+	if body != nil {
 		request.Header.Set("Content-Type", "application/json; charset=utf-8")
 		request.Header.Set("Content-Encoding", "gzip")
+		sum := md5.Sum(body)
+		request.Header.Set("x-ss-stub", strings.ToUpper(hex.EncodeToString(sum[:])))
 	}
 	if profile.StoreRegion != "" {
 		request.Header.Set("x-tt-store-region", profile.StoreRegion)
@@ -842,6 +864,9 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 			return nil, errors.New("playback video list is invalid")
 		}
 	} else if trimmed[0] == '{' {
+		if err := preflightV103PlaybackMapItems(trimmed); err != nil {
+			return nil, err
+		}
 		var keyed map[string]json.RawMessage
 		if err := json.Unmarshal(trimmed, &keyed); err != nil {
 			return nil, errors.New("playback video map is invalid")
@@ -851,20 +876,22 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 			keys = append(keys, key)
 		}
 		sort.Strings(keys)
+		items := make([]v103PlaybackWireItem, 0, len(keys))
 		for _, key := range keys {
 			var item v103PlaybackWireItem
 			if err := json.Unmarshal(keyed[key], &item); err != nil {
 				return nil, errors.New("playback representation is invalid")
 			}
 			if item.Definition == "" && item.Meta.Definition == "" {
-				item.Definition = key
+				if definition != "" {
+					item.Definition = definition
+				} else {
+					item.Definition = key
+				}
 			}
-			normalized, marshalErr := json.Marshal(item)
-			if marshalErr != nil {
-				return nil, errors.New("playback representation is invalid")
-			}
-			list = append(list, normalized)
+			items = append(items, item)
 		}
+		return items, nil
 	} else {
 		return nil, errors.New("playback video list is neither array nor object")
 	}
@@ -883,6 +910,36 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 		items = append(items, item)
 	}
 	return items, nil
+}
+
+// preflightV103PlaybackMapItems enforces the representation cap before a
+// map-form video_list is expanded into a Go map and then a slice.
+func preflightV103PlaybackMapItems(raw []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	token, err := decoder.Token()
+	if err != nil || token != json.Delim('{') {
+		return errors.New("playback video map is invalid")
+	}
+	count := 0
+	for decoder.More() {
+		if _, err := decoder.Token(); err != nil {
+			return errors.New("playback video map is invalid")
+		}
+		count++
+		if count > v103PlaybackMaxRepresentations {
+			return errors.New("playback response exceeds the 32-representation limit")
+		}
+		if err := skipV103JSONValue(decoder); err != nil {
+			return errors.New("playback video map is invalid")
+		}
+	}
+	if closing, err := decoder.Token(); err != nil || closing != json.Delim('}') {
+		return errors.New("playback video map is invalid")
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return errors.New("playback video map is invalid")
+	}
+	return nil
 }
 
 type v103PlaybackWireItem struct {
@@ -933,7 +990,7 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 			strings.EqualFold(item.VType, "m3u8"),
 		DASH: strings.EqualFold(firstV103NonEmpty(item.Meta.VType, item.VType), "dash"),
 	}
-	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2} {
+	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.M3U8} {
 		decoded, err := decodeV103PlaybackMediaURL(rawURL, seed)
 		if err != nil {
 			continue

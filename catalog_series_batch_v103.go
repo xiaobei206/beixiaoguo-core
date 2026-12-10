@@ -84,7 +84,7 @@ func preflightV103SeriesBatchData(body []byte) error {
 		if !ok {
 			return errors.New("series batch envelope key is not a string")
 		}
-		if key != "data" {
+		if !strings.EqualFold(key, "data") {
 			if err := skipV103JSONValue(decoder); err != nil {
 				return fmt.Errorf("skip series batch envelope field %q: %w", key, err)
 			}
