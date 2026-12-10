@@ -1,6 +1,7 @@
 package core
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -13,6 +14,11 @@ import (
 // or installation and is eligible for one bounded profile replacement.
 func v103DeviceRejectionError(statusCode int, body []byte) error {
 	if statusCode < http.StatusOK || statusCode >= http.StatusMultipleChoices {
+		return nil
+	}
+	// Most successful responses contain neither pinned rejection code; avoid a
+	// complete JSON object decode before route-specific bounded preflight.
+	if !bytes.Contains(body, []byte("263175")) && !bytes.Contains(body, []byte("263176")) {
 		return nil
 	}
 	var envelope struct {

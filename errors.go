@@ -109,7 +109,7 @@ func contextError(ctxErr error, op string) error {
 func classifyTransportError(err error, op string) error {
 	switch {
 	case errors.Is(err, errCrossOriginRedirect), errors.Is(err, errSignedRedirect),
-		errors.Is(err, errUnsafeMethodRedirect), errors.Is(err, errNoRedirect):
+		errors.Is(err, errUnsafeMethodRedirect), errors.Is(err, errNoRedirect), errors.Is(err, errTooManyRedirects):
 		return newCoreError(CodeRedirectRejected, op, err)
 	case errors.Is(err, errRequestBudgetExceeded):
 		return newCoreError(CodeRequestBudgetExceeded, op, err)
