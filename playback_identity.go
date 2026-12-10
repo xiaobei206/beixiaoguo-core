@@ -275,12 +275,26 @@ func (c *Client) getPlaybackIdentityForGeneration(ctx context.Context, force boo
 	refresh := func(refreshCtx context.Context) (playbackIdentity, error) {
 		exchange := func(request *http.Request) (int, []byte, error) {
 			exchangeCtx := refreshCtx
-			var cancel context.CancelFunc
-			if request != nil && request.Context() != nil && request.Context().Done() != nil {
-				exchangeCtx, cancel = context.WithCancel(refreshCtx)
-				stop := context.AfterFunc(request.Context(), cancel)
-				defer stop()
-				defer cancel()
+			if request != nil && request.Context() != nil {
+				reqCtx := request.Context()
+				if deadline, ok := reqCtx.Deadline(); ok {
+					var cancelDeadline context.CancelFunc
+					exchangeCtx, cancelDeadline = context.WithDeadline(exchangeCtx, deadline)
+					defer cancelDeadline()
+				}
+				if reqCtx.Done() != nil {
+					var cancelReq context.CancelFunc
+					exchangeCtx, cancelReq = context.WithCancel(exchangeCtx)
+					stop := context.AfterFunc(reqCtx, func() {
+						// Preserve the activation request's own timeout as a deadline
+						// error. Explicit cancellation must still stop the exchange.
+						if !errors.Is(reqCtx.Err(), context.DeadlineExceeded) {
+							cancelReq()
+						}
+					})
+					defer stop()
+					defer cancelReq()
+				}
 			}
 			return c.doPlaybackIdentityExchange(exchangeCtx, request)
 		}

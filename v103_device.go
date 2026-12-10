@@ -76,7 +76,7 @@ func (p V103DeviceProtocol) BuildHeartbeatRequest(profile DeviceProfile, now tim
 }
 
 func (p V103DeviceProtocol) buildV103DeviceRegisterRequest(profile DeviceProfile, body []byte) (*http.Request, error) {
-	origin, err := v103RegistrationOrigin(p.RegisterOrigin)
+	origin, err := v103DeviceOrigin(p.RegisterOrigin, defaultV103RegisterOrigin)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +160,7 @@ func (p V103DeviceProtocol) BuildActivationRequest(profile DeviceProfile, now ti
 	if now.IsZero() {
 		return nil, errors.New("activation timestamp is required")
 	}
-	origin, err := v103RegistrationOrigin(p.ActivationOrigin)
+	origin, err := v103DeviceOrigin(p.ActivationOrigin, v103ActivationOrigin)
 	if err != nil {
 		return nil, err
 	}
@@ -198,18 +198,18 @@ func (p V103DeviceProtocol) validateActivationResponse(statusCode int, _ []byte)
 	return nil
 }
 
-func v103RegistrationOrigin(configured string) (*url.URL, error) {
+func v103DeviceOrigin(configured, defaultOrigin string) (*url.URL, error) {
 	value := strings.TrimRight(strings.TrimSpace(configured), "/")
 	if value == "" {
-		value = defaultV103RegisterOrigin
+		value = defaultOrigin
 	}
 	u, err := url.Parse(value)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
 		(u.Path != "" && u.Path != "/") {
-		return nil, errors.New("registration origin must be an HTTP(S) origin without path, query, userinfo or fragment")
+		return nil, errors.New("device origin must be an HTTP(S) origin without path, query, userinfo or fragment")
 	}
 	if u.Scheme != "https" && !(u.Scheme == "http" && isLoopbackHost(u.Hostname())) {
-		return nil, errors.New("registration requires HTTPS outside loopback tests")
+		return nil, errors.New("device origin requires HTTPS outside loopback tests")
 	}
 	u.Path = ""
 	return u, nil

@@ -422,6 +422,11 @@ func (c *Client) signRequestWithBodyOverride(ctx context.Context, req *http.Requ
 			if strings.TrimSpace(value) == "" || strings.ContainsAny(value, "\r\n") {
 				return nil, newCoreError(CodeSignatureInvalid, "signer.sign", errors.New("signer returned an invalid header value"))
 			}
+		}
+		// Signers may replace adapter-prepopulated placeholder values (notably
+		// x-ss-req-ticket) while still returning multiple values for a custom header.
+		clone.Header.Del(name)
+		for _, value := range values {
 			clone.Header.Add(name, value)
 		}
 	}
