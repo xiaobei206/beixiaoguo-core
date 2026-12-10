@@ -90,3 +90,65 @@ func TestV103PlaybackRawItemsPreflightsMapSize(t *testing.T) {
 	if _,err:=v103PlaybackRawItems([]byte(body.String()),""); err==nil { t.Fatal("oversized video map accepted") }
 	if err:=preflightV103PlaybackMapItems([]byte(`{"360p":{},"720p":{}}`)); err!=nil { t.Fatalf("valid video map rejected: %v",err) }
 }
+
+func TestV103SeriesBatchPreflightMatchesCaseInsensitiveFieldNames(t *testing.T) {
+	var body strings.Builder
+	body.WriteString(`{"CoDe":0,"DaTa":{`)
+	for i := 0; i < maxCatalogSeriesBatchIDs+1; i++ {
+		if i > 0 { body.WriteByte(',') }
+		fmt.Fprintf(&body, `"%d":{}`, 7100000000000100+i)
+	}
+	body.WriteString(`}}`)
+	if err := preflightV103SeriesBatchData([]byte(body.String())); err == nil {
+		t.Fatal("case-variant data key bypassed series-batch preflight")
+	}
+}
+
+func TestV103DiscoverPreflightCountsCellVideoDetailCards(t *testing.T) {
+	var body strings.Builder
+	body.WriteByte('[')
+	for cell := 0; cell < 9; cell++ {
+		if cell > 0 { body.WriteByte(',') }
+		body.WriteString(`{"video_detail":{"video_detail_list":[`)
+		for card := 0; card < maxCatalogAuxiliaryItems; card++ {
+			if card > 0 { body.WriteByte(',') }
+			body.WriteString(`{}`)
+		}
+		body.WriteString(`]}}`)
+	}
+	body.WriteByte(']')
+	if err := preflightV103DiscoverCellsDepth([]byte(body.String()), 0, new(int), new(int)); err == nil {
+		t.Fatal("aggregate cell-level video_detail cards bypassed discover preflight")
+	}
+}
+
+func TestV103CatalogParsersHandleMultilineDisplayText(t *testing.T) {
+	got, err := parseV103SeriesSubtitles([]string{"first\nsecond", " third\tline "})
+	if err != nil || strings.Join(got, "|") != "first second|third line" {
+		t.Fatalf("subtitles=%q err=%v", got, err)
+	}
+	if got := normalizeV103DisplayText("first\nsecond\tline"); got != "first second line" {
+		t.Fatalf("normalized display text=%q", got)
+	}
+}
+
+func TestShortRankInheritsSessionWhenContinuationOmitsIt(t *testing.T) {
+	if got := shortRankContinuationSession("previous-session", ""); got != "previous-session" {
+		t.Fatalf("inherited session=%q", got)
+	}
+	if got := shortRankContinuationSession("previous-session", "new-session"); got != "new-session" {
+		t.Fatalf("updated session=%q", got)
+	}
+}
+
+func TestDanmakuParserSkipsInvalidTextRows(t *testing.T) {
+	raw := []byte(`{"code":0,"data":{"data_list":[
+		{"comment":{"comment_id":"9100000000000001","common":{"content":{"text":"bad\nrow"}},"expand":{"offset_time":120}}},
+		{"comment":{"comment_id":"9100000000000002","common":{"content":{"text":"clean row"}},"expand":{"offset_time":250}}}
+	]}}`)
+	window, err := (V103CatalogProtocol{}).parseDanmakuResponse(http.StatusOK, raw)
+	if err != nil { t.Fatal(err) }
+	if len(window.Items) != 1 || window.Items[0].Text != "clean row" {
+		t.Fatalf("items=%+v", window.Items)
+	}
+}
