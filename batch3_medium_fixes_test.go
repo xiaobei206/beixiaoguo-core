@@ -120,15 +120,58 @@ func TestPlaybackIdentityCacheRetriesAfterLeaderRequestBudgetExhaustion(t *testi
 	if err != nil {
 		t.Fatal(err)
 	}
+	started := make(chan struct{})
+	failLeader := make(chan struct{})
 	var calls atomic.Int32
-	got, gen, err := cache.get(context.Background(), false, time.Unix(10, 0), func(context.Context) (playbackIdentity, error) {
-		if calls.Add(1) == 1 {
-			return playbackIdentity{}, newCoreError(CodeRequestBudgetExceeded, "test", errRequestBudgetExceeded)
+	leaderResult := make(chan error, 1)
+	go func() {
+		_, _, err := cache.get(context.Background(), false, time.Unix(10, 0), func(context.Context) (playbackIdentity, error) {
+			calls.Add(1)
+			close(started)
+			<-failLeader
+			return playbackIdentity{}, newCoreError(CodeRequestBudgetExceeded, "leader", errRequestBudgetExceeded)
+		})
+		leaderResult <- err
+	}()
+	<-started
+
+	type result struct {
+		value playbackIdentity
+		gen   uint64
+		err   error
+	}
+	waiterResult := make(chan result, 1)
+	go func() {
+		value, gen, err := cache.get(context.Background(), true, time.Unix(10, 0), func(context.Context) (playbackIdentity, error) {
+			calls.Add(1)
+			return testPlaybackIdentity("recovered"), nil
+		})
+		waiterResult <- result{value, gen, err}
+	}()
+	deadline := time.Now().Add(time.Second)
+	for {
+		cache.mu.Lock()
+		waiters := 0
+		if cache.refresh != nil {
+			waiters = cache.refresh.waiters
 		}
-		return testPlaybackIdentity("recovered"), nil
-	})
-	if err != nil || gen != 1 || got.DeviceID != "device-recovered" || calls.Load() != 2 {
-		t.Fatalf("result=(%+v,%d,%v), calls=%d", got, gen, err, calls.Load())
+		cache.mu.Unlock()
+		if waiters == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("healthy waiter did not join budget-limited leader")
+		}
+		time.Sleep(time.Millisecond)
+	}
+
+	close(failLeader)
+	if err := <-leaderResult; ErrorCodeOf(err) != CodeRequestBudgetExceeded {
+		t.Fatalf("leader error=%v, want request_budget_exceeded", err)
+	}
+	got := <-waiterResult
+	if got.err != nil || got.gen != 1 || got.value.DeviceID != "device-recovered" || calls.Load() != 2 {
+		t.Fatalf("waiter result=(%+v,%d,%v), refresh calls=%d", got.value, got.gen, got.err, calls.Load())
 	}
 }
 
