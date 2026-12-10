@@ -264,7 +264,9 @@ func TestDanmakuParserSkipsInvalidTextRows(t *testing.T) {
 		{"comment":{"comment_id":"9100000000000002","common":{"content":{"text":"clean row"}},"expand":{"offset_time":250}}}
 	]}}`)
 	window, err := (V103CatalogProtocol{}).parseDanmakuResponse(http.StatusOK, raw)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(window.Items) != 2 || window.Items[0].Text != "line1 line2" || window.Items[1].Text != "clean row" {
 		t.Fatalf("items=%+v", window.Items)
 	}
@@ -289,6 +291,10 @@ func TestM5CatalogMissingShowTypeAndMultilineDescriptions(t *testing.T) {
 func TestV103DiscoverCellVideoDetailAcceptsSingleObject(t *testing.T) {
 	body := []byte(`[{"video_detail":{"video_detail_list":{"series_id":"7100000000001001","series_title":"Single object"}}}]`)
 	var items []CatalogItem
-	if err := v103ParseDiscoverCells(body, &items); err != nil { t.Fatalf("single-object video_detail_list was rejected: %v", err) }
-	if len(items) != 1 || items[0].ID != "7100000000001001" || items[0].Title != "Single object" { t.Fatalf("unexpected discover items: %+v", items) }
+	if err := v103ParseDiscoverCells(body, &items); err != nil {
+		t.Fatalf("single-object video_detail_list was rejected: %v", err)
+	}
+	if len(items) != 1 || items[0].ID != "7100000000001001" || items[0].Title != "Single object" {
+		t.Fatalf("unexpected discover items: %+v", items)
+	}
 }
