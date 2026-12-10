@@ -27,7 +27,7 @@ const (
 	v103SearchPath                = "/reading/bookapi/search/tab/v"
 	v103SeriesPath                = "/novel/player/video_detail/v1/"
 	maxCatalogSeriesEpisodes      = 2000
-	maxCatalogSearchRows          = 64
+	maxCatalogSearchRows          = 50
 )
 
 // V103CatalogProtocol builds search and single-series request shapes and parses
@@ -593,13 +593,19 @@ func parseV103NonNegativeInt64(raw json.RawMessage, field string) (int64, error)
 	return parsed, nil
 }
 
+// normalizeV103DisplayText accepts benign line breaks/tabs in upstream display
+// copy and reduces them to a single space; schema and URL fields stay strict.
+func normalizeV103DisplayText(value string) string {
+	return strings.Join(strings.Fields(value), " ")
+}
+
 func parseV103SeriesSubtitles(values []string) ([]string, error) {
 	if len(values) > 16 {
 		return nil, errors.New("series subtitle count exceeds its limit")
 	}
 	out := make([]string, 0, len(values))
 	for index, value := range values {
-		value = strings.TrimSpace(value)
+		value = normalizeV103DisplayText(value)
 		if value == "" {
 			continue
 		}
@@ -621,7 +627,7 @@ func parseV103SecondaryInfos(values []struct {
 	}
 	out := make([]CatalogSecondaryInfo, 0, len(values))
 	for index, value := range values {
-		content := strings.TrimSpace(value.Content)
+		content := normalizeV103DisplayText(value.Content)
 		schema := strings.TrimSpace(value.Schema)
 		if content == "" {
 			continue

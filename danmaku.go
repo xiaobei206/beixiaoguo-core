@@ -460,7 +460,7 @@ func (p V103CatalogProtocol) parseDanmakuResponse(statusCode int, body []byte) (
 			continue
 		}
 		if len(text) > maxDanmakuTextBytes || hasControlChars(text) {
-			return danmakuWindow{}, errors.New("Danmaku text is invalid or exceeds its size limit")
+			continue
 		}
 		id, err := v103WireString(comment.ID)
 		if err != nil || len(id) > maxDanmakuIDBytes || hasControlChars(id) {

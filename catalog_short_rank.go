@@ -298,16 +298,22 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 			HasMore:  decoded.HasMore,
 		}
 		if decoded.HasMore {
+			// Do not fail a useful page when the opaque cursor would exceed its
+			// bounded cumulative de-duplication state; end pagination instead.
+			if len(nextSeen) > maxShortRankSeenIDs {
+				page.HasMore = false
+				return nil
+			}
+			session := shortRankContinuationSession(cursor.Session, decoded.SessionID)
 			if decoded.NextOffset <= cursor.Offset || len(items) == 0 ||
-				len(nextSeen) == 0 || len(nextSeen) > maxShortRankSeenIDs ||
-				decoded.SessionID == "" {
+				len(nextSeen) == 0 || session == "" {
 				return newCoreError(CodeProtocol, "catalog.short_rank.cursor", errors.New("server pagination state cannot be continued safely"))
 			}
 			next := shortRankCursor{
 				Version: 1,
 				Offset:  decoded.NextOffset,
 				Seen:    nextSeen,
-				Session: decoded.SessionID,
+				Session: session,
 				Content: selectedContent,
 				Board:   selectedBoard,
 			}
@@ -330,6 +336,13 @@ func (c *Client) ShortRank(ctx context.Context, options CatalogShortRankOptions)
 	return page, nil
 }
 
+func shortRankContinuationSession(previous, incoming string) string {
+	if incoming != "" {
+		return incoming
+	}
+	return previous
+}
+
 func validateShortRankResponse(response *CatalogShortRankResponse) error {
 	if response == nil || len(response.Contents) > maxShortRankSelectors || len(response.Items) > maxShortRankItems ||
 		response.NextOffset < 0 || response.NextOffset > maxShortRankOffset ||
@@ -345,6 +358,7 @@ func validateShortRankResponse(response *CatalogShortRankResponse) error {
 	}
 	for index := range response.Contents {
 		content := &response.Contents[index]
+		content.Name = normalizeV103DisplayText(content.Name)
 		if !validShortRankSelector(content.ID) || len(content.Name) > maxShortRankTextBytes ||
 			hasControlChars(content.Name) || len(content.Boards) > maxShortRankSelectors {
 			return fmt.Errorf("short-rank content selector %d is invalid", index+1)
@@ -352,13 +366,23 @@ func validateShortRankResponse(response *CatalogShortRankResponse) error {
 		if content.Boards == nil {
 			content.Boards = []CatalogRankBoard{}
 		}
-		for boardIndex, board := range content.Boards {
+		for boardIndex := range content.Boards {
+			board := &content.Boards[boardIndex]
+			board.Name = normalizeV103DisplayText(board.Name)
 			if !validShortRankSelector(board.ID) || len(board.Name) > maxShortRankTextBytes || hasControlChars(board.Name) {
 				return fmt.Errorf("short-rank board selector %d/%d is invalid", index+1, boardIndex+1)
 			}
 		}
 	}
-	for index, item := range response.Items {
+	for index := range response.Items {
+		item := &response.Items[index]
+		item.Score = normalizeV103DisplayText(item.Score)
+		item.Title = normalizeV103DisplayText(item.Title)
+		item.Actor = normalizeV103DisplayText(item.Actor)
+		item.Intro = normalizeV103DisplayText(item.Intro)
+		for detailIndex := range item.Details {
+			item.Details[detailIndex] = normalizeV103DisplayText(item.Details[detailIndex])
+		}
 		if item.Position != index+1 {
 			return fmt.Errorf("short-rank item %d has a non-contiguous position", index+1)
 		}
