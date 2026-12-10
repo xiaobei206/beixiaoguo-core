@@ -279,7 +279,7 @@ func encodeDanmakuCursor(cursor danmakuCursor) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	token := "d1." + base64.RawURLEncoding.EncodeToString(raw)
+	token := "dm1." + base64.RawURLEncoding.EncodeToString(raw)
 	if len(token) > maxDanmakuCursorBytes {
 		return "", errors.New("Danmaku cursor exceeds its size limit")
 	}
@@ -288,7 +288,10 @@ func encodeDanmakuCursor(cursor danmakuCursor) (string, error) {
 
 func decodeDanmakuCursor(token string) (danmakuCursor, error) {
 	var cursor danmakuCursor
-	payload, ok := strings.CutPrefix(token, "d1.")
+	payload, ok := strings.CutPrefix(token, "dm1.")
+	if !ok {
+		payload, ok = strings.CutPrefix(token, "d1.")
+	}
 	if !ok || len(token) > maxDanmakuCursorBytes {
 		return cursor, errors.New("Danmaku cursor is not valid")
 	}

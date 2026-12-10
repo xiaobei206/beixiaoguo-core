@@ -987,7 +987,7 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 			strings.EqualFold(item.VType, "m3u8"),
 		DASH: strings.EqualFold(firstV103NonEmpty(item.Meta.VType, item.VType), "dash"),
 	}
-	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2} {
+	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.M3U8} {
 		decoded, err := decodeV103PlaybackMediaURL(rawURL, seed)
 		if err != nil {
 			continue
