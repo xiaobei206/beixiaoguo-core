@@ -190,7 +190,7 @@ func (c *Client) doSignedCatalogRequestWithFallback(
 		response, err := c.doWithPolicy(ctx, signed, requestPolicy{signed: true})
 		closeRequestBody(signed)
 		if err != nil {
-			if !triedBackup && backupBuilder != nil && ctx.Err() == nil && v103FallbackTransportRetryable(err) {
+			if !triedBackup && !triedLegacy && backupBuilder != nil && ctx.Err() == nil && v103FallbackTransportRetryable(err) {
 				request, err = backupBuilder()
 				if err != nil {
 					return 0, nil, newCoreError(CodeProtocol, operation+".fallback.build", err)
@@ -204,7 +204,7 @@ func (c *Client) doSignedCatalogRequestWithFallback(
 			return 0, nil, newCoreError(CodeTransport, "client.catalog.request", errors.New("transport returned a nil response"))
 		}
 
-		if response.StatusCode >= 500 && !triedBackup && backupBuilder != nil {
+		if response.StatusCode >= 500 && !triedBackup && !triedLegacy && backupBuilder != nil {
 			_ = response.Body.Close()
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return 0, nil, contextError(ctxErr, operation)
@@ -219,7 +219,7 @@ func (c *Client) doSignedCatalogRequestWithFallback(
 
 		body, readErr := readAndCloseResponse(response)
 		if readErr != nil {
-			if !triedBackup && backupBuilder != nil && ctx.Err() == nil && v103FallbackTransportRetryable(readErr) {
+			if !triedBackup && !triedLegacy && backupBuilder != nil && ctx.Err() == nil && v103FallbackTransportRetryable(readErr) {
 				request, err = backupBuilder()
 				if err != nil {
 					return 0, nil, newCoreError(CodeProtocol, operation+".fallback.build", err)
@@ -229,7 +229,7 @@ func (c *Client) doSignedCatalogRequestWithFallback(
 			}
 			return 0, nil, readErr
 		}
-		if !triedBackup && backupBuilder != nil &&
+		if !triedBackup && !triedLegacy && backupBuilder != nil &&
 			response.StatusCode >= 200 && response.StatusCode < 300 &&
 			v103FallbackResponseRetryable(body) {
 			request, err = backupBuilder()
