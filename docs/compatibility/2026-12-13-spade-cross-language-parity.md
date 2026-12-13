@@ -19,6 +19,8 @@
 
 ## 验证状态
 
-- 自动化 Go CI、移动绑定 CI：本记录创建时尚待新提交的 GitHub Actions 实际结果；通过后在 HANDOFF 中按确切 SHA 与 run ID 更新。
-- 真实上游播放与 Android/iOS 实机：本次没有执行，不能从参考向量或 CI 推断为已通过。
-- 该修复范围可以通过同一公开向量和本地确定性测试复现；如后续更换 Base64 库，新增的变体测试应保留。
+- **Source/test SHA：** `912095716ce820cd3fe2c75c4c203aa230667b2e`.
+- **Exact-SHA Go CI：** [run #49092838305](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49092838305), completed/success. Go 1.26 job #151013043581 and Go 1.27 job #151013043821 passed formatting, vet, full tests, race tests, package builds, parser benchmark, heap-profile capture and evidence upload.
+- **Exact-SHA Mobile bindings CI：** [run #49092838320](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49092838320), completed/success. Android AAR job #151013043732 and iOS device+simulator XCFramework job #151013043906 passed; paired artifact verifier #151013669024 also passed checksum, source-SHA and matching API-snapshot checks. Android artifact #16667705517 (13,406,218 bytes), iOS artifact #16667396509 (20,766,567 bytes).
+- **Validation boundary:** These results prove the deterministic source/tests and the exact-source mobile artifacts build and verify; they do not prove any live encrypted stream decrypts or plays. Physical Android/iOS playback was not run in this task.
+- Keep the live-vector and CRLF/non-canonical-padding tests if the Base64 library is ever replaced.
