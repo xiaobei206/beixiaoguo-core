@@ -22,13 +22,12 @@ func TestDeriveSpadeMatchesReferenceVector(t *testing.T) {
 	}
 }
 
-
 func TestDeriveSpadeMatchesBase64CompatibilityVariants(t *testing.T) {
 	cases := []struct {
 		name  string
 		value string
 	}{
-		{name: "CRLF line break", value: strings.Replace(liveSpade, "zhT", "zhT\\r\\n", 1)},
+		{name: "CRLF line break", value: strings.Replace(liveSpade, "zhT", "zhT\r\n", 1)},
 		{name: "non-canonical unused padding bits", value: strings.TrimSuffix(liveSpade, "Q==") + "R=="},
 	}
 	for _, tc := range cases {
