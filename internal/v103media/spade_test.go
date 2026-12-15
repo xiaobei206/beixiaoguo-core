@@ -19,7 +19,6 @@ func TestDeriveSpadeMatchesReferenceVector(t *testing.T) {
 	}
 }
 
-
 func TestDeriveSpadeAcceptsUnpaddedStandardBase64(t *testing.T) {
 	key, err := DeriveSpade(strings.TrimRight(liveSpade, "="))
 	if err != nil {

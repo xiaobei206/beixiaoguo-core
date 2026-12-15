@@ -2773,18 +2773,17 @@ func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
 	}
 }
 
-
 // TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata covers clear
 // video_tab rows that carry gear_des_key/check_info without explicit DRM fields.
 func TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata(t *testing.T) {
 	video := map[string]any{
-		"video_id": "clear-video-tab-episode31",
-		"media_type": "video",
+		"video_id":       "clear-video-tab-episode31",
+		"media_type":     "video",
 		"video_duration": 64.12,
 		"video_list": []any{map[string]any{
-			"main_url": "https://media.invalid/clear-episode31.mp4",
+			"main_url":     "https://media.invalid/clear-episode31.mp4",
 			"gear_des_key": "legacy-metadata-not-a-content-key",
-			"check_info": map[string]any{"check_info": "segment metadata"},
+			"check_info":   map[string]any{"check_info": "segment metadata"},
 			"video_meta": map[string]any{
 				"definition": "720p", "codec_type": "bytevc1",
 				"vwidth": 1280, "vheight": 720, "bitrate": 1800000,
@@ -2825,7 +2824,6 @@ func TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata(t *testing.T) {
 		t.Fatalf("clear playback contains protected streams: %+v", playback)
 	}
 }
-
 
 func TestNewPlaybackKeyMaterialAcceptsUnpaddedStandardBase64(t *testing.T) {
 	const wrapped = "nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ"
