@@ -755,8 +755,6 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	return candidate, nil
 }
 
-func isV103ByteVC2Codec
-
 func isV103ByteVC2Codec(codec string) bool {
 	switch canonicalPlaybackCodec(codec) {
 	case "bytevc2", "vvc":
@@ -880,8 +878,6 @@ func parseV103PlaybackMeta(raw json.RawMessage) v103PlaybackMeta {
 	_ = json.Unmarshal(object, &meta)
 	return meta
 }
-
-func v103PlaybackEntry
 
 func v103PlaybackEntry(raw []byte, episodeID string) (map[string]json.RawMessage, map[string]json.RawMessage, error) {
 	var envelope map[string]json.RawMessage
@@ -1264,8 +1260,6 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 	}
 	return stream, nil
 }
-
-func v103PlaybackTruthy
 
 func v103PlaybackTruthy(raw json.RawMessage) bool {
 	value := bytes.TrimSpace(raw)
