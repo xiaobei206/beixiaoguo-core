@@ -1,3 +1,14 @@
+## Current source/test snapshot — 2026-12-15 (OpenHongguo playback compatibility fixes)
+
+- **Current source/test SHA:** `b7f8c7be5a71c547104b9e3b9d9d2b57ae097a81`. The implementation batch is `9df2061a7e7611b9f52b7867144516d8c7c43064`; the follow-up commit `b7f8c7be5a71c547104b9e3b9d9d2b57ae097a81` only corrects Go formatting in the added regression tests.
+- **Upstream behavior reviewed:** OpenHongguo v1.1.1 unpadded standard-Base64 Spade material (`b8578eab8320772b2ab5a41b63f2a6af42e4f98c`); v1.1.2 playback-model compatibility (`0c48ce7f7c1a69c2503a09f943313c6a04b832eb)); v1.1.3 clear video_tab DRM detection (`d4fdb29e23cdede88f8fa68e54b6171069e204e0`). The latest v1.1.3 release commit is `1709879da9a20c520e66fc12aeaacadd3419011f`. These are behavior references; the Go implementation remains native to this repository.
+- **Applied fixes:** (1) `gear_des_key` and `check_info` no longer make a stream protected by themselves; (2) nested `encrypt_info` DRM fields remain recognized; (3) key-envelope validation and Spade derivation accept standard Base64 with omitted padding, while malformed strings that contain padding are not silently normalized.
+- **Regression coverage:** `TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata`, `TestNewPlaybackKeyMaterialAcceptsUnpaddedStandardBase64`, and `TestDeriveSpadeAcceptsUnpaddedStandardBase64`.
+- **Exact-SHA CI:** [Go CI #49560123644](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49560123644) and [Mobile bindings CI #49560123866](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49560123866) both completed/success on this source/test SHA. Go 1.26/1.27 and Android/iOS artifact verification jobs completed successfully.
+- **Release status:** this source/test SHA has not been tagged or published. `docs/release/ACCEPTANCE.md` still records ROOT_LICENSE, DEPENDENCY_LICENSES, API_FREEZE, M2/M3/M4 review, M5 app integration, live protocol, Android/iOS/TV device acceptance and OWNER_SIGNOFF as PENDING. No live episode-31 or physical-device pass is claimed. The release preflight remains fail-closed until its required evidence is recorded.
+
+---
+
 ## Current release gate snapshot — 2026-12-05 (v1.0.7 explicit anonymous-device rejection recovery)
 
 - **Current source/test SHA:** `7345d2f4edd4ffd40d34320859d6cc44b4854350`, current `main` before this docs sync. The final code delta is limited to sentinel-scoped recovery and its regression test.
