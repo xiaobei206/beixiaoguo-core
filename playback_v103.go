@@ -632,17 +632,21 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	if err != nil {
 		return PlaybackCandidate{}, err
 	}
-	// The reference SDK extracts fallback_api independently of whether the
-	// primary media model is usable. Preserve it in the partial candidate so
-	// ResolvePlayback can still attempt the protocol-provided fallback on parse
-	// or validation failures.
 	candidate := PlaybackCandidate{
-		EpisodeID:   episodeID,
+		EpisodeID: episodeID,
 		FallbackAPI: v103PlaybackFallbackValue(entry["fallback_api"]),
 	}
 	modelRaw, err := v103PlaybackObject(entry["video_model"])
 	if err != nil {
-		return candidate, err
+		_, hasVideoList := entry["video_list"]
+		_, hasDynamicVideo := entry["dynamic_video"]
+		if !hasVideoList && !hasDynamicVideo {
+			return candidate, errors.New("playback video model is missing")
+		}
+		modelRaw, err = json.Marshal(entry)
+		if err != nil {
+			return candidate, errors.New("playback direct model is invalid")
+		}
 	}
 	var video v103PlaybackVideoModel
 	if err := json.Unmarshal(modelRaw, &video); err != nil {
@@ -656,38 +660,43 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	if err != nil {
 		return candidate, err
 	}
-	candidate.VideoID = strings.TrimSpace(video.VideoID)
-	candidate.MediaType = strings.TrimSpace(video.MediaType)
+	candidate.VideoID = video.VideoID.String()
+	candidate.MediaType = video.MediaType.String()
 	candidate.DurationSeconds = int(video.VideoDuration + 0.5)
 	candidate.ExpiresAt = expires
 	items, err := v103PlaybackItems(video.VideoList)
 	if err != nil {
 		return candidate, err
 	}
-	var dynamicAudio []json.RawMessage
-	if len(items) == 0 && len(bytes.TrimSpace(video.DynamicVideo)) > 0 && !bytes.Equal(bytes.TrimSpace(video.DynamicVideo), []byte("null")) {
+	var dynamicAudio []v103PlaybackWireItem
+	if len(items) == 0 && !v103PlaybackCollectionEmpty(video.DynamicVideo) {
 		dynamicRaw, dynamicErr := v103PlaybackObject(video.DynamicVideo)
 		if dynamicErr != nil {
 			return candidate, dynamicErr
 		}
 		var dynamic struct {
-			VideoList json.RawMessage   `json:"dynamic_video_list"`
-			AudioList []json.RawMessage `json:"dynamic_audio_list"`
+			VideoList json.RawMessage ${BT}json:"dynamic_video_list"${BT}
+			AudioList json.RawMessage ${BT}json:"dynamic_audio_list"${BT}
 		}
 		if err := json.Unmarshal(dynamicRaw, &dynamic); err != nil {
 			return candidate, fmt.Errorf("decode dynamic playback model: %w", err)
 		}
-		if len(dynamic.AudioList) > v103PlaybackMaxRepresentations {
-			return candidate, errors.New("playback response exceeds the 32-audio-representation limit")
-		}
-		items, err = v103PlaybackRawItems(dynamic.VideoList, "")
+		items, err = v103PlaybackRawItems(dynamic.VideoList, "dash")
 		if err != nil {
 			return candidate, err
 		}
-		dynamicAudio = dynamic.AudioList
+		dynamicAudio, err = v103PlaybackRawItems(dynamic.AudioList, "")
+		if err != nil {
+			return candidate, err
+		}
+		if len(dynamicAudio) > v103PlaybackMaxRepresentations {
+			return candidate, errors.New("playback response exceeds the 32-audio-representation limit")
+		}
 		for i := range items {
-			items[i].VType = "dash"
-			items[i].Meta.VType = firstV103NonEmpty(items[i].Meta.VType, "dash")
+			meta := parseV103PlaybackMeta(items[i].Meta)
+			if items[i].VType.String() == "" && meta.VType.String() == "" {
+				items[i].VType = v103FlexString("dash")
+			}
 		}
 	}
 	if len(items) == 0 || len(items) > v103PlaybackMaxRepresentations {
@@ -695,7 +704,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	}
 	candidate.Streams = make([]PlaybackStreamCandidate, 0, len(items))
 	for _, item := range items {
-		stream, streamErr := item.toCandidate(video.KeySeed)
+		stream, streamErr := item.toCandidate(video.KeySeed.String())
 		if streamErr != nil {
 			return candidate, streamErr
 		}
@@ -703,25 +712,25 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 			candidate.Streams = append(candidate.Streams, stream)
 		}
 	}
-	if len(dynamicAudio) > 0 {
-		var audio v103PlaybackWireItem
-		if err := json.Unmarshal(dynamicAudio[0], &audio); err == nil {
-			for _, value := range []string{audio.MainURL, audio.BackupURL, audio.M3U8} {
-				if decoded, decodeErr := decodeV103PlaybackMediaURL(value, video.KeySeed); decodeErr == nil {
+	for _, audio := range dynamicAudio {
+		for _, rawURL := range []json.RawMessage{audio.MainURL, audio.BackupURL, audio.BackupURL1, audio.BackupURL2, audio.BackupURL3, audio.BackupPlayURL, audio.BackupURLList, audio.M3U8} {
+			for _, value := range v103PlaybackRawStrings(rawURL) {
+				if decoded, decodeErr := decodeV103PlaybackMediaURL(value, video.KeySeed.String()); decodeErr == nil {
 					candidate.AudioURL = decoded
 					break
 				}
 			}
+			if candidate.AudioURL != "" {
+				break
+			}
+		}
+		if candidate.AudioURL != "" {
+			break
 		}
 	}
 	if len(candidate.Streams) == 0 {
 		return candidate, errors.New("playback response contains no valid stream URL")
 	}
-
-	// Match the v1.0.3 compatibility policy for Android TV decoders: discard
-	// ByteVC2/VVC representations when a conventional rendition is available.
-	// A model containing only these codecs is a route-level incompatibility,
-	// so the resolver may try fallback_api or the next playback route.
 	hasCompatibleCodec := false
 	for _, stream := range candidate.Streams {
 		if !isV103ByteVC2Codec(stream.Codec) {
@@ -746,6 +755,8 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 	return candidate, nil
 }
 
+func isV103ByteVC2Codec
+
 func isV103ByteVC2Codec(codec string) bool {
 	switch canonicalPlaybackCodec(codec) {
 	case "bytevc2", "vvc":
@@ -755,17 +766,122 @@ func isV103ByteVC2Codec(codec string) bool {
 	}
 }
 
-type v103PlaybackVideoModel struct {
-	VideoID       string          `json:"video_id"`
-	MediaType     string          `json:"media_type"`
-	VideoDuration float64         `json:"video_duration"`
-	URLExpire     json.RawMessage `json:"url_expire"`
-	ExpireTime    json.RawMessage `json:"expire_time"`
-	KeySeed       string          `json:"key_seed"`
-	VideoList     json.RawMessage `json:"video_list"`
-	DynamicVideo  json.RawMessage `json:"dynamic_video"`
-	FallbackAPI   json.RawMessage `json:"fallback_api"`
+type v103FlexString string
+
+func (value *v103FlexString) UnmarshalJSON(raw []byte) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*value = ""
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var decoded string
+		if err := json.Unmarshal(trimmed, &decoded); err != nil {
+			return err
+		}
+		*value = v103FlexString(decoded)
+		return nil
+	}
+	if trimmed[0] == '{' || trimmed[0] == '[' {
+		*value = ""
+		return nil
+	}
+	*value = v103FlexString(string(trimmed))
+	return nil
 }
+
+func (value v103FlexString) String() string {
+	return strings.TrimSpace(string(value))
+}
+
+type v103FlexInt int64
+
+func (value *v103FlexInt) UnmarshalJSON(raw []byte) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*value = 0
+		return nil
+	}
+	text := string(trimmed)
+	if trimmed[0] == '"' {
+		var decoded string
+		if err := json.Unmarshal(trimmed, &decoded); err != nil {
+			return err
+		}
+		text = strings.TrimSpace(decoded)
+	}
+	if parsed, err := strconv.ParseInt(text, 10, 64); err == nil {
+		*value = v103FlexInt(parsed)
+		return nil
+	}
+	*value = 0
+	return nil
+}
+
+type v103FlexInt64 int64
+
+func (value *v103FlexInt64) UnmarshalJSON(raw []byte) error {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*value = 0
+		return nil
+	}
+	text := string(trimmed)
+	if trimmed[0] == '"' {
+		var decoded string
+		if err := json.Unmarshal(trimmed, &decoded); err != nil {
+			return nil
+		}
+		text = strings.TrimSpace(decoded)
+	}
+	if parsed, err := strconv.ParseInt(text, 10, 64); err == nil {
+		*value = v103FlexInt64(parsed)
+		return nil
+	}
+	if parsed, err := strconv.ParseFloat(text, 64); err == nil &&
+		parsed < 9.223372036854775e18 && parsed > -9.223372036854775e18 {
+		*value = v103FlexInt64(int64(parsed))
+	}
+	return nil
+}
+
+type v103PlaybackVideoModel struct {
+	VideoID       v103FlexString ${BT}json:"video_id"${BT}
+	MediaType     v103FlexString ${BT}json:"media_type"${BT}
+	VideoDuration float64        ${BT}json:"video_duration"${BT}
+	URLExpire     json.RawMessage ${BT}json:"url_expire"${BT}
+	ExpireTime    json.RawMessage ${BT}json:"expire_time"${BT}
+	KeySeed       v103FlexString ${BT}json:"key_seed"${BT}
+	VideoList     json.RawMessage ${BT}json:"video_list"${BT}
+	DynamicVideo  json.RawMessage ${BT}json:"dynamic_video"${BT}
+	FallbackAPI   json.RawMessage ${BT}json:"fallback_api"${BT}
+}
+
+type v103PlaybackMeta struct {
+	Definition  v103FlexString ${BT}json:"definition"${BT}
+	Quality     v103FlexString ${BT}json:"quality"${BT}
+	QualityDesc v103FlexString ${BT}json:"quality_desc"${BT}
+	Codec       v103FlexString ${BT}json:"codec_type"${BT}
+	Width       v103FlexInt    ${BT}json:"vwidth"${BT}
+	Height      v103FlexInt    ${BT}json:"vheight"${BT}
+	WidthAlt    v103FlexInt    ${BT}json:"width"${BT}
+	HeightAlt   v103FlexInt    ${BT}json:"height"${BT}
+	Bitrate     v103FlexInt64  ${BT}json:"bitrate"${BT}
+	Size        v103FlexInt64  ${BT}json:"size"${BT}
+	VType       v103FlexString ${BT}json:"vtype"${BT}
+}
+
+func parseV103PlaybackMeta(raw json.RawMessage) v103PlaybackMeta {
+	var meta v103PlaybackMeta
+	object, err := v103PlaybackObject(raw)
+	if err != nil {
+		return meta
+	}
+	_ = json.Unmarshal(object, &meta)
+	return meta
+}
+
+func v103PlaybackEntry
 
 func v103PlaybackEntry(raw []byte, episodeID string) (map[string]json.RawMessage, map[string]json.RawMessage, error) {
 	var envelope map[string]json.RawMessage
@@ -786,76 +902,120 @@ func v103PlaybackEntry(raw []byte, episodeID string) (map[string]json.RawMessage
 		return nil, nil, errors.New("playback response data is missing or invalid")
 	}
 	entry := data
-	selectedGroup := false
-	for _, key := range []string{"1", "1004", "video_model_data"} {
-		if nested := data[key]; len(nested) > 0 {
+	_, hasWrappedModel := data["video_model"]
+	_, hasDirectVideoList := data["video_list"]
+	_, hasDirectDynamicVideo := data["dynamic_video"]
+	selected := hasWrappedModel || hasDirectVideoList || hasDirectDynamicVideo
+	if !selected {
+		for _, key := range []string{"1", "1004", "video_model_data"} {
+			nested := data[key]
+			if len(bytes.TrimSpace(nested)) == 0 {
+				continue
+			}
+			groupRaw, groupErr := v103PlaybackObject(nested)
+			if groupErr != nil {
+				continue
+			}
 			var grouped map[string]json.RawMessage
-			if err := json.Unmarshal(nested, &grouped); err != nil || len(grouped) == 0 {
-				return nil, nil, errors.New("playback response group is invalid")
+			if err := json.Unmarshal(groupRaw, &grouped); err != nil || len(grouped) == 0 {
+				continue
+			}
+			if row := grouped[episodeID]; len(row) > 0 {
+				rowRaw, rowErr := v103PlaybackObject(row)
+				if rowErr != nil {
+					continue
+				}
+				var decoded map[string]json.RawMessage
+				if err := json.Unmarshal(rowRaw, &decoded); err != nil || len(decoded) == 0 {
+					continue
+				}
+				entry = decoded
+				selected = true
+				break
 			}
 			if _, hasModel := grouped["video_model"]; hasModel {
 				entry = grouped
-				selectedGroup = true
-				break
-			}
-			if row := grouped[episodeID]; len(row) > 0 {
-				var selected map[string]json.RawMessage
-				if err := json.Unmarshal(row, &selected); err != nil || len(selected) == 0 {
-					return nil, nil, errors.New("playback episode entry is invalid")
-				}
-				entry = selected
-				selectedGroup = true
+				selected = true
 				break
 			}
 		}
 	}
-	if !selectedGroup {
-		if _, ok := data["video_model"]; ok {
-			entry = data
-		} else {
-			row := data[episodeID]
-			if len(row) == 0 {
-				return nil, nil, errors.New("playback response does not contain the requested episode")
-			}
-			var selected map[string]json.RawMessage
-			if err := json.Unmarshal(row, &selected); err != nil || len(selected) == 0 {
-				return nil, nil, errors.New("playback episode entry is invalid")
-			}
-			entry = selected
+	if !selected {
+		row := data[episodeID]
+		if len(row) == 0 {
+			return nil, nil, errors.New("playback response does not contain the requested episode")
 		}
+		rowRaw, rowErr := v103PlaybackObject(row)
+		if rowErr != nil {
+			return nil, nil, errors.New("playback episode entry is invalid")
+		}
+		var decoded map[string]json.RawMessage
+		if err := json.Unmarshal(rowRaw, &decoded); err != nil || len(decoded) == 0 {
+			return nil, nil, errors.New("playback episode entry is invalid")
+		}
+		entry = decoded
 	}
 	return entry, envelope, nil
 }
 
 func v103PlaybackObject(raw json.RawMessage) ([]byte, error) {
 	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
-		return nil, errors.New("playback video model is missing")
-	}
-	if trimmed[0] == '"' {
+	for depth := 0; depth < 4 && len(trimmed) > 0 && trimmed[0] == '"'; depth++ {
 		var value string
 		if err := json.Unmarshal(trimmed, &value); err != nil {
-			return nil, errors.New("playback video model string is invalid")
+			return nil, errors.New("playback object string is invalid")
 		}
 		trimmed = bytes.TrimSpace([]byte(value))
 	}
 	if len(trimmed) == 0 || trimmed[0] != '{' {
-		return nil, errors.New("playback video model is not an object")
+		return nil, errors.New("playback value is not an object")
 	}
 	return trimmed, nil
 }
 
-func v103PlaybackItems(raw json.RawMessage) ([]v103PlaybackWireItem, error) {
+func v103PlaybackUnwrapJSON(raw json.RawMessage) (json.RawMessage, error) {
 	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) || bytes.Equal(trimmed, []byte("[]")) {
+	for depth := 0; depth < 4 && len(trimmed) > 0 && trimmed[0] == '"'; depth++ {
+		var value string
+		if err := json.Unmarshal(trimmed, &value); err != nil {
+			return nil, errors.New("playback encoded JSON string is invalid")
+		}
+		trimmed = bytes.TrimSpace([]byte(value))
+	}
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil, nil
 	}
-	return v103PlaybackRawItems(trimmed, "")
+	if trimmed[0] == '"' {
+		return nil, errors.New("playback encoded JSON nesting exceeds the accepted limit")
+	}
+	return trimmed, nil
+}
+
+func v103PlaybackCollectionEmpty(raw json.RawMessage) bool {
+	value, err := v103PlaybackUnwrapJSON(raw)
+	if err != nil || len(value) == 0 {
+		return true
+	}
+	return bytes.Equal(value, []byte("null")) ||
+		bytes.Equal(value, []byte("[]")) ||
+		bytes.Equal(value, []byte("{}"))
+}
+
+func v103PlaybackItems(raw json.RawMessage) ([]v103PlaybackWireItem, error) {
+	if v103PlaybackCollectionEmpty(raw) {
+		return nil, nil
+	}
+	return v103PlaybackRawItems(raw, "")
 }
 
 func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103PlaybackWireItem, error) {
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+	trimmed, unwrapErr := v103PlaybackUnwrapJSON(raw)
+	if unwrapErr != nil {
+		return nil, unwrapErr
+	}
+	trimmed = bytes.TrimSpace(trimmed)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) ||
+		bytes.Equal(trimmed, []byte("[]")) || bytes.Equal(trimmed, []byte("{}")) {
 		return nil, nil
 	}
 	var list []json.RawMessage
@@ -863,57 +1023,65 @@ func v103PlaybackRawItems(raw json.RawMessage, definition string) ([]v103Playbac
 		if err := json.Unmarshal(trimmed, &list); err != nil {
 			return nil, errors.New("playback video list is invalid")
 		}
-	} else if trimmed[0] == '{' {
-		if err := preflightV103PlaybackMapItems(trimmed); err != nil {
-			return nil, err
+		if len(list) > v103PlaybackMaxRepresentations {
+			return nil, errors.New("playback response exceeds the 32-representation limit")
 		}
-		var keyed map[string]json.RawMessage
-		if err := json.Unmarshal(trimmed, &keyed); err != nil {
-			return nil, errors.New("playback video map is invalid")
-		}
-		keys := make([]string, 0, len(keyed))
-		for key := range keyed {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		items := make([]v103PlaybackWireItem, 0, len(keys))
-		for _, key := range keys {
-			var item v103PlaybackWireItem
-			if err := json.Unmarshal(keyed[key], &item); err != nil {
+		items := make([]v103PlaybackWireItem, 0, len(list))
+		for _, rawItem := range list {
+			itemRaw, err := v103PlaybackObject(rawItem)
+			if err != nil {
 				return nil, errors.New("playback representation is invalid")
 			}
-			if item.Definition == "" && item.Meta.Definition == "" {
-				if definition != "" {
-					item.Definition = definition
-				} else {
-					item.Definition = key
-				}
+			var item v103PlaybackWireItem
+			if err := json.Unmarshal(itemRaw, &item); err != nil {
+				return nil, errors.New("playback representation is invalid")
+			}
+			meta := parseV103PlaybackMeta(item.Meta)
+			if definition != "" && item.Definition.String() == "" && meta.Definition.String() == "" {
+				item.Definition = v103FlexString(definition)
 			}
 			items = append(items, item)
 		}
 		return items, nil
-	} else {
+	}
+	if trimmed[0] != '{' {
 		return nil, errors.New("playback video list is neither array nor object")
 	}
-	if len(list) > v103PlaybackMaxRepresentations {
-		return nil, errors.New("playback response exceeds the 32-representation limit")
+	if err := preflightV103PlaybackMapItems(trimmed); err != nil {
+		return nil, err
 	}
-	items := make([]v103PlaybackWireItem, 0, len(list))
-	for _, rawItem := range list {
-		var item v103PlaybackWireItem
-		if err := json.Unmarshal(rawItem, &item); err != nil {
+	var keyed map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &keyed); err != nil {
+		return nil, errors.New("playback video map is invalid")
+	}
+	keys := make([]string, 0, len(keyed))
+	for key := range keyed {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	items := make([]v103PlaybackWireItem, 0, len(keys))
+	for _, key := range keys {
+		itemRaw, err := v103PlaybackObject(keyed[key])
+		if err != nil {
 			return nil, errors.New("playback representation is invalid")
 		}
-		if definition != "" && item.Definition == "" && item.Meta.Definition == "" {
-			item.Definition = definition
+		var item v103PlaybackWireItem
+		if err := json.Unmarshal(itemRaw, &item); err != nil {
+			return nil, errors.New("playback representation is invalid")
+		}
+		meta := parseV103PlaybackMeta(item.Meta)
+		if item.Definition.String() == "" && meta.Definition.String() == "" {
+			if definition != "" {
+				item.Definition = v103FlexString(definition)
+			} else {
+				item.Definition = v103FlexString(key)
+			}
 		}
 		items = append(items, item)
 	}
 	return items, nil
 }
 
-// preflightV103PlaybackMapItems enforces the representation cap before a
-// map-form video_list is expanded into a Go map and then a slice.
 func preflightV103PlaybackMapItems(raw []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	token, err := decoder.Token()
@@ -943,69 +1111,126 @@ func preflightV103PlaybackMapItems(raw []byte) error {
 }
 
 type v103PlaybackWireItem struct {
-	MainURL     string          `json:"main_url"`
-	BackupURL   string          `json:"backup_url"`
-	BackupURL1  string          `json:"backup_url_1"`
-	BackupURL2  string          `json:"backup_url_2"`
-	HLS         json.RawMessage `json:"hls"`
-	M3U8        string          `json:"m3u8"`
-	Encrypt     json.RawMessage `json:"encrypt"`
-	EncryptInfo json.RawMessage `json:"encrypt_info"`
-	GearDESKey  string          `json:"gear_des_key"`
-	SpadeA      string          `json:"spade_a"`
-	KID         string          `json:"kid"`
-	CheckInfo   json.RawMessage `json:"check_info"`
-	Encryption  string          `json:"encryption_method"`
-	Definition  string          `json:"definition"`
-	Quality     string          `json:"quality"`
-	QualityDesc string          `json:"quality_desc"`
-	Codec       string          `json:"codec_type"`
-	Width       int             `json:"vwidth"`
-	Height      int             `json:"vheight"`
-	Bitrate     int64           `json:"bitrate"`
-	Size        int64           `json:"size"`
-	VType       string          `json:"vtype"`
-	Meta        struct {
-		Definition string `json:"definition"`
-		Quality    string `json:"quality"`
-		Codec      string `json:"codec_type"`
-		Width      int    `json:"vwidth"`
-		Height     int    `json:"vheight"`
-		Bitrate    int64  `json:"bitrate"`
-		Size       int64  `json:"size"`
-		VType      string `json:"vtype"`
-	} `json:"video_meta"`
+	MainURL       json.RawMessage ${BT}json:"main_url"${BT}
+	BackupURL     json.RawMessage ${BT}json:"backup_url"${BT}
+	BackupURL1    json.RawMessage ${BT}json:"backup_url_1"${BT}
+	BackupURL2    json.RawMessage ${BT}json:"backup_url_2"${BT}
+	BackupURL3    json.RawMessage ${BT}json:"backup_url_3"${BT}
+	BackupPlayURL json.RawMessage ${BT}json:"BackupPlayUrl"${BT}
+	BackupURLList json.RawMessage ${BT}json:"backup_url_list"${BT}
+	HLS           json.RawMessage ${BT}json:"hls"${BT}
+	M3U8          json.RawMessage ${BT}json:"m3u8"${BT}
+	Encrypt       json.RawMessage ${BT}json:"encrypt"${BT}
+	EncryptInfo   json.RawMessage ${BT}json:"encrypt_info"${BT}
+	GearDESKey    string          ${BT}json:"gear_des_key"${BT}
+	SpadeA        string          ${BT}json:"spade_a"${BT}
+	KID           string          ${BT}json:"kid"${BT}
+	CheckInfo     json.RawMessage ${BT}json:"check_info"${BT}
+	Encryption    v103FlexString  ${BT}json:"encryption_method"${BT}
+	Definition    v103FlexString  ${BT}json:"definition"${BT}
+	Quality       v103FlexString  ${BT}json:"quality"${BT}
+	QualityDesc   v103FlexString  ${BT}json:"quality_desc"${BT}
+	Codec         v103FlexString  ${BT}json:"codec_type"${BT}
+	Width         v103FlexInt     ${BT}json:"vwidth"${BT}
+	Height        v103FlexInt     ${BT}json:"vheight"${BT}
+	WidthAlt      v103FlexInt     ${BT}json:"width"${BT}
+	HeightAlt     v103FlexInt     ${BT}json:"height"${BT}
+	Bitrate       v103FlexInt64   ${BT}json:"bitrate"${BT}
+	Size          v103FlexInt64   ${BT}json:"size"${BT}
+	VType         v103FlexString  ${BT}json:"vtype"${BT}
+	Meta          json.RawMessage ${BT}json:"video_meta"${BT}
+}
+
+func v103PlaybackRawStrings(raw json.RawMessage) []string {
+	return v103PlaybackRawStringsDepth(raw, 0)
+}
+
+func v103PlaybackRawStringsDepth(raw json.RawMessage, depth int) []string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) || depth > 4 {
+		return nil
+	}
+	const maxCandidates = 32
+	switch trimmed[0] {
+	case '"':
+		var value string
+		if json.Unmarshal(trimmed, &value) != nil {
+			return nil
+		}
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return nil
+		}
+		nested := bytes.TrimSpace([]byte(value))
+		if len(nested) > 0 && (nested[0] == '[' || nested[0] == '{' || nested[0] == '"') {
+			return v103PlaybackRawStringsDepth(json.RawMessage(nested), depth+1)
+		}
+		return []string{value}
+	case '[':
+		var items []json.RawMessage
+		if json.Unmarshal(trimmed, &items) != nil || len(items) > maxCandidates {
+			return nil
+		}
+		out := make([]string, 0, len(items))
+		for _, item := range items {
+			for _, value := range v103PlaybackRawStringsDepth(item, depth+1) {
+				if len(out) >= maxCandidates {
+					return out
+				}
+				out = append(out, value)
+			}
+		}
+		return out
+	case '{':
+		var object map[string]json.RawMessage
+		if json.Unmarshal(trimmed, &object) != nil {
+			return nil
+		}
+		for _, name := range []string{"url", "main_url", "url_list"} {
+			if values := v103PlaybackRawStringsDepth(object[name], depth+1); len(values) > 0 {
+				return values
+			}
+		}
+	}
+	return nil
 }
 
 func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandidate, error) {
+	meta := parseV103PlaybackMeta(item.Meta)
 	stream := PlaybackStreamCandidate{
-		Definition: firstV103NonEmpty(item.Meta.Definition, item.Definition),
-		Quality:    firstV103NonEmpty(item.Meta.Quality, item.Quality, item.QualityDesc),
-		Codec:      firstV103NonEmpty(item.Meta.Codec, item.Codec),
-		Width:      firstNonZero(item.Meta.Width, item.Width),
-		Height:     firstNonZero(item.Meta.Height, item.Height),
-		Bitrate:    firstNonZeroInt64(item.Meta.Bitrate, item.Bitrate),
-		Size:       firstNonZeroInt64(item.Meta.Size, item.Size),
-		HLS: v103PlaybackTruthy(item.HLS) || strings.TrimSpace(item.M3U8) != "" ||
-			strings.EqualFold(item.VType, "m3u8"),
-		DASH: strings.EqualFold(firstV103NonEmpty(item.Meta.VType, item.VType), "dash"),
+		Definition: firstV103NonEmpty(meta.Definition.String(), item.Definition.String()),
+		Quality: firstV103NonEmpty(meta.Quality.String(), item.Quality.String(), meta.QualityDesc.String(), item.QualityDesc.String()),
+		Codec: firstV103NonEmpty(meta.Codec.String(), item.Codec.String()),
+		Width: firstNonZero(int(meta.Width), int(meta.WidthAlt), int(item.WidthAlt), int(item.Width)),
+		Height: firstNonZero(int(meta.Height), int(meta.HeightAlt), int(item.HeightAlt), int(item.Height)),
+		Bitrate: firstNonZeroInt64(int64(meta.Bitrate), int64(item.Bitrate)),
+		Size: firstNonZeroInt64(int64(meta.Size), int64(item.Size)),
+		HLS: v103PlaybackTruthy(item.HLS) || len(v103PlaybackRawStrings(item.M3U8)) > 0 || strings.EqualFold(item.VType.String(), "m3u8"),
+		DASH: strings.EqualFold(firstV103NonEmpty(meta.VType.String(), item.VType.String()), "dash"),
 	}
-	for _, rawURL := range []string{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.M3U8} {
-		decoded, err := decodeV103PlaybackMediaURL(rawURL, seed)
-		if err != nil {
-			continue
-		}
-		if stream.URL == "" {
-			stream.URL = decoded
-		} else if decoded != stream.URL && stream.BackupURL == "" {
-			stream.BackupURL = decoded
+	seen := make(map[string]struct{}, 4)
+	for _, rawURL := range []json.RawMessage{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.BackupURL3, item.BackupPlayURL, item.BackupURLList, item.M3U8} {
+		for _, value := range v103PlaybackRawStrings(rawURL) {
+			decoded, err := decodeV103PlaybackMediaURL(value, seed)
+			if err != nil {
+				continue
+			}
+			if _, ok := seen[decoded]; ok {
+				continue
+			}
+			seen[decoded] = struct{}{}
+			if stream.URL == "" {
+				stream.URL = decoded
+			} else if stream.BackupURL == "" {
+				stream.BackupURL = decoded
+			}
 		}
 	}
 	info := struct {
-		Encrypt          bool   `json:"encrypt"`
-		EncryptionMethod string `json:"encryption_method"`
-		KID              string `json:"kid"`
-		SpadeA           string `json:"spade_a"`
+		Encrypt          bool   ${BT}json:"encrypt"${BT}
+		EncryptionMethod string ${BT}json:"encryption_method"${BT}
+		KID              string ${BT}json:"kid"${BT}
+		SpadeA           string ${BT}json:"spade_a"${BT}
 	}{}
 	encryptInfo := bytes.TrimSpace(item.EncryptInfo)
 	if len(encryptInfo) > 0 && encryptInfo[0] == '{' {
@@ -1014,17 +1239,15 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		}
 	} else if len(encryptInfo) > 0 &&
 		!bytes.Equal(encryptInfo, []byte("null")) &&
-		!bytes.Equal(encryptInfo, []byte(`""`)) &&
+		!bytes.Equal(encryptInfo, []byte(${BT}""${BT})) &&
 		!bytes.Equal(encryptInfo, []byte("{}")) &&
 		!bytes.Equal(encryptInfo, []byte("[]")) {
-		// A non-object encrypt_info marker may explicitly denote protection.
 		info.Encrypt = true
 	}
-	// gear_des_key and check_info also appear on clear video_tab renditions.
-	// They are legacy rendition metadata, not DRM markers by themselves.
+	// gear_des_key and check_info are legacy rendition metadata, not DRM markers.
 	stream.Protected = info.Encrypt || info.EncryptionMethod != "" || info.KID != "" || info.SpadeA != "" ||
-		item.SpadeA != "" || item.KID != "" || item.Encryption != "" || v103PlaybackTruthy(item.Encrypt)
-	stream.Encryption = firstV103NonEmpty(item.Encryption, info.EncryptionMethod)
+		item.SpadeA != "" || item.KID != "" || item.Encryption.String() != "" || v103PlaybackTruthy(item.Encrypt)
+	stream.Encryption = firstV103NonEmpty(item.Encryption.String(), info.EncryptionMethod)
 	if stream.Protected {
 		if stream.Encryption == "" {
 			return PlaybackStreamCandidate{}, errors.New("protected playback stream is missing encryption_method")
@@ -1041,6 +1264,8 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 	}
 	return stream, nil
 }
+
+func v103PlaybackTruthy
 
 func v103PlaybackTruthy(raw json.RawMessage) bool {
 	value := bytes.TrimSpace(raw)

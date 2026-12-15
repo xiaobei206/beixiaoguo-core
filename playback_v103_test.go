@@ -2838,3 +2838,103 @@ func TestNewPlaybackKeyMaterialAcceptsUnpaddedStandardBase64(t *testing.T) {
 		t.Fatal("malformed padded key material unexpectedly accepted")
 	}
 }
+
+
+func TestV103PlaybackAdapterParsesDirectStringCollectionsAndFlexibleMetadata(t *testing.T) {
+	meta := map[string]any{
+		"definition": 720, "quality": "720P", "codec_type": "h264",
+		"width": "1280", "height": 720, "bitrate": "1800000", "size": "12345",
+	}
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	videoListJSON, err := json.Marshal([]any{map[string]any{
+		"main_url": []any{
+			"https://media.invalid/flexible-main.mp4",
+			map[string]any{"url": "https://media.invalid/flexible-backup.mp4"},
+		},
+		"video_meta": string(metaJSON),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0,
+		"data": map[string]any{
+			"video_id": 987654, "media_type": "video", "video_duration": 33.4,
+			"video_list": string(videoListJSON),
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteVideoTab, http.StatusOK, raw, "episode-flexible",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.VideoID != "987654" || candidate.DurationSeconds != 33 || len(candidate.Streams) != 1 {
+		t.Fatalf("candidate = %+v", candidate)
+	}
+	stream := candidate.Streams[0]
+	if stream.URL != "https://media.invalid/flexible-main.mp4" ||
+		stream.BackupURL != "https://media.invalid/flexible-backup.mp4" ||
+		stream.Definition != "720" || stream.Quality != "720P" ||
+		stream.Codec != "h264" || stream.Width != 1280 || stream.Height != 720 ||
+		stream.Bitrate != 1800000 || stream.Size != 12345 || stream.Protected {
+		t.Fatalf("flexible stream = %+v", stream)
+	}
+}
+
+func TestV103PlaybackAdapterParsesEncodedDynamicCollectionsAndAudioURLWrappers(t *testing.T) {
+	metaJSON, err := json.Marshal(map[string]any{
+		"definition": "1080p", "codec_type": "h264", "vwidth": "1920", "vheight": "1080",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	videoListJSON, err := json.Marshal([]any{map[string]any{
+		"main_url": map[string]any{"url_list": []string{"https://media.invalid/encoded-dash.mpd"}},
+		"video_meta": string(metaJSON),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	audioListJSON, err := json.Marshal([]any{map[string]any{
+		"main_url": map[string]any{"url": "https://media.invalid/encoded-audio.m4a"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dynamicJSON, err := json.Marshal(map[string]any{
+		"dynamic_video_list": string(videoListJSON), "dynamic_audio_list": string(audioListJSON),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	videoJSON, err := json.Marshal(map[string]any{
+		"video_id": "encoded-dynamic", "video_duration": 12,
+		"video_list": "[]", "dynamic_video": string(dynamicJSON),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteSingleV5, http.StatusOK, raw, "episode-dynamic-encoded",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidate.Streams) != 1 || candidate.Streams[0].URL != "https://media.invalid/encoded-dash.mpd" ||
+		!candidate.Streams[0].DASH || candidate.AudioURL != "https://media.invalid/encoded-audio.m4a" {
+		t.Fatalf("encoded dynamic playback = %+v", candidate)
+	}
+}
