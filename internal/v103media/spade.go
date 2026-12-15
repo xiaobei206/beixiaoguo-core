@@ -37,7 +37,9 @@ func DeriveSpade(spadeA string) (SpadeKey, error) {
 	if prefixLen < 1 || prefixLen > len(raw) {
 		return SpadeKey{}, ErrInvalidSpadeMaterial
 	}
-	outLen := len(raw) - marker + 0x2f
+	// Add the positive offset before subtracting marker. Rust's checked subtraction
+	// previously rejected the valid live vector when marker exceeded len(raw).
+	outLen := len(raw) + 0x2f - marker
 	if outLen < 2 || 1+outLen > len(raw) {
 		return SpadeKey{}, ErrInvalidSpadeMaterial
 	}
