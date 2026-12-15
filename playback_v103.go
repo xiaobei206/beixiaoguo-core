@@ -713,7 +713,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		}
 	}
 	for _, audio := range dynamicAudio {
-		for _, rawURL := range []json.RawMessage{audio.MainURL, audio.BackupURL, audio.BackupURL1, audio.BackupURL2, audio.BackupURL3, audio.BackupPlayURL, audio.BackupURLList, audio.M3U8} {
+		for _, rawURL := range []json.RawMessage{audio.MainURL, audio.BackupURL, audio.BackupURL1, audio.BackupURL2, audio.BackupURL3, audio.BackupPlayURL, audio.BackupURLList} {
 			for _, value := range v103PlaybackRawStrings(rawURL) {
 				if decoded, decodeErr := decodeV103PlaybackMediaURL(value, video.KeySeed.String()); decodeErr == nil {
 					candidate.AudioURL = decoded
@@ -722,6 +722,11 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 			}
 			if candidate.AudioURL != "" {
 				break
+			}
+		}
+		if candidate.AudioURL == "" {
+			if rawURL := strings.TrimSpace(audio.M3U8); rawURL != "" {
+				candidate.AudioURL, _ = decodeV103PlaybackMediaURL(rawURL, video.KeySeed.String())
 			}
 		}
 		if candidate.AudioURL != "" {
@@ -1115,7 +1120,7 @@ type v103PlaybackWireItem struct {
 	BackupPlayURL json.RawMessage `json:"BackupPlayUrl"`
 	BackupURLList json.RawMessage `json:"backup_url_list"`
 	HLS           json.RawMessage `json:"hls"`
-	M3U8          json.RawMessage `json:"m3u8"`
+	M3U8          string          `json:"m3u8"`
 	Encrypt       json.RawMessage `json:"encrypt"`
 	EncryptInfo   json.RawMessage `json:"encrypt_info"`
 	GearDESKey    string          `json:"gear_des_key"`
@@ -1201,11 +1206,11 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		Height:     firstNonZero(firstNonZero(int(meta.Height), int(meta.HeightAlt)), firstNonZero(int(item.HeightAlt), int(item.Height))),
 		Bitrate:    firstNonZeroInt64(int64(meta.Bitrate), int64(item.Bitrate)),
 		Size:       firstNonZeroInt64(int64(meta.Size), int64(item.Size)),
-		HLS:        v103PlaybackTruthy(item.HLS) || len(v103PlaybackRawStrings(item.M3U8)) > 0 || strings.EqualFold(item.VType.String(), "m3u8"),
+		HLS:        v103PlaybackTruthy(item.HLS) || strings.TrimSpace(item.M3U8) != "" || strings.EqualFold(item.VType.String(), "m3u8"),
 		DASH:       strings.EqualFold(firstV103NonEmpty(meta.VType.String(), item.VType.String()), "dash"),
 	}
 	seen := make(map[string]struct{}, 4)
-	for _, rawURL := range []json.RawMessage{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.BackupURL3, item.BackupPlayURL, item.BackupURLList, item.M3U8} {
+	for _, rawURL := range []json.RawMessage{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.BackupURL3, item.BackupPlayURL, item.BackupURLList} {
 		for _, value := range v103PlaybackRawStrings(rawURL) {
 			decoded, err := decodeV103PlaybackMediaURL(value, seed)
 			if err != nil {
@@ -1219,6 +1224,17 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 				stream.URL = decoded
 			} else if stream.BackupURL == "" {
 				stream.BackupURL = decoded
+			}
+		}
+	}
+	if rawURL := strings.TrimSpace(item.M3U8); rawURL != "" {
+		if decoded, err := decodeV103PlaybackMediaURL(rawURL, seed); err == nil {
+			if _, ok := seen[decoded]; !ok {
+				if stream.URL == "" {
+					stream.URL = decoded
+				} else if stream.BackupURL == "" && stream.URL != decoded {
+					stream.BackupURL = decoded
+				}
 			}
 		}
 	}
