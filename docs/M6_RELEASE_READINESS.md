@@ -1,3 +1,14 @@
+## Current source/test snapshot — 2026-12-15 (OpenHongguo V103 compatibility batch)
+
+- **Current code/test SHA:** `f5935b7a0c128a40d4a58ed3d05b8a4601f611f0`. The parser/DRM implementation is the combined batch from commits `9df2061a7e7611b9f52b7867144516d8c7c43064`, `ef79213bcd3f248054478edc549af87e1d5747db`, and follow-up fixes through `f5935b7a0c128a40d4a58ed3d05b8a4601f611f0`.
+- **Behavior absorbed:** unpadded standard Base64 for wrapped Spade material (narrow fallback only when the string has no `=`); `gear_des_key` and `check_info` alone no longer imply DRM protection; direct response models and JSON-string-wrapped model/group/episode/list/row objects; flexible string/number metadata; legacy width/height aliases; bounded URL arrays/object wrappers and backup URL fields; string-wrapped Dynamic video/audio collections. Existing 32-representation and 32-audio-representation error contracts remain covered.
+- **Regression tests:** clear video_tab rows with legacy metadata; unpadded Spade/key-envelope parsing; direct models and string-wrapped collections; flexible metadata; URL wrapper and dynamic audio parsing; pre-existing representation limits and parser regressions.
+- **Exact-SHA Go CI:** [run 49566592291](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49566592291) completed/success. Both Go 1.26.x and Go 1.27.x jobs passed format, vet, tests, race tests, build, parser benchmarks and heap-profile checks.
+- **Exact-SHA Mobile bindings CI:** [run 49566592260](https://github.com/xiaobei206/beixiaoguo-core/actions/runs/49566592260) completed/success. Android AAR and iOS device+simulator XCFramework built, and the paired artifact verifier completed successfully.
+- **Release status and limits:** this SHA is not tagged or published. `docs/release/ACCEPTANCE.md` remains PENDING for root/dependency/license and API review, independent M2/M3/M4 review, M5 app integration, live protocol, Android/iOS/TV device acceptance, and owner sign-off. No live Episode 31 or physical-device playback pass is claimed.
+
+---
+
 ## Current source/test snapshot — 2026-12-15 (OpenHongguo playback compatibility fixes)
 
 - **Current source/test SHA:** `b7f8c7be5a71c547104b9e3b9d9d2b57ae097a81`. The implementation batch is `9df2061a7e7611b9f52b7867144516d8c7c43064`; the follow-up commit `b7f8c7be5a71c547104b9e3b9d9d2b57ae097a81` only corrects Go formatting in the added regression tests.
