@@ -2839,7 +2839,6 @@ func TestNewPlaybackKeyMaterialAcceptsUnpaddedStandardBase64(t *testing.T) {
 	}
 }
 
-
 func TestV103PlaybackAdapterParsesDirectStringCollectionsAndFlexibleMetadata(t *testing.T) {
 	meta := map[string]any{
 		"definition": 720, "quality": "720P", "codec_type": "h264",
@@ -2896,7 +2895,7 @@ func TestV103PlaybackAdapterParsesEncodedDynamicCollectionsAndAudioURLWrappers(t
 		t.Fatal(err)
 	}
 	videoListJSON, err := json.Marshal([]any{map[string]any{
-		"main_url": map[string]any{"url_list": []string{"https://media.invalid/encoded-dash.mpd"}},
+		"main_url":   map[string]any{"url_list": []string{"https://media.invalid/encoded-dash.mpd"}},
 		"video_meta": string(metaJSON),
 	}})
 	if err != nil {

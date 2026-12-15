@@ -633,7 +633,7 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		return PlaybackCandidate{}, err
 	}
 	candidate := PlaybackCandidate{
-		EpisodeID: episodeID,
+		EpisodeID:   episodeID,
 		FallbackAPI: v103PlaybackFallbackValue(entry["fallback_api"]),
 	}
 	modelRaw, err := v103PlaybackObject(entry["video_model"])
@@ -844,12 +844,12 @@ func (value *v103FlexInt64) UnmarshalJSON(raw []byte) error {
 }
 
 type v103PlaybackVideoModel struct {
-	VideoID       v103FlexString `json:"video_id"`
-	MediaType     v103FlexString `json:"media_type"`
-	VideoDuration float64        `json:"video_duration"`
+	VideoID       v103FlexString  `json:"video_id"`
+	MediaType     v103FlexString  `json:"media_type"`
+	VideoDuration float64         `json:"video_duration"`
 	URLExpire     json.RawMessage `json:"url_expire"`
 	ExpireTime    json.RawMessage `json:"expire_time"`
-	KeySeed       v103FlexString `json:"key_seed"`
+	KeySeed       v103FlexString  `json:"key_seed"`
 	VideoList     json.RawMessage `json:"video_list"`
 	DynamicVideo  json.RawMessage `json:"dynamic_video"`
 	FallbackAPI   json.RawMessage `json:"fallback_api"`
@@ -1195,14 +1195,14 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 	meta := parseV103PlaybackMeta(item.Meta)
 	stream := PlaybackStreamCandidate{
 		Definition: firstV103NonEmpty(meta.Definition.String(), item.Definition.String()),
-		Quality: firstV103NonEmpty(meta.Quality.String(), item.Quality.String(), meta.QualityDesc.String(), item.QualityDesc.String()),
-		Codec: firstV103NonEmpty(meta.Codec.String(), item.Codec.String()),
-		Width: firstNonZero(int(meta.Width), int(meta.WidthAlt), int(item.WidthAlt), int(item.Width)),
-		Height: firstNonZero(int(meta.Height), int(meta.HeightAlt), int(item.HeightAlt), int(item.Height)),
-		Bitrate: firstNonZeroInt64(int64(meta.Bitrate), int64(item.Bitrate)),
-		Size: firstNonZeroInt64(int64(meta.Size), int64(item.Size)),
-		HLS: v103PlaybackTruthy(item.HLS) || len(v103PlaybackRawStrings(item.M3U8)) > 0 || strings.EqualFold(item.VType.String(), "m3u8"),
-		DASH: strings.EqualFold(firstV103NonEmpty(meta.VType.String(), item.VType.String()), "dash"),
+		Quality:    firstV103NonEmpty(meta.Quality.String(), item.Quality.String(), meta.QualityDesc.String(), item.QualityDesc.String()),
+		Codec:      firstV103NonEmpty(meta.Codec.String(), item.Codec.String()),
+		Width:      firstNonZero(int(meta.Width), int(meta.WidthAlt), int(item.WidthAlt), int(item.Width)),
+		Height:     firstNonZero(int(meta.Height), int(meta.HeightAlt), int(item.HeightAlt), int(item.Height)),
+		Bitrate:    firstNonZeroInt64(int64(meta.Bitrate), int64(item.Bitrate)),
+		Size:       firstNonZeroInt64(int64(meta.Size), int64(item.Size)),
+		HLS:        v103PlaybackTruthy(item.HLS) || len(v103PlaybackRawStrings(item.M3U8)) > 0 || strings.EqualFold(item.VType.String(), "m3u8"),
+		DASH:       strings.EqualFold(firstV103NonEmpty(meta.VType.String(), item.VType.String()), "dash"),
 	}
 	seen := make(map[string]struct{}, 4)
 	for _, rawURL := range []json.RawMessage{item.MainURL, item.BackupURL, item.BackupURL1, item.BackupURL2, item.BackupURL3, item.BackupPlayURL, item.BackupURLList, item.M3U8} {
