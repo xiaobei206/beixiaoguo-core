@@ -22,7 +22,13 @@ type SpadeKey struct {
 
 // DeriveSpade recovers the content key from a base64 encrypt_info.spade_a value.
 func DeriveSpade(spadeA string) (SpadeKey, error) {
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(spadeA))
+	material := strings.TrimSpace(spadeA)
+	raw, err := base64.StdEncoding.DecodeString(material)
+	// Keep the unpadded fallback narrow: only use it when the input contains
+	// no padding character, matching the upstream reference parser.
+	if err != nil && !strings.Contains(material, "=") {
+		raw, err = base64.RawStdEncoding.DecodeString(material)
+	}
 	if err != nil || len(raw) < 4 {
 		return SpadeKey{}, ErrInvalidSpadeMaterial
 	}

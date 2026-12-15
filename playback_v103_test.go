@@ -2772,3 +2772,71 @@ func TestV103DynamicRouteCancellationAndTimeoutAreTerminal(t *testing.T) {
 		})
 	}
 }
+
+
+// TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata covers clear
+// video_tab rows that carry gear_des_key/check_info without explicit DRM fields.
+func TestV103PlaybackAdapterDoesNotInferDRMFromLegacyMetadata(t *testing.T) {
+	video := map[string]any{
+		"video_id": "clear-video-tab-episode31",
+		"media_type": "video",
+		"video_duration": 64.12,
+		"video_list": []any{map[string]any{
+			"main_url": "https://media.invalid/clear-episode31.mp4",
+			"gear_des_key": "legacy-metadata-not-a-content-key",
+			"check_info": map[string]any{"check_info": "segment metadata"},
+			"video_meta": map[string]any{
+				"definition": "720p", "codec_type": "bytevc1",
+				"vwidth": 1280, "vheight": 720, "bitrate": 1800000,
+			},
+		}},
+	}
+	videoJSON, err := json.Marshal(video)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"code": 0, "data": map[string]any{"video_model": string(videoJSON)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := NewV103PlaybackProtocol().ParsePlaybackResponse(
+		PlaybackRouteVideoTab, http.StatusOK, raw, "episode31",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(candidate.Streams) != 1 {
+		t.Fatalf("streams = %+v", candidate.Streams)
+	}
+	stream := candidate.Streams[0]
+	if stream.Protected || !stream.KeyMaterial.IsZero() {
+		t.Fatalf("clear stream was incorrectly marked protected: %+v", stream)
+	}
+	if stream.URL != "https://media.invalid/clear-episode31.mp4" || stream.Codec != "bytevc1" {
+		t.Fatalf("clear stream was not preserved: %+v", stream)
+	}
+	playback, err := buildPlayback(candidate, "episode31", time.Unix(1, 0))
+	if err != nil {
+		t.Fatalf("clear playback failed validation: %v", err)
+	}
+	if playback.ContainsProtectedStreams() {
+		t.Fatalf("clear playback contains protected streams: %+v", playback)
+	}
+}
+
+
+func TestNewPlaybackKeyMaterialAcceptsUnpaddedStandardBase64(t *testing.T) {
+	const wrapped = "nLwSxG6JI85zhT//c7AK4HauO+lzrg7TdZwO0XWrP+J0pDypqQ"
+	material, err := NewPlaybackKeyMaterial(wrapped)
+	if err != nil {
+		t.Fatalf("unpadded key material rejected: %v", err)
+	}
+	if material.IsZero() || material.Encoded() != wrapped {
+		t.Fatalf("key material was not preserved")
+	}
+	if _, err := NewPlaybackKeyMaterial(wrapped + "="); err == nil {
+		t.Fatal("malformed padded key material unexpectedly accepted")
+	}
+}

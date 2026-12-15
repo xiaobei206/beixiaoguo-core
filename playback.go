@@ -114,6 +114,11 @@ func NewPlaybackKeyMaterial(encoded string) (PlaybackKeyMaterial, error) {
 		return PlaybackKeyMaterial{}, errors.New("invalid playback key material")
 	}
 	decoded, err := base64.StdEncoding.DecodeString(normalized)
+	// Match openhongguo/lvguo-core playback compatibility: accept standard
+	// Base64 both with and without padding. Do not repair malformed padded input.
+	if err != nil && !strings.Contains(normalized, "=") {
+		decoded, err = base64.RawStdEncoding.DecodeString(normalized)
+	}
 	if err != nil || len(decoded) < 4 || len(decoded) > 16*1024 {
 		return PlaybackKeyMaterial{}, errors.New("invalid playback key material")
 	}

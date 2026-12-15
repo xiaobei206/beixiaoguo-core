@@ -1007,16 +1007,23 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		KID              string `json:"kid"`
 		SpadeA           string `json:"spade_a"`
 	}{}
-	if len(bytes.TrimSpace(item.EncryptInfo)) > 0 && bytes.TrimSpace(item.EncryptInfo)[0] == '{' {
-		if err := json.Unmarshal(item.EncryptInfo, &info); err != nil {
+	encryptInfo := bytes.TrimSpace(item.EncryptInfo)
+	if len(encryptInfo) > 0 && encryptInfo[0] == '{' {
+		if err := json.Unmarshal(encryptInfo, &info); err != nil {
 			return PlaybackStreamCandidate{}, errors.New("playback encryption metadata is invalid")
 		}
-	} else if len(bytes.TrimSpace(item.EncryptInfo)) > 0 && !bytes.Equal(bytes.TrimSpace(item.EncryptInfo), []byte("null")) {
+	} else if len(encryptInfo) > 0 &&
+		!bytes.Equal(encryptInfo, []byte("null")) &&
+		!bytes.Equal(encryptInfo, []byte(`""`)) &&
+		!bytes.Equal(encryptInfo, []byte("{}")) &&
+		!bytes.Equal(encryptInfo, []byte("[]")) {
+		// A non-object encrypt_info marker may explicitly denote protection.
 		info.Encrypt = true
 	}
-	stream.Protected = info.Encrypt || item.GearDESKey != "" || item.SpadeA != "" ||
-		item.KID != "" || item.Encryption != "" || v103PlaybackTruthy(item.Encrypt) ||
-		v103PlaybackTruthy(item.CheckInfo)
+	// gear_des_key and check_info also appear on clear video_tab renditions.
+	// They are legacy rendition metadata, not DRM markers by themselves.
+	stream.Protected = info.Encrypt || info.EncryptionMethod != "" || info.KID != "" || info.SpadeA != "" ||
+		item.SpadeA != "" || item.KID != "" || item.Encryption != "" || v103PlaybackTruthy(item.Encrypt)
 	stream.Encryption = firstV103NonEmpty(item.Encryption, info.EncryptionMethod)
 	if stream.Protected {
 		if stream.Encryption == "" {
