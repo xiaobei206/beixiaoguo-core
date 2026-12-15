@@ -675,8 +675,8 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 			return candidate, dynamicErr
 		}
 		var dynamic struct {
-			VideoList json.RawMessage ${BT}json:"dynamic_video_list"${BT}
-			AudioList json.RawMessage ${BT}json:"dynamic_audio_list"${BT}
+			VideoList json.RawMessage `json:"dynamic_video_list"`
+			AudioList json.RawMessage `json:"dynamic_audio_list"`
 		}
 		if err := json.Unmarshal(dynamicRaw, &dynamic); err != nil {
 			return candidate, fmt.Errorf("decode dynamic playback model: %w", err)
@@ -846,29 +846,29 @@ func (value *v103FlexInt64) UnmarshalJSON(raw []byte) error {
 }
 
 type v103PlaybackVideoModel struct {
-	VideoID       v103FlexString ${BT}json:"video_id"${BT}
-	MediaType     v103FlexString ${BT}json:"media_type"${BT}
-	VideoDuration float64        ${BT}json:"video_duration"${BT}
-	URLExpire     json.RawMessage ${BT}json:"url_expire"${BT}
-	ExpireTime    json.RawMessage ${BT}json:"expire_time"${BT}
-	KeySeed       v103FlexString ${BT}json:"key_seed"${BT}
-	VideoList     json.RawMessage ${BT}json:"video_list"${BT}
-	DynamicVideo  json.RawMessage ${BT}json:"dynamic_video"${BT}
-	FallbackAPI   json.RawMessage ${BT}json:"fallback_api"${BT}
+	VideoID       v103FlexString `json:"video_id"`
+	MediaType     v103FlexString `json:"media_type"`
+	VideoDuration float64        `json:"video_duration"`
+	URLExpire     json.RawMessage `json:"url_expire"`
+	ExpireTime    json.RawMessage `json:"expire_time"`
+	KeySeed       v103FlexString `json:"key_seed"`
+	VideoList     json.RawMessage `json:"video_list"`
+	DynamicVideo  json.RawMessage `json:"dynamic_video"`
+	FallbackAPI   json.RawMessage `json:"fallback_api"`
 }
 
 type v103PlaybackMeta struct {
-	Definition  v103FlexString ${BT}json:"definition"${BT}
-	Quality     v103FlexString ${BT}json:"quality"${BT}
-	QualityDesc v103FlexString ${BT}json:"quality_desc"${BT}
-	Codec       v103FlexString ${BT}json:"codec_type"${BT}
-	Width       v103FlexInt    ${BT}json:"vwidth"${BT}
-	Height      v103FlexInt    ${BT}json:"vheight"${BT}
-	WidthAlt    v103FlexInt    ${BT}json:"width"${BT}
-	HeightAlt   v103FlexInt    ${BT}json:"height"${BT}
-	Bitrate     v103FlexInt64  ${BT}json:"bitrate"${BT}
-	Size        v103FlexInt64  ${BT}json:"size"${BT}
-	VType       v103FlexString ${BT}json:"vtype"${BT}
+	Definition  v103FlexString `json:"definition"`
+	Quality     v103FlexString `json:"quality"`
+	QualityDesc v103FlexString `json:"quality_desc"`
+	Codec       v103FlexString `json:"codec_type"`
+	Width       v103FlexInt    `json:"vwidth"`
+	Height      v103FlexInt    `json:"vheight"`
+	WidthAlt    v103FlexInt    `json:"width"`
+	HeightAlt   v103FlexInt    `json:"height"`
+	Bitrate     v103FlexInt64  `json:"bitrate"`
+	Size        v103FlexInt64  `json:"size"`
+	VType       v103FlexString `json:"vtype"`
 }
 
 func parseV103PlaybackMeta(raw json.RawMessage) v103PlaybackMeta {
@@ -1111,34 +1111,34 @@ func preflightV103PlaybackMapItems(raw []byte) error {
 }
 
 type v103PlaybackWireItem struct {
-	MainURL       json.RawMessage ${BT}json:"main_url"${BT}
-	BackupURL     json.RawMessage ${BT}json:"backup_url"${BT}
-	BackupURL1    json.RawMessage ${BT}json:"backup_url_1"${BT}
-	BackupURL2    json.RawMessage ${BT}json:"backup_url_2"${BT}
-	BackupURL3    json.RawMessage ${BT}json:"backup_url_3"${BT}
-	BackupPlayURL json.RawMessage ${BT}json:"BackupPlayUrl"${BT}
-	BackupURLList json.RawMessage ${BT}json:"backup_url_list"${BT}
-	HLS           json.RawMessage ${BT}json:"hls"${BT}
-	M3U8          json.RawMessage ${BT}json:"m3u8"${BT}
-	Encrypt       json.RawMessage ${BT}json:"encrypt"${BT}
-	EncryptInfo   json.RawMessage ${BT}json:"encrypt_info"${BT}
-	GearDESKey    string          ${BT}json:"gear_des_key"${BT}
-	SpadeA        string          ${BT}json:"spade_a"${BT}
-	KID           string          ${BT}json:"kid"${BT}
-	CheckInfo     json.RawMessage ${BT}json:"check_info"${BT}
-	Encryption    v103FlexString  ${BT}json:"encryption_method"${BT}
-	Definition    v103FlexString  ${BT}json:"definition"${BT}
-	Quality       v103FlexString  ${BT}json:"quality"${BT}
-	QualityDesc   v103FlexString  ${BT}json:"quality_desc"${BT}
-	Codec         v103FlexString  ${BT}json:"codec_type"${BT}
-	Width         v103FlexInt     ${BT}json:"vwidth"${BT}
-	Height        v103FlexInt     ${BT}json:"vheight"${BT}
-	WidthAlt      v103FlexInt     ${BT}json:"width"${BT}
-	HeightAlt     v103FlexInt     ${BT}json:"height"${BT}
-	Bitrate       v103FlexInt64   ${BT}json:"bitrate"${BT}
-	Size          v103FlexInt64   ${BT}json:"size"${BT}
-	VType         v103FlexString  ${BT}json:"vtype"${BT}
-	Meta          json.RawMessage ${BT}json:"video_meta"${BT}
+	MainURL       json.RawMessage `json:"main_url"`
+	BackupURL     json.RawMessage `json:"backup_url"`
+	BackupURL1    json.RawMessage `json:"backup_url_1"`
+	BackupURL2    json.RawMessage `json:"backup_url_2"`
+	BackupURL3    json.RawMessage `json:"backup_url_3"`
+	BackupPlayURL json.RawMessage `json:"BackupPlayUrl"`
+	BackupURLList json.RawMessage `json:"backup_url_list"`
+	HLS           json.RawMessage `json:"hls"`
+	M3U8          json.RawMessage `json:"m3u8"`
+	Encrypt       json.RawMessage `json:"encrypt"`
+	EncryptInfo   json.RawMessage `json:"encrypt_info"`
+	GearDESKey    string          `json:"gear_des_key"`
+	SpadeA        string          `json:"spade_a"`
+	KID           string          `json:"kid"`
+	CheckInfo     json.RawMessage `json:"check_info"`
+	Encryption    v103FlexString  `json:"encryption_method"`
+	Definition    v103FlexString  `json:"definition"`
+	Quality       v103FlexString  `json:"quality"`
+	QualityDesc   v103FlexString  `json:"quality_desc"`
+	Codec         v103FlexString  `json:"codec_type"`
+	Width         v103FlexInt     `json:"vwidth"`
+	Height        v103FlexInt     `json:"vheight"`
+	WidthAlt      v103FlexInt     `json:"width"`
+	HeightAlt     v103FlexInt     `json:"height"`
+	Bitrate       v103FlexInt64   `json:"bitrate"`
+	Size          v103FlexInt64   `json:"size"`
+	VType         v103FlexString  `json:"vtype"`
+	Meta          json.RawMessage `json:"video_meta"`
 }
 
 func v103PlaybackRawStrings(raw json.RawMessage) []string {
@@ -1227,10 +1227,10 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		}
 	}
 	info := struct {
-		Encrypt          bool   ${BT}json:"encrypt"${BT}
-		EncryptionMethod string ${BT}json:"encryption_method"${BT}
-		KID              string ${BT}json:"kid"${BT}
-		SpadeA           string ${BT}json:"spade_a"${BT}
+		Encrypt          bool   `json:"encrypt"`
+		EncryptionMethod string `json:"encryption_method"`
+		KID              string `json:"kid"`
+		SpadeA           string `json:"spade_a"`
 	}{}
 	encryptInfo := bytes.TrimSpace(item.EncryptInfo)
 	if len(encryptInfo) > 0 && encryptInfo[0] == '{' {
@@ -1239,7 +1239,7 @@ func (item v103PlaybackWireItem) toCandidate(seed string) (PlaybackStreamCandida
 		}
 	} else if len(encryptInfo) > 0 &&
 		!bytes.Equal(encryptInfo, []byte("null")) &&
-		!bytes.Equal(encryptInfo, []byte(${BT}""${BT})) &&
+		!bytes.Equal(encryptInfo, []byte(`""`)) &&
 		!bytes.Equal(encryptInfo, []byte("{}")) &&
 		!bytes.Equal(encryptInfo, []byte("[]")) {
 		info.Encrypt = true
