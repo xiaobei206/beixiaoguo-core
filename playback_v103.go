@@ -687,6 +687,9 @@ func parseV103PlaybackCandidate(raw []byte, episodeID string) (PlaybackCandidate
 		}
 		dynamicAudio, err = v103PlaybackRawItems(dynamic.AudioList, "")
 		if err != nil {
+			if strings.Contains(err.Error(), "32-representation limit") {
+				return candidate, errors.New("playback response exceeds the 32-audio-representation limit")
+			}
 			return candidate, err
 		}
 		if len(dynamicAudio) > v103PlaybackMaxRepresentations {
